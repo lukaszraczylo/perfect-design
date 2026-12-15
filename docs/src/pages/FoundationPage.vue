@@ -202,7 +202,7 @@ useThemeStore().setFont('serif')
         <p class="max-w-prose text-sm text-muted-foreground">Scroll each box: the sticky header sits over the colour swatches. The shipped opacity is the lowest value at which header text keeps 4.5:1 over a pure black or pure white backdrop in every theme, palette and mode. Tune it with --glass-alpha and --glass-blur on the scope.</p>
         <CodeSnippet :code="SURFACE_SNIPPET" />
       </DocSection>
-      <DocSection title="Stacking order"><ul class="list-disc space-y-1 pl-5 text-sm"><li><code>--z-sticky</code> 40 · <code>--z-dropdown</code> 50 · <code>--z-overlay</code> 60 · <code>--z-modal</code> 70 · <code>--z-toast</code> 80</li><li>Never use arbitrary z-index values in components.</li></ul></DocSection>
+      <DocSection title="Stacking order"><ul class="list-disc space-y-1 pl-5 text-sm"><li><code>--z-sticky</code> 40 · <code>--z-dropdown</code> 50 · <code>--z-overlay</code> 60 · <code>--z-modal</code> 70 · <code>--z-toast</code> 80</li><li>Floating lists, menus and popovers use <code>--z-modal</code>, so they open above a dialog. <code>--z-dropdown</code> stays for in-flow layers such as the navigation menu viewport.</li><li>Never use arbitrary z-index values in components.</li></ul></DocSection>
     </template>
 
     <template v-else-if="topic === 'motion'">

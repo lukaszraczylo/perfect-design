@@ -17,9 +17,12 @@ export const fieldSurface =
   ' ' +
   invalidRing
 
-/** Popover-like floating surface (Popover, Dropdown, Select content, Tooltip uses its own). */
+/**
+ * Popover-like floating surface (Popover, Dropdown, Select content, Tooltip uses its own).
+ * It stacks on the modal layer so a list opened from inside a Dialog or Sheet draws above that dialog.
+ */
 export const floatingSurface =
-  'z-(--z-dropdown) rounded-md border bg-popover text-popover-foreground shadow-md'
+  'z-(--z-modal) rounded-md border bg-popover text-popover-foreground shadow-md'
 
 /** Coarse-pointer (touch) minimum hit area. */
 export const touchTarget = 'pointer-coarse:min-h-11'
