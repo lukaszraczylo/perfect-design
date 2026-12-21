@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxCancel,
@@ -84,6 +84,19 @@ const input = ref<{ $el: HTMLElement } | null>(null)
 useRequireAccessibleName('Combobox', () => input.value?.$el, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. A placeholder is not a name.')
 onMounted(() => checkOptionValues('Combobox', 'option', (Array.isArray(props.options) ? props.options : []).map((o) => o?.value)))
 
+// A dialog moves focus to its first field when it opens, then hides the rest of the page from assistive technology
+// a few ticks later. A list that opened on that focus would be hidden with the page, so the first focus inside a dialog
+// does not open it. A click, a key press or a later focus still does.
+const DIALOG_FOCUS_SETTLE_MS = 300
+const openOnFocus = ref(true)
+let settleTimer: ReturnType<typeof setTimeout> | undefined
+onMounted(() => {
+  if (!input.value?.$el?.closest('[role="dialog"], [role="alertdialog"]')) return
+  openOnFocus.value = false
+  settleTimer = setTimeout(() => (openOnFocus.value = true), DIALOG_FOCUS_SETTLE_MS)
+})
+onBeforeUnmount(() => clearTimeout(settleTimer))
+
 function labelOf(value: unknown): string {
   return props.options.find((o) => o.value === value)?.label ?? ''
 }
@@ -119,7 +132,7 @@ function onUpdate(v: unknown) {
     :open="open"
     :disabled="control.disabled.value"
     :name="name"
-    open-on-focus
+    :open-on-focus="openOnFocus"
     open-on-click
     reset-model-value-on-clear
     @update:model-value="onUpdate"
