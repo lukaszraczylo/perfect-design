@@ -111,7 +111,7 @@ const doc: ComponentDoc = {
   ],
   a11y: [
     'Input has `role="combobox"` with `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `autocomplete="off"` and `aria-activedescendant`; the list is a `role="listbox"` of `role="option"` items. DOM focus stays on the input.',
-    'Keyboard: focus or click opens the list, type to filter, Arrow Up/Down move the highlight, Enter selects, Escape closes; blur restores the selected label. Clear the value by emptying the input (Ctrl/Cmd+A, Backspace).',
+    'Keyboard: focus or click opens the list, except when a dialog moves focus to the input as it opens. Type to filter. Arrow Up/Down move the highlight, Enter selects, Escape closes; blur restores the selected label. Clear the value by emptying the input (Ctrl/Cmd+A, Backspace).',
     'The toggle and clear buttons are pointer shortcuts: they are removed from the tab order (`tabindex=-1`), named ("Toggle options", "Clear selection") and 24px (36px on touch devices) with a focus ring. Clear is only rendered while a value exists.',
     'The empty message is a polite `role="status"` region, so "No results" is announced when typing filters everything out. The disabled state is read from the native `disabled` attribute.',
     'Inside a Field the input receives `id` (label `for`), `aria-describedby`, `aria-invalid` (only when invalid), `required`; otherwise set `aria-label`.',
