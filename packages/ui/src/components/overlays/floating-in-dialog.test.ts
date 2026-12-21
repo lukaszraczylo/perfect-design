@@ -74,3 +74,17 @@ describe('floating surfaces opened inside a Dialog', () => {
     expect.soft(content!.className).not.toContain('z-(--z-dropdown)')
   })
 })
+
+describe('Combobox that a Dialog focuses on open', () => {
+  it('does not open its list on the dialog focus, and opens it visible on a click', async () => {
+    openInDialog(() => h(Combobox as Component, { label: 'Tenant', options: [{ value: 'a', label: 'Alpha' }] }))
+    await flush()
+    expect(document.querySelector('[data-slot="combobox-content"]'), 'list opened on the dialog focus').toBeNull()
+    const input = document.querySelector('[data-slot="combobox-input"]') as HTMLInputElement
+    input.click()
+    await flush()
+    const content = document.querySelector('[data-slot="combobox-content"]')
+    expect(content, 'list did not open on click').not.toBeNull()
+    expect(hiddenFromAT(content!), 'hidden from assistive technology').toBe(false)
+  })
+})

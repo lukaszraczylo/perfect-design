@@ -8772,7 +8772,7 @@ Example: Card variant and sizes
 group: forms / Selection
 Type-to-filter single select over an options array with clear button, empty state and Field wiring.
 
-Use `Combobox` when the user picks one value from a long list (countries, users, tags) and benefits from typing to filter. It opens on focus or click, filters options case-insensitively on their label, supports arrow-key navigation, Enter to select and Escape to close, and shows `emptyText` (or the `empty` slot) when nothing matches or `options` is empty. Use `Select` for short lists or rich items, `NativeSelect` for the platform picker. The model is the selected option `value` (string); clearing sets `""`. A model value that matches no option shows an empty input. Server-side search is not built in: filter `options` yourself. `class` is applied to the root (use it for width); other attributes go to the `<input>`.
+Use `Combobox` when the user picks one value from a long list (countries, users, tags) and benefits from typing to filter. It opens on focus or click (inside a `Dialog`, the focus the dialog sets on open does not open it), filters options case-insensitively on their label, supports arrow-key navigation, Enter to select and Escape to close, and shows `emptyText` (or the `empty` slot) when nothing matches or `options` is empty. Use `Select` for short lists or rich items, `NativeSelect` for the platform picker. The model is the selected option `value` (string); clearing sets `""`. A model value that matches no option shows an empty input. Server-side search is not built in: filter `options` yourself. `class` is applied to the root (use it for width); other attributes go to the `<input>`.
 
 import { Combobox } from '@perfect-design/ui'
 
