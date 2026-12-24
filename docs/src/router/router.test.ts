@@ -6,7 +6,7 @@ describe('pageMeta (WCAG 2.4.2 page titles)', () => {
     const titles = [
       pageMeta('/', {}), pageMeta('/components', {}), pageMeta('/components/forms', { group: 'forms' }),
       pageMeta('/components/primitives/button', { group: 'primitives', slug: 'button' }),
-      pageMeta('/foundations/colors', { topic: 'colors' }), pageMeta('/guides/llm', { topic: 'llm' }), pageMeta('/nope', {}),
+      pageMeta('/foundations/colors', { topic: 'colors' }), pageMeta('/guides/llm', { topic: 'llm' }), pageMeta('/nope', {}), pageMeta('/changelog', {}),
     ].map((m) => m.title)
     expect(new Set(titles).size).toBe(titles.length)
     for (const t of titles) expect(t).toContain('Perfect Design')

@@ -29,6 +29,7 @@ pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass t
 @import "@perfect-design/ui/fonts.css";           /* optional font families: data-font="serif" */
 @import "@perfect-design/ui/corners.css";         /* optional corner shape: data-corner="squircle" */
 @import "@perfect-design/ui/surfaces.css";        /* optional glass for floating layers: data-surface="glass" */
+@import "@perfect-design/ui/print.css";           /* optional print styles: light tokens, no overlays, whole tables */
 @source "../node_modules/@perfect-design/ui/dist";  /* so Tailwind scans component classes */
 ```
 ```ts
@@ -71,6 +72,8 @@ export default defineConfig({ plugins: [vue(), themeBoot()] })
 - [Colour tokens](/foundations/colors): every semantic token and its role
 - [Style packs](/foundations/styles): workbench, tactile, editorial, raw, contrast and terminal looks via data-style
 - [Every component in detail](/llms-full.txt): props, slots, events, rules and examples for all components in one file
+- One component as Markdown: add `.md` to its page address, for example [/components/primitives/button.md](/components/primitives/button.md)
+- [Changelog](/changelog): what changed in each release, with upgrade notes
 - [Component manifest](/components.manifest.json): the same data as JSON
 
 ## primitives

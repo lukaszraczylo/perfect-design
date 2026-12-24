@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build && vite build --ssr src/entry-server.ts --outDir dist-ssr && node scripts/prerender.mjs && node scripts/spa-fallback.mjs",
+    "build": "vue-tsc --noEmit && vite build && vite build --ssr src/entry-server.ts --outDir dist-ssr && node scripts/prerender.mjs && node scripts/spa-fallback.mjs && tsx ../scripts/component-markdown.ts dist",
     "preview": "node scripts/serve-dist.mjs 4311",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit",

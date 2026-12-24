@@ -61,6 +61,7 @@ const importLine = computed(() => {
       <Badge :variant="doc.status === 'beta' ? 'warning' : 'success'">{{ doc.status ?? 'stable' }}</Badge>
     </div>
     <DocText :text="doc.summary" size="lg" tone="muted" class="mt-3 max-w-2xl text-pretty" />
+    <p class="mt-2 text-sm"><a :href="`/components/${doc.group}/${doc.slug}.md`" class="inline-block py-1 text-primary underline underline-offset-4">This page as Markdown</a></p>
     <div class="mt-10 space-y-12">
       <DocSection title="Import"><CodeSnippet :code="importLine" /></DocSection>
       <p v-if="failed" role="alert" class="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">The documentation for this component could not be loaded. Reload the page to try again.</p>

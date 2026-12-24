@@ -7,7 +7,7 @@ import { extname, join, normalize, sep } from 'node:path'
 
 const port = Number(process.argv[2] ?? 4311)
 const root = normalize(join(process.cwd(), process.argv[3] ?? 'dist'))
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.map': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xml': 'application/xml' }
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.md': 'text/markdown; charset=utf-8', '.map': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.xml': 'application/xml' }
 
 function resolveFile(pathname) {
   let decoded

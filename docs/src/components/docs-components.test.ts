@@ -38,7 +38,8 @@ describe('ExampleRunner', () => {
     expect(w.find('[data-testid="example-preview"] button').text()).toBe('Hi')
     expect(w.find('[data-testid="example-preview"]').attributes('aria-busy')).toBe('false')
     await w.findAll('button[aria-pressed]')[1].trigger('click')
-    expect(w.text()).toContain('<Button>Hi</Button>')
+    await vi.waitFor(() => expect(w.text()).toContain('<Button>Hi</Button>'))
+    expect(w.text()).toContain("import { Button } from '@perfect-design/ui'")
   })
 
   it('uses state() for reactive examples', async () => {
@@ -49,7 +50,7 @@ describe('ExampleRunner', () => {
   it('shows the script block in the code view when provided', async () => {
     const w = runner({ eager: true, example: { ...ex, script: 'const a = 1' } })
     await w.findAll('button[aria-pressed]')[1].trigger('click')
-    expect(w.text()).toContain('const a = 1')
+    await vi.waitFor(() => expect(w.text()).toContain('const a = 1'))
   })
 
   it('mounts a plain example without any Vue warning', async () => {

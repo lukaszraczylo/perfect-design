@@ -2,7 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { entries } from '@/lib/registry'
-import { searchDocs } from '@/lib/search'
+import { searchDocs, type SearchWords } from '@/lib/search'
 
 const router = useRouter()
 const query = ref('')
@@ -13,7 +13,13 @@ const listId = `${useId()}-results`
 const optionId = (i: number) => `${listId}-${i}`
 const open = computed(() => focused.value && results.value.length > 0)
 
-const results = computed(() => searchDocs(query.value, entries))
+const words = ref<SearchWords>()
+const results = computed(() => searchDocs(query.value, entries, words.value))
+
+async function onFocus() {
+  focused.value = true
+  words.value ??= (await import('@/generated/search.json')).default
+}
 
 function onBlur() {
   setTimeout(() => (focused.value = false), 150)
@@ -46,7 +52,7 @@ function onKey(e: KeyboardEvent) {
       :aria-activedescendant="open ? optionId(active) : undefined"
       placeholder="Search docs…"
       class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
-      @focus="focused = true"
+      @focus="onFocus"
       @blur="onBlur"
       @keydown="onKey"
       @input="active = 0"

@@ -7,7 +7,19 @@ export const SNIPPETS = {
 pnpm add https://github.com/lukaszraczylo/perfect-design/releases/download/v<version>/perfect-design-ui-<version>.tgz
 pnpm add pinia tailwindcss vue                  # peers the tarball does not bundle
 pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass to <Icon>; no FontAwesome runtime needed`,
-  installNpm: `pnpm add @perfect-design/ui                     # same build, from the npm registry (a mirror, when published)`,
+  installNpm: `pnpm add @perfect-design/ui                     # the same build, from the npm registry`,
+  quickInstall: `pnpm add @perfect-design/ui pinia tailwindcss vue`,
+  quickCss: `@import "tailwindcss";
+@import "@perfect-design/ui/theme.css";
+@source "../node_modules/@perfect-design/ui/dist";`,
+  print: `@import "@perfect-design/ui/print.css"; /* after theme.css and the other theme files */`,
+  resolver: `// vite.config.ts: import components from your templates, with unplugin-vue-components
+import Components from 'unplugin-vue-components/vite'
+import { PerfectDesignResolver } from '@perfect-design/ui/resolver'
+
+export default defineConfig({
+  plugins: [vue(), tailwindcss(), Components({ resolvers: [PerfectDesignResolver()] })],
+})`,
   css: `/* src/style.css */
 @import "tailwindcss";
 @import "@perfect-design/ui/theme.css";
@@ -18,6 +30,7 @@ pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass t
 @import "@perfect-design/ui/fonts.css";           /* optional font families: data-font="serif" */
 @import "@perfect-design/ui/corners.css";         /* optional corner shape: data-corner="squircle" */
 @import "@perfect-design/ui/surfaces.css";        /* optional glass for floating layers: data-surface="glass" */
+@import "@perfect-design/ui/print.css";           /* optional print styles: light tokens, no overlays, whole tables */
 @source "../node_modules/@perfect-design/ui/dist";  /* so Tailwind scans component classes */`,
   main: `import { createApp } from 'vue'
 import { createPinia } from 'pinia'

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import CodeSnippet from '@/components/CodeSnippet.vue'
+import { SNIPPETS } from '@/lib/snippets'
 import { Badge, Button, Input } from '@ui/index'
 import { entries, tree } from '@/lib/registry'
 import { COLOR_GROUPS } from '@/lib/tokens'
@@ -74,8 +76,13 @@ const tokenTotal = COLOR_GROUPS.reduce((n, g) => n + g.tokens.length, 0)
     </section>
 
     <section class="mt-14" aria-labelledby="start">
-      <h2 id="start" class="text-2xl font-semibold tracking-tight">Using it in an existing app</h2>
-      <p class="mt-2 max-w-2xl text-muted-foreground">Token names match shadcn/ui, so most apps swap imports and keep their classes. The <RouterLink to="/guides/migration" class="text-primary underline underline-offset-4">migration guide</RouterLink> lists which local component each one replaces.</p>
+      <h2 id="start" class="text-2xl font-semibold tracking-tight">Install it</h2>
+      <p class="mt-2 max-w-2xl text-muted-foreground">Add the package, import the theme and point Tailwind at the component classes. <RouterLink to="/guides/getting-started" class="text-primary underline underline-offset-4">Getting started</RouterLink> has the full setup.</p>
+      <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CodeSnippet :code="SNIPPETS.quickInstall" label="Terminal" />
+        <CodeSnippet :code="SNIPPETS.quickCss" label="style.css" />
+      </div>
+      <p class="mt-6 max-w-2xl text-muted-foreground">Token names match shadcn/ui, so most existing apps swap imports and keep their classes. The <RouterLink to="/guides/migration" class="text-primary underline underline-offset-4">migration guide</RouterLink> lists which local component each one replaces.</p>
     </section>
   </div>
 </template>

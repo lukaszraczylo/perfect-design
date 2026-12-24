@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
     { path: '/components', name: 'components', component: () => import('@/pages/ComponentsIndexPage.vue') },
     { path: '/components/:group', name: 'group', component: () => import('@/pages/GroupPage.vue'), beforeEnter: (to) => String(to.params.group) in GROUP_META || { name: 'not-found', params: { pathMatch: 'components' }, replace: true } },
     { path: '/components/:group/:slug', name: 'component', component: () => import('@/pages/ComponentPage.vue'), beforeEnter: (to) => !!findEntry(String(to.params.group), String(to.params.slug)) || { name: 'not-found', params: { pathMatch: 'components' }, replace: true } },
+    { path: '/changelog', name: 'changelog', component: () => import('@/pages/ChangelogPage.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/pages/NotFoundPage.vue') },
 ]
 
@@ -47,6 +48,7 @@ export function pageMeta(path: string, params: Record<string, unknown>): { title
     const t = GUIDE_TOPICS.find((x) => x.id === p('topic'))
     return { title: `${t?.title ?? 'Guide'} · Guides · ${SITE}`, description: `${t?.title ?? 'Guide'}: how to install, customise, migrate to and test with ${SITE}.` }
   }
+  if (path === '/changelog') return { title: `Changelog · ${SITE}`, description: `What changed in each release of ${SITE}, with upgrade notes.` }
   if (path === '/components') return { title: `Components · ${SITE}`, description: 'Catalogue of every component, grouped and documented with live examples.' }
   if (params.group && params.slug) {
     const e = findEntry(p('group'), p('slug'))

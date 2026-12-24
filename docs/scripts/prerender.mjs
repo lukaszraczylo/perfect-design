@@ -24,7 +24,7 @@ if (!shell.includes('<div id="app"></div>')) throw new Error('dist/index.html is
 writeFileSync(join(dist, '404.html'), shell) // the empty shell doubles as the 404 / SPA fallback page
 
 const routes = [
-  '/', '/components',
+  '/', '/components', '/changelog',
   ...topicRoutes,
   ...[...new Set(nav.map((c) => c.group))].map((g) => `/components/${g}`),
   ...nav.map((c) => `/components/${c.group}/${c.slug}`),
@@ -33,6 +33,9 @@ const routes = [
 // Canonical origin of the published site (GitHub Pages custom domain). Override with SITE_URL for other hosts.
 const SITE_URL = (process.env.SITE_URL ?? 'https://perfect-design.raczylo.com').replace(/\/$/, '')
 const canonical = (route) => `${SITE_URL}${route === '/' ? '/' : route}`
+
+// The build writes each component page as Markdown too (scripts/component-markdown.ts).
+const markdownLink = (route) => (route.split('/').length === 4 ? `    <link rel="alternate" type="text/markdown" href="${route}.md" />\n` : '')
 
 const TITLE = /<title>[^<]*<\/title>/
 const DESCRIPTION = /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/
@@ -49,7 +52,7 @@ for (const route of routes) {
       .replace('<div id="app"></div>', () => `<div id="app">${html}</div>`)
       .replace(TITLE, () => `<title>${esc(title)}</title>`)
       .replace(DESCRIPTION, () => `<meta name="description" content="${esc(description)}" />`)
-      .replace('</head>', () => `    <link rel="canonical" href="${canonical(route)}" />\n  </head>`)
+      .replace('</head>', () => `    <link rel="canonical" href="${canonical(route)}" />\n${markdownLink(route)}  </head>`)
     const out = route === '/' ? join(dist, 'index.html') : join(dist, route, 'index.html')
     mkdirSync(dirname(out), { recursive: true })
     writeFileSync(out, page)

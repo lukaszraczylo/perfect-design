@@ -33,10 +33,10 @@ const lead: Record<string, string> = {
 <template>
   <PageShell v-if="meta" :title="meta.title" :lead="lead[topic]" :key="topic">
     <template v-if="topic === 'getting-started'">
-      <DocSection title="1. Install" description="GitHub is the primary channel: every tag publishes a GitHub Release with the packed tarball attached. The npm registry is a mirror, used when a release has been published there too.">
+      <DocSection title="1. Install" description="GitHub is the primary channel: every tag publishes a GitHub Release with the packed tarball attached. Each release is on the npm registry too.">
         <CodeSnippet :code="install" />
         <p class="text-sm"><a :href="RELEASES_URL" class="text-primary underline underline-offset-4">Releases and upgrade notes</a></p>
-        <p class="text-sm text-muted-foreground">Or, from the npm registry, when that release exists there:</p>
+        <p class="text-sm text-muted-foreground">Or, from the npm registry:</p>
         <CodeSnippet :code="SNIPPETS.installNpm" />
       </DocSection>
       <DocSection title="2. Wire the CSS"><CodeSnippet :code="SNIPPETS.css" label="style.css" /></DocSection>
@@ -47,6 +47,8 @@ const lead: Record<string, string> = {
       <DocSection title="Forms" description="useForm holds values, errors and submit state. Form moves focus to ErrorSummary when a submit fails."><CodeSnippet :code="SNIPPETS.form" label="Profile.vue" /></DocSection>
       <DocSection title="Toasts" description="Render one Toaster near the app root and push from anywhere. A toast can change in place or follow a promise."><CodeSnippet :code="SNIPPETS.toasts" label="save.ts" /></DocSection>
       <DocSection title="Global components" description="If the app registers components globally, this types entry gives templates completion and prop checks."><CodeSnippet :code="SNIPPETS.global" label="tsconfig.json" /></DocSection>
+      <DocSection title="Import components from templates" description="With unplugin-vue-components you use a component in a template and the build adds its import. Pass a prefix to keep the names apart from your own components."><CodeSnippet :code="SNIPPETS.resolver" label="vite.config.ts" /></DocSection>
+      <DocSection title="Print" description="print.css changes only printed pages: light colours, no sidebars or toasts, and tables in full. Add data-print=&quot;hide&quot; to anything else that must not print."><CodeSnippet :code="SNIPPETS.print" label="style.css" /></DocSection>
       <DocSection title="Requirements"><p class="text-sm">Vue ≥ 3.5 and Tailwind CSS ≥ 4.1 (Vite plugin). Runtime dependencies are deliberately minimal: reka-ui (accessible primitives) and tailwind-merge (class conflict resolution). Pinia ≥ 3 is a peer: the entry point re-exports the theme store, so it must be installed even if you do not use it directly. Icons are plain FontAwesome-shaped data rendered as inline SVG. FontAwesome itself is optional. Variants, class joining, clipboard/debounce helpers and a date engine are in-house.</p></DocSection>
     </template>
     <template v-else-if="topic === 'customisation'">

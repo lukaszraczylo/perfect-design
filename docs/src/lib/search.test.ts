@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DocEntry } from './registry'
-import { searchDocs } from './search'
+import { entries as registry } from './registry'
+import { searchDocs, SYNONYMS } from './search'
 
 const entry = (name: string, extra: Partial<DocEntry> = {}): DocEntry => ({
   name,
@@ -50,6 +51,28 @@ describe('searchDocs', () => {
     expect(find('   ')).toEqual([])
     expect(find('zzzz')).toEqual([])
     expect(searchDocs('sample', Array.from({ length: 20 }, (_, i) => entry(`Sample${i}`)))).toHaveLength(8)
+  })
+
+  it.each([['modal', 'Dialog'], ['drawer', 'Sheet'], ['snackbar', 'Toaster'], ['autocomplete', 'Combobox'], ['otp', 'PinInput']])('finds %s under its other name', (query, name) => {
+    expect(searchDocs(query, [...entries, entry('Sheet'), entry('Toaster'), entry('Combobox'), entry('PinInput')])[0].label).toBe(name)
+  })
+
+  it('finds a component by a whole prop name, once', () => {
+    const words = { Card: ['selectable'], Dialog: ['selectable', 'open'] }
+    expect(searchDocs('selectable', entries, words)).toEqual([
+      { label: 'Card', hint: 'has selectable', to: '/components/forms/card' },
+      { label: 'Dialog', hint: 'has selectable', to: '/components/forms/dialog' },
+    ])
+    expect(searchDocs('selec', entries, words)).toEqual([])
+  })
+
+  it('finds a colour token, also from its utility class', () => {
+    for (const query of ['muted', 'bg-muted']) expect(find(query)[0]).toMatchObject({ label: 'muted', to: '/foundations/colors' })
+  })
+
+  it('names other words only for components that exist', () => {
+    const real = new Set(registry.map((e) => e.name))
+    expect(Object.keys(SYNONYMS).filter((name) => !real.has(name))).toEqual([])
   })
 
   it('copes with a navigation index that has no part names yet', () => {

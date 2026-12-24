@@ -20,12 +20,13 @@ if (typeof window !== 'undefined' && !(window as unknown as { __PRERENDER__?: bo
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import type { ExampleDoc } from '@ui/docs-types'
-import CodeSnippet from './CodeSnippet.vue'
 import DocText from './DocText.vue'
 
 // The live demo chunk (template compiler + the whole library) loads only when an example scrolls near the viewport,
 // or immediately with `?eager` (used by the accessibility sweep so every demo is audited).
 const ExampleLive = defineAsyncComponent(() => import('./ExampleLive.vue'))
+// Holds the list of all exports, which nobody needs before they open the code.
+const ExampleSource = defineAsyncComponent(() => import('./ExampleSource.vue'))
 
 const props = withDefaults(defineProps<{ example: ExampleDoc; eager?: boolean }>(), { eager: false })
 const tab = ref<'preview' | 'code'>('preview')
@@ -54,7 +55,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 
-const fullCode = computed(() => (props.example.script ? `<script setup lang="ts">\n${props.example.script}\n<\/script>\n\n<template>\n${props.example.code.replace(/^/gm, '  ')}\n</template>` : props.example.code))
 const tabs = ['preview', 'code'] as const
 </script>
 
@@ -73,6 +73,6 @@ const tabs = ['preview', 'code'] as const
       <ExampleLive v-if="live" :example="example" />
       <p v-else class="text-sm text-muted-foreground">Loading preview…</p>
     </div>
-    <CodeSnippet v-if="tab === 'code'" :code="fullCode" class="rounded-none border-0" />
+    <ExampleSource v-if="tab === 'code'" :example="example" class="rounded-none border-0" />
   </figure>
 </template>

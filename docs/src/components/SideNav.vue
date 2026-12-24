@@ -23,6 +23,7 @@ const active = 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
     <section>
       <h2 class="mb-1 px-2 text-sm font-semibold text-muted-foreground">Guides</h2>
       <RouterLink v-for="g in GUIDE_TOPICS" :key="g.id" :to="`/guides/${g.id}`" :class="link" :active-class="active">{{ g.title }}</RouterLink>
+      <RouterLink to="/changelog" :class="link" :active-class="active">Changelog</RouterLink>
     </section>
     <section>
       <h2 class="mb-1 px-2 text-sm font-semibold text-muted-foreground">Foundations</h2>
