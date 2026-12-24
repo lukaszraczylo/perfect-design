@@ -33,6 +33,11 @@ export interface BoardColumnLabels {
   cardsMany?: string
 }
 
+export interface BoardColumnExposed {
+  /** Says `message` in the column's status region. */
+  announce: (message: string) => void
+}
+
 export interface BoardColumnProps extends BaseProps {
   /** Unique column id; used as `to` in `move` and provided to child cards as their `from`. */
   id: string

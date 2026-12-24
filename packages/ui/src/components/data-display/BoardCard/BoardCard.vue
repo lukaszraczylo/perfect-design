@@ -2,6 +2,7 @@
 import { computed, inject, onBeforeUnmount, ref, useId } from 'vue'
 import { requireText, violation } from '../../../lib/contract'
 import { isRtl } from '../../../lib/direction'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { faEllipsis } from '../../../lib/icons'
 import { fillTemplate, mergeLabels } from '../../../lib/plural'
 import { cn } from '../../../lib/cn'
@@ -71,6 +72,7 @@ const emit = defineEmits<{
 }>()
 defineSlots<{ default?: (p: { dragging: boolean }) => unknown }>()
 
+const direction = useInheritedDirection()
 const injectedColumn = inject(BoardColumnIdKey, null)
 const from = computed(() => props.columnId ?? injectedColumn?.value)
 const dragging = ref(false)
@@ -201,7 +203,7 @@ const classes = computed(() =>
   >
     <div v-if="moveMenu && !disabled" data-slot="board-card-header" class="flex items-start justify-between gap-2">
       <span v-if="title" data-slot="board-card-title" class="min-w-0 break-words font-medium leading-snug">{{ title }}</span>
-      <DropdownMenu :modal="false">
+      <DropdownMenu :modal="false" :dir="direction">
         <DropdownMenuTrigger as-child>
           <Button data-slot="board-card-move" variant="ghost" size="icon-xs" class="ms-auto pointer-coarse:size-11" :aria-label="menuName">
             <Icon :icon="faEllipsis" />

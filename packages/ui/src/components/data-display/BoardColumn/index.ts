@@ -1,5 +1,5 @@
 export { default as BoardColumn } from './BoardColumn.vue'
-export type { BoardColumnProps, BoardColumnMoveEvent, BoardColumnLabels } from './BoardColumn.vue'
+export type { BoardColumnProps, BoardColumnMoveEvent, BoardColumnLabels, BoardColumnExposed } from './BoardColumn.vue'
 export { useBoardMoves } from './useBoardMoves'
 export type { BoardColumnData, UseBoardMovesOptions } from './useBoardMoves'
 export { boardColumnVariants } from './variants'
