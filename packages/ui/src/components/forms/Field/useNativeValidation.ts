@@ -36,7 +36,13 @@ export function useNativeValidation(el: Ref<HTMLElement | null | undefined>) {
   }
   const bind = (node: HTMLElement | null | undefined) => {
     if (node === bound) return
+    const removed = !!bound && !node
     unbind()
+    // A control that is gone has nothing left to report.
+    if (removed) {
+      failing.value = false
+      field?.setNativeError?.('')
+    }
     if (node) EVENTS.forEach((name) => node.addEventListener(name, sync))
     bound = node ?? null
   }
