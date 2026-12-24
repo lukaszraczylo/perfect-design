@@ -26,7 +26,8 @@ mkdirSync(out, { recursive: true })
 // Against the source, so the check needs no library build.
 writeFileSync(join(out, 'tsconfig.json'), JSON.stringify({
   extends: '../../tsconfig.json',
-  compilerOptions: { paths: { '@perfect-design/ui': ['../../../packages/ui/src/index.ts'], '@ui/*': ['../../../packages/ui/src/*'], '@/*': ['../*'] } },
+  // Relative to the `baseUrl` of docs/tsconfig.json, which is docs/.
+  compilerOptions: { paths: { '@perfect-design/ui': ['../packages/ui/src/index.ts'], '@ui/*': ['../packages/ui/src/*'], '@/*': ['./src/*'] } },
   include: ['./*.vue', '../*.d.ts'],
 }))
 let log = ''
