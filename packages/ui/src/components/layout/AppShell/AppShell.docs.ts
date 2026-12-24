@@ -26,11 +26,11 @@ const doc: ComponentDoc = {
     { name: 'contentPadded', type: 'boolean', default: 'true', description: 'With contentMaxWidth: responsive horizontal padding (px-4 sm:px-6 lg:px-8).' },
     { name: 'lockScroll', type: 'boolean', default: 'true', description: 'Set overflow:hidden on <body> while a drawer is open (below the breakpoint only); the previous value is restored on close and unmount.' },
     { name: 'mainId', type: 'string', default: "'main-content'", description: 'id of the <main> element (skip-link target).' },
-    { name: 'sidebarLabel', type: 'string', default: "'Sidebar'", description: 'aria-label of the primary sidebar landmark.' },
-    { name: 'sidebarEndLabel', type: 'string', default: "'Secondary sidebar'", description: 'aria-label of the end sidebar landmark (dual-sidebar).' },
+    { name: 'sidebarLabel', type: 'string', default: "'Sidebar'", description: 'aria-label of the primary sidebar landmark. Also read from a ConfigProvider as `appShell.sidebar`.' },
+    { name: 'sidebarEndLabel', type: 'string', default: "'Secondary sidebar'", description: 'aria-label of the end sidebar landmark (dual-sidebar). ConfigProvider key `appShell.sidebarEnd`.' },
     { name: 'main', type: 'boolean', default: 'true', description: 'Render the page region as a `<main>` landmark. Set `false` to render a `div` when the shell is embedded in a page that already has a main landmark (live demos, nested apps).' },
     { name: 'skipLink', type: 'boolean', default: 'false', description: 'Render a skip link to the main content (visible on focus).' },
-    { name: 'skipLinkLabel', type: 'string', default: "'Skip to main content'", description: 'Text of the skip link.' },
+    { name: 'skipLinkLabel', type: 'string', default: "'Skip to main content'", description: 'Text of the skip link. ConfigProvider key `appShell.skipLink`.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Root element.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
@@ -201,6 +201,18 @@ const open = ref(false)`,
 </div>`,
       state: () => ({ open: ref(false), faBars }),
     },
+    {
+      title: 'Translated by a provider',
+      description: 'The sidebar names and the skip link come from `appShell.*` labels.',
+      script: `const labels = { 'appShell.sidebar': 'Seitenleiste', 'appShell.skipLink': 'Zum Inhalt springen' }`,
+      state: () => ({ labels: { 'appShell.sidebar': 'Seitenleiste', 'appShell.skipLink': 'Zum Inhalt springen' } }),
+      code: `<ConfigProvider :labels="labels">
+  <AppShell skip-link :main="false" main-id="demo-translated" class="min-h-48 rounded-lg border">
+    <template #sidebar><p class="p-3 text-sm">Navigation</p></template>
+    <p class="p-3 text-sm">Inhalt</p>
+  </AppShell>
+</ConfigProvider>`,
+    },
   ],
   a11y: [
     'Sidebar is a `complementary` landmark (a modal `dialog` while it is an open drawer) with `aria-label` (sidebarLabel); header, main and footer are native landmarks.',
@@ -220,6 +232,7 @@ const open = ref(false)`,
     'Throws a ContractError when `main` is false and the page has no `<main>` (or `role="main"`) landmark elsewhere.',
   ],
   llmNotes: [
+    'Translate the landmark names and the skip link once with ConfigProvider `labels` (`appShell.sidebar`, `appShell.sidebarEnd`, `appShell.skipLink`); the props win.',
     'Call the `close` slot prop when a sidebar link is clicked, so the drawer does not stay over the new page.',
     'Sidebar content is the consumer\'s; AppShell only provides the frame, width, drawer behaviour and tokens.',
     'Bind both v-model:collapsed and v-model:open if you need to persist state; otherwise they work uncontrolled.',

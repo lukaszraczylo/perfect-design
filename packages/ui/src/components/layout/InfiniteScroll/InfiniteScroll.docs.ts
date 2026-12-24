@@ -10,6 +10,7 @@ const doc: ComponentDoc = {
     'Wrap the items of a feed, table or list in `InfiniteScroll`. A hidden sentinel after the content is watched with `IntersectionObserver` (with a scroll-listener fallback when it is unavailable); when it comes within `rootMargin` of the viewport (or of your scroll container via `root`) the component emits `load` once. Set `loading` synchronously in your handler and clear it when the page arrived: the sentinel is re-checked after every loading cycle, so a still-visible sentinel loads the next page. Set `finished` when no more data exists and `error` to show a retry affordance. Do not use it for page-numbered data (use pagination) or for rendering thousands of rows (pair it with VirtualList).',
   status: 'stable',
   props: [
+    { name: 'labels', type: 'Partial<InfiniteScrollLabels>', description: 'Built-in texts `loading`, `end`, `retry`, `error`. Also read from a ConfigProvider as `infiniteScroll.*`.' },
     { name: 'loading', type: 'boolean', default: 'false', description: 'A page is being fetched: shows the loading slot and blocks `load`. Set it synchronously inside `@load`.' },
     { name: 'finished', type: 'boolean', default: 'false', description: 'No more data: shows the end slot and stops observing.' },
     { name: 'error', type: 'boolean | string', default: 'false', description: 'Last fetch failed: shows the error slot with a retry button and stops auto-loading. A string is used as the message.' },
@@ -95,8 +96,16 @@ async function load() {
   <template #end><p class="text-center text-xs text-muted-foreground">No more items.</p></template>
 </InfiniteScroll>`,
     },
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the built-in loading, end, retry and error texts.',
+      code: `<InfiniteScroll finished :labels="{ end: 'Keine weiteren Ergebnisse.' }" @load="() => {}">
+  <p class="text-sm">Sample row</p>
+</InfiniteScroll>`,
+    },
   ],
   a11y: [
+    'When the focused retry button leaves the page, focus moves to the list root, so it does not drop to `body`.',
     'The status area is a polite live region (`role="status"`); the loading and end messages are announced when they appear. The root gets `aria-busy` while loading.',
     'The error block is `role="alert"`; the default retry is a real `button`. Custom error slots must provide a keyboard-reachable retry control.',
     'The sentinel is `aria-hidden`. Consider also offering a manual "Load more" button for keyboard users on very long feeds.',
@@ -111,6 +120,7 @@ async function load() {
     'Throws a ContractError when `root` is a selector that matches no element (or is not a valid selector).',
   ],
   llmNotes: [
+    'Translate the footer with `labels` or ConfigProvider `infiniteScroll.*`; do not replace the slots only to change the words.',
     'Set `loading` to true synchronously in the `@load` handler and false when done; set `finished` when the API returns no more pages.',
     'On failure set `error` (not `finished`) so the user can retry; clear it on `@retry`/`@load`.',
     'Inside a scrolling div pass `root` (element or selector); otherwise the viewport is observed.',

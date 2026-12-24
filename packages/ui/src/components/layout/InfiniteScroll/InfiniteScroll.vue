@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../ConfigProvider/config'
 import {
   infiniteScrollErrorVariants,
   infiniteScrollFooterVariants,
@@ -14,7 +15,11 @@ import {
   type InfiniteScrollVariant,
 } from './variants'
 
+export type InfiniteScrollLabels = { loading: string; end: string; retry: string; error: string }
+
 export interface InfiniteScrollProps extends BaseProps {
+  /** Built-in texts: `loading`, `end`, `retry`, `error`. Also read from a ConfigProvider as `infiniteScroll.*`. */
+  labels?: Partial<InfiniteScrollLabels>
   /** A page is being fetched: shows the `loading` slot and blocks further `load` events. Set it synchronously in your `@load` handler. */
   loading?: boolean
   /** Nothing left to fetch: shows the `end` slot and stops observing. */
@@ -58,6 +63,9 @@ defineSlots<{
   error?: (props: { retry: () => void; error: boolean | string }) => unknown
 }>()
 
+const configured = useConfigLabels('infiniteScroll', { loading: 'Loading…', end: 'No more results.', retry: 'Try again', error: 'Something went wrong.' })
+const text = computed(() => ({ ...configured.value, ...props.labels }))
+const root = ref<HTMLElement | null>(null)
 const sentinel = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | null = null
 let removeFallback: (() => void) | null = null
@@ -74,7 +82,7 @@ const spinnerClasses = computed(() => infiniteScrollSpinnerVariants({ size: size
 
 const canLoad = computed(() => !props.loading && !props.finished && !props.disabled && !props.error)
 const state = computed(() => (props.loading ? 'loading' : props.error ? 'error' : props.finished ? 'finished' : 'idle'))
-const message = computed(() => (typeof props.error === 'string' && props.error ? props.error : 'Something went wrong.'))
+const message = computed(() => (typeof props.error === 'string' && props.error ? props.error : text.value.error))
 
 /** Dedupe: one `load` per tick, and none until `loading` has gone true -> false (when the parent uses it). */
 function release() {
@@ -93,9 +101,19 @@ function trigger() {
 function retry() {
   if (latched || props.loading || props.disabled) return
   latched = true
+  keepFocus()
   emit('retry')
   emit('load')
   release()
+}
+
+// The retry button leaves the page while the next attempt runs, which would drop focus to `body`.
+function keepFocus() {
+  const el = root.value
+  if (!el?.querySelector('[data-slot="infinite-scroll-error"]')?.contains(document.activeElement)) return
+  el.setAttribute('tabindex', '-1')
+  el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true })
+  el.focus({ preventScroll: true })
 }
 
 function resolveRoot(): HTMLElement | null {
@@ -209,17 +227,17 @@ defineExpose({
 </script>
 
 <template>
-  <div data-slot="infinite-scroll" :data-state="state" :data-variant="variant === 'default' ? undefined : variant" :aria-busy="loading ? 'true' : undefined" :class="cn('relative', props.class)">
+  <div ref="root" data-slot="infinite-scroll" :data-state="state" :data-variant="variant === 'default' ? undefined : variant" :aria-busy="loading ? 'true' : undefined" :class="cn('relative', props.class)">
     <slot />
     <div data-slot="infinite-scroll-status" role="status" aria-live="polite">
       <div v-if="loading" data-slot="infinite-scroll-loading" :class="loadingClasses">
         <slot name="loading">
           <span aria-hidden="true" :class="spinnerClasses" />
-          <span>Loading…</span>
+          <span>{{ text.loading }}</span>
         </slot>
       </div>
       <div v-else-if="finished && !error" data-slot="infinite-scroll-end" :class="endClasses">
-        <slot name="end">No more results.</slot>
+        <slot name="end">{{ text.end }}</slot>
       </div>
     </div>
     <div v-if="error && !loading" data-slot="infinite-scroll-error" role="alert" :class="errorClasses">
@@ -232,7 +250,7 @@ defineExpose({
           :disabled="disabled"
           @click="retry"
         >
-          Try again
+          {{ text.retry }}
         </button>
       </slot>
     </div>

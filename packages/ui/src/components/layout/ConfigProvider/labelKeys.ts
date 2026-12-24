@@ -2,6 +2,7 @@
 export const CONFIG_LABEL_KEYS = {
   accentPicker: ['label', 'default', 'indigo', 'emerald', 'rose', 'amber', 'lime', 'violet', 'cyan'],
   activityFeed: ['empty', 'loadMore', 'loading', 'showDetails', 'hideDetails', 'detailsFor', 'undated', 'success', 'warning', 'danger', 'info', 'newEvents*'],
+  appShell: ['sidebar', 'sidebarEnd', 'skipLink'],
   avatar: ['neutral', 'primary', 'success', 'warning', 'danger', 'info'],
   avatarGroup: ['more*'],
   blogCard: ['readTime*'],
@@ -45,6 +46,7 @@ export const CONFIG_LABEL_KEYS = {
   fontPicker: ['label', 'default', 'system', 'humanist', 'geometric', 'grotesque', 'rounded', 'serif', 'slab', 'mono'],
   heatmap: ['less', 'more'],
   imageGrid: ['unavailable'],
+  infiniteScroll: ['loading', 'end', 'retry', 'error'],
   jsonViewer: ['copyPath', 'copyValue', 'pathCopied', 'valueCopied', 'copyFailed', 'more', 'left', 'truncated', 'circular', 'unreadable'],
   kpiTile: ['loading', 'increase', 'decrease', 'noChange', 'progress', 'trend'],
   lightbox: ['unavailable'],
@@ -69,6 +71,7 @@ export const CONFIG_LABEL_KEYS = {
   rateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   RateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   rating: ['name', 'value', 'required'],
+  resizableHandle: ['label'],
   sheetBody: ['label'],
   shortcutsDialog: ['join', 'then', 'control', 'alt', 'option', 'shift', 'command', 'windows', 'escape', 'enter', 'tab', 'space', 'backspace', 'delete', 'insert', 'home', 'end', 'pageUp', 'pageDown', 'arrowUp', 'arrowDown', 'arrowLeft', 'arrowRight', 'questionMark', 'slash', 'period', 'comma', 'plus', 'minus', 'equals', 'leftBracket', 'rightBracket', 'backslash', 'semicolon', 'apostrophe', 'backtick', 'general', 'hotkeyLabel', 'emptyText'],
   sidebarNav: ['toggle'],

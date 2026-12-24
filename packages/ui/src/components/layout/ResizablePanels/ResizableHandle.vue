@@ -3,6 +3,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useAttrs }
 import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../ConfigProvider/config'
 import { nextResizableId, resizableKey } from './context'
 import { resizableHandleSizes, resizableHandleVariants, type ResizableHandleSize, type ResizableHandleVariant } from './variants'
 
@@ -22,6 +23,7 @@ export interface ResizableHandleProps extends BaseProps {
 const props = withDefaults(defineProps<ResizableHandleProps>(), { variant: 'line', size: 'md', grip: false, disabled: false, label: undefined })
 
 const ctx = inject(resizableKey, null)
+const text = useConfigLabels('resizableHandle', { label: 'Resize panels' })
 const attrs = useAttrs()
 onMounted(async () => {
   await nextTick()
@@ -64,7 +66,7 @@ function onKeyDown(e: KeyboardEvent) {
     ref="el"
     data-slot="resizable-handle"
     role="separator"
-    :aria-label="label || 'Resize panels'"
+    :aria-label="label || text.label"
     :aria-orientation="orientation === 'horizontal' ? 'vertical' : 'horizontal'"
     :aria-valuenow="ready ? values.now : undefined"
     :aria-valuemin="ready ? values.min : undefined"

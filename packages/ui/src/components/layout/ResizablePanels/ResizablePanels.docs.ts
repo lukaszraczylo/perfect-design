@@ -151,6 +151,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a ResizablePanel or ResizableHandle is used outside ResizablePanels.',
   ],
   llmNotes: [
+    'Name each handle with `label` or `aria-label`. ConfigProvider `resizableHandle.label` only translates the generic fallback.',
     'One arrow press reopens a collapsed panel at its `minSize`.',
     'Children of ResizablePanels must alternate ResizablePanel, ResizableHandle, ResizablePanel ...; never put two handles in a row.',
     'Give ResizablePanels an explicit height (`class="h-64"`) or a sized parent; the root is `h-full w-full`.',

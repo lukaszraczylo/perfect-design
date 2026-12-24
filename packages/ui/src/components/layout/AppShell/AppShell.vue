@@ -4,6 +4,7 @@ import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../ConfigProvider/config'
 import { containerSizes, containerVariants, type ContainerSize } from '../Container/variants'
 import AppShellSidebar from './AppShellSidebar.vue'
 import {
@@ -85,14 +86,15 @@ const props = withDefaults(defineProps<AppShellProps>(), {
   lockScroll: true,
   mainId: 'main-content',
   main: true,
-  sidebarLabel: 'Sidebar',
-  sidebarEndLabel: 'Secondary sidebar',
   skipLink: false,
-  skipLinkLabel: 'Skip to main content',
   as: 'div',
 })
 
 const slots = useSlots()
+const text = useConfigLabels('appShell', { sidebar: 'Sidebar', sidebarEnd: 'Secondary sidebar', skipLink: 'Skip to main content' })
+const sidebarName = computed(() => props.sidebarLabel ?? text.value.sidebar)
+const sidebarEndName = computed(() => props.sidebarEndLabel ?? text.value.sidebarEnd)
+const skipText = computed(() => props.skipLinkLabel ?? text.value.skipLink)
 const uid = useId()
 const sidebarDomId = computed(() => `${uid}-sidebar`)
 const sidebarEndDomId = computed(() => `${uid}-sidebar-end`)
@@ -235,11 +237,11 @@ watch(breakpoint, listen)
 onMounted(async () => {
   await nextTick()
   // Each sidebar is an <aside> landmark and needs its own name; skip link needs a target and a visible text.
-  if (showPrimary()) requireText('AppShell', 'sidebarLabel', props.sidebarLabel, 'It names the sidebar landmark, e.g. sidebar-label="Project navigation".')
-  if (showSecondary()) requireText('AppShell', 'sidebarEndLabel', props.sidebarEndLabel, 'It names the end sidebar landmark, e.g. sidebar-end-label="Filters".')
+  if (showPrimary()) requireText('AppShell', 'sidebarLabel', sidebarName.value, 'It names the sidebar landmark, e.g. sidebar-label="Project navigation".')
+  if (showSecondary()) requireText('AppShell', 'sidebarEndLabel', sidebarEndName.value, 'It names the end sidebar landmark, e.g. sidebar-end-label="Filters".')
   if (props.skipLink) {
     requireText('AppShell', 'mainId', props.mainId, 'The skip link points at it.')
-    requireText('AppShell', 'skipLinkLabel', props.skipLinkLabel, 'It is the visible text of the skip link.')
+    requireText('AppShell', 'skipLinkLabel', skipText.value, 'It is the visible text of the skip link.')
   }
   // `main` false hands the landmark to the page: a connected shell then needs a <main> somewhere around it.
   const node = root.value?.$el
@@ -294,7 +296,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
       :href="`#${mainId}`"
       class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-(--z-toast) focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
     >
-      {{ skipLinkLabel }}
+      {{ skipText }}
     </a>
     <header
       v-if="headerOutside && $slots.header"
@@ -319,7 +321,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
         side="start"
         :open="open"
         :collapsed="collapsed"
-        :label="sidebarLabel"
+        :label="sidebarName"
         :breakpoint="breakpoint"
         :width="sidebarWidth"
         :rail="railWidth"
@@ -354,7 +356,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
         side="end"
         :open="open"
         :collapsed="collapsed"
-        :label="sidebarLabel"
+        :label="sidebarName"
         :breakpoint="breakpoint"
         :width="sidebarWidth"
         :rail="railWidth"
@@ -371,7 +373,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
         side="end"
         :open="openEnd"
         :collapsed="collapsedEnd"
-        :label="sidebarEndLabel"
+        :label="sidebarEndName"
         :breakpoint="breakpoint"
         :width="sidebarWidth"
         :rail="railWidth"
