@@ -328,12 +328,15 @@ describe('Treemap: customisation', () => {
 })
 
 describe('Treemap: accessible name', () => {
-  it('names each cell itself and hides the possibly truncated tile text from assistive technology', () => {
+  it('keeps the words of the label and value lines apart, so the name can contain the visible text', () => {
     const w = m()
-    const labels = w.findAll('[data-slot="treemap-label"]')
-    expect(labels.length).toBeGreaterThan(0)
-    for (const l of labels) expect(l.attributes('aria-hidden')).toBe('true')
-    for (const c of cells(w)) expect(c.attributes('aria-label')).toBeTruthy()
+    for (const c of cells(w)) {
+      const lines = c.findAll('[data-slot="treemap-label"]')
+      if (lines.length < 2) continue
+      const visible = c.element.textContent!.replace(c.find('title').text(), '')
+      expect(visible).toMatch(new RegExp(`${lines[0]!.text()}\\s+${lines[1]!.text()}`))
+    }
+    expect(cells(w).some((c) => c.findAll('[data-slot="treemap-label"]').length > 1)).toBe(true)
     w.unmount()
   })
 })

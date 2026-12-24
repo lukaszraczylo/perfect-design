@@ -331,15 +331,16 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
             :rx="c.box.w > 8 && c.box.h > 8 ? 2 : 0"
             :class="[c.cls, 'group-hover:stroke-foreground group-focus-visible:stroke-ring group-focus-visible:stroke-3']"
           />
-          <text
-            v-for="(l, i) in c.lines"
-            :key="i"
-            data-slot="treemap-label"
-            aria-hidden="true"
-            :x="l.x" :y="l.y"
-            dominant-baseline="middle"
-            :class="['fill-foreground text-xs tabular-nums', l.strong ? 'font-medium' : '']"
-          >{{ isolate(l.text) }}</text>
+          <!-- The space keeps the words of two lines apart in the visible text that the name must contain. -->
+          <template v-for="(l, i) in c.lines" :key="i">
+            <text
+              data-slot="treemap-label"
+              :x="l.x" :y="l.y"
+              dominant-baseline="middle"
+              :class="['fill-foreground text-xs tabular-nums', l.strong ? 'font-medium' : '']"
+            >{{ isolate(l.text) }}</text>
+            {{ ' ' }}
+          </template>
           <title>{{ c.text }}</title>
         </g>
       </g>
