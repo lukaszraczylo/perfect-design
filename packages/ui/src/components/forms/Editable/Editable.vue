@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
@@ -132,6 +133,12 @@ onMounted(async () => {
 const { message: status, announce } = useAnnouncer()
 let suppressFocusEdit = false
 const locked = computed(() => control.disabled.value || props.readonly)
+// The edit field exists only while editing, so it cannot block a submit on its own.
+useRequiredProxy(
+  () => root.value,
+  () => control.required.value && !props.readonly && value.value === '',
+  () => control.disabled.value,
+)
 
 let alive = true
 onBeforeUnmount(() => (alive = false))

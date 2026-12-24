@@ -6,6 +6,7 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
@@ -237,6 +238,12 @@ function listen(on: boolean) {
 }
 onMounted(() => listen(true))
 onBeforeUnmount(() => listen(false))
+// Blocks the submit and reports to the Field; reka's own hidden input gets no `required`.
+useRequiredProxy(
+  () => rootEl.value,
+  () => control.required.value && !model.value.length,
+  () => control.disabled.value,
+)
 
 useFormReset(
   rootEl,
@@ -275,7 +282,6 @@ const rootClasses = computed(() =>
     :delimiter="delimiter"
     :max="max"
     :disabled="control.disabled.value"
-    :required="control.required.value || undefined"
     :add-on-blur="addOnBlur"
     :name="name"
     :id="control.id.value"
