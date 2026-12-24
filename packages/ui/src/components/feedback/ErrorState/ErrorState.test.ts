@@ -60,7 +60,7 @@ describe('ErrorState', () => {
       const w = mount(ErrorState, { props: { retrying: true } })
       const btn = w.find('[data-slot="error-state-retry"]')
       expect(w.attributes('aria-busy')).toBeUndefined()
-      expect(btn.attributes('disabled')).toBeDefined()
+      expect(btn.attributes('aria-disabled')).toBe('true')
       expect(btn.attributes('aria-busy')).toBe('true')
       await btn.trigger('click')
       expect(w.emitted('retry')).toBeUndefined()

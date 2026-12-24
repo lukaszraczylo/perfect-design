@@ -159,7 +159,7 @@ async function confirm() {
       <p v-if="errorMessage" data-slot="confirm-dialog-error" role="alert" class="text-sm break-words text-destructive">{{ errorMessage }}</p>
       <AlertDialogFooter>
         <AlertDialogCancel data-slot="confirm-dialog-cancel" :disabled="busy">{{ cancelText }}</AlertDialogCancel>
-        <Button data-slot="confirm-dialog-confirm" :variant="confirmVariant" :loading="busy" @click="confirm">
+        <Button data-slot="confirm-dialog-confirm" :variant="confirmVariant" :loading="busy" focusable-while-loading @click="confirm">
           {{ confirmText }}
         </Button>
       </AlertDialogFooter>

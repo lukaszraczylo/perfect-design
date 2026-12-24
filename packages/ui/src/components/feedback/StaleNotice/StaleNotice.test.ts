@@ -68,7 +68,7 @@ describe('StaleNotice', () => {
       const w = mount(StaleNotice, { props: { timestamp: NOW, refreshable: true, refreshing: true } })
       await nextTick()
       const b = w.find('[data-slot="stale-notice-refresh"]')
-      expect(b.attributes('disabled')).toBeDefined()
+      expect(b.attributes('aria-disabled')).toBe('true')
       await b.trigger('click')
       expect(w.emitted('refresh')).toBeUndefined()
     })

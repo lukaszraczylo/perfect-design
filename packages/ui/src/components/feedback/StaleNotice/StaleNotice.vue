@@ -155,7 +155,7 @@ function refresh() {
       <time v-if="valid" :datetime="iso" :title="absolute" class="tabular-nums">{{ relative }}</time>
       <span v-else>{{ text.unknown }}</span>
     </span>
-    <Button v-if="refreshable" data-slot="stale-notice-refresh" size="xs" variant="outline" class="ms-auto" :loading="refreshing" @click="refresh">
+    <Button v-if="refreshable" data-slot="stale-notice-refresh" size="xs" variant="outline" class="ms-auto" :loading="refreshing" focusable-while-loading @click="refresh">
       <Icon v-if="!refreshing" :icon="faRotateRight" />
       {{ text.refresh }}
     </Button>

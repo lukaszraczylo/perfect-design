@@ -469,3 +469,32 @@ describe('server rendering', () => {
     expect(s.toasts.map((t) => t.title)).toEqual(['Client toast'])
   })
 })
+
+describe('a loading action keeps keyboard focus', () => {
+  const ErrorStateCase = async () => (await import('./ErrorState/ErrorState.vue')).default
+  it.each([
+    ['ErrorState', 'error-state-retry', async () => ({ component: await ErrorStateCase(), props: { retrying: true, onRetry: () => {} } })],
+    ['StaleNotice', 'stale-notice-refresh', async () => ({ component: StaleNotice, props: { timestamp: new Date(), refreshable: true, refreshing: true, onRefresh: () => {} } })],
+  ])('%s', async (_name, slot, make) => {
+    const { component, props } = await make()
+    const w = mount(component, { props: props as never, attachTo: document.body })
+    await nextTick()
+    const button = w.find(`[data-slot="${slot}"]`)
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('ConfirmDialog confirm while the action runs', async () => {
+    const w = mount(ConfirmDialog, { props: { open: true, title: 'Delete', onConfirm: () => new Promise<void>(() => {}) }, attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const button = document.querySelector<HTMLButtonElement>('[data-slot="confirm-dialog-confirm"]')!
+    button.click()
+    await nextTick()
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(button.hasAttribute('disabled')).toBe(false)
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+})
