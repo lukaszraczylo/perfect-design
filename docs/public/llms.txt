@@ -8,9 +8,65 @@
 - Wrap form controls in `Field`; give icon-only buttons an aria-label; Dialogs need a DialogTitle.
 - Avoid the LLM tells in LLMSlop.md: no gradients, glass, glows, tracked all-caps eyebrows, hover lift, buzzwords, stock labels ("Get started", "Learn more"), emoji or invented people, quotes and numbers. Follow DESIGN.md.
 
+## Setup
+
+Peers: vue, pinia and tailwindcss. Do all of these, or components render unstyled.
+
+```sh
+# <version> is the latest tag on https://github.com/lukaszraczylo/perfect-design/releases
+pnpm add https://github.com/lukaszraczylo/perfect-design/releases/download/v<version>/perfect-design-ui-<version>.tgz
+pnpm add pinia tailwindcss vue                  # peers the tarball does not bundle
+pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass to <Icon>; no FontAwesome runtime needed
+```
+```css
+/* src/style.css */
+@import "tailwindcss";
+@import "@perfect-design/ui/theme.css";
+@import "@perfect-design/ui/themes/emerald.css"; /* optional accents */
+@import "@perfect-design/ui/palettes.css";        /* optional whole-interface palettes: data-palette="graphite" */
+@import "@perfect-design/ui/packs.css";           /* optional style packs: data-style="workbench" */
+@import "@perfect-design/ui/code-themes.css";     /* optional editor colours for code: data-code-theme="midnight" */
+@import "@perfect-design/ui/fonts.css";           /* optional font families: data-font="serif" */
+@import "@perfect-design/ui/corners.css";         /* optional corner shape: data-corner="squircle" */
+@import "@perfect-design/ui/surfaces.css";        /* optional glass for floating layers: data-surface="glass" */
+@source "../node_modules/@perfect-design/ui/dist";  /* so Tailwind scans component classes */
+```
+```ts
+import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+import { configureStrictMode, useThemeStore } from '@perfect-design/ui'
+import App from './App.vue'
+import './style.css'
+
+// Missing required parts throw while you develop and only log for your users (see Required parts and strict mode).
+configureStrictMode(import.meta.env.DEV ? 'throw' : 'warn')
+
+const app = createApp(App)
+app.use(createPinia())
+useThemeStore().init()   // applies dark class + accent, persists choice
+app.mount('#app')
+```
+
+Apply the saved theme before first paint:
+
+```ts
+// vite.config.ts of a single page app: the same script, inlined into index.html at build time.
+import { themeBootScript } from '@perfect-design/ui'
+import vue from '@vitejs/plugin-vue'
+import { defineConfig, type Plugin } from 'vite'
+
+const themeBoot = (): Plugin => ({
+  name: 'theme-boot',
+  transformIndexHtml: () => [{ tag: 'script', children: themeBootScript, injectTo: 'head-prepend' }],
+})
+
+export default defineConfig({ plugins: [vue(), themeBoot()] })
+```
+
 ## Start here
 - [Getting started](/guides/getting-started): install, CSS wiring, first component
 - [Customisation contract](/guides/customisation): class, variant, size, as, data-slot
+- [Server rendering](/guides/ssr): theme script, hydration order, teleports, locale and store state
 - [Using with LLMs](/guides/llm): prompt and rules for generating UI
 - [Colour tokens](/foundations/colors): every semantic token and its role
 - [Style packs](/foundations/styles): workbench, tactile, editorial, raw, contrast and terminal looks via data-style
@@ -19,6 +75,7 @@
 
 ## primitives
 - [Button](/components/primitives/button): Triggers an action or navigation. The single button used everywhere in the system. (Buttons)
+- [ButtonGroup](/components/primitives/button-group): Joins related action buttons into one control, including a split button. (Buttons)
 - [IconButton](/components/primitives/icon-button): Square icon-only Button with a required accessible label and tooltip title. (Buttons)
 - [Chip](/components/primitives/chip): Compact tag that can be removable and/or selectable (toggle). (Chips)
 - [ShowMore](/components/primitives/show-more): Collapses long content to a number of lines or a height and shows a Show more toggle only when it overflows. (Disclosure)
@@ -90,6 +147,7 @@
 - [TimeRangePicker](/components/forms/time-range-picker): Pick a time window from presets (last 15 minutes to 30 days, today, yesterday) or a custom from and to, as a popover, an inline panel or a segmented row, in an explicit time zone. (Date & time)
 - [Field](/components/forms/field): Form-field wrapper: label, control, hint and error with automatic id, aria-describedby and aria-invalid wiring. (Field wrappers)
 - [Label](/components/forms/label): Accessible form label with optional required indicator and disabled style. (Field wrappers)
+- [PromptAttachments](/components/forms/prompt-attachments): Files attached to a prompt, with size, upload status and progress, remove and retry. (File and media)
 - [FilterBar](/components/forms/filter-bar): A row of applied filters as removable chips with an "Add filter" popover, "Clear all", a polite live region and URL-query helpers. (Filtering)
 - [FieldGroup](/components/forms/field-group): Layout wrapper that stacks or grids several Fields with a consistent gap. (Layout)
 - [Fieldset](/components/forms/fieldset): Native fieldset with legend and description that groups related controls and can disable them all at once. (Layout)
@@ -191,7 +249,10 @@
 - [Treemap](/components/data-display/treemap): Hierarchical tile chart: area follows value, tiles are squarified, groups can be shown as nested containers, and every tile is keyboard reachable. (Charts)
 - [WaterfallChart](/components/data-display/waterfall-chart): Dependency-free SVG waterfall chart: a start value, increases and decreases, subtotals and a total, as bars, steps or lollipops, vertical or horizontal, with connectors and a pattern or marker for decreases. (Charts)
 - [ChatMessage](/components/data-display/chat-message): One chat message with a role, a bubble, plain or card surface, an avatar, a header, a status written as text and hover or focus actions. (Chat)
+- [ChatReasoning](/components/data-display/chat-reasoning): Collapsible reasoning text with a streaming state and a duration in the header. (Chat)
 - [ChatThread](/components/data-display/chat-thread): Scrolling conversation log that follows the latest message, with day separators, a typing indicator, a jump button, older-message loading and one polite announcement region. (Chat)
+- [ChatTool](/components/data-display/chat-tool): One tool call in a conversation: name, status in text and icon, and collapsible input and output. (Chat)
+- [ConversationList](/components/data-display/conversation-list): Past conversations grouped by date, with selection, rename and delete actions and arrow-key navigation. (Chat)
 - [CodeBlock](/components/data-display/code-block): Monospace code panel with copy button, line numbers, titled header and terminal frames, filename header and tabs, diff marks and line highlighting. (Code)
 - [CodeViewer](/components/data-display/code-viewer): Read-only code viewer with built-in tokenizers for JSON, YAML, Go, TOML and shell, foldable regions, line numbers, line highlighting and a copy button. (Code)
 - [DiffViewer](/components/data-display/diff-viewer): Read-only diff of two texts or a unified diff string, in unified, split or inline layout, with word highlights, folded unchanged lines and change-to-change navigation. (Code)
