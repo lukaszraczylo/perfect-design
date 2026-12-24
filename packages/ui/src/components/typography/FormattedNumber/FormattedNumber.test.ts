@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, onErrorCaptured } from 'vue'
+import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 import { ContractError, configureStrictMode } from '../../../lib/contract'
 import { FormattedNumber, formatNumber, formattedNumberVariants } from './index'
 import * as barrel from '../index'
@@ -241,4 +242,11 @@ describe('FormattedNumber', () => {
       expect(barrel.formattedNumberVariants).toBe(formattedNumberVariants)
     })
   })
+})
+
+describe('FormattedNumber provider locale', () => {
+  const render = (props: Record<string, unknown>) =>
+    mount(ConfigProvider, { props: { locale: 'de-DE' }, slots: { default: () => h(FormattedNumber, { value: 1234.5, ...props }) } }).text()
+  it('uses the ConfigProvider locale', () => expect(render({})).toBe('1.234,5'))
+  it('lets the prop win', () => expect(render({ locale: 'en' })).toBe('1,234.5'))
 })

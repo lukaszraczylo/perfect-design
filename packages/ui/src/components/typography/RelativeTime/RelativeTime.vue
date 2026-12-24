@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig } from '../../layout/ConfigProvider/config'
 import { subscribeClock, normalizeInterval } from './clock'
 import {
   formatAbsolute,
@@ -35,7 +36,7 @@ export interface RelativeTimeProps extends BaseProps {
    * relative text appears after mount, so server and client markup match.
    */
   now?: MomentInput
-  /** BCP 47 tag. Defaults to `en`, not the browser locale, so server and client render the same text. */
+  /** BCP 47 tag. Defaults to the ConfigProvider locale, else `en`, never the browser locale, so server and client render the same text. */
   locale?: string
   /** `auto` writes "yesterday" / "tomorrow" where the language has a word, `always` writes "1 day ago". */
   numeric?: RelativeNumeric
@@ -62,7 +63,6 @@ export interface RelativeTimeProps extends BaseProps {
 }
 
 const props = withDefaults(defineProps<RelativeTimeProps>(), {
-  locale: 'en',
   numeric: 'auto',
   unitStyle: 'long',
   minUnit: 'second',
@@ -83,7 +83,8 @@ const clock = ref<number | null>(null)
 const date = computed(() => parseDateTime(props.datetime))
 const pinned = computed(() => toMillis(props.now) !== null)
 const nowMs = computed(() => toMillis(props.now) ?? clock.value)
-const locale = computed(() => resolveLocale(props.locale))
+const config = useConfig()
+const locale = computed(() => resolveLocale(props.locale ?? config.value.locale))
 
 const absolute = computed(() =>
   formatAbsolute(date.value, {

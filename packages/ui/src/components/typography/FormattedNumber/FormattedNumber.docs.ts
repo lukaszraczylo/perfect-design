@@ -8,7 +8,7 @@ const doc: ComponentDoc = {
   description:
     'Use `FormattedNumber` wherever a figure is shown to people: prices, deltas, counts, durations, table cells. It wraps `Intl.NumberFormat`, accepts numbers, bigints and numeric strings (formatted exactly, no float rounding), and never throws on bad input.\n\n' +
     'The number-format "style" is the prop `format` (`decimal`, `percent`, `currency`, `unit`, `compact`), not `style`: in Vue `style` is the inline-style attribute, and a static `style="percent"` is compiled into an empty style object before the component sees it. A dynamic `:style="\'percent\'"` string that names one of the five formats is still accepted as an alias (for code written against the Intl option name), but write `format`. `format="compact"` is decimal style with compact notation ("1.2K"); an explicit `notation` wins over it.\n\n' +
-    '`locale` defaults to `en`, not the browser locale, so server and client render identical text; pass the app locale explicitly. Safe fallbacks (nothing throws): a value that is NaN, Infinity, blank or non-numeric renders `fallback` (default `n/a`); `format="currency"` without a valid `currency`, or `format="unit"` without `unit`, renders plain decimal (and throws a ContractError in strict mode, see `requires`); a malformed `currency` code renders plain decimal; an unknown `unit` renders the plain number followed by the unit text; a malformed `locale` falls back to `en`; fraction digits are clamped to 0 to 20 and `maximumFractionDigits` is raised to `minimumFractionDigits` when smaller. `-0` is shown as `0`. A small negative that rounds to zero ("-0") needs `signDisplay="negative"`.\n\n' +
+    '`locale` defaults to the `ConfigProvider` locale, else `en`, never the browser locale, so server and client render identical text. Safe fallbacks (nothing throws): a value that is NaN, Infinity, blank or non-numeric renders `fallback` (default `n/a`); `format="currency"` without a valid `currency`, or `format="unit"` without `unit`, renders plain decimal (and throws a ContractError in strict mode, see `requires`); a malformed `currency` code renders plain decimal; an unknown `unit` renders the plain number followed by the unit text; a malformed `locale` falls back to `en`; fraction digits are clamped to 0 to 20 and `maximumFractionDigits` is raised to `minimumFractionDigits` when smaller. `-0` is shown as `0`. A small negative that rounds to zero ("-0") needs `signDisplay="negative"`.\n\n' +
     '`tone="positive"`, `"negative"` and `"auto"` (from the sign of the value) add colour AND a visible sign (`signDisplay` defaults to `exceptZero` for them), so colour is never the only signal. Use `formatNumber(value, options)` (exported next to the component) for plain strings such as chart labels or `aria-label`s.',
   status: 'stable',
   props: [
@@ -20,7 +20,7 @@ const doc: ComponentDoc = {
     { name: 'minimumFractionDigits', type: 'number', description: 'Fewest fraction digits, 0 to 20 (clamped).' },
     { name: 'maximumFractionDigits', type: 'number', description: 'Most fraction digits, 0 to 20 (clamped); raised to `minimumFractionDigits` when smaller.' },
     { name: 'signDisplay', type: "'auto' | 'always' | 'never' | 'exceptZero' | 'negative'", description: 'When to show a sign. Defaults to `auto`, or `exceptZero` for the tones `positive`, `negative` and `auto` so the sign backs up the colour.' },
-    { name: 'locale', type: 'string', default: "'en'", description: 'BCP 47 tag (`de-DE`, `ar-EG`). Malformed tags fall back to `en`. Never defaults to the runtime locale, so SSR and hydration agree.' },
+    { name: 'locale', type: 'string', default: "ConfigProvider locale, else 'en'", description: 'BCP 47 tag (`de-DE`, `ar-EG`). Malformed tags fall back to `en`. Never defaults to the runtime locale, so SSR and hydration agree.' },
     { name: 'fallback', type: 'string', default: "'n/a'", description: 'Text for an invalid value. Sets `data-invalid="true"` on the root.' },
     { name: 'tabular', type: 'boolean', default: 'true', description: 'Equal-width figures (`tabular-nums`) so numbers in a column line up.' },
     { name: 'isolate', type: 'boolean', default: 'true', description: 'Wrap the text in a `<bdi>` so a number or its sign never reorders inside right-to-left or mixed-direction text.' },
@@ -129,7 +129,7 @@ const doc: ComponentDoc = {
     'The number-format style prop is `format`, never `style` (a static `style="percent"` is compiled to an empty style object).',
     'Always pass `currency` with `format="currency"` and `unit` with `format="unit"`.',
     '`format="percent"` expects a ratio: 0.25 renders 25%. Pass 25 and you get 2,500%.',
-    'Pass `locale` from app state; the default is `en`, not the browser locale.',
+    'Set the locale once on a ConfigProvider or pass `locale`; the fallback is `en`, not the browser locale.',
     'Use `tone="auto"` or `tone="positive"` for deltas, not a hand-written `text-green-*` class; the sign is added for you.',
     'Use `formatNumber(value, options)` for strings (chart labels, `aria-label`). It takes the same options with `style` instead of `format`, and returns `fallback` for invalid input.',
     'Do not format a number yourself with `toLocaleString` in templates: server and browser locales differ and cause hydration mismatches.',

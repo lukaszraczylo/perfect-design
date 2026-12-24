@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, useAttrs } from 'vue'
 import { Primitive } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useConfig } from '../../layout/ConfigProvider/config'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import {
@@ -43,7 +44,7 @@ export interface FormattedNumberProps extends BaseProps {
   /** 0 to 20; raised to `minimumFractionDigits` when smaller. */
   maximumFractionDigits?: number
   signDisplay?: NumberSignDisplay
-  /** BCP 47 tag. Defaults to `en`, not the browser locale, so server and client render the same text. */
+  /** BCP 47 tag. Defaults to the ConfigProvider locale, else `en`, never the browser locale, so server and client render the same text. */
   locale?: string
   /** Text for NaN, Infinity, blank and non-numeric values. */
   fallback?: string
@@ -77,6 +78,7 @@ const props = withDefaults(defineProps<FormattedNumberProps>(), {
   fallback: 'n/a',
 })
 const attrs = useAttrs()
+const config = useConfig()
 
 const aliasStyle = computed(() => (props.format === undefined && isNumberFormatStyle(attrs.style) ? (attrs.style as NumberFormatStyle) : undefined))
 const format = computed<NumberFormatStyle | undefined>(() => props.format ?? aliasStyle.value)
@@ -109,7 +111,7 @@ const text = computed(() =>
     minimumFractionDigits: props.minimumFractionDigits,
     maximumFractionDigits: props.maximumFractionDigits,
     signDisplay: props.signDisplay ?? (carriesSign.value ? 'exceptZero' : undefined),
-    locale: props.locale,
+    locale: props.locale ?? config.value.locale,
     fallback: props.fallback,
   }),
 )

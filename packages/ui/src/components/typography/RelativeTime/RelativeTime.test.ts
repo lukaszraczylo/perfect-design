@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 import { renderToString } from 'vue/server-renderer'
 import RelativeTime from './RelativeTime.vue'
 import { clockStats } from './clock'
@@ -321,4 +322,14 @@ describe('RelativeTime', () => {
       expect(barrel.selectUnit).toBe(selectUnit)
     })
   })
+})
+
+describe('RelativeTime provider locale', () => {
+  const render = (props: Record<string, unknown>) =>
+    mount(ConfigProvider, {
+      props: { locale: 'de-DE' },
+      slots: { default: () => h(RelativeTime, { datetime: '2026-01-01T00:00:00Z', now: '2026-01-03T00:00:00Z', numeric: 'always', ...props }) },
+    }).find('time')
+  it('uses the ConfigProvider locale', () => expect(render({}).text()).toBe('vor 2 Tagen'))
+  it('lets the prop win', () => expect(render({ locale: 'en' }).text()).toBe('2 days ago'))
 })
