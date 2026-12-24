@@ -20,3 +20,10 @@ describe('getting started CSS', () => {
     expect(at('packs.css')).toBeLessThan(at('fonts.css'))
   })
 })
+
+describe('server rendering snippets', () => {
+  it('passes the same theme options to the boot script and the store', () => {
+    expect(SNIPPETS.ssrTheme).toContain('createThemeBootScript(themeOptions)')
+    expect(SNIPPETS.ssrTheme).toContain('init(themeOptions)')
+  })
+})

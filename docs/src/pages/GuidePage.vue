@@ -84,9 +84,10 @@ const lead: Record<string, string> = {
     <template v-else-if="topic === 'ssr'">
       <DocSection title="1. Server entry" description="Create the app and Pinia for each request. themeBootScript goes in the head, so a saved dark mode shows on the first paint."><CodeSnippet :code="SNIPPETS.ssrServer" label="entry-server.ts" /></DocSection>
       <DocSection title="2. Client entry" description="Call useThemeStore().init() after mount. Before mount it changes the store, and theme controls then differ from the server HTML."><CodeSnippet :code="SNIPPETS.ssrClient" label="entry-client.ts" /></DocSection>
+      <DocSection title="Theme defaults" description="createThemeBootScript(options) and init(options) take the same defaults and storageKey. Give both the same object, or the first paint and the store disagree."><CodeSnippet :code="SNIPPETS.ssrTheme" label="theme.ts" /></DocSection>
       <DocSection title="3. Teleports" description="Open overlays render into context.teleports, not into the app HTML. Put context.teleports.body before the app root."><p class="text-sm">An overlay that is closed on the server adds nothing there.</p></DocSection>
       <DocSection title="4. Locale and time zone" description="Server and browser can have different defaults. Set both explicitly, or dates and numbers can differ on first render."><CodeSnippet :code="SNIPPETS.ssrLocale" label="App.vue" /><p class="text-sm">Pass date-only values to date pickers where you can: an instant near midnight falls on different days in different time zones.</p></DocSection>
-      <DocSection title="5. Store state" description="Copy pinia.state to the client before the app mounts, as the two entries above do."><p class="text-sm">The theme store reads saved choices from the browser in init(), so the server always renders the defaults.</p></DocSection>
+      <DocSection title="5. Store state" description="Copy pinia.state to the client before the app mounts, as the two entries above do."><p class="text-sm">The theme store reads saved choices from the browser in init(), so theme controls in the server HTML show the library defaults until then.</p></DocSection>
     </template>
     <template v-else-if="topic === 'llm'">
       <DocSection title="Machine-readable files">

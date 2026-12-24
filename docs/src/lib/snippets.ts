@@ -84,6 +84,14 @@ if (state) pinia.state.value = state
 app.use(pinia)
 app.mount('#app')
 useThemeStore().init() // after mount, so the first client render matches the server HTML`,
+  ssrTheme: `// theme.ts: product defaults or an own storage key go to both sides.
+import { createThemeBootScript, type ThemeInitOptions } from '@perfect-design/ui'
+
+export const themeOptions: ThemeInitOptions = { defaults: { style: 'workbench' }, storageKey: 'sample-theme' }
+export const bootScript = createThemeBootScript(themeOptions) // entry-server.ts, in place of themeBootScript
+
+// entry-client.ts, after app.mount('#app'):
+// useThemeStore().init(themeOptions)`,
   ssrLocale: `${OPEN}!-- The same locale and time zone on the server and in the browser give the same text. -->
 ${OPEN}ConfigProvider locale="en-GB" time-zone="Europe/London">
   ${OPEN}RouterView />
