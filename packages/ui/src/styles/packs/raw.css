@@ -3,14 +3,18 @@
  * For products that want to look like a tool or a poster and are chosen deliberately, never as an escape from another
  * look. Shadows are solid ink offsets (no blur); borders thicken on the structural parts through their data-slot hooks.
  */
-[data-style="raw"] {
+[data-style="raw"],
+:root:root[data-style="raw"],
+:root:root[data-style="raw"].dark,
+[data-style="raw"] :is([data-palette], [data-theme]),
+[data-style="raw"]:is([data-palette], [data-theme]) {
   --radius: 0px;
   --border: var(--foreground);
-  --shadow-xs: 2px 2px 0 0 var(--foreground);
-  --shadow-sm: 2px 2px 0 0 var(--foreground);
-  --shadow-md: 4px 4px 0 0 var(--foreground);
-  --shadow-lg: 6px 6px 0 0 var(--foreground);
-  --shadow-xl: 8px 8px 0 0 var(--foreground);
+  --pd-shadow-xs: 2px 2px 0 0 var(--foreground);
+  --pd-shadow-sm: 2px 2px 0 0 var(--foreground);
+  --pd-shadow-md: 4px 4px 0 0 var(--foreground);
+  --pd-shadow-lg: 6px 6px 0 0 var(--foreground);
+  --pd-shadow-xl: 8px 8px 0 0 var(--foreground);
 }
 [data-style="raw"] :is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"], [data-slot="alert"]) {
   border-width: 2px;

@@ -6,10 +6,11 @@
 [data-style="editorial"] {
   --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   --radius: 0.125rem;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: 0 0 0 1px var(--border);
-  --shadow-lg: 0 0 0 1px var(--border);
+  --pd-shadow-xs: 0 0 transparent;
+  --pd-shadow-sm: 0 0 transparent;
+  --pd-shadow-md: 0 0 0 1px var(--border);
+  --pd-shadow-lg: 0 0 0 1px var(--border);
+  --pd-shadow-xl: initial;
 }
 [data-style="editorial"] :is(h1, h2, h3, [data-slot="heading"], [data-slot="markdown"] h1, [data-slot="markdown"] h2, [data-slot="markdown"] h3) {
   font-family: var(--font-display);

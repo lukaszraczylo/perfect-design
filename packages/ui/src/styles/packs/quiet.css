@@ -3,22 +3,28 @@
  * inside another pack can restore the core tokens. Values mirror theme.css (the pack test keeps them in sync).
  */
 [data-style="quiet"] {
-  font-family: var(--font-sans);
   --spacing: 0.25rem;
   --radius: 0.5rem;
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-sans);
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 0.875rem;
   --text-base--line-height: 1.375rem;
   --text-md: 1rem;
   --text-md--line-height: 1.625rem;
-  --shadow-xs: 0 1px 1px 0 var(--shadow-color);
-  --shadow-sm: 0 1px 2px 0 var(--shadow-color), 0 1px 3px 0 var(--shadow-color);
-  --shadow-md: 0 4px 8px -2px var(--shadow-color), 0 2px 4px -2px var(--shadow-color);
-  --shadow-lg: 0 12px 24px -6px var(--shadow-color), 0 4px 8px -4px var(--shadow-color);
-  --shadow-xl: 0 24px 48px -12px var(--shadow-color);
+  --pd-shadow-xs: initial;
+  --pd-shadow-sm: initial;
+  --pd-shadow-md: initial;
+  --pd-shadow-lg: initial;
+  --pd-shadow-xl: initial;
+  font-variant-numeric: normal;
+}
+/* Fonts and colours come back only inside a pack that changes them, so an explicit data-font, palette or accent stays. */
+:is([data-style="terminal"], [data-style="editorial"]) [data-style="quiet"]:not([data-font], [data-font] *) {
+  font-family: var(--font-sans);
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+}
+:is([data-style="contrast"], [data-style="raw"]) [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *) {
   --foreground: oklch(0.2 0.01 95);
   --card-foreground: oklch(0.2 0.01 95);
   --popover-foreground: oklch(0.2 0.01 95);
@@ -26,10 +32,9 @@
   --muted-foreground: oklch(0.48 0.01 95);
   --border: oklch(0.915 0.005 95);
   --input: oklch(0.65 0.005 95);
-  font-variant-numeric: normal;
 }
-.dark[data-style="quiet"],
-.dark [data-style="quiet"] {
+.dark :is([data-style="contrast"], [data-style="raw"]) [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *),
+.dark:is([data-style="contrast"], [data-style="raw"]) [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *) {
   --foreground: oklch(0.94 0.005 95);
   --card-foreground: oklch(0.94 0.005 95);
   --popover-foreground: oklch(0.94 0.005 95);

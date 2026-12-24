@@ -5,3 +5,16 @@
 @import "./palettes/nocturne.css";
 @import "./palettes/harbor.css";
 @import "./palette-code.css";
+/* The core colours, so data-palette="default" (the PalettePicker swatch) shows them inside another palette. Mirrors theme.css. */
+[data-palette="default"] {
+  --background: oklch(0.985 0.004 95);
+  --foreground: oklch(0.2 0.01 95);
+  --primary: oklch(0.46 0.09 205);
+  --muted: oklch(0.962 0.004 95);
+}
+.dark [data-palette="default"], [data-palette="default"].dark {
+  --background: oklch(0.19 0.005 95);
+  --foreground: oklch(0.94 0.005 95);
+  --primary: oklch(0.72 0.09 205);
+  --muted: oklch(0.27 0.006 95);
+}

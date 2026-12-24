@@ -12,10 +12,11 @@
   --text-base--line-height: 1.25rem;
   --text-sm: 0.75rem;
   --text-sm--line-height: 1.125rem;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: 0 0 0 1px var(--border);
-  --shadow-lg: 0 0 0 1px var(--border);
+  --pd-shadow-xs: 0 0 transparent;
+  --pd-shadow-sm: 0 0 transparent;
+  --pd-shadow-md: 0 0 0 1px var(--border);
+  --pd-shadow-lg: 0 0 0 1px var(--border);
+  --pd-shadow-xl: initial;
 }
 @media (pointer: coarse) {
   [data-style="terminal"] {

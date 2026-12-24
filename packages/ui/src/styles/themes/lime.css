@@ -1,5 +1,5 @@
 /* "lime" preset: ink and acid lime, an example of a dark-signal brand. Apply with <html data-theme="lime">. A deliberate brand exception, see DESIGN.md section 7. */
-:root[data-theme="lime"] {
+:root[data-theme="lime"], [data-theme="lime"] {
   --background: oklch(0.97 0.006 110);
   --foreground: oklch(0.15 0.005 85);
   --primary: oklch(0.45 0.11 125);
@@ -12,7 +12,7 @@
   --info: oklch(0.46 0.13 235);
   --radius: 0.125rem;
 }
-:root[data-theme="lime"].dark {
+.dark [data-theme="lime"], [data-theme="lime"].dark, :root[data-theme="lime"].dark {
   --background: oklch(0.14 0.003 285);
   --foreground: oklch(0.96 0.005 110);
   --card: oklch(0.18 0.003 285);

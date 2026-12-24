@@ -3,7 +3,11 @@
  * (public services, medical, field tools). Higher-contrast neutrals (text pairs at 7:1 or better, borders at 4.5:1),
  * a thicker focus indicator, larger base text. Everything else stays as designed.
  */
-[data-style="contrast"] {
+/* The doubled :root out-ranks `:root[data-palette]` and `:root[data-theme]`; the :is([data-palette], [data-theme]) forms reach palette and accent regions. */
+[data-style="contrast"],
+:root:root[data-style="contrast"],
+[data-style="contrast"] :is([data-palette], [data-theme]),
+[data-style="contrast"]:is([data-palette], [data-theme]) {
   --foreground: oklch(0.12 0.01 95);
   --card-foreground: oklch(0.12 0.01 95);
   --popover-foreground: oklch(0.12 0.01 95);
@@ -17,7 +21,11 @@
   --text-sm--line-height: 1.375rem;
 }
 .dark[data-style="contrast"],
-.dark [data-style="contrast"] {
+.dark [data-style="contrast"],
+:root:root[data-style="contrast"].dark,
+.dark[data-style="contrast"] :is([data-palette], [data-theme]),
+.dark [data-style="contrast"] :is([data-palette], [data-theme]),
+.dark [data-style="contrast"]:is([data-palette], [data-theme]) {
   --foreground: oklch(0.98 0.005 95);
   --card-foreground: oklch(0.98 0.005 95);
   --popover-foreground: oklch(0.98 0.005 95);

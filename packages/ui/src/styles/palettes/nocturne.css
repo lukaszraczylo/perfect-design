@@ -38,7 +38,7 @@
   --sidebar-accent-foreground: oklch(0.377 0.034 286.9);
   --sidebar-border: oklch(0.955 0 0);
 }
-.dark [data-palette="nocturne"], :root[data-palette="nocturne"].dark {
+.dark [data-palette="nocturne"], [data-palette="nocturne"].dark, :root[data-palette="nocturne"].dark {
   --background: oklch(0.193 0.045 244);
   --card: oklch(0.179 0.037 241.4);
   --popover: oklch(0.179 0.037 241.4);

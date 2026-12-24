@@ -121,7 +121,7 @@ const tokens = (text: string, selector: RegExp): Record<string, string> => {
 }
 
 describe('style packs: contrast pack ratios', () => {
-  const light = { ...tokens(theme, /^:root$/), ...tokens(css.contrast, /^\[data-style="contrast"\]$/) }
+  const light = { ...tokens(theme, /^:root$/), ...tokens(css.contrast, /(^|,\s*)\[data-style="contrast"\](,|$)/) }
   const dark = { ...light, ...tokens(theme, /^\.dark$/), ...tokens(css.contrast, /^\.dark\[data-style="contrast"\]/) }
   const pairs: [string, string, number][] = [
     ['foreground', 'background', 7], ['card-foreground', 'card', 7], ['popover-foreground', 'popover', 7],
@@ -139,6 +139,6 @@ describe('style packs: raw keeps the ink contrast', () => {
   it('its borders and shadows use the foreground token, so they follow light and dark', () => {
     const code = stripComments(css.raw)
     expect(code).toMatch(/--border:\s*var\(--foreground\)/)
-    expect(code).toMatch(/--shadow-md:\s*4px 4px 0 0 var\(--foreground\)/)
+    expect(code).toMatch(/--pd-shadow-md:\s*4px 4px 0 0 var\(--foreground\)/)
   })
 })

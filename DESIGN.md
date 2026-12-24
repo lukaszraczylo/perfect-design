@@ -29,6 +29,8 @@ Accent presets are brand overrides, not options to try out:
 - `violet` is for products whose own brand colour is violet. `cyan` is a sky-blue option, distinct from the petrol default by hue and chroma. Both are opt-in, never the default.
 - `emerald`, `amber`, `rose` are for products that already have that brand colour.
 
+A preset also works on a region: put `data-theme` on any element, and add `class="dark"` there for a dark region. `data-style`, `data-font`, `data-corner`, `data-surface` and `data-palette` work the same way. Content that portals to `<body>` (dialogs, popovers, selects, menus, tooltips, toasts) leaves the region and takes the look of `<html>`, so set an axis on `<html>` when its overlays must match.
+
 No gradients, glows or coloured shadows. Contrast is enforced by `packages/ui/src/__tests__/contrast.test.ts` for every theme.
 
 ## 3. Type
@@ -90,17 +92,19 @@ Privacy blur (`blurred` on Avatar, AvatarGroup, TeamGrid, MediaFrame, ImageGrid,
 
 ## 8. Style packs
 
-The core look (`quiet`) is a decision for most products. Some briefs need a different, equally deliberate look. A style pack restyles the whole system by overriding tokens only (`--spacing`, `--radius`, `--shadow-*`, `--text-*`, `--font-*`, `--border`, `--input`, foreground tokens), plus a few rules on the stable `data-slot` hooks. No component changes its markup. Apply a pack on `<html>` (`useThemeStore().setStyle()`, `StylePicker`) or on a region (`StyleScope`). Packs are 2026 looks chosen from a brief, not trends layered on top: each has an audience and a reason.
+The core look (`quiet`) is a decision for most products. Some briefs need a different, equally deliberate look. A style pack restyles the whole system by overriding tokens only (`--spacing`, `--radius`, `--pd-shadow-*`, `--text-*`, `--font-*`, `--border`, `--input`, foreground tokens), plus a few rules on the stable `data-slot` hooks. No component changes its markup. Apply a pack on `<html>` (`useThemeStore().setStyle()`, `StylePicker`) or on a region (`StyleScope`). Packs are 2026 looks chosen from a brief, not trends layered on top: each has an audience and a reason.
 
 | Pack | Brief it answers | What changes | Guard rails |
 |---|---|---|---|
-| `quiet` | Most products. The default. | Nothing; the file only lets a nested scope restore the core. | |
+| `quiet` | Most products. The default. | Nothing; the file only lets a nested scope restore the core. | It restores colours and fonts only inside a pack that changes them, so a `data-palette`, `data-theme` or `data-font` choice stays. |
 | `workbench` | Tools used all day: consoles, admin, dashboards. Information density beats air. | `--spacing` 0.2rem (20% tighter), 13px base text, 4px radius, tabular figures, hairline depth. | Coarse pointers get normal spacing back so touch targets stay 44px; buttons, icon buttons and toggles never fall below 24px. |
 | `tactile` | Consumer and prosumer products where touch and feel matter. | 10px radius, raised surfaces: inset top highlight plus a contact shadow; buttons sink 1px when pressed. | No gradient, blur or glow; press motion only under `no-preference`; radius stays below the 2xl limit. |
 | `editorial` | Reading: documentation, publications, long-form. | Platform serif for headings and prose, 2px radius, hairline rules instead of shadows, 17px prose at 1.7. | Platform fonts only (no file shipped); cool white, never cream. |
 | `raw` | Products whose brief is blunt and utilitarian. | 0 radius, ink borders, 2px structural borders, hard offset shadows without blur. | Chosen deliberately, never as an escape from another look. |
 | `contrast` | Low vision, glare, public services, field tools. | Text pairs at 7:1 or better, borders at 4.5:1, 3px focus outline, 15px base text. | `packs.test.ts` verifies the 7:1 and 4.5:1 ratios in light and dark. |
 | `terminal` | Developer tools. | Mono interface font, dense spacing, 3px radius, hairline depth. | Normal spacing on coarse pointers; same 24px floor for buttons, icon buttons and toggles. |
+
+Shadows are overridden with `--pd-shadow-xs` to `--pd-shadow-xl`, because Tailwind copies the `--shadow-*` theme values into the utilities. A pack sets all five (`initial` means the core shadow, `0 0 transparent` means none; the keyword `none` would invalidate the focus ring). A `shadow-<colour>` utility recolours the core shadows, not a pack's own.
 
 Rules for packs: tokens and `data-slot` selectors only; no gradient, blur, glow or glass; no hard-coded hex or rgb (the single translucent white highlight in `tactile` is an `oklch()` with alpha); motion only under `prefers-reduced-motion: no-preference`; every pack works in light and dark and in every accent. `packs.test.ts` enforces these and requires every pack to be documented here. A new pack needs a row in this table, a docs example in `StyleScope`, and the CSS file.
 
@@ -145,7 +149,7 @@ Rules for families: platform stacks only (no `@font-face`, `url()` or `@import` 
 
 ## 11. Palettes
 
-A palette recolours the whole interface (surfaces, text, primary actions, status colours, borders, focus ring, charts and code) from one of the most-installed VS Code themes. It is a setting of its own: import `@perfect-design/ui/palettes.css` after the accent presets and before `packs.css`, and set `data-palette` on `<html>` (`useThemeStore().setPalette()`, `PalettePicker`). Each palette has a light and a dark variant and follows the colour mode, so it works with `ThemeToggle` unchanged. A palette replaces the accent preset: choosing one resets the other. Style packs still apply on top, so `contrast` keeps its 7:1 text.
+A palette recolours the whole interface (surfaces, text, primary actions, status colours, borders, focus ring, charts and code) from one of the most-installed VS Code themes. It is a setting of its own: import `@perfect-design/ui/palettes.css` after the accent presets and before `packs.css`, and set `data-palette` on `<html>` (`useThemeStore().setPalette()`, `PalettePicker`). Each palette has a light and a dark variant and follows the colour mode, so it works with `ThemeToggle` unchanged. A palette replaces the accent preset: choosing one resets the other. Style packs still apply on top: the colour blocks of `contrast` and `raw` out-rank palettes and accent presets, so `contrast` keeps its 7:1 text and `raw` its ink borders (`pack-cascade.test.ts`). `class="dark"` with `data-palette` darkens a single region, and `data-palette="default"` shows the core colours.
 
 The families are the five most-installed colour themes on the VS Code Marketplace that ship both a light and a dark variant (queried 2026-11-16). All are MIT licensed. `node scripts/gen-palettes.mjs` reads the published extension files.
 
