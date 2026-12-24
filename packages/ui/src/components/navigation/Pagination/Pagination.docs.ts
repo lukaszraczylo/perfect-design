@@ -22,6 +22,8 @@ const doc: ComponentDoc = {
     { name: 'compact', type: 'boolean', default: 'false', description: 'Same as `variant="compact"`: always use the "Page X of Y" layout.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disable every control.' },
     { name: 'labels', type: 'Partial<PaginationLabels>', description: 'Override nav, first, previous, next, last, page, summary (`{page}`/`{total}` placeholders) for i18n.' },
+    { name: 'hrefFor', type: '(page: number) => string', description: 'Link mode: page and arrow controls render as links to this URL, so they can be shared and crawled. Unavailable arrows stay disabled buttons. Script URLs are dropped.' },
+    { name: 'linkAs', type: 'string | Component', description: 'Link component for link mode, e.g. RouterLink (receives `to`). Plain `<a href>` when omitted.' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the nav.' },
   ],
   emits: [{ name: 'update:page', payload: '[page: number]', description: 'Page changed by the user, or corrected after clamping.' }],
@@ -65,6 +67,15 @@ const doc: ComponentDoc = {
       code: `<Pagination v-model:page="page" :total="90" variant="compact" :show-edges="false" :labels="{ nav: 'Compact pagination' }" />`,
       state: () => ({ page: ref(3) }),
     },
+    {
+      title: 'Links for each page',
+      description: '`hrefFor` turns the controls into links. The demo blocks navigation.',
+      script: `const page = ref(2)`,
+      code: `<div @click.capture.prevent>
+  <Pagination v-model:page="page" :total="90" :href-for="(n) => '/components?page=' + n" :labels="{ nav: 'Linked pagination' }" />
+</div>`,
+      state: () => ({ page: ref(2) }),
+    },
   ],
   a11y: [
     '`<nav aria-label="Pagination">`; the current page button has aria-current="page". Pass `labels.nav` when a page holds more than one pager.',
@@ -79,7 +90,8 @@ const doc: ComponentDoc = {
   ],
   llmNotes: [
     'Use `v-model:page` with a 1-based page; pass `total` as an item count, not a page count.',
-    'Do not clamp the page yourself; the component does and re-emits.',
+    'Do not clamp the page yourself; the component does and re-emits (not while `total` is 0, which also means loading).',
+    'For shareable page URLs pass `href-for`, plus `link-as` RouterLink in a router app; read `page` back from the route.',
     'Pass `labels` when the app is localised.',
   ],
   replaces: ['hand-rolled Pagination markup in app code'],

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import type { PrimitiveProps } from 'reka-ui'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
+import { hasModifier } from '../../../lib/direction'
+import { safeHref } from '../../../lib/safe-href'
 import type { BaseProps } from '../../../lib/types'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Button from '../../primitives/Button/Button.vue'
@@ -58,6 +61,10 @@ export interface PaginationProps extends BaseProps {
   compact?: boolean
   disabled?: boolean
   labels?: Partial<PaginationLabels>
+  /** Link mode: the URL of a page. Page and arrow controls render as links; unavailable arrows stay disabled buttons. */
+  hrefFor?: (page: number) => string
+  /** Link component for link mode, e.g. RouterLink (receives `to`). Plain `<a href>` when omitted. */
+  linkAs?: PrimitiveProps['as']
 }
 
 const DEFAULT_LABELS: PaginationLabels = {
@@ -108,9 +115,10 @@ const current = computed(() => clampInt(inner.value, 1, totalPages.value, 1))
 
 // Keep v-model in sync when the incoming page is invalid or the total shrank below it.
 watch(
-  [current, () => props.page],
-  ([c, p]) => {
-    if (p !== undefined && p !== c) emit('update:page', c)
+  [current, () => props.page, () => clampInt(props.total, 0, Number.MAX_SAFE_INTEGER, 0)],
+  ([c, p, total]) => {
+    // A total of 0 is also what a list reports while it loads, so the requested page is kept.
+    if (total > 0 && p !== undefined && p !== c) emit('update:page', c)
   },
   { immediate: true },
 )
@@ -147,14 +155,28 @@ async function go(next: number) {
   const target = clampInt(next, 1, totalPages.value, current.value)
   if (target === current.value) return
   const from = typeof document === 'undefined' ? null : document.activeElement
+  const inside = !!from && !!root.value?.contains(from)
   if (props.page === undefined) inner.value = target
   emit('update:page', target)
   // A button that just became disabled (Next on the last page) would drop focus to <body>: hand it to a live control.
   await nextTick()
-  if (from instanceof HTMLButtonElement && from.disabled && root.value?.contains(from)) {
-    const fallback = root.value.querySelector<HTMLElement>(atEnd.value ? '[data-slot="pagination-prev"]' : '[data-slot="pagination-next"]')
+  const lost = (from instanceof HTMLButtonElement && from.disabled) || (!!props.hrefFor && !!from && !from.isConnected)
+  if (inside && lost) {
+    const fallback = root.value?.querySelector<HTMLElement>(atEnd.value ? '[data-slot="pagination-prev"]' : '[data-slot="pagination-next"]')
     fallback?.focus()
   }
+}
+
+/** Button props that turn a control into a link; empty when it stays a button. */
+function link(page: number, unavailable = false): Record<string, unknown> {
+  if (!props.hrefFor || props.disabled || unavailable) return {}
+  const url = safeHref(props.hrefFor(page))
+  return props.linkAs ? { as: props.linkAs, to: url } : { as: 'a', href: url }
+}
+function onClick(event: MouseEvent, page: number) {
+  // In link mode a modified or middle click opens the URL elsewhere and leaves this page where it is.
+  if (props.hrefFor && (event.button !== 0 || event.shiftKey || hasModifier(event))) return
+  go(page)
 }
 </script>
 
@@ -178,7 +200,8 @@ async function go(next: number) {
       :class="coarse"
       :disabled="disabled || atStart"
       :aria-label="text.first"
-      @click="go(1)"
+      v-bind="link(1, atStart)"
+      @click="onClick($event, 1)"
     >
       <Icon :icon="faAnglesLeft" class="rtl:rotate-180" />
     </Button>
@@ -189,7 +212,8 @@ async function go(next: number) {
       :size="textSize"
       :rounded="rounded"
       :disabled="disabled || atStart"
-      @click="go(current - 1)"
+      v-bind="link(current - 1, atStart)"
+      @click="onClick($event, current - 1)"
     >
       <Icon :icon="faAngleLeft" class="rtl:rotate-180" />{{ text.previous }}
     </Button>
@@ -202,7 +226,8 @@ async function go(next: number) {
       :class="coarse"
       :disabled="disabled || atStart"
       :aria-label="text.previous"
-      @click="go(current - 1)"
+      v-bind="link(current - 1, atStart)"
+      @click="onClick($event, current - 1)"
     >
       <Icon :icon="faAngleLeft" class="rtl:rotate-180" />
     </Button>
@@ -226,7 +251,8 @@ async function go(next: number) {
           :disabled="disabled"
           :aria-label="`${text.page} ${item}`"
           :aria-current="item === current ? 'page' : undefined"
-          @click="go(item)"
+          v-bind="link(item)"
+      @click="onClick($event, item)"
         >
           {{ item }}
         </Button>
@@ -240,7 +266,8 @@ async function go(next: number) {
       :size="textSize"
       :rounded="rounded"
       :disabled="disabled || atEnd"
-      @click="go(current + 1)"
+      v-bind="link(current + 1, atEnd)"
+      @click="onClick($event, current + 1)"
     >
       {{ text.next }}<Icon :icon="faAngleRight" class="rtl:rotate-180" />
     </Button>
@@ -253,7 +280,8 @@ async function go(next: number) {
       :class="coarse"
       :disabled="disabled || atEnd"
       :aria-label="text.next"
-      @click="go(current + 1)"
+      v-bind="link(current + 1, atEnd)"
+      @click="onClick($event, current + 1)"
     >
       <Icon :icon="faAngleRight" class="rtl:rotate-180" />
     </Button>
@@ -266,7 +294,8 @@ async function go(next: number) {
       :class="coarse"
       :disabled="disabled || atEnd"
       :aria-label="text.last"
-      @click="go(totalPages)"
+      v-bind="link(totalPages, atEnd)"
+      @click="onClick($event, totalPages)"
     >
       <Icon :icon="faAnglesRight" class="rtl:rotate-180" />
     </Button>
