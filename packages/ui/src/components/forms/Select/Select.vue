@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { SelectRoot } from 'reka-ui'
-import { computed } from 'vue'
+import { computed, nextTick, provide, ref } from 'vue'
 import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { SELECT_TRIGGER_KEY } from './context'
 
 export interface SelectProps {
   /** Selected value. Omit for uncontrolled use. Item values must be non-empty strings. */
-  modelValue?: string
+  modelValue?: string | null
   /** Initial value when uncontrolled. */
   defaultValue?: string
   /** Controlled open state (`v-model:open`). */
@@ -30,6 +33,32 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; 'update:open': 
 const control = useFieldControl({ required: () => props.required })
 const required = computed(() => control.required.value)
 
+const inner = ref(props.defaultValue)
+// reka takes `undefined` as "nothing selected", so a `null` model maps to it.
+const current = computed(() => (props.modelValue === undefined ? inner.value : (props.modelValue ?? undefined)))
+const initial = props.modelValue === undefined ? props.defaultValue : (props.modelValue ?? undefined)
+function onUpdate(v: unknown) {
+  inner.value = String(v)
+  emit('update:modelValue', String(v))
+}
+
+const trigger = ref<HTMLElement | null>(null)
+provide(SELECT_TRIGGER_KEY, (el) => (trigger.value = el))
+async function restore() {
+  inner.value = initial
+  if ((current.value ?? '') !== (initial ?? '')) emit('update:modelValue', initial ?? '')
+  await nextTick()
+  // The form reset has put reka's hidden select on its first option, and reka writes it only when the value changes.
+  const native = props.name ? trigger.value?.closest('form')?.elements.namedItem(props.name) : null
+  if (native instanceof HTMLSelectElement) native.value = current.value ?? ''
+}
+useFormReset(trigger, restore)
+useRequiredProxy(
+  () => trigger.value,
+  () => required.value && !current.value,
+  () => control.disabled.value,
+)
+
 useRequiredParts('Select', [
   { part: 'SelectTrigger', hint: 'Compose Select > SelectTrigger (with SelectValue) + SelectContent (with SelectItem).' },
   { part: 'SelectValue', hint: 'Put `<SelectValue placeholder="..." />` inside SelectTrigger so the chosen item is shown.' },
@@ -39,14 +68,14 @@ useRequiredParts('Select', [
 
 <template>
   <SelectRoot
-    :model-value="modelValue"
+    :model-value="current"
     :default-value="defaultValue"
     :open="open"
     :default-open="defaultOpen"
     :disabled="disabled"
     :required="required"
     :name="name"
-    @update:model-value="(v) => emit('update:modelValue', String(v))"
+    @update:model-value="onUpdate"
     @update:open="(v) => emit('update:open', v)"
   >
     <slot />

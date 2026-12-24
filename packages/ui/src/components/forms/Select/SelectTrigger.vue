@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
+import { computed, inject, onMounted, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
 import { SelectIcon, SelectTrigger } from 'reka-ui'
 import { faChevronDown } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -8,6 +8,7 @@ import { useRequireControlName } from '../CheckboxCard/contract-helpers'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
+import { SELECT_TRIGGER_KEY } from './context'
 import { selectTriggerVariants } from './variants'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 
@@ -39,6 +40,8 @@ const describedBy = computed(
 )
 useRegisterPart('Select', 'SelectTrigger')
 const trigger = ref<{ $el: HTMLElement } | null>(null)
+const register = inject(SELECT_TRIGGER_KEY, null)
+onMounted(() => trigger.value && register?.(trigger.value.$el))
 useRequireControlName('SelectTrigger', () => trigger.value?.$el, 'Wrap the Select in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby` on SelectTrigger. The selected value or placeholder is not a name.')
 
 const classes = computed(() =>

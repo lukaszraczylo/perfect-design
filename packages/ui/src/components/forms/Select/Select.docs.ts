@@ -61,7 +61,7 @@ const doc: ComponentDoc = {
     { name: 'SelectSeparator', description: 'Thin divider between groups.', props: [{ name: 'class', type: 'string | object | array', description: 'Merged last.' }] },
   ],
   props: [
-    { name: 'modelValue', type: 'string', description: 'v-model: the selected item value. Uncontrolled when omitted.' },
+    { name: 'modelValue', type: 'string | null', description: 'v-model: the selected item value. Uncontrolled when omitted.' },
     { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (`v-model:open`).' },
     { name: 'defaultOpen', type: 'boolean', description: 'Initial open state when uncontrolled.' },
@@ -169,6 +169,19 @@ const doc: ComponentDoc = {
   </Select>
 </div>`,
     },
+    {
+      title: 'Empty model as null, restored by form reset',
+      description: 'Reset puts the initial value back in the model.',
+      script: 'const plan = ref(null)',
+      code: `<form class="grid max-w-xs gap-3" @submit.prevent>
+  <Select v-model="plan" name="plan">
+    <SelectTrigger aria-label="Sample plan"><SelectValue placeholder="Pick a plan" /></SelectTrigger>
+    <SelectContent><SelectItem value="a">Sample plan A</SelectItem></SelectContent>
+  </Select>
+  <Button type="reset" variant="outline">Reset choice</Button>
+</form>`,
+      state: () => ({ plan: ref(null) }),
+    },
   ],
   a11y: [
     'Trigger is a `role="combobox"` button with `aria-expanded`/`aria-controls`; the list is a `role="listbox"` with `role="option"` items and `aria-selected`.',
@@ -187,6 +200,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `SelectItem` has a missing or empty `value` (the item is not rendered).',
   ],
   llmNotes: [
+    '`v-model` accepts `null` for no selection. A form reset restores the initial value.',
     'Always compose Select > SelectTrigger(SelectValue) + SelectContent(SelectItem...). Put `placeholder` on SelectValue.',
     'SelectItem `value` must be a non-empty string (an empty one raises a ContractError and the item is not rendered); never use "" for "none" - use a placeholder or a "none" sentinel value.',
     'Wrap in Field for label/error; otherwise give SelectTrigger an `aria-label`.',
