@@ -8,6 +8,7 @@ import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import { computeTourPosition, isTourPlacement, resolveTourTarget, type TourPlacement, type TourPosition, type TourRect } from './position'
 import { tourCardVariants, tourSizes, tourVariantNames, type TourSize, type TourVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface TourStep {
   /** Element to highlight: CSS selector, element, or getter. Missing/invalid/hidden targets show a centred card without highlight. `null` marks a step that is centred on purpose; leaving it out is a contract error. */
@@ -80,12 +81,13 @@ const props = withDefaults(defineProps<TourProps>(), {
   closeOnOverlayClick: false,
   scrollIntoView: true,
   teleport: true,
-  nextLabel: 'Next',
-  prevLabel: 'Back',
-  skipLabel: 'Skip',
-  finishLabel: 'Finish',
+  nextLabel: undefined,
+  prevLabel: undefined,
+  skipLabel: undefined,
+  finishLabel: undefined,
   progressFormat: (current: number, total: number) => `${current} / ${total}`,
 })
+const text = useConfigText('tour', props, { nextLabel: 'Next', prevLabel: 'Back', skipLabel: 'Skip', finishLabel: 'Finish' })
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
@@ -402,9 +404,9 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
               <template v-else>{{ progressText }}</template>
             </span>
             <div class="ms-auto flex items-center gap-2">
-              <Button v-if="showSkip && !isLast" data-slot="tour-skip" variant="ghost" size="sm" @click="skip">{{ skipLabel }}</Button>
-              <Button v-if="!isFirst" data-slot="tour-prev" variant="outline" size="sm" @click="prev">{{ prevLabel }}</Button>
-              <Button data-slot="tour-next" size="sm" @click="next">{{ isLast ? finishLabel : nextLabel }}</Button>
+              <Button v-if="showSkip && !isLast" data-slot="tour-skip" variant="ghost" size="sm" @click="skip">{{ text.skipLabel }}</Button>
+              <Button v-if="!isFirst" data-slot="tour-prev" variant="outline" size="sm" @click="prev">{{ text.prevLabel }}</Button>
+              <Button data-slot="tour-next" size="sm" @click="next">{{ isLast ? text.finishLabel : text.nextLabel }}</Button>
             </div>
           </div>
         </div>

@@ -6,10 +6,12 @@ import { useRequireAccessibleName } from '../../../lib/contract'
 import { triggerElement } from '../triggerCheck'
 import { useCommandSize } from './commandContext'
 import { commandListVariants } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export type CommandListProps = ListboxContentProps & { class?: HTMLAttributes['class']; label?: string }
 
-const props = withDefaults(defineProps<CommandListProps>(), { label: 'Results' })
+const props = withDefaults(defineProps<CommandListProps>(), { label: undefined })
+const text = useConfigText('commandList', props, { label: 'Results' })
 const attrs = useAttrs()
 const delegated = computed(() => {
   const { class: _c, label: _l, ...rest } = props
@@ -29,7 +31,7 @@ useRequireAccessibleName('CommandList', () => triggerElement(list.value), 'It de
     :ref="setRef"
     data-slot="command-list"
     v-bind="forwarded"
-    :aria-label="attrs['aria-labelledby'] ? undefined : label"
+    :aria-label="attrs['aria-labelledby'] ? undefined : text.label"
     :class="cn(commandListVariants({ size }), props.class)"
   >
     <div role="presentation">

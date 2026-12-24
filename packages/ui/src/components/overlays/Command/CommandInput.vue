@@ -8,6 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { triggerElement } from '../triggerCheck'
 import { useCommand, useCommandSize } from './commandContext'
 import { commandInputVariants, commandInputWrapperVariants } from './variants'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 
 defineOptions({ inheritAttrs: false })
 
@@ -33,6 +34,7 @@ const forwarded = useForwardProps(delegated)
 const size = useCommandSize()
 const input = useTemplateRef('input')
 useRequireAccessibleName('CommandInput', () => triggerElement(input.value), 'It defaults to `aria-label="Search"`; do not override it with an empty value, pass a descriptive `aria-label` instead.')
+const builtInText = useConfigLabels('commandInput', { label: 'Search' })
 </script>
 
 <template>
@@ -41,7 +43,7 @@ useRequireAccessibleName('CommandInput', () => triggerElement(input.value), 'It 
     <ListboxFilter
       ref="input"
       v-model="value"
-      v-bind="{ 'aria-label': 'Search', ...$attrs, ...forwarded }"
+      v-bind="{ 'aria-label': builtInText.label, ...$attrs, ...forwarded }"
       data-slot="command-input"
       :class="cn(commandInputVariants({ size }), props.class)"
     />
