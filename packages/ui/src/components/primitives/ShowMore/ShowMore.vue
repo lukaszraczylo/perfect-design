@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots, watch } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
@@ -107,11 +107,17 @@ function measure() {
 }
 
 let observer: ResizeObserver | undefined
+// The clamped box keeps its size when its text grows, so content changes need their own trigger.
+let mutations: MutationObserver | undefined
 onMounted(async () => {
   measure()
   if (typeof ResizeObserver !== 'undefined' && contentEl.value) {
     observer = new ResizeObserver(() => measure())
     observer.observe(contentEl.value)
+  }
+  if (typeof MutationObserver !== 'undefined' && contentEl.value) {
+    mutations = new MutationObserver(() => measure())
+    mutations.observe(contentEl.value, { childList: true, characterData: true, subtree: true })
   }
   await nextTick()
   if (!slots.more) requireText('ShowMore', 'moreLabel', props.moreLabel, 'It is the text of the toggle while collapsed, e.g. moreLabel="Show full description".')
@@ -120,7 +126,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = undefined
+  mutations?.disconnect()
+  mutations = undefined
 })
+onUpdated(measure)
 
 // A new clamp invalidates the remembered height.
 watch([() => props.lines, heightPreset], () => {
@@ -128,6 +137,17 @@ watch([() => props.lines, heightPreset], () => {
   measure()
 }, { flush: 'post' })
 watch(isExpanded, () => measure(), { flush: 'post' })
+
+/** A focused link in the clipped part would scroll the box to a random slice, so it expands instead. */
+function onFocusin(e: FocusEvent) {
+  const el = contentEl.value
+  if (!el || isExpanded.value || !overflowing.value || !(e.target instanceof Element)) return
+  const box = el.getBoundingClientRect()
+  const target = e.target.getBoundingClientRect()
+  if (el.scrollTop <= 0 && target.top >= box.top - 1 && target.bottom <= box.bottom + 1) return
+  el.scrollTop = 0
+  expanded.value = true
+}
 
 function toggle() {
   expanded.value = !isExpanded.value
@@ -143,7 +163,7 @@ function toggle() {
     :data-clamp="heightPreset ? 'height' : 'lines'"
     :data-overflowing="overflowing ? '' : undefined"
   >
-    <div :id="contentId" ref="contentEl" data-slot="show-more-content" :class="contentClasses">
+    <div :id="contentId" ref="contentEl" data-slot="show-more-content" :class="contentClasses" @focusin="onFocusin">
       <slot />
     </div>
     <button

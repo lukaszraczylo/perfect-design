@@ -141,6 +141,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `moreLabel` or `lessLabel` is blank (and the matching `more` or `less` slot is not used), because the toggle needs visible text.',
   ],
   llmNotes: [
+    'Content added after mount gets the toggle on its own, and focusing a clipped link expands the block.',
     'Wrap only the content to collapse; do not add your own toggle button or `v-if` on overflow, `ShowMore` measures and renders the toggle itself.',
     'Use `lines` for text and `maxHeight` for mixed content. Never set clamp classes yourself; the values are lookups of literal classes.',
     'Keep `moreLabel` and `lessLabel` non-blank and specific when several `ShowMore` are on one page ("Show full note").',
