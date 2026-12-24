@@ -21,8 +21,8 @@ export interface ProseProps extends BaseProps {
 
 const props = withDefaults(defineProps<ProseProps>(), { size: 'base', tone: 'default', density: 'default', measure: false, as: 'div' })
 const root = ref<unknown>(null)
-// Wide `pre` blocks scroll inside the prose; make them keyboard reachable only while they overflow.
-useFocusableScrollers(root)
+// Wide `pre` blocks and tables scroll inside the prose; make them keyboard reachable only while they overflow.
+useFocusableScrollers(root, 'pre, table')
 const classes = computed(() => cn(proseVariants({ size: props.size, tone: props.tone, density: props.density, measure: props.measure }), props.class))
 </script>
 

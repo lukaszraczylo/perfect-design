@@ -31,6 +31,8 @@ const elements = [
   '[&_table]:my-6 [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm',
   '[&_th]:border-b [&_th]:px-3 [&_th]:py-2 [&_th]:text-start [&_th]:font-semibold',
   '[&_td]:border-b [&_td]:px-3 [&_td]:py-2 [&_td]:align-top',
+  // A block table scrolls on its own, so a wide one cannot widen a phone page.
+  'max-md:[&_table]:block max-md:[&_table]:max-w-full max-md:[&_table]:overflow-x-auto [&_table:focus-visible]:ring-3 [&_table:focus-visible]:ring-ring/40',
   // Media
   '[&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg',
   '[&_figure]:my-6 [&_figcaption]:mt-2 [&_figcaption]:text-sm [&_figcaption]:text-muted-foreground',
@@ -67,7 +69,7 @@ const relaxedElements = [
   '[&_pre]:my-8 [&_blockquote]:my-8 [&_hr]:my-12 [&_table]:my-8 [&_img]:my-8 [&_figure]:my-8',
 ]
 
-export const proseVariants = cva(['text-foreground', ...elements], {
+export const proseVariants = cva(['break-words text-foreground', ...elements], {
   variants: {
     size: {
       xs: 'text-sm',

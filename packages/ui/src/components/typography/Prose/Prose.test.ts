@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import Prose from './Prose.vue'
 import { proseVariants } from './variants'
 
@@ -241,5 +241,23 @@ describe('Prose keyboard access to scrolling code blocks', () => {
     expect(c).toContain('[&_blockquote]:border-s-2')
     expect(c).toContain('[&_th]:text-start')
     expect(c).not.toMatch(/\[&_(?:ul|ol|blockquote)\]:(?:pl|border-l)/)
+  })
+})
+
+describe('Prose on narrow screens', () => {
+  it('breaks long words and scrolls tables inside the block', () => {
+    const c = mount(Prose).classes()
+    expect(c).toEqual(expect.arrayContaining(['break-words', 'max-md:[&_table]:block', 'max-md:[&_table]:overflow-x-auto']))
+  })
+  it('makes an overflowing table a Tab stop', async () => {
+    const w = mount(Prose, { slots: { default: '<table><tbody><tr><td>1</td></tr></tbody></table>' }, attachTo: document.body })
+    const table = w.find('table').element
+    Object.defineProperty(table, 'scrollWidth', { value: 500, configurable: true })
+    Object.defineProperty(table, 'clientWidth', { value: 300, configurable: true })
+    table.querySelector('td')!.textContent = 'changed'
+    w.element.appendChild(document.createElement('p'))
+    await flushPromises()
+    expect(table.getAttribute('tabindex')).toBe('0')
+    w.unmount()
   })
 })
