@@ -45,6 +45,8 @@ export interface InstallTabsProps extends BaseProps {
   label?: string
   /** Milliseconds the "Copied" / "Copy failed" state stays visible. */
   resetAfter?: number
+  /** Remember the chosen tab `label` in `localStorage` under this key; every block with the same key follows. */
+  storageKey?: string
 }
 
 const props = withDefaults(defineProps<InstallTabsProps>(), {
@@ -57,6 +59,7 @@ const props = withDefaults(defineProps<InstallTabsProps>(), {
   copyErrorLabel: 'Copy failed',
   label: 'Install commands',
   resetAfter: 2000,
+  storageKey: undefined,
 })
 const emit = defineEmits<{ 'update:modelValue': [index: number]; copy: [text: string]; 'copy-error': [error: unknown] }>()
 
@@ -99,7 +102,48 @@ function select(i: number) {
   failed.value = false
   clearTimeout(timer)
   if (changed) emit('update:modelValue', i)
+  remember(props.tabs[i]?.label)
 }
+
+const CHOSEN = 'pd:install-tabs'
+function remember(label: string | undefined) {
+  if (!props.storageKey || label === undefined) return
+  try {
+    localStorage.setItem(props.storageKey, label)
+  } catch {
+    // Blocked or full storage: the choice still reaches the other blocks on this page.
+  }
+  window.dispatchEvent(new CustomEvent(CHOSEN, { detail: { key: props.storageKey, label } }))
+}
+function follow(label: unknown) {
+  const i = props.tabs.findIndex((t) => t?.label === label)
+  if (i === -1 || i === active.value) return
+  inner.value = i
+  copied.value = false
+  failed.value = false
+  emit('update:modelValue', i)
+}
+const onChosen = (e: Event) => {
+  const { key, label } = (e as CustomEvent<{ key: string; label: string }>).detail
+  if (key === props.storageKey) follow(label)
+}
+const onStorage = (e: StorageEvent) => {
+  if (e.key === props.storageKey) follow(e.newValue)
+}
+onMounted(() => {
+  if (!props.storageKey) return
+  window.addEventListener(CHOSEN, onChosen)
+  window.addEventListener('storage', onStorage)
+  try {
+    follow(localStorage.getItem(props.storageKey))
+  } catch {
+    // Blocked storage: start on the first tab.
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener(CHOSEN, onChosen)
+  window.removeEventListener('storage', onStorage)
+})
 async function onKeydown(e: KeyboardEvent) {
   const n = count.value
   if (n === 0) return

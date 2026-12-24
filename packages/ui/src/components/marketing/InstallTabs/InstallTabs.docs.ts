@@ -20,6 +20,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', default: "'Install commands'", description: 'Accessible name of the tablist.' },
     { name: 'resetAfter', type: 'number', default: '2000', description: 'Milliseconds before the copied / failed message resets.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes.' },
+    { name: 'storageKey', type: 'string', description: 'Remember the chosen tab `label` in `localStorage` under this key. Every block with the same key follows, on this page and in other browser tabs.' },
   ],
   emits: [
     { name: 'update:modelValue', payload: '[index: number]', description: 'Selected tab changed.' },
@@ -76,6 +77,12 @@ const doc: ComponentDoc = {
       code: `<InstallTabs size="lg" variant="contained" :tabs="tabs" />`,
       state: () => ({ tabs: [{ label: 'npm', code: 'npm install @perfect-design/ui' }, { label: 'pnpm', code: 'pnpm add @perfect-design/ui' }] }),
     },
+    {
+      title: 'Remembered package manager',
+      description: 'Pick a tab once and every block with the same key shows it.',
+      code: `<InstallTabs storage-key="docs-package-manager" :tabs="tabs" />`,
+      state: () => ({ tabs: [{ label: 'pnpm', code: 'pnpm add @perfect-design/ui' }, { label: 'npm', code: 'npm install @perfect-design/ui' }] }),
+    },
   ],
   requires: [
     'Throws a ContractError when `tabs` is empty.',
@@ -90,7 +97,7 @@ const doc: ComponentDoc = {
     'Tabs and the copy button are at least 24px tall and 44px on coarse pointers. In forced-colors mode the active tab is underlined because backgrounds and rings are overridden.',
   ],
   related: ['CopyField', 'Tabs'],
-  llmNotes: ['Choose `variant`: default inside content sections, minimal inside docs prose or a hero, contained over images or tinted backgrounds. Use `size="lg"` for hero commands and `sm` for sidebars.', 'Keep snippets short (one command per tab).', 'Listen to `copy-error` if you need a fallback UI; copying needs a secure context (HTTPS).', 'Use unique tab labels.'],
+  llmNotes: ['Give every package-manager block the same `storage-key`, so one choice applies to all of them.', 'Choose `variant`: default inside content sections, minimal inside docs prose or a hero, contained over images or tinted backgrounds. Use `size="lg"` for hero commands and `sm` for sidebars.', 'Keep snippets short (one command per tab).', 'Listen to `copy-error` if you need a fallback UI; copying needs a secure context (HTTPS).', 'Use unique tab labels.'],
   replaces: ['hand-rolled InstallTabs markup in app code'],
 }
 export default doc
