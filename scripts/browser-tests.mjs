@@ -71,6 +71,12 @@ try {
       console.log(`SELF TEST FAILED: state-check did not detect controls whose state is invisible (exit ${broken.status})`)
       failed++
     } else console.log('self test ok: state-check detects invisible state')
+    // The forced-colors pass must not report a ring that is there: its screenshots once dropped the forced palette.
+    const forced = spawnSync('node', ['scripts/state-check.mjs', base, '--routes', '/components/primitives/icon-button', '--forced-colors'], { encoding: 'utf8' })
+    if (forced.status !== 0) {
+      console.log(`SELF TEST FAILED: forced-colors state check reports a sound page (exit ${forced.status})\n${forced.stdout}${forced.stderr}`)
+      failed++
+    } else console.log('self test ok: state-check reads focus in forced colors')
   }
   if (want('classes')) {
     // The unstyled-class check must notice a class that has no CSS rule.

@@ -31,6 +31,7 @@ if (!routes.length) {
 
 const TOGGLES = ['[role=checkbox]', '[role=switch]', '[role=radio]', '[role=tab]', '[role=menuitemcheckbox]', 'button[aria-pressed]', 'input[type=checkbox]', 'input[type=radio]'].join(',')
 const FOCUS_SELECTOR = 'a[href],button,input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"]),[role=checkbox],[role=switch],[role=radio],[role=tab],[role=slider],[role=combobox],[role=menuitem]'
+const STILL = '*, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }'
 const MAX_TOGGLES = 4
 const MAX_FOCUS = 8
 
@@ -83,10 +84,16 @@ for (const route of routes) for (const scheme of SCHEMES) queue.push({ route, sc
 
 /** Pixels of an element with a margin around it, so an outline counts. */
 async function pixels(page, handle) {
-  const box = await handle.boundingBox()
+  // Page coordinates: the clip is measured from the document, not from the viewport.
+  const box = await handle.evaluate((el) => {
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    const r = el.getBoundingClientRect()
+    return r.width && r.height ? { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height } : null
+  })
   if (!box) return null
   const pad = 6
-  return page.screenshot({ encoding: 'base64', clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + pad * 2, height: box.height + pad * 2 } })
+  // Capturing beyond the viewport drops the forced palette for the rest of the page while the media query still matches.
+  return page.screenshot({ encoding: 'base64', captureBeyondViewport: false, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + pad * 2, height: box.height + pad * 2 } })
 }
 
 /** The element that shows the state: a visually hidden native input shows it on its label. */
@@ -180,7 +187,7 @@ async function worker() {
       initIds.push(init.identifier)
       await page.goto(`${base}${route}?eager`, { waitUntil: 'networkidle0', timeout: 30000 })
       await page.waitForSelector('[data-testid=example-preview] *', { timeout: 10000 }).catch(() => {})
-      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + inject })
+      await page.addStyleTag({ content: STILL + inject })
       await page.evaluate(`window.__snap = (${snapshotFn.toString()})(); window.__state = ${stateOf.toString()}`)
       if (scheme === 'forced') {
         // Puppeteer's own media emulation refuses forced-colors.
@@ -202,7 +209,7 @@ async function worker() {
         await page.evaluate(([want, co, su]) => localStorage.setItem('pd-theme', JSON.stringify({ mode: want, accent: 'default', corner: co, surface: su })), [scheme, corner, surface])
         await page.reload({ waitUntil: 'networkidle0', timeout: 30000 })
         await page.waitForFunction((want) => document.documentElement.classList.contains('dark') === want, { timeout: 25000 }, scheme === 'dark').catch(() => {})
-        await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + inject })
+        await page.addStyleTag({ content: STILL + inject })
         await page.evaluate(`window.__snap = (${snapshotFn.toString()})(); window.__state = ${stateOf.toString()}`)
         dark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
       }
