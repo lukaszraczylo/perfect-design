@@ -3,13 +3,14 @@ import { computed, getCurrentInstance, nextTick, onMounted, useAttrs, useId, use
 import { violation } from '../../../lib/contract'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { faArrowRight } from '../../../lib/icons'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import MediaFrame from '../MediaFrame/MediaFrame.vue'
 import { mediaFrameVariantNames, type MediaFrameVariant } from '../MediaFrame/variants'
 import { headingTag, oneOf } from '../shared/pick'
-import { insetFocus } from '../shared/styles'
+import { insetFocus, onPrimary } from '../shared/styles'
 import {
   heroBackgrounds,
   heroLeftVariants,
@@ -136,7 +137,7 @@ const showBento = computed(() => kind.value === 'bento' && !!slots.bento)
 const rootClass = computed(() =>
   cn(
     heroVariants({ variant: kind.value, size: size.value }),
-    imageMode.value && (showImage.value ? 'bg-muted text-foreground' : 'bg-primary text-primary-foreground'),
+    imageMode.value && (showImage.value ? 'bg-muted text-foreground' : cn('bg-primary text-primary-foreground', onPrimary)),
     props.class,
   ),
 )
@@ -195,10 +196,10 @@ const mediaClass = computed(() =>
     <div data-slot="hero-inner" :class="innerClass">
       <div data-slot="hero-content" :class="contentClass">
         <component
-          :is="announcementHref ? 'a' : 'div'"
+          :is="safeHref(announcementHref) ? 'a' : 'div'"
           v-if="showAnnouncement"
           data-slot="hero-announcement"
-          :href="announcementHref || undefined"
+          :href="safeHref(announcementHref)"
           :class="
             cn(
               'inline-flex min-h-6 items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium',

@@ -5,6 +5,7 @@ import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { headingTag, oneOf } from '../shared/pick'
+import { onPrimary } from '../shared/styles'
 import {
   ctaBandActionsVariants,
   ctaBandHeadlineVariants,
@@ -59,7 +60,7 @@ const sizeName = computed(() => resolveCtaBandSize(props.size))
 const shapeName = computed(() => resolveCtaBandShape(props.shape))
 const hasText = computed(() => !!(props.headline || props.subtext || slots.headline || slots.subtext))
 const tag = computed(() => headingTag(props.level, 'h2'))
-const classes = computed(() => cn(ctaBandVariants({ variant: kind.value, tone: toneName.value, size: sizeName.value, shape: shapeName.value }), props.class))
+const classes = computed(() => cn(ctaBandVariants({ variant: kind.value, tone: toneName.value, size: sizeName.value, shape: shapeName.value }), toneName.value === 'primary' && onPrimary, props.class))
 </script>
 
 <template>

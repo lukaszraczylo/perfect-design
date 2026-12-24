@@ -6,10 +6,12 @@ import { ctaBandHeadlineVariants, ctaBandVariantNames, ctaBandVariants, resolveC
 const m = (props: Record<string, unknown> = {}) => mount(CtaBand, { props: { headline: 'Open the catalogue', ...props }, slots: { actions: '<a href="/x">Open</a>' } })
 const headline = (w: ReturnType<typeof m>) => w.find('[data-slot="cta-band-headline"]')
 
+import { onPrimary } from '../shared/styles'
+
 describe('CtaBand size and shape', () => {
   it('defaults keep the original classes and report md / rounded', () => {
     const w = m()
-    expect(w.classes().join(' ')).toBe('rounded-lg px-6 py-12 sm:px-12 sm:py-16 bg-primary text-primary-foreground')
+    expect(w.classes().join(' ')).toBe(`rounded-lg px-6 py-12 sm:px-12 sm:py-16 bg-primary text-primary-foreground ${onPrimary}`)
     expect(headline(w).attributes('class')).toBe('text-balance break-words font-semibold tracking-tight text-3xl sm:text-4xl')
     expect([w.attributes('data-size'), w.attributes('data-shape')]).toEqual(['md', 'rounded'])
   })
