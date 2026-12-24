@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, provide, ref, watch } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import type { PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { RequiredPartsProbe, requireText, useRequiredParts } from '../../../lib/contract'
+import { mergeLabels, pluralText, type PluralLabel } from '../../../lib/plural'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import BreadcrumbEllipsis from './BreadcrumbEllipsis.vue'
 import BreadcrumbItem from './BreadcrumbItem.vue'
@@ -22,6 +24,9 @@ export interface BreadcrumbItemData {
   icon?: IconDefinition
 }
 
+/** `showHidden` names the ellipsis button; `{count}` is replaced and plural forms are `showHiddenOne`, `showHiddenFew`, ... */
+export type BreadcrumbLabels = PluralLabel<'showHidden'>
+
 export interface BreadcrumbProps extends BaseProps {
   /** Items-array API. Omit and use the compound parts in the default slot for full control. The last item is the current page. */
   items?: BreadcrumbItemData[]
@@ -35,7 +40,10 @@ export interface BreadcrumbProps extends BaseProps {
   size?: BreadcrumbSize
   /** Glyph between entries: `chevron` (default), `slash` or `dot`. Unknown values fall back to `chevron`. The `separator` slot replaces it. */
   separator?: BreadcrumbSeparatorKind
+  labels?: Partial<BreadcrumbLabels>
 }
+
+const DEFAULT_LABELS: BreadcrumbLabels = { showHidden: 'Show {count} hidden items', showHiddenOne: 'Show {count} hidden item' }
 
 useRequiredParts('Breadcrumb', [{ part: 'BreadcrumbPage', hint: 'The last item of `items` is the current page; in compound mode render it with BreadcrumbPage.' }])
 onMounted(() => requireText('Breadcrumb', 'label', props.label, 'It names the landmark, for example "Breadcrumb".'))
@@ -68,16 +76,28 @@ const entries = computed<Entry[]>(() => {
   return [all[0], { kind: 'ellipsis', hidden: all.length - max }, ...all.slice(all.length - tail)]
 })
 const lastIndex = computed(() => list.value.length - 1)
+
+const config = useConfig()
+const configured = useConfigLabels('breadcrumb', DEFAULT_LABELS, ['showHidden'])
+const text = computed(() => mergeLabels(configured.value, props.labels, ['showHidden']))
+
+const root = ref<HTMLElement | null>(null)
+// The ellipsis button unmounts, so focus moves to what it revealed.
+async function expand() {
+  expanded.value = true
+  await nextTick()
+  root.value?.querySelectorAll('[data-slot="breadcrumb-item"]')[1]?.querySelector<HTMLElement>('a[href], button, [tabindex]')?.focus()
+}
 </script>
 
 <template>
-  <nav data-slot="breadcrumb" :aria-label="label" :data-size="size" :data-separator="separatorKind" :class="cn(props.class)">
+  <nav ref="root" data-slot="breadcrumb" :aria-label="label" :data-size="size" :data-separator="separatorKind" :class="cn(props.class)">
     <RequiredPartsProbe owner="Breadcrumb" />
     <BreadcrumbList v-if="list.length">
       <template v-for="(entry, i) in entries" :key="entry.kind === 'item' ? `i${entry.index}` : 'ellipsis'">
         <BreadcrumbSeparator v-if="i > 0"><slot name="separator" /></BreadcrumbSeparator>
         <BreadcrumbItem v-if="entry.kind === 'ellipsis'">
-          <BreadcrumbEllipsis :label="`Show ${entry.hidden} hidden ${entry.hidden === 1 ? 'item' : 'items'}`" @click="expanded = true" />
+          <BreadcrumbEllipsis :label="pluralText(text, 'showHidden', entry.hidden, config.locale)" @click="expand" />
         </BreadcrumbItem>
         <BreadcrumbItem v-else>
           <BreadcrumbPage v-if="entry.index === lastIndex">

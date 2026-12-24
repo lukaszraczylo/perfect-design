@@ -33,6 +33,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', default: "'Breadcrumb'", description: 'aria-label of the nav landmark.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size and gap of the trail. Unknown values fall back to `md`.' },
     { name: 'separator', type: "'chevron' | 'slash' | 'dot'", default: "'chevron'", description: 'Glyph between entries. Compound `BreadcrumbSeparator` parts follow it too. The `separator` slot replaces it. Unknown values fall back to `chevron`.' },
+    { name: 'labels', type: 'Partial<BreadcrumbLabels>', description: 'Name of the ellipsis button: `showHidden` with `{count}`, plus plural forms such as `showHiddenOne`. Also set by ConfigProvider `breadcrumb.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the nav.' },
   ],
   slots: [
@@ -102,8 +103,14 @@ const doc: ComponentDoc = {
   </Breadcrumb>
 </div>`,
     },
+    {
+      title: 'Translated ellipsis',
+      description: '`labels` names the button that stands in for hidden items.',
+      code: `<Breadcrumb label="Sample translated trail" :max-items="2" :labels="{ showHidden: '{count} more levels', showHiddenOne: '{count} more level' }" :items="[{ label: 'Home', href: '/' }, { label: 'Library', href: '/components' }, { label: 'Guides', href: '/guides/getting-started' }, { label: 'Current page' }]" @click.prevent />`,
+    },
   ],
   a11y: [
+    'Activating the ellipsis moves focus to the first link it reveals.',
     '`<nav aria-label="Breadcrumb">` containing an ordered list. Pass a distinct `label` when a page holds more than one trail.',
     '`size` and `separator` only change the look: the separators stay `aria-hidden` for every glyph, so a slash or dot is never read out, and the current page is still marked with aria-current.',
     'Current page has aria-current="page"; separators are aria-hidden and flip in RTL.',
@@ -120,6 +127,8 @@ const doc: ComponentDoc = {
     'The last entry of `items` is the current page and is not a link.',
     'For RouterLink use `link-as`, never onClick + router.push.',
     'Use `max-items` (not CSS) to handle long trails.',
+    'Localise the ellipsis with `labels.showHidden` or ConfigProvider `breadcrumb.*`.',
+    '`href` values with a script scheme are dropped.',
   ],
   replaces: ['shadcn-vue Breadcrumb', 'hand-rolled Breadcrumb markup in app code'],
 }

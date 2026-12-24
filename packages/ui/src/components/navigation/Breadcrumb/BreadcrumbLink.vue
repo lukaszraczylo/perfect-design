@@ -4,6 +4,7 @@ import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName, violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
+import { safeHref } from '../../../lib/safe-href'
 import type { BaseProps } from '../../../lib/types'
 
 export interface BreadcrumbLinkProps extends BaseProps {
@@ -19,10 +20,10 @@ const props = withDefaults(defineProps<BreadcrumbLinkProps>(), { as: 'a' })
 const linkAttrs = computed(() => {
   if (props.asChild) return {}
   if (props.as === 'a') {
-    const target = props.href ?? (typeof props.to === 'string' ? props.to : undefined)
-    return target === undefined ? {} : { href: target }
+    const href = safeHref(props.href ?? props.to)
+    return href === undefined ? {} : { href }
   }
-  if (typeof props.as !== 'string') return { to: props.to ?? props.href }
+  if (typeof props.as !== 'string') return { to: props.to ?? safeHref(props.href) }
   return {}
 })
 
@@ -31,7 +32,7 @@ onMounted(async () => {
   await nextTick()
   // A string `as` other than `a` (a button with @click) carries its own action; `as-child` leaves the target to the child.
   const needsTarget = !props.asChild && (props.as === 'a' || typeof props.as !== 'string')
-  const target = props.to ?? props.href
+  const target = props.as === 'a' ? (props.href ?? (typeof props.to === 'string' ? props.to : undefined)) : (props.to ?? props.href)
   if (needsTarget && (target === undefined || target === '')) {
     violation('BreadcrumbLink', 'requires-href', 'requires `href` or `to`. A link without a target is not focusable and goes nowhere; use BreadcrumbPage for the current page.')
   }
