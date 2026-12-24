@@ -517,7 +517,7 @@ describe('links, sheets, scroll containers and overflow', () => {
 
     it('opens the parent of a child the injected predicate marks active', () => {
       show(SidebarNav, { props: { groups }, global: { provide: { [NAV_IS_ACTIVE_KEY as symbol]: (to: string) => to === '/users/list' } } })
-      expect(q('[data-slot="sidebar-nav-parent"]').getAttribute('aria-expanded')).toBe('true')
+      expect(q('[data-slot="sidebar-nav-toggle"]').getAttribute('aria-expanded')).toBe('true')
       expect(activeLabels()).toEqual(['List'])
     })
 
