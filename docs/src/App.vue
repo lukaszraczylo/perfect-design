@@ -6,6 +6,7 @@ import { Button, Icon, NativeSelect, THEME_PALETTES, useThemeStore } from '@ui/i
 import type { ThemePalette } from '@ui/index'
 import SideNav from '@/components/SideNav.vue'
 import SearchBox from '@/components/SearchBox.vue'
+import { LIBRARY_VERSION, RELEASES_URL } from '@/lib/version'
 
 const theme = useThemeStore()
 const route = useRoute()
@@ -42,6 +43,7 @@ const modeLabel = computed(() => `Colour mode: ${shownMode.value}. Click to chan
       <span class="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">P</span>
       Perfect Design
     </RouterLink>
+    <a v-if="LIBRARY_VERSION" :href="RELEASES_URL" class="hidden py-1 text-xs text-muted-foreground tabular-nums underline underline-offset-4 sm:inline">v{{ LIBRARY_VERSION }}<span class="sr-only">, releases</span></a>
     <div class="ms-auto flex items-center gap-2">
       <SearchBox class="hidden sm:block" />
       <NativeSelect size="xs" aria-label="Palette" class="hidden w-32 sm:block" :model-value="shownPalette" :options="paletteOptions" @update:model-value="(v) => theme.setPalette(v as ThemePalette)" />
@@ -53,6 +55,7 @@ const modeLabel = computed(() => `Colour mode: ${shownMode.value}. Click to chan
       <SearchBox class="mb-4 sm:hidden" />
       <NativeSelect size="sm" aria-label="Palette" class="mb-4 sm:hidden" :model-value="shownPalette" :options="paletteOptions" @update:model-value="(v) => theme.setPalette(v as ThemePalette)" />
       <SideNav />
+      <a v-if="LIBRARY_VERSION" :href="RELEASES_URL" class="mt-4 inline-block py-1 text-xs text-muted-foreground underline underline-offset-4 sm:hidden">Version {{ LIBRARY_VERSION }}, releases</a>
     </aside>
     <main id="main" tabindex="-1" class="min-w-0 flex-1 px-4 py-8 outline-none sm:px-10 sm:py-10"><RouterView /></main>
   </div>

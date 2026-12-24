@@ -30,6 +30,7 @@ pnpm add https://github.com/lukaszraczylo/perfect-design/releases/download/v<ver
 @import "tailwindcss";
 @import "@perfect-design/ui/theme.css";
 @import "@perfect-design/ui/themes/emerald.css"; /* optional accent preset */
+@import "@perfect-design/ui/packs.css";          /* needed for style packs: data-style="workbench" */
 @source "../node_modules/@perfect-design/ui/dist";  /* Tailwind must scan the component classes */
 ```
 
@@ -46,6 +47,9 @@ app.use(createPinia())
 useThemeStore().init()   // applies dark class and accent, persists the choice
 app.mount('#app')
 ```
+
+With server rendering, call `init()` after `app.mount` so the first client render matches the server HTML. See the *Server rendering* guide.
+If you register components globally, add `"types": ["@perfect-design/ui/global"]` to `tsconfig.json`.
 
 ## Use
 
@@ -71,7 +75,7 @@ override CSS custom properties, or switch the whole surface with a style pack
 
 ## What is inside
 
-- `theme.css` — tokens (colour, type, radius, spacing) and five accent presets under `themes/`
+- `theme.css` — tokens (colour, type, radius, spacing) and seven accent presets under `themes/`
 - six style packs under `packs/` — workbench, tactile, editorial, raw, contrast, terminal
 - components across primitives, typography, layout, forms, feedback, overlays, navigation,
   data display (including charts) and marketing sections

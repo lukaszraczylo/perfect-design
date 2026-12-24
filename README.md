@@ -18,10 +18,10 @@ The npm registry is a mirror, used only when that release has been published the
 npm install @perfect-design/ui
 ```
 
-Then import `@perfect-design/ui/theme.css` and add `@source "../node_modules/@perfect-design/ui/dist"` so Tailwind scans the component classes. Full steps: the *Getting started* guide on the docs site.
+Then import `@perfect-design/ui/theme.css` (and `@perfect-design/ui/packs.css` if you use style packs) and add `@source "../node_modules/@perfect-design/ui/dist"` so Tailwind scans the component classes. Full steps: the *Getting started* guide on the docs site.
 
 ```
-packages/ui     @perfect-design/ui: tokens (theme.css + 5 accent presets), components, Pinia stores, tests
+packages/ui     @perfect-design/ui: tokens (theme.css + 7 accent presets), components, Pinia stores, tests
 docs            documentation website (Vite + Vue): foundations, guides, every component with live examples
 scripts         generate-llms.ts → llms.txt, llms-full.txt, components.manifest.json
 AGENTS.md       the contract for humans and LLMs

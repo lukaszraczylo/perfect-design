@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
@@ -30,6 +31,20 @@ function themeBoot(): Plugin {
   return { name: 'theme-boot', transformIndexHtml: () => [{ tag: 'script', children: themeBootScript, injectTo: 'head-prepend' }] }
 }
 
+/** The version the site describes: the latest release tag, or `PD_VERSION`. */
+function releaseVersion(): string {
+  const tag =
+    process.env.PD_VERSION ??
+    (() => {
+      try {
+        return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString()
+      } catch {
+        return '' // a shallow clone or a source archive has no tags
+      }
+    })()
+  return tag.trim().replace(/^v/, '')
+}
+
 export default defineConfig({
   plugins: [vue(), tailwindcss(), serveWellKnown(), themeBoot()],
   resolve: {
@@ -38,7 +53,10 @@ export default defineConfig({
       { find: '@ui', replacement: fileURLToPath(new URL('../packages/ui/src', import.meta.url)) },
     ],
   },
-  define: process.env.DEBUG_HYDRATION ? { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'true' } : {},
+  define: {
+    __PD_VERSION__: JSON.stringify(releaseVersion()),
+    ...(process.env.DEBUG_HYDRATION ? { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'true' } : {}),
+  },
   ssr: { noExternal: [/^@perfect-design\//] },
   // ngrok (and any other tunnel) proxies the request under a public hostname, which Vite's
   // DNS-rebinding guard rejects. The leading dot allows every ngrok subdomain, since a free

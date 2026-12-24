@@ -19,6 +19,7 @@ export const GUIDE_TOPICS = [
   { id: 'migration', title: 'Migrating existing apps' },
   { id: 'contracts', title: 'Required parts and strict mode' },
   { id: 'testing', title: 'Testing' },
+  { id: 'ssr', title: 'Server rendering' },
   { id: 'llm', title: 'Using with LLMs' },
 ] as const
 
