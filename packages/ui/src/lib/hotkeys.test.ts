@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { computed, createSSRApp, defineComponent, effectScope, h, nextTick, ref } from 'vue'
+import { KeepAlive, computed, createSSRApp, defineComponent, effectScope, h, nextTick, ref, shallowRef, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
   DEFAULT_SEQUENCE_TIMEOUT,
@@ -1028,5 +1028,63 @@ describe('SSR', () => {
     const html = await renderToString(createSSRApp(App))
     expect(html).toBe('<p>ssr</p>')
     expect(useHotkeyRegistry().value).toHaveLength(0)
+  })
+})
+
+describe('non-Latin layouts', () => {
+  it.each(['ctrlKey', 'metaKey'] as const)('%s+letter falls back to the physical key when the character is not ASCII', (modifier) => {
+    const handler = vi.fn()
+    const scope = effectScope()
+    scope.run(() => useHotkeys({ [modifier === 'ctrlKey' ? 'ctrl+k' : 'meta+k']: handler }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'л', code: 'KeyK', [modifier]: true, bubbles: true }))
+    expect(handler).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('keeps the produced letter on a Latin layout and ignores the code without Ctrl or Meta', () => {
+    const k = vi.fn()
+    const scope = effectScope()
+    scope.run(() => useHotkeys({ 'ctrl+k': k, k }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 't', code: 'KeyK', ctrlKey: true, bubbles: true }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'л', code: 'KeyK', bubbles: true }))
+    expect(k).not.toHaveBeenCalled()
+    scope.stop()
+  })
+})
+
+describe('KeepAlive', () => {
+  it('drops the shortcuts of a deactivated page and restores them on return', async () => {
+    const handler = vi.fn()
+    const A = defineComponent({
+      setup() {
+        useHotkeys({ s: { handler, description: 'Save page A' } })
+        return () => h('p', 'a')
+      },
+    })
+    const B = defineComponent({ setup: () => () => h('p', 'b') })
+    const page = shallowRef<Component>(A)
+    const w = mount(defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(page.value) }) }))
+    const press = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }))
+    press()
+    expect(handler).toHaveBeenCalledTimes(1)
+    page.value = B
+    await nextTick()
+    press()
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(listHotkeys().map((i) => i.description)).not.toContain('Save page A')
+    page.value = A
+    await nextTick()
+    press()
+    expect(handler).toHaveBeenCalledTimes(2)
+    expect(listHotkeys().filter((i) => i.description === 'Save page A')).toHaveLength(1)
+    w.unmount()
+    expect(listHotkeys().map((i) => i.description)).not.toContain('Save page A')
+  })
+})
+
+describe('translated spoken words', () => {
+  it('replaces only the given words', () => {
+    expect(formatHotkey('ctrl+?', false, { control: 'Steuerung', join: 'und', questionMark: 'Fragezeichen' })!.spoken).toBe('Steuerung und Fragezeichen')
+    expect(formatHotkey('g then d', false, { then: 'dann' })!.spoken).toBe('G dann D')
   })
 })

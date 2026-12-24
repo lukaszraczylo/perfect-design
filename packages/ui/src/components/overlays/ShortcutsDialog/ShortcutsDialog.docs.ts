@@ -32,6 +32,7 @@ const doc: ComponentDoc = {
     { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: 'Max width from the `sm` breakpoint up: max-w-sm, max-w-lg, max-w-2xl, max-w-4xl. Unknown values fall back to md.' },
     { name: 'layout', type: "'list' | 'columns'", default: "'list'", description: '`list` stacks the groups in one column; `columns` uses two columns from the `sm` breakpoint up. Unknown values fall back to list.' },
     { name: 'density', type: "'comfortable' | 'compact'", default: "'comfortable'", description: 'Row padding, text size and key chip size. Unknown values fall back to comfortable.' },
+    { name: 'labels', type: 'Partial<ShortcutsDialogLabels>', description: 'Built-in strings: `general`, `then`, `join` (the spoken "plus"), `hotkeyLabel`, `emptyText` and the spoken key names (`control`, `command`, `questionMark`, `arrowUp` and so on). Also read from a ConfigProvider as `shortcutsDialog.*`.' },
     { name: 'headingLevel', type: '3 | 4 | 5 | 6', default: '3', description: 'Heading level of the group names. Unknown values fall back to 3.' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the dialog panel (wins over internal classes).' },
   ],
@@ -166,6 +167,15 @@ useHotkeys(
         return { region, count }
       },
     },
+    {
+      title: 'Translated strings',
+      script: `const open = ref(false)`,
+      code: `<div>
+  <Button variant="outline" @click="open = true">Tastenkürzel anzeigen</Button>
+  <ShortcutsDialog v-model:open="open" title="Tastenkürzel" hotkey="" :registered="false" :shortcuts="[{ keys: 'g then d', description: 'Zur Übersicht' }]" :labels="{ general: 'Allgemein', then: 'dann' }" />
+</div>`,
+      state: () => ({ open: ref(false) }),
+    },
   ],
   a11y: [
     'Built on Dialog: role=dialog, focus is trapped and returns to the trigger on close, Esc closes, the title names it.',
@@ -179,6 +189,7 @@ useHotkeys(
     'Throws a ContractError when `hotkey` is not a valid key combination (use an empty string to turn it off).',
   ],
   llmNotes: [
+    'Translate the "General" heading, "then" and spoken key names with `labels` or ConfigProvider `shortcutsDialog.*`.',
     'Render one ShortcutsDialog per app; register shortcuts with useHotkeys and give each a `description` and `group` so it is listed.',
     'Always set `title`. Use `hotkey=""` for a second dialog on the same page: two dialogs with the same hotkey conflict.',
     'Write combos as "mod+k", "g then d", "?" or "esc". `mod` is Cmd on macOS and Ctrl elsewhere. Never write "shift+/" for "?".',

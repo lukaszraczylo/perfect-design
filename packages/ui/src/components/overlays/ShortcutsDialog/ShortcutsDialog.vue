@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, useId, type HTMLAttributes } from 'vue'
-import { formatHotkey, listHotkeys, parseHotkey, useHotkeys } from '../../../lib/hotkeys'
+import { DEFAULT_SPOKEN_HOTKEY_WORDS, formatHotkey, listHotkeys, parseHotkey, useHotkeys } from '../../../lib/hotkeys'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { requireText, violation } from '../../../lib/contract'
 import Kbd from '../../primitives/Kbd/Kbd.vue'
 import KbdGroup from '../../primitives/Kbd/KbdGroup.vue'
@@ -22,6 +23,15 @@ import {
   type ShortcutsDialogLayout,
   type ShortcutsDialogSize,
 } from './variants'
+
+const DEFAULT_LABELS = {
+  ...DEFAULT_SPOKEN_HOTKEY_WORDS,
+  general: 'General',
+  hotkeyLabel: 'Show keyboard shortcuts',
+  emptyText: 'No keyboard shortcuts are registered on this page.',
+}
+
+export type ShortcutsDialogLabels = typeof DEFAULT_LABELS
 
 /** A shortcut listed next to the registered ones, e.g. one the browser or the OS owns. */
 export interface ShortcutItem {
@@ -56,22 +66,28 @@ export interface ShortcutsDialogProps {
   density?: ShortcutsDialogDensity
   /** Heading level of the group names: 3, 4, 5 or 6. The dialog title is an h2. */
   headingLevel?: ShortcutsDialogHeadingLevel
+  /** Built-in strings and spoken key names. Also read from a ConfigProvider as `shortcutsDialog.*`. `hotkeyLabel` and `emptyText` win over them. */
+  labels?: Partial<ShortcutsDialogLabels>
 }
 
 const props = withDefaults(defineProps<ShortcutsDialogProps>(), {
   description: undefined,
   hotkey: '?',
-  hotkeyLabel: 'Show keyboard shortcuts',
+  hotkeyLabel: undefined,
   registered: true,
   shortcuts: () => [],
-  emptyText: 'No keyboard shortcuts are registered on this page.',
+  emptyText: undefined,
   size: 'md',
   layout: 'list',
   density: 'comfortable',
   headingLevel: 3,
+  labels: undefined,
 })
 defineOptions({ inheritAttrs: false })
 const open = defineModel<boolean>('open', { default: false })
+
+const configured = useConfigLabels('shortcutsDialog', DEFAULT_LABELS)
+const text = computed<ShortcutsDialogLabels>(() => ({ ...configured.value, ...props.labels }))
 
 const hotkeyValid = computed(() => props.hotkey.trim() !== '' && parseHotkey(props.hotkey) !== null)
 
@@ -83,7 +99,7 @@ onMounted(async () => {
   }
 })
 
-useHotkeys(() => (hotkeyValid.value ? { [props.hotkey]: { handler: () => (open.value = true), description: props.hotkeyLabel, group: 'General' } } : {}))
+useHotkeys(() => (hotkeyValid.value ? { [props.hotkey]: { handler: () => (open.value = true), description: props.hotkeyLabel ?? text.value.hotkeyLabel, group: 'General' } } : {}))
 
 interface Row {
   key: string
@@ -97,14 +113,15 @@ const rows = computed<Row[]>(() => {
   const out: Row[] = []
   const seen = new Set<string>()
   const add = (group: string, description: string, labels: string[][], spoken: string) => {
+    if (group === 'General') group = text.value.general
     const id = `${group}\u0000${description}\u0000${JSON.stringify(labels)}`
     if (seen.has(id)) return
     seen.add(id)
     out.push({ key: id, labels, spoken, description, group })
   }
-  if (props.registered) for (const item of listHotkeys()) add(item.group, item.description, item.labels, item.spoken)
+  if (props.registered) for (const item of listHotkeys(undefined, text.value)) add(item.group, item.description, item.labels, item.spoken)
   for (const item of props.shortcuts ?? []) {
-    const formatted = formatHotkey(item?.keys)
+    const formatted = formatHotkey(item?.keys, undefined, text.value)
     if (!formatted || typeof item.description !== 'string' || item.description.trim() === '') continue
     add(item.group?.trim() || 'General', item.description, formatted.labels, formatted.spoken)
   }
@@ -146,7 +163,7 @@ const kbdSize = computed(() => (densityKey.value === 'compact' ? 'sm' : 'md'))
               <span data-slot="shortcuts-dialog-keys" class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                 <span class="sr-only">{{ row.spoken }}</span>
                 <template v-for="(step, stepIndex) in row.labels" :key="stepIndex">
-                  <span v-if="stepIndex > 0" aria-hidden="true" class="text-xs text-muted-foreground">then</span>
+                  <span v-if="stepIndex > 0" aria-hidden="true" class="text-xs text-muted-foreground">{{ text.then }}</span>
                   <KbdGroup aria-hidden="true" :size="kbdSize">
                     <Kbd v-for="(label, labelIndex) in step" :key="labelIndex" :size="kbdSize">{{ label }}</Kbd>
                   </KbdGroup>
@@ -155,7 +172,7 @@ const kbdSize = computed(() => (densityKey.value === 'compact' ? 'sm' : 'md'))
             </li>
           </ul>
         </div>
-        <p v-if="groups.length === 0" data-slot="shortcuts-dialog-empty" class="text-sm text-muted-foreground">{{ emptyText }}</p>
+        <p v-if="groups.length === 0" data-slot="shortcuts-dialog-empty" class="text-sm text-muted-foreground">{{ emptyText ?? text.emptyText }}</p>
       </div>
     </DialogContent>
   </Dialog>

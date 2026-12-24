@@ -11,7 +11,8 @@
  *   silent in production. Invalid combos are ignored (and warned about in development), never thrown.
  * No dependencies beyond Vue; every listener and timer is removed when the owning scope is disposed.
  */
-import { computed, getCurrentInstance, getCurrentScope, onMounted, onScopeDispose, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
+import { computed, getCurrentInstance, getCurrentScope, onActivated, onDeactivated, onMounted, onScopeDispose, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
+import { isDev } from './dev'
 
 /* ------------------------------------------------------------------ types */
 
@@ -155,15 +156,6 @@ export function isMacPlatform(): boolean {
   }
 }
 
-/** Development builds warn about conflicts and invalid combos; production builds (and unknown bundlers) stay silent. */
-function isDev(): boolean {
-  const env = (import.meta as { env?: { DEV?: boolean; PROD?: boolean } }).env
-  const node = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NODE_ENV
-  const production = env?.PROD === true || env?.DEV === false || node === 'production'
-  const development = env?.DEV === true || node === 'development' || node === 'test'
-  return development && !production
-}
-
 function warn(message: string) {
   if (isDev()) console.warn(`[perfect-design] useHotkeys: ${message}`)
 }
@@ -244,47 +236,102 @@ const KEY_LABELS: Record<string, string> = {
   arrowright: '→',
 }
 
-const KEY_SPOKEN: Record<string, string> = {
+/** English words of the spoken form. Pass replacements to `formatHotkey` or `listHotkeys` to translate them. */
+export const DEFAULT_SPOKEN_HOTKEY_WORDS = {
+  join: 'plus',
+  then: 'then',
+  control: 'Control',
+  alt: 'Alt',
+  option: 'Option',
+  shift: 'Shift',
+  command: 'Command',
+  windows: 'Windows',
   escape: 'Escape',
-  arrowup: 'Up arrow',
-  arrowdown: 'Down arrow',
-  arrowleft: 'Left arrow',
-  arrowright: 'Right arrow',
-  '?': 'Question mark',
-  '/': 'Slash',
-  '.': 'Period',
-  ',': 'Comma',
-  '+': 'Plus',
-  '-': 'Minus',
-  '=': 'Equals',
-  '[': 'Left bracket',
-  ']': 'Right bracket',
-  '\\': 'Backslash',
-  ';': 'Semicolon',
-  "'": 'Apostrophe',
-  '`': 'Backtick',
+  enter: 'Enter',
+  tab: 'Tab',
+  space: 'Space',
+  backspace: 'Backspace',
+  delete: 'Delete',
+  insert: 'Insert',
+  home: 'Home',
+  end: 'End',
+  pageUp: 'Page Up',
+  pageDown: 'Page Down',
+  arrowUp: 'Up arrow',
+  arrowDown: 'Down arrow',
+  arrowLeft: 'Left arrow',
+  arrowRight: 'Right arrow',
+  questionMark: 'Question mark',
+  slash: 'Slash',
+  period: 'Period',
+  comma: 'Comma',
+  plus: 'Plus',
+  minus: 'Minus',
+  equals: 'Equals',
+  leftBracket: 'Left bracket',
+  rightBracket: 'Right bracket',
+  backslash: 'Backslash',
+  semicolon: 'Semicolon',
+  apostrophe: 'Apostrophe',
+  backtick: 'Backtick',
+}
+
+export type SpokenHotkeyWords = typeof DEFAULT_SPOKEN_HOTKEY_WORDS
+
+const SPOKEN_KEY_WORDS: Record<string, keyof SpokenHotkeyWords> = {
+  escape: 'escape',
+  enter: 'enter',
+  tab: 'tab',
+  space: 'space',
+  backspace: 'backspace',
+  delete: 'delete',
+  insert: 'insert',
+  home: 'home',
+  end: 'end',
+  pageup: 'pageUp',
+  pagedown: 'pageDown',
+  arrowup: 'arrowUp',
+  arrowdown: 'arrowDown',
+  arrowleft: 'arrowLeft',
+  arrowright: 'arrowRight',
+  '?': 'questionMark',
+  '/': 'slash',
+  '.': 'period',
+  ',': 'comma',
+  '+': 'plus',
+  '-': 'minus',
+  '=': 'equals',
+  '[': 'leftBracket',
+  ']': 'rightBracket',
+  '\\': 'backslash',
+  ';': 'semicolon',
+  "'": 'apostrophe',
+  '`': 'backtick',
 }
 
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-function stepLabels(step: HotkeyStep, mac: boolean): { labels: string[]; spoken: string } {
+function stepLabels(step: HotkeyStep, mac: boolean, words: SpokenHotkeyWords): { labels: string[]; spoken: string } {
   const labels: string[] = []
   const spoken: string[] = []
-  if (step.ctrl) (labels.push(mac ? '⌃' : 'Ctrl'), spoken.push('Control'))
-  if (step.alt) (labels.push(mac ? '⌥' : 'Alt'), spoken.push(mac ? 'Option' : 'Alt'))
-  if (step.shift) (labels.push(mac ? '⇧' : 'Shift'), spoken.push('Shift'))
-  if (step.meta) (labels.push(mac ? '⌘' : 'Meta'), spoken.push(mac ? 'Command' : 'Windows'))
-  labels.push(own(KEY_LABELS, step.key) ?? (FUNCTION_KEY.test(step.key) ? step.key.toUpperCase() : upperFirst(step.key)))
-  spoken.push(own(KEY_SPOKEN, step.key) ?? own(KEY_LABELS, step.key) ?? (FUNCTION_KEY.test(step.key) ? step.key.toUpperCase() : upperFirst(step.key)))
-  return { labels, spoken: spoken.join(' plus ') }
+  if (step.ctrl) (labels.push(mac ? '⌃' : 'Ctrl'), spoken.push(words.control))
+  if (step.alt) (labels.push(mac ? '⌥' : 'Alt'), spoken.push(mac ? words.option : words.alt))
+  if (step.shift) (labels.push(mac ? '⇧' : 'Shift'), spoken.push(words.shift))
+  if (step.meta) (labels.push(mac ? '⌘' : 'Meta'), spoken.push(mac ? words.command : words.windows))
+  const plain = FUNCTION_KEY.test(step.key) ? step.key.toUpperCase() : upperFirst(step.key)
+  const word = own(SPOKEN_KEY_WORDS, step.key)
+  labels.push(own(KEY_LABELS, step.key) ?? plain)
+  spoken.push(word ? words[word] : plain)
+  return { labels, spoken: spoken.join(` ${words.join} `) }
 }
 
 /** Key labels and a spoken form for a combo, using Mac symbols on macOS. `null` when the combo is invalid. */
-export function formatHotkey(keys: unknown, mac: boolean = isMacPlatform()): FormattedHotkey | null {
+export function formatHotkey(keys: unknown, mac: boolean = isMacPlatform(), words: Partial<SpokenHotkeyWords> = {}): FormattedHotkey | null {
   const parsed = parseHotkey(keys, mac)
   if (!parsed) return null
-  const parts = parsed.steps.map((s) => stepLabels(s, mac))
-  return { labels: parts.map((p) => p.labels), spoken: parts.map((p) => p.spoken).join(' then ') }
+  const all = { ...DEFAULT_SPOKEN_HOTKEY_WORDS, ...words }
+  const parts = parsed.steps.map((s) => stepLabels(s, mac, all))
+  return { labels: parts.map((p) => p.labels), spoken: parts.map((p) => p.spoken).join(` ${all.then} `) }
 }
 
 /* ------------------------------------------------------------------ registry */
@@ -321,11 +368,11 @@ export function useHotkeyRegistry(): Readonly<ShallowRef<HotkeyRegistryEntry[]>>
 }
 
 /** Entries that are documented, visible and enabled, formatted for display. Reactive when read inside `computed`/render. */
-export function listHotkeys(mac: boolean = isMacPlatform()): HotkeyListItem[] {
+export function listHotkeys(mac: boolean = isMacPlatform(), words: Partial<SpokenHotkeyWords> = {}): HotkeyListItem[] {
   const out: HotkeyListItem[] = []
   for (const entry of registry.value) {
     if (entry.hidden || entry.description.trim() === '' || !entry.enabled()) continue
-    const formatted = formatHotkey(entry.keys, mac)
+    const formatted = formatHotkey(entry.keys, mac, words)
     if (!formatted) continue
     out.push({ id: entry.id, keys: entry.keys, labels: formatted.labels, spoken: formatted.spoken, description: entry.description, group: entry.group })
   }
@@ -371,6 +418,12 @@ function eventKeys(event: KeyboardEvent): string[] {
     if (/^[a-z0-9]$/.test(key)) return [key]
     const code = fromCode()
     return code ? [code] : [key]
+  }
+  // Non-Latin layouts produce a letter no combo is written with: match the physical key too.
+  // eslint-disable-next-line no-control-regex
+  if ((event.ctrlKey || event.metaKey) && !/^[\x00-\x7f]*$/.test(key)) {
+    const code = fromCode()
+    return code ? [key, code] : [key]
   }
   if (event.shiftKey && typeof event.code === 'string') {
     const digit = /^Digit(\d)$/.exec(event.code)
@@ -432,6 +485,7 @@ export function useHotkeys(input: MaybeRefOrGetter<HotkeyInput | null | undefine
   const timeout = Number.isFinite(options.timeout) && (options.timeout as number) > 0 ? (options.timeout as number) : DEFAULT_SEQUENCE_TIMEOUT
   let detach: (() => void) | null = null
   let stopped = false
+  let deactivated = false
 
   function teardown() {
     detach?.()
@@ -440,7 +494,7 @@ export function useHotkeys(input: MaybeRefOrGetter<HotkeyInput | null | undefine
 
   function attach() {
     teardown()
-    if (stopped) return
+    if (stopped || deactivated) return
     const scope = resolveTarget(options.target)
     if (!scope) return
 
@@ -555,8 +609,19 @@ export function useHotkeys(input: MaybeRefOrGetter<HotkeyInput | null | undefine
   }
 
   const instance = getCurrentInstance()
-  if (instance) onMounted(attach)
-  else if (typeof document !== 'undefined') attach()
+  if (instance) {
+    onMounted(attach)
+    // A <KeepAlive> page that is off screen must not react to keys or stay listed.
+    onDeactivated(() => {
+      deactivated = true
+      teardown()
+    })
+    onActivated(() => {
+      if (!deactivated) return
+      deactivated = false
+      attach()
+    })
+  } else if (typeof document !== 'undefined') attach()
 
   if (instance || typeof document !== 'undefined') {
     stopWatch = watch(
