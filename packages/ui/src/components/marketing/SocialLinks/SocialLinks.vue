@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import { checkItems, isBlank } from '../shared/itemsContract'
 import type { BaseProps } from '../../../lib/types'
@@ -66,7 +67,7 @@ const linkClass = computed(() => cn(socialLinksLinkVariants({ variant: variant.v
     <li v-for="(l, i) in valid" :key="i" data-slot="social-links-item">
       <a
         data-slot="social-links-link"
-        :href="l.href"
+        :href="safeHref(l.href)"
         :aria-label="l.label"
         :target="newTab ? '_blank' : undefined"
         :rel="newTab ? 'noopener noreferrer' : undefined"

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import Avatar from '../../primitives/Avatar/Avatar.vue'
@@ -99,7 +100,7 @@ const linkClass = cn('inline-flex min-h-6 min-w-6 items-center justify-center ga
       </p>
       <ul v-if="validLinks.length" data-slot="team-member-links" role="list" :class="linksClass">
         <li v-for="(l, i) in validLinks" :key="`${i}-${l.href}`">
-          <a data-slot="team-member-link" :href="l.href" :aria-label="l.icon ? l.label : undefined" v-bind="linkAttrs(l.external)" :class="linkClass">
+          <a data-slot="team-member-link" :href="safeHref(l.href)" :aria-label="l.icon ? l.label : undefined" v-bind="linkAttrs(l.external)" :class="linkClass">
             <Icon v-if="l.icon" :icon="l.icon" size="lg" />
             <template v-else>{{ l.label }}</template>
           </a>

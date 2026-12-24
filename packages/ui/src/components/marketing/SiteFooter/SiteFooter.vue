@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, useId, useSlots } from 'vue'
 import { requireText, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { linkAttrs } from '../shared/motion'
@@ -167,7 +168,7 @@ const legalClass = computed(() => cn(siteFooterLegalVariants({ variant: kind.val
             <component :is="tag" :id="`${uid}-col-${i}`" data-slot="site-footer-column-title" :class="titleClass">{{ col.title }}</component>
             <ul :aria-labelledby="`${uid}-col-${i}`" role="list" class="mt-4 flex flex-col gap-1">
               <li v-for="(l, j) in col.links" :key="j">
-                <a data-slot="site-footer-link" :href="l.href" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>
+                <a data-slot="site-footer-link" :href="safeHref(l.href)" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>
               </li>
             </ul>
           </div>
@@ -175,7 +176,7 @@ const legalClass = computed(() => cn(siteFooterLegalVariants({ variant: kind.val
         <nav v-if="showFlat" data-slot="site-footer-nav" :aria-label="navLabel">
           <ul role="list" :class="listClass">
             <li v-for="(l, i) in flat" :key="i">
-              <a data-slot="site-footer-link" :href="l.href" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>
+              <a data-slot="site-footer-link" :href="safeHref(l.href)" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>
             </li>
           </ul>
         </nav>
@@ -198,7 +199,7 @@ const legalClass = computed(() => cn(siteFooterLegalVariants({ variant: kind.val
         </slot>
         <ul v-if="legalLinks.length" role="list" class="flex flex-wrap gap-x-6 gap-y-2">
           <li v-for="(l, i) in legalLinks" :key="i">
-            <a data-slot="site-footer-legal-link" :href="l.href" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>
+            <a data-slot="site-footer-legal-link" :href="safeHref(l.href)" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>
           </li>
         </ul>
         <div v-if="minimal && $slots.social" data-slot="site-footer-social" class="flex items-center gap-2">

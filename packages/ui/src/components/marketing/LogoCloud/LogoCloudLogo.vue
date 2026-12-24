@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 
@@ -20,11 +21,11 @@ watch(
   () => props.src,
   () => (broken.value = false),
 )
-const tag = computed(() => (props.href && props.link ? 'a' : 'span'))
+const url = computed(() => (props.link ? safeHref(props.href) : undefined))
 </script>
 
 <template>
-  <component :is="tag" data-slot="logo-cloud-logo" :href="tag === 'a' ? href : undefined" :class="cn(focusRing, props.class)">
+  <component :is="url ? 'a' : 'span'" data-slot="logo-cloud-logo" :href="url" :class="cn(focusRing, props.class)">
     <img
       v-if="src && !broken"
       :src="src"
