@@ -45,12 +45,8 @@ Still open: `requires-tested` does not ask for one assertion per rule. Tests ass
 
 ## Backlog
 
-- A `Form` component with `useForm` and an `ErrorSummary`.
-- TreeSelect.
-- Column pinning in the data tables.
-- A time axis and a shared tooltip for charts.
+- A shared tooltip for charts.
 - Overlays opened inside a `StyleScope` lose the look of the region.
 - DateRangePicker uses the device time zone.
-- PromptInput: paste and drop for files.
 - The close button scrolls away with long dialog content.
 - A protected environment for the npm publish job.

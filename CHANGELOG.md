@@ -4,10 +4,25 @@ Releases and their packed tarballs are on [GitHub](https://github.com/lukaszracz
 
 ## Unreleased
 
+### Upgrade notes
+
+- TypeScript only: `LineChartProps['labels']` is now optional, and `x` in `ScatterChartProps['points']` can be a time. Code that reads these types can need a check.
+
+### Added
+
+- `useForm`, Form and ErrorSummary: values, validation, submit state and server errors, focus on the first problem after a failed submit, and a linked list of errors.
+- TreeSelect: pick one or several nodes of a hierarchy, with search, a parent and child cascade, leaf-only mode and lazy children.
+- DataTable `pinned` columns stay in place at the start or the end. They are released while they cover more than half of the table. `toCsv` writes them in the order shown.
+- LineChart `times` and ScatterChart `xType="time"` draw a time axis with true distances, a `timeZone` and a `timeFormatter`. Without a zone the axis uses UTC.
+- PromptInput `attachable` takes files by button, paste and drop. `sendFilesOnly` with `fileCount` sends files without text.
+- FormActions `focusableWhileLoading`. It is on inside a Form.
+- ConfigProvider labels for `errorSummary`, `promptInput`, `treeSelect` and the chart time texts.
+
 ### Fixed
 
 - Link, BrandLink, Banner `actionHref` and PageHeader back links drop `javascript:`, `vbscript:` and `data:` URLs. A Link with `download` keeps `data:`.
 - UptimeBar merges neighbours when its failures do not fit the width. Before, the newest failures were cut off.
+- Sticky table headers use the colour of the card or dialog around them. Your own panels can set `--pd-surface`.
 
 ## 0.5.0 (2026-12-24)
 

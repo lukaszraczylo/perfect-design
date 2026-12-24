@@ -138,6 +138,7 @@ export default defineConfig({ plugins: [vue(), themeBoot()] })
 - [RadioGroup](/components/forms/radio-group): Single-choice group of radio items with roving keyboard focus, labels, descriptions, sizes, tones and Field wiring. (Choice)
 - [SegmentedControl](/components/forms/segmented-control): Compact single choice (view switcher, range picker) built on a radiogroup, in pill, underline, outline or filled looks, horizontal or vertical. (Choice)
 - [Switch](/components/forms/switch): On/off toggle for settings that take effect immediately, with optional label and description, sizes, tones and on/off icons. (Choice)
+- [TreeSelect](/components/forms/tree-select): Pick one or several nodes of a hierarchy (folders, categories, org units) from a popover tree with search. (Choice)
 - [ColorPicker](/components/forms/color-picker): Swatch palette plus validated hex input; emits normalised lowercase hex colours. (Choice inputs)
 - [Rating](/components/forms/rating): Rating input from 0 to N icons (star, heart, circle) with half or quarter steps, tones, keyboard support and slider semantics. (Choice inputs)
 - [Calendar](/components/forms/calendar): Accessible month grid with single, range or multiple day selection, min/max/disabled dates, locale names and full keyboard navigation. (Date & time)
@@ -149,6 +150,8 @@ export default defineConfig({ plugins: [vue(), themeBoot()] })
 - [Label](/components/forms/label): Accessible form label with optional required indicator and disabled style. (Field wrappers)
 - [PromptAttachments](/components/forms/prompt-attachments): Files attached to a prompt, with size, upload status and progress, remove and retry. (File and media)
 - [FilterBar](/components/forms/filter-bar): A row of applied filters as removable chips with an "Add filter" popover, "Clear all", a polite live region and URL-query helpers. (Filtering)
+- [ErrorSummary](/components/forms/error-summary): List every form error as a link that moves focus to its control. (Form structure)
+- [Form](/components/forms/form): Submit a form from `useForm` with validation, busy state and focus on the first problem. (Form structure)
 - [FieldGroup](/components/forms/field-group): Layout wrapper that stacks or grids several Fields with a consistent gap. (Layout)
 - [Fieldset](/components/forms/fieldset): Native fieldset with legend and description that groups related controls and can disable them all at once. (Layout)
 - [FormSection](/components/forms/form-section): Titled form section landmark with description, optional aside actions, divider and a responsive 1-4 column fields grid. (Layout)
@@ -4497,7 +4500,7 @@ Label keys by component. A name marked `*` is a plural label.
 - `breadcrumb.showHidden*|ellipsis`
 - `calendar.previous|next|rangeStart|rangeBlocked|week|weekShort|month|year`
 - `carousel.slide|status`
-- `chart.noData|loading|notAvailable|noValue|none|category|value|seriesName|dataCaption|truncatedCaption|truncatedLastCaption|bucketTitle|barChart|barSummary|series|lineChart|lineSummary|scatterChart|bubbleChart|connectedChart|scatterSummary|trendSummary|linearTrend|trendEquation|defaultSeries|pointName|point|xColumn|yColumn|sizeColumn|pointTitle|pointSizeTitle|radarChart|radarSummary|axis|donutChart|donutSummary|funnelChart|pyramidChart|funnelBarChart|funnelStepChart|funnelSummary|funnelCut|stage|stageName|ofPrevious|percentPrevious|percentFirst|waterfallChart|waterfallSummary|increase|decrease|total|increaseWord|decreaseWord|changeWord|startWord|subtotalWord|totalWord|runningTitle|bar|change|runningTotal|gauge|gaugeEmpty|heatmapSummary|heatmapRange|heatmapNoValues|rowName|columnName|calendar|calendarSummary|rangeCapped|monthCaption|month|activeDaysColumn|busiestDay|emptyDays|bulletChart|bulletSummary|measure|measureName|target|ranges|rangesLegend|scaleTitle|rangeTitle|targetTitle|upTo|beyondScale|measuresCut|scrollable|sankey|sankeySummary|flowTitle|flowCaption|from|to|treemap|treemapSummary|item|shareTitle|winLossSummary|trendPoints|noChecks|up|degraded|down|unknown|categories*|points*|pointsSkipped*|axes*|segments*|stages*|bars*|increases*|decreases*|rows*|columns*|days*|activeDays*|entriesSkipped*|measures*|measuresWithoutValue*|nodes*|flows*|layers*|flowsInvalid*|flowsSelf*|flowsCycle*|items*|groups*|entriesIgnored*|itemsHidden*|wins*|losses*|checks*`
+- `chart.noData|loading|notAvailable|noValue|none|category|time|timeSummary|timeTrend|value|seriesName|dataCaption|truncatedCaption|truncatedLastCaption|bucketTitle|barChart|barSummary|series|lineChart|lineSummary|scatterChart|bubbleChart|connectedChart|scatterSummary|trendSummary|linearTrend|trendEquation|defaultSeries|pointName|point|xColumn|yColumn|sizeColumn|pointTitle|pointSizeTitle|radarChart|radarSummary|axis|donutChart|donutSummary|funnelChart|pyramidChart|funnelBarChart|funnelStepChart|funnelSummary|funnelCut|stage|stageName|ofPrevious|percentPrevious|percentFirst|waterfallChart|waterfallSummary|increase|decrease|total|increaseWord|decreaseWord|changeWord|startWord|subtotalWord|totalWord|runningTitle|bar|change|runningTotal|gauge|gaugeEmpty|heatmapSummary|heatmapRange|heatmapNoValues|rowName|columnName|calendar|calendarSummary|rangeCapped|monthCaption|month|activeDaysColumn|busiestDay|emptyDays|bulletChart|bulletSummary|measure|measureName|target|ranges|rangesLegend|scaleTitle|rangeTitle|targetTitle|upTo|beyondScale|measuresCut|scrollable|sankey|sankeySummary|flowTitle|flowCaption|from|to|treemap|treemapSummary|item|shareTitle|winLossSummary|trendPoints|noChecks|up|degraded|down|unknown|categories*|points*|pointsSkipped*|axes*|segments*|stages*|bars*|increases*|decreases*|rows*|columns*|days*|activeDays*|entriesSkipped*|measures*|measuresWithoutValue*|nodes*|flows*|layers*|flowsInvalid*|flowsSelf*|flowsCycle*|items*|groups*|entriesIgnored*|itemsHidden*|wins*|losses*|checks*`
 - `chatMessage.youSaid|assistantSaid|systemMessage|toolResult|sending|sent|failed|responding|image|imageHint`
 - `chatReasoning.title|streaming|thoughtFor*`
 - `chatThread.jump|loadOlder|loadingOlder|typing|empty|newDivider`
@@ -4523,6 +4526,7 @@ Label keys by component. A name marked `*` is a plural label.
 - `diffViewer.original|modified|title|summary|previous|next|expandAll|collapse|copy|copied|copyFailed|approximate|invalidPatch|noDifferences|status|unnamed|diff|unchanged|added|removed|changed|renamedFrom|copiedFrom|modeChanged|binary|emptyAdded|emptyDeleted|unchangedLines*|expandLines*`
 - `editable.saving|saveFailed|invalid`
 - `featureCard.readAbout|readMore|externalHint`
+- `errorSummary.title`
 - `fileDropzone.prompt|dragging|remove|added|addedMany|removed|typeNotAllowed|tooLarge|onlyOne|atMost|accepts|upTo|maxFiles`
 - `filterBar.group|add|clear|field|operator|value|apply|cancel|remove|yes|no|choose|valueRequired|added|removed|cleared`
 - `filterBar.operators.eq|neq|contains|not_contains|starts|ends|gt|gte|lt|lte|before|after|in|nin`
@@ -4547,6 +4551,7 @@ Label keys by component. A name marked `*` is a plural label.
 - `price.was|now|noPrice`
 - `Price.was|now|noPrice`
 - `promptAttachments.list|remove|retry|pending|uploading|done|error|progress|announcement`
+- `promptInput.attach|drop|added|addedMany|typeNotAllowed|tooLarge|onlyOne|atMost|pastedImage`
 - `RateCard.item|unit|rate|included|overage|empty|fallbackName`
 - `rating.name|value|required`
 - `sheetBody.label`
@@ -4567,6 +4572,7 @@ Label keys by component. A name marked `*` is a plural label.
 - `timeRangePicker.placeholder|presets|from|to|date|time|apply|zone|clear|required|dialog|incomplete|order|min|max|last15Minutes|last30Minutes|lastHour|last6Hours|last24Hours|last7Days|last30Days|today|yesterday|custom`
 - `toaster.dismiss|label|actionsAvailable`
 - `tree.loading`
+- `treeSelect.placeholder|search|empty|clearSelection|more|options|loading|required|results*`
 - `trendBadge.noData|noChange|increase|decrease|increaseOf|decreaseOf`
 - `usageEstimator.included|graduated`
 
@@ -6214,6 +6220,7 @@ Props:
 - submitLabel: string - Renders the primary `type="submit"` Button with this label.
 - cancelLabel: string - Renders an outline Button with this label that emits `cancel`.
 - loading: boolean = false - Spinner + aria-busy on the submit button, blocks submit clicks.
+- focusableWhileLoading: boolean - While loading, use `aria-disabled` instead of `disabled` on the submit button, so it keeps focus. On by default inside a `Form`, off elsewhere.
 - submitDisabled: boolean = false - Disables the submit button.
 - class: string | object | array - Merged last with tailwind-merge; wins over internal classes.
 
@@ -7589,6 +7596,287 @@ Example: Sizes and states
 
 ---
 
+# TreeSelect
+group: forms / Choice
+Pick one or several nodes of a hierarchy (folders, categories, org units) from a popover tree with search.
+
+Use `TreeSelect` when the choices form a hierarchy. It takes the same `items` as `Tree` (`{ id, label, children?, icon?, disabled?, hasChildren?, loading? }`). Use `Select` or `Combobox` for a flat list, `MultiSelect` for flat multiple choice, and `Tree` when the hierarchy is page content and not a form value.
+
+The model is a node id (`string | null`), or `string[]` with `multiple`. Without `cascade` every node is independent: the model holds exactly the ids the user checked.
+
+With `multiple` and `cascade` the model holds the ids of the checked **leaf** nodes only. A branch is never added: its checked or indeterminate state is derived from its leaves, as in `Tree`. A branch id that you put in the model counts as all its enabled leaves; the component shows and submits the leaf ids, and writes them to the model on the next change by the user. A branch whose children are not loaded yet is a leaf until they arrive.
+
+A value that is not in `items` stays in the model and shows as its id.
+
+import { TreeSelect } from '@perfect-design/ui'
+
+Props:
+- items: TreeItem[] = [] - The hierarchy, the same nodes as `Tree`. Ids must be unique.
+- modelValue: string | string[] | null - Selected id, or ids with `multiple` (v-model). Omit for uncontrolled use; `null` means nothing selected.
+- defaultValue: string | string[] - Initial selection when uncontrolled.
+- multiple: boolean = false - Pick several nodes with checkboxes. The popup stays open.
+- cascade: boolean = false - With `multiple`: a branch checks all its enabled leaves and shows indeterminate when only some are checked. The model holds leaf ids.
+- leafOnly: boolean = false - Only nodes without children can be in the model. A branch then only opens and closes (with `cascade` its checkbox still checks its leaves).
+- expanded: string[] - Expanded branch ids (v-model:expanded).
+- defaultExpanded: string[] - Branches open at the start when uncontrolled. Opening the popup also expands the path to the first selected node.
+- open: boolean - Open state (v-model:open). Never open while disabled or readonly.
+- searchable: boolean = true - Show the search box. Matches keep their ancestors visible. It searches the loaded nodes only.
+- placeholder: string = 'Select...' - Trigger text when nothing is selected.
+- searchPlaceholder: string = 'Search...' - Placeholder and accessible name of the search box.
+- emptyText: string = 'No results found' - Shown when nothing matches or there are no items.
+- clearable: boolean = false - Show a clear button while something is selected. Selected disabled nodes stay.
+- maxVisible: number = 3 - Chips in the trigger (`multiple`) before "+N more".
+- size: 'xs' | 'sm' | 'md' | 'lg' = 'md' - Trigger min height. At least 44px tall on touch devices.
+- variant: 'outline' | 'filled' | 'underline' | 'ghost' = 'outline' - Surface of the trigger.
+- shape: 'rounded' | 'pill' | 'square' = 'rounded' - Corners of the trigger.
+- status: 'default' | 'success' | 'warning' | 'error' = 'default' - Validation status with an icon as well as colour. `error` also sets `aria-invalid`.
+- disabled: boolean = false - Disables the control. Also inherited from a Field or Fieldset.
+- readonly: boolean = false - The value is shown and submitted but the popup does not open.
+- required: boolean = false - Blocks native submit while empty. Also inherited from a Field.
+- invalid: boolean = false - Sets `aria-invalid` and the destructive border.
+- name: string - Form field name; one hidden input per selected id. A form reset restores the loaded value.
+- id: string - Trigger id. Falls back to the Field id, then a generated one.
+- labels: Partial<TreeSelectLabels> - Built-in text: `placeholder`, `search`, `empty`, `clearSelection`, `more` (`{count}`), `options`, `loading`, `required` and `results` (plural, `{count}`). Wins over `ConfigProvider` labels (`treeSelect.<key>`).
+- class: string | object | array - Merged last on the root (`data-slot="tree-select"`). Other attributes go to the trigger.
+
+Slots:
+- item ({ item: TreeItem; level: number; expanded: boolean; selected: boolean; state: TreeCheckState }) - Content of a row, after the chevron and checkbox.
+- empty - Content of the empty state.
+
+Events:
+- update:modelValue [value: string | string[] | null] - The user changed the selection, or a form reset restored it.
+- update:open [open: boolean] - The popup opens or closes.
+- update:expanded [ids: string[]] - A branch opens or closes outside a search.
+- load-children [item: TreeItem] - An open node has `hasChildren` and no `children`: fetch them and set them on the item. Once per opening.
+
+Enforced requirements (a ContractError is thrown when missing):
+- Throws a ContractError when the trigger has no accessible name (Field label, wrapping label, `aria-label` or `aria-labelledby`).
+- Throws a ContractError when a node has no non-empty string `id`.
+- Throws a ContractError when two nodes share an `id`.
+
+Rules:
+- Name it with a `Field` label or `aria-label`.
+- Use it only for hierarchies. Flat lists use `Select`, `Combobox` or `MultiSelect`.
+- Add `cascade` only when checking a parent must mean all of its children; the model then holds leaf ids.
+- For lazy branches set `hasChildren` without `children`, handle `load-children`, and set `loading` while fetching.
+
+Accessibility:
+- The trigger is a button with `aria-haspopup="dialog"` and `aria-expanded`. Its name is the Field label or `aria-label`, combined with the visible value.
+- The popup is a dialog with a search box and a `tree` of `treeitem`s with `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded`. Single mode uses `aria-selected`; multiple mode sets `aria-multiselectable` and uses `aria-checked`, `mixed` for a partly checked branch.
+- Trigger: Enter, Space, ArrowDown and ArrowUp open. Typing opens with that search.
+- Search box: ArrowDown or Enter moves into the tree, ArrowUp to the last node.
+- Tree: ArrowUp and ArrowDown move, ArrowRight opens or enters, ArrowLeft closes or goes to the parent (swapped in right-to-left), Home and End jump, typing jumps to a label. Enter and Space pick or toggle.
+- Escape closes and returns focus to the trigger. Inside a Dialog only the popup closes. Tab past the last control closes and moves on.
+- One polite status region announces loading, the number of matches and the empty text. Rows are at least 24px, 44px on touch devices.
+
+Example: One folder
+```vue
+<script setup lang="ts">
+const folder = ref(null)
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="grid max-w-sm gap-2">
+  <TreeSelect v-model="folder" :items="folders" aria-label="Destination folder" clearable />
+  <p class="text-sm text-muted-foreground">Model: {{ folder ?? 'null' }}</p>
+</div>
+```
+
+Example: Several nodes, independent
+```vue
+<script setup lang="ts">
+const picked = ref(['reports'])
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="grid max-w-sm gap-2">
+  <TreeSelect v-model="picked" :items="folders" multiple aria-label="Watched folders" />
+  <p class="text-sm text-muted-foreground">Model: {{ picked.join(', ') || 'empty' }}</p>
+</div>
+```
+
+Example: Cascade: the model holds the leaves
+```vue
+<script setup lang="ts">
+const files = ref(['q1'])
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="grid max-w-sm gap-2">
+  <TreeSelect v-model="files" :items="folders" multiple cascade :max-visible="2" aria-label="Files to export" />
+  <p class="text-sm text-muted-foreground">Model: {{ files.join(', ') || 'empty' }}</p>
+</div>
+```
+
+Example: Leaves only, without search
+```vue
+<script setup lang="ts">
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="max-w-sm">
+  <TreeSelect :items="folders" leaf-only :searchable="false" :default-expanded="['media']" placeholder="Choose a file" aria-label="Cover file" />
+</div>
+```
+
+Example: Load children when a node opens
+```vue
+<script setup lang="ts">
+const nodes = ref([{ id: 'region', label: 'Sample region', hasChildren: true }])
+function load(item) {
+  nodes.value = [{ ...item, loading: true }]
+  setTimeout(() => (nodes.value = [{ ...item, loading: false, children: [{ id: 'site-a', label: 'Sample site A' }, { id: 'site-b', label: 'Sample site B' }] }]), 600)
+}
+</script>
+
+<div class="max-w-sm">
+  <TreeSelect :items="nodes" aria-label="Site" @load-children="load" />
+</div>
+```
+
+Example: Inside a dialog
+```vue
+<script setup lang="ts">
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<Dialog>
+  <DialogTrigger as-child><Button variant="outline">Move a sample file</Button></DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Move a sample file</DialogTitle>
+    <DialogDescription>Choose the folder that receives the file.</DialogDescription>
+    <Field label="Folder"><TreeSelect :items="folders" /></Field>
+  </DialogContent>
+</Dialog>
+```
+
+Example: Sizes
+```vue
+<script setup lang="ts">
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="grid max-w-sm gap-3">
+  <TreeSelect :items="folders" size="xs" placeholder="Extra small" aria-label="Extra small" />
+  <TreeSelect :items="folders" size="sm" placeholder="Small" aria-label="Small" />
+  <TreeSelect :items="folders" size="md" placeholder="Medium" aria-label="Medium" />
+  <TreeSelect :items="folders" size="lg" placeholder="Large" aria-label="Large" />
+</div>
+```
+
+Example: Variants and shapes
+```vue
+<script setup lang="ts">
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="grid max-w-sm gap-3">
+  <TreeSelect :items="folders" placeholder="Outline" aria-label="Outline" />
+  <TreeSelect :items="folders" variant="filled" placeholder="Filled" aria-label="Filled" />
+  <TreeSelect :items="folders" variant="underline" placeholder="Underline" aria-label="Underline" />
+  <TreeSelect :items="folders" variant="ghost" placeholder="Ghost" aria-label="Ghost" />
+  <TreeSelect :items="folders" shape="pill" placeholder="Pill" aria-label="Pill" />
+  <TreeSelect :items="folders" shape="square" placeholder="Square" aria-label="Square" />
+</div>
+```
+
+Example: Status, readonly and disabled
+```vue
+<script setup lang="ts">
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<div class="grid max-w-sm gap-4">
+  <Field label="Source folder" hint="Sample message: this folder is writable."><TreeSelect :items="folders" status="success" default-value="notes" /></Field>
+  <Field label="Shared folder" hint="Sample message: other people can see this folder."><TreeSelect :items="folders" status="warning" default-value="photos" /></Field>
+  <Field label="Target folder" error="Sample message: choose a folder."><TreeSelect :items="folders" status="error" /></Field>
+  <TreeSelect :items="folders" readonly default-value="video" aria-label="Read only" />
+  <TreeSelect :items="folders" disabled default-value="video" aria-label="Disabled" />
+</div>
+```
+
+Example: Required in a form
+```vue
+<script setup lang="ts">
+const folders = [
+  { id: 'docs', label: 'Documents', children: [
+    { id: 'reports', label: 'Reports', children: [{ id: 'q1', label: 'Quarter one' }, { id: 'q2', label: 'Quarter two' }] },
+    { id: 'notes', label: 'Notes' },
+    { id: 'archive', label: 'Archive', disabled: true },
+  ] },
+  { id: 'media', label: 'Media', children: [{ id: 'photos', label: 'Photos' }, { id: 'video', label: 'Video' }] },
+]
+</script>
+
+<form class="grid max-w-sm gap-3" @submit.prevent>
+  <Field label="Category" required>
+    <TreeSelect :items="folders" name="category" />
+  </Field>
+  <div class="flex gap-2">
+    <Button type="submit">Save category</Button>
+    <Button type="reset" variant="outline">Reset</Button>
+  </div>
+</form>
+```
+
+---
+
 # ColorPicker
 group: forms / Choice inputs
 Swatch palette plus validated hex input; emits normalised lowercase hex colours.
@@ -8883,7 +9171,7 @@ Example: Sizes and muted
 group: forms / File and media
 Files attached to a prompt, with size, upload status and progress, remove and retry.
 
-Use `PromptAttachments` in the `header` slot of `PromptInput` to show what will be sent. It only displays: pick files with `FileDropzone` or a file input, upload them in the app and pass the state in `items`.
+Use `PromptAttachments` in the `header` slot of `PromptInput` to show what will be sent. It only displays: take files with `attachable` on `PromptInput` (button, paste and drop) or with `FileDropzone`, upload them in the app and pass the state in `items`.
 
 import { PromptAttachments } from '@perfect-design/ui'
 
@@ -8901,7 +9189,7 @@ Enforced requirements (a ContractError is thrown when missing):
 - Throws a ContractError when a file has no `id`, when two files share an `id`, or when a file has an empty `name`.
 
 Rules:
-- Render it in the `header` slot of `PromptInput`; keep uploading in the app and pass `status` and `progress`.
+- Render it in the `header` slot of `PromptInput` with `attachable` on the prompt; add `@attach` files to `items`, keep uploading in the app and pass `status` and `progress`.
 - Handle `remove` and `retry` by changing `items`; the component holds no files.
 
 Accessibility:
@@ -9072,6 +9360,193 @@ Example: FilterChip on its own
   <FilterChip label="Read only" :removable="false" variant="inline" />
   <span class="text-sm text-muted-foreground" role="status">{{ removed ? removed + ' removed' : 'Nothing removed' }}</span>
 </div>
+```
+
+---
+
+# ErrorSummary
+group: forms / Form structure
+List every form error as a link that moves focus to its control.
+
+Use it at the top of a form with more than a few fields. Inside `Form` it needs no props. Elsewhere pass `errors`, keyed by control id. It renders nothing while there are no errors. It does not replace the error under each `Field`.
+
+import { ErrorSummary } from '@perfect-design/ui'
+
+Props:
+- errors: Record<string, string | null | undefined> - Errors to list, keyed by control id (or by path with `idFor`). Empty messages are skipped. Defaults to the errors of the surrounding `Form`.
+- idFor: (key: string) => string - Maps a key to the control id, for example `form.fieldId`.
+- title: string = 'Check these fields' - Heading text. It names the group.
+- level: 1 | 2 | 3 | 4 | 5 | 6 = 2 - Heading level. Other values fall back to 2.
+- labels: { title?: string } - Built-in strings. `ConfigProvider` sets `errorSummary.title`.
+- class: string - Extra classes, merged last.
+
+Enforced requirements (a ContractError is thrown when missing):
+- Throws a ContractError when there is no `errors` prop and no surrounding `Form`.
+- Throws a ContractError when the title is empty.
+
+Rules:
+- Inside `Form`, write `<ErrorSummary />` with no props.
+- With `useForm` outside `Form`, pass `:errors="form.errors" :id-for="form.fieldId"`.
+- Write messages that make sense without the field label next to them.
+
+Accessibility:
+- A `role="group"` named by its heading, focusable by script (`tabindex="-1"`, or `focus()` on the component).
+- Each error is a link with a 24px target. Enter or a click moves focus to the control, also for Select, RadioGroup and date picker triggers.
+- It is not a live region, so errors are not announced twice. After a submit of your own, call `focus()` on it.
+
+Example: Your own errors
+```vue
+<div class="grid max-w-sm gap-4">
+  <ErrorSummary :level="3" :errors="{ 'sample-name': 'Enter a display name' }" />
+  <Field id="sample-name" label="Display name" error="Enter a display name"><Input /></Field>
+</div>
+```
+
+Example: Custom title and composite control
+```vue
+<div class="grid max-w-sm gap-4">
+  <ErrorSummary title="The sample order is incomplete" :level="3" :errors="{ 'sample-size': 'Choose a size' }" />
+  <Field id="sample-size" label="Size" error="Choose a size">
+    <RadioGroup>
+      <RadioGroupItem value="s">Small</RadioGroupItem>
+      <RadioGroupItem value="l">Large</RadioGroupItem>
+    </RadioGroup>
+  </Field>
+</div>
+```
+
+---
+
+# Form
+group: forms / Form structure
+Submit a form from `useForm` with validation, busy state and focus on the first problem.
+
+Use `useForm` with `Form` when a form validates values or waits for a server. Keep a plain `<form>` for a form with one control and no validation.
+
+`useForm({ initialValues, validate, onSubmit })` returns reactive `values`, `errors`, `touched`, `dirty`, `submitting` and `submitCount`, the bindings `field(path)` and `control(path)`, and `fieldId`, `setErrors`, `reset` and `submit`. Do not destructure `submitting` or `dirty`: they stop updating.
+
+Nothing is validated before the first submit. After it, every change of a value validates again. An older async result never replaces a newer one. A `setErrors` message stays until its value changes or the next submit. `errors` follow the order in which `validate` returns them.
+
+Paths are dot paths (`address.city`, `items.0.name`). A key that contains a dot cannot be addressed. `validate` gets and `onSubmit` receives a copy: arrays, plain objects, dates, sets and maps are copied, files and class instances are shared, so `reset` cannot undo a change inside them. A submit that is still validating goes on when the component unmounts. A schema library plugs in through `validate`.
+
+import { Form } from '@perfect-design/ui'
+
+Props:
+- form*: UseFormReturn<T> - The result of `useForm`.
+- onSubmit: (values: T) => unknown - The `@submit` listener. It runs after validation with a copy of the values, is awaited, and replaces the `onSubmit` option.
+- class: string - Extra classes on the `<form>`, merged last.
+
+Slots:
+- default ({ form: UseFormReturn<T>, submitting: boolean }) - Fields, sections and actions.
+
+Events:
+- reset [event: Event] - A native reset. Call `preventDefault` to keep the values.
+
+Enforced requirements (a ContractError is thrown when missing):
+- Throws a ContractError when the `form` prop is missing.
+- Throws a ContractError when there is no submit handler: no `@submit` listener and no `onSubmit` option of `useForm`.
+
+Rules:
+- Call `useForm` in setup, then bind `<Form :form="form">`. Bind each field twice: `v-bind="form.field(path)"` on `Field` and `v-bind="form.control(path)"` on its control.
+- Write `@submit="save"` without `.prevent`: the listener gets the values, not an event.
+- Put `<ErrorSummary />` first in the form. Write error messages that name the field.
+- Report server errors with `form.setErrors`. Do not keep a second error state.
+- Do not add the `required` attribute as the only check: the form is `novalidate`, so `validate` must check it.
+
+Accessibility:
+- A native `<form novalidate>`: Enter submits, and a reset button resets the form.
+- A failed submit moves focus to the `ErrorSummary` in the form, else to the first invalid control.
+- While a submit runs the form has `aria-busy`. The `submit-label` button of `FormActions` keeps focus. Give your own submit button `:loading` and `focusable-while-loading`: without the second one the browser drops its focus.
+- Field errors are announced by `Field`. Announce success in your own `role="status"` region.
+
+Example: Validate and save
+```vue
+<script setup lang="ts">
+const saved = ref('')
+const form = useForm({
+  initialValues: { name: '', email: '' },
+  validate: (v) => ({
+    name: v.name.trim() ? '' : 'Enter a display name',
+    email: v.email.includes('@') ? '' : 'Enter an email address with an @',
+  }),
+  onSubmit: (v) => {
+    saved.value = `Saved ${v.name}`
+  },
+})
+</script>
+
+<Form :form="form" class="max-w-sm">
+  <ErrorSummary :level="3" />
+  <Field label="Display name" required v-bind="form.field('name')">
+    <Input v-bind="form.control('name')" autocomplete="off" />
+  </Field>
+  <Field label="Email" required v-bind="form.field('email')">
+    <Input v-bind="form.control('email')" type="email" autocomplete="off" />
+  </Field>
+  <FormActions>
+    <Button type="reset" variant="outline">Undo changes</Button>
+    <Button type="submit">Save profile</Button>
+  </FormActions>
+  <p role="status" class="text-sm text-muted-foreground">{{ saved }}</p>
+</Form>
+```
+
+Example: Server error
+```vue
+<script setup lang="ts">
+const form = useForm({
+  initialValues: { handle: 'sample', plan: '', terms: false },
+  validate: (v) => ({
+    handle: v.handle.trim() ? '' : 'Enter a handle',
+    plan: v.plan ? '' : 'Choose a plan',
+    terms: v.terms ? '' : 'Accept the sample terms',
+  }),
+})
+const done = ref('')
+async function save() {
+  const reply = await createWorkspace(form.values)
+  if (reply.handleTaken) form.setErrors({ handle: 'This handle is taken. Choose another handle.' })
+  else done.value = 'Workspace created'
+}
+</script>
+
+<Form :form="form" @submit="save" v-slot="{ submitting }" class="max-w-sm">
+  <ErrorSummary title="The workspace was not created" :level="3" />
+  <Field label="Workspace handle" required v-bind="form.field('handle')">
+    <Input v-bind="form.control('handle')" autocomplete="off" />
+  </Field>
+  <Field label="Plan" required v-bind="form.field('plan')">
+    <Select v-bind="form.control('plan')">
+      <SelectTrigger><SelectValue placeholder="Choose a plan" /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="a">Sample plan A</SelectItem>
+        <SelectItem value="b">Sample plan B</SelectItem>
+      </SelectContent>
+    </Select>
+  </Field>
+  <Field v-bind="form.field('terms')">
+    <Checkbox v-bind="form.control('terms')" label="I accept the sample terms" />
+  </Field>
+  <FormActions>
+    <Button type="submit" :loading="submitting" focusable-while-loading>Create workspace</Button>
+  </FormActions>
+  <p role="status" class="text-sm text-muted-foreground">{{ done }}</p>
+</Form>
+```
+
+Example: With sections
+```vue
+<script setup lang="ts">
+const form = useForm({ initialValues: { name: '', email: '' }, onSubmit: (v) => saveProfile(v) })
+</script>
+
+<Form :form="form">
+  <FormSection title="Profile" :columns="2">
+    <Field label="Display name" v-bind="form.field('name')"><Input v-bind="form.control('name')" /></Field>
+    <Field label="Email" v-bind="form.field('email')"><Input v-bind="form.control('email')" type="email" /></Field>
+  </FormSection>
+  <FormActions submit-label="Save profile" />
+</Form>
 ```
 
 ---
@@ -11275,7 +11750,7 @@ Example: Disabled
 group: forms / Text fields
 Auto-growing message box for chat style interfaces: Enter sends, Shift+Enter adds a line, a Stop button replaces Send while a reply is running.
 
-Use `PromptInput` at the bottom of a conversation or a command panel where one block of text is sent at a time. It grows with its text up to `maxRows`, then scrolls. `submitOn="enter"` (default) sends on Enter and inserts a line break on Shift+Enter; `submitOn="mod-enter"` sends on Ctrl or Cmd with Enter and keeps Enter for line breaks, which suits long prompts. An Enter that confirms an IME candidate never sends. Text that is empty or only whitespace never sends; the `submit` event carries the trimmed text and the field clears afterwards unless `clearOnSubmit` is off. While `loading` the Send button becomes a Stop button (emits `stop`) and sending is blocked, but the field stays editable so the next prompt can be drafted. `maxLength` shows a `count / limit` counter in code points; typing past the limit is allowed so pasted text is not cut, but the over-limit state is shown in text and an icon, `aria-invalid` is set and sending is blocked. The component renders no `<form>` and no messages: the app owns the conversation. Use `Textarea` for ordinary form fields and `Input` for one-line text. `class` goes on the root; every other attribute reaches the `<textarea>`.
+Use `PromptInput` at the bottom of a conversation or a command panel where one block of text is sent at a time. It grows with its text up to `maxRows`, then scrolls. `submitOn="enter"` (default) sends on Enter and inserts a line break on Shift+Enter; `submitOn="mod-enter"` sends on Ctrl or Cmd with Enter and keeps Enter for line breaks, which suits long prompts. An Enter that confirms an IME candidate never sends. Text that is empty or only whitespace never sends; the `submit` event carries the trimmed text and the field clears afterwards unless `clearOnSubmit` is off. While `loading` the Send button becomes a Stop button (emits `stop`) and sending is blocked, but the field stays editable so the next prompt can be drafted. `maxLength` shows a `count / limit` counter in code points; typing past the limit is allowed so pasted text is not cut, but the over-limit state is shown in text and an icon, `aria-invalid` is set and sending is blocked. The component renders no `<form>` and no messages: the app owns the conversation. Use `Textarea` for ordinary form fields and `Input` for one-line text. `class` goes on the root; every other attribute reaches the `<textarea>`. With `attachable` it also takes files: an attach button opens the file picker, and files can be pasted into the field or dropped on the box. The component holds no files. It emits `attach` with the accepted ones and `reject` with the rest, and the app lists them, usually with `PromptAttachments` in the `header` slot. Paste rules: a paste with only text is never touched; when the clipboard holds text and an image (office apps and browsers do this) the text is pasted and nothing is attached, unless the text is only the names of the copied files. Pasted screenshots all arrive as `image.png`, so they are renamed `pasted-image-1.png`, `pasted-image-2.png` and so on. Drop rules: only drags that carry files are handled, dragged text behaves as usual, and folders are ignored. Files can still be attached while `loading`, for the next prompt; `disabled` and `readonly` block them, and a dropped file is then discarded instead of opened by the browser.
 
 import { PromptInput } from '@perfect-design/ui'
 
@@ -11297,18 +11772,29 @@ Props:
 - stopLabel: string = 'Stop' - Accessible name of the Stop button.
 - limitNearLabel: string = 'Close to the character limit' - Announced politely once when the text reaches 90% of `maxLength`.
 - limitOverLabel: string = 'Over the character limit' - Shown beside the counter and announced politely once when the text is over `maxLength`.
+- attachable: boolean = false - Adds the attach button and takes pasted and dropped files. Off, paste and drop are not touched.
+- accept: string - Accepted types in native `accept` syntax, e.g. `image/*,.pdf`. Checked for picked, pasted and dropped files.
+- maxSize: number - Maximum size per file in bytes.
+- maxFiles: number - With `multiple`, the most files in total, counting `fileCount`.
+- multiple: boolean = false - Take several files at once. Otherwise one per paste, drop or pick, and the app decides whether it replaces the previous one.
+- fileCount: number - Number of files the app holds for this prompt. Used by `maxFiles` and `sendFilesOnly`.
+- sendFilesOnly: boolean = false - Allows sending with no text when `fileCount` is above 0; `submit` then carries `''`. Without it text is required.
+- labels: Partial<PromptInputLabels> - Replaces file text: `attach`, `drop`, `added` (`{name}`), `addedMany` (`{count}`), `typeNotAllowed`, `tooLarge` (`{size}`), `onlyOne`, `atMost` (`{count}`) and `pastedImage` (`{n}`, file name without extension).
 - class: string | object | array - Merged last onto the root (the prompt box); wins over internal classes. Other attributes go to the `<textarea>`.
 
 Slots:
 - header - Above the text, for attachment chips or a quoted message.
-- attach - Start of the toolbar under the text: the attach button, mode toggles. Give every icon-only button a label.
+- attach - Start of the toolbar under the text, after the built-in attach button: mode toggles, extra buttons. Give every icon-only button a label.
 - actions - End of the toolbar, before Send or Stop: a voice button, a model picker.
 - footer - Below the toolbar, in small muted text: a keyboard hint or a notice.
 
 Events:
 - update:modelValue [value: string] - Emitted on every input event, and with `""` after a submit when `clearOnSubmit` is on.
-- submit [value: string] - The trimmed text. Not emitted when the text is empty or whitespace, over `maxLength`, `loading`, `disabled` or `readonly`.
+- submit [value: string] - The trimmed text. Not emitted when the text is empty or whitespace (unless `sendFilesOnly` and `fileCount` allow it), over `maxLength`, `loading`, `disabled` or `readonly`.
 - stop - The Stop button was pressed while `loading`.
+- attach [files: File[]] - Picked, pasted or dropped files that passed the checks.
+- reject [rejections: FileRejection[]] - Files that were not accepted, each with `reason`: `'type'`, `'size'` or `'count'`.
+- error [message: string] - Readable summary of the rejection, in the labels language. Show it to the user.
 
 Enforced requirements (a ContractError is thrown when missing):
 - Throws a ContractError when the textarea has no accessible name: no `Field` label, wrapping or `for` label, `aria-label` or `aria-labelledby` (a placeholder does not count).
@@ -11318,7 +11804,9 @@ Rules:
 - Listen to `@submit` (trimmed text, never empty) and `@stop`; the component renders no messages and no form.
 - Set `loading` while a reply streams so Send turns into Stop; wire `@stop` to cancel the request. Keyboard focus moves to Stop and back by itself.
 - Use `max-length` for a limit: it allows typing past it and blocks sending. It is not the native `maxlength`.
-- Put the attach button in the `attach` slot and give icon-only buttons a label. Do not wrap the component in a form just to catch Enter.
+- For file upload set `attachable`; do not build an attach button, paste or drop handler yourself. Keep the files in the app on `@attach`, show them with `PromptAttachments` in `header`, show `@error` text, and pass `:file-count`.
+- Set `send-files-only` only when the backend accepts a message with files and no text.
+- Put other toolbar buttons in the `attach` slot and give icon-only buttons a label. Do not wrap the component in a form just to catch Enter.
 - Look props are `variant` and `size`; width goes in `class`, other attributes (`name`, `autofocus`, `autocomplete`) reach the textarea.
 
 Accessibility:
@@ -11327,6 +11815,7 @@ Accessibility:
 - With `maxLength` the counter is read once when the field gets focus (`aria-describedby`). A separate polite `role="status"` region stays empty until the text reaches 90% of the limit or goes over it, then says one fixed sentence, so a screen reader does not read the count on every key.
 - The over-limit state is never colour alone: the counter gains an icon and the words in `limitOverLabel`, the field gets `aria-invalid="true"` and the Send button is disabled. The Stop button is a named button, and the root carries `aria-busy` while `loading`.
 - The focus ring surrounds the whole box while the field has keyboard focus; forced-colors mode draws an outline. Targets: 32, 36 and 44px buttons by `size`, 44px on touch devices, never below 24px in the dense style packs. Text is 16px below `md`. The toolbar wraps at 320px and layout uses logical properties (RTL safe).
+- With `attachable`, the attach button (named "Attach files") is the keyboard and touch way to do what paste and drop do; it is 32, 36 or 44px by `size` and 44px on touch devices. A file drag shows a dashed outline, an icon and the words "Drop files to attach". One polite `role="status"` region announces rejected files, and accepted ones unless a `PromptAttachments` inside the prompt announces them itself.
 - Auto-grow reads the layout and does nothing when there is none (hidden container, tests). It follows width changes through a `ResizeObserver`, so it re-measures when the box is narrowed.
 
 Example: Basic
@@ -11390,6 +11879,48 @@ const text = ref('')
   <template #actions><Badge variant="secondary">Draft - fast</Badge></template>
   <template #footer>Enter sends, Shift+Enter adds a line.</template>
 </PromptInput>
+```
+
+Example: Attachments by button, paste and drop
+```vue
+<script setup lang="ts">
+const items = ref([])
+const problem = ref('')
+const sent = ref('')
+let next = 0
+function add(files) {
+  problem.value = ''
+  items.value = [...items.value, ...files.map((f) => ({ id: ++next, name: f.name, size: f.size, status: 'done' }))]
+}
+function reject(message) { problem.value = message }
+function remove(item) { items.value = items.value.filter((i) => i.id !== item.id) }
+function send(text) {
+  sent.value = (text || 'No text') + ', ' + items.value.length + ' files'
+  items.value = []
+}
+</script>
+
+<div class="grid max-w-xl gap-2">
+  <PromptInput
+    aria-label="Message"
+    placeholder="Write, paste or drop a file"
+    attachable
+    multiple
+    accept="image/*,.pdf,.txt"
+    :max-size="1048576"
+    :max-files="3"
+    :file-count="items.length"
+    send-files-only
+    @attach="add"
+    @error="reject"
+    @submit="send"
+  >
+    <template #header><PromptAttachments :items="items" @remove="remove" /></template>
+    <template #footer>Images, PDF or text, up to 1 MB each, 3 files.</template>
+  </PromptInput>
+  <p v-if="problem" class="text-sm text-destructive">Not attached. {{ problem }}</p>
+  <p class="text-sm text-muted-foreground">Last sent: {{ sent || 'nothing yet' }}</p>
+</div>
 ```
 
 Example: Variants
@@ -19556,12 +20087,13 @@ Example: Locale and number format
 group: data-display / Charts
 Dependency-free SVG line chart with multiple series, nice y ticks, linear, smooth or step curves, optional area fill and markers, grid styles, gaps for missing values and tooltips on dots.
 
-Use `LineChart` for trends over an ordered axis (time, steps). Pass `labels` (x categories) and `series` (`{ name, data, tone? }`). The y domain is the nice-tick extent of the data. NaN / Infinity values break the line into separate segments; a point with no neighbours is drawn as a dot even when `showDots` is false. `curve` joins points with straight segments, a smooth curve that never overshoots the data, or steps that hold each value until the next point. Dots are on automatically up to 60 points (`showDots="auto"`); each dot has a native `<title>` tooltip. Crowded x labels are thinned. Renders 10,000 points quickly (dots stay off by default). Use `Sparkline` for tiny inline trends and `BarChart` for category comparison. Size with `class`; `width`/`height` set the viewBox proportions.
+With `times` the x axis is a time axis: points sit at their true position and ticks fall on round seconds to years in `timeZone` (UTC unless set). Use `LineChart` for trends over an ordered axis (time, steps). Pass `labels` (x categories) and `series` (`{ name, data, tone? }`). The y domain is the nice-tick extent of the data. NaN / Infinity values break the line into separate segments; a point with no neighbours is drawn as a dot even when `showDots` is false. `curve` joins points with straight segments, a smooth curve that never overshoots the data, or steps that hold each value until the next point. Dots are on automatically up to 60 points (`showDots="auto"`); each dot has a native `<title>` tooltip. Crowded x labels are thinned. Renders 10,000 points quickly (dots stay off by default). Use `Sparkline` for tiny inline trends and `BarChart` for category comparison. Size with `class`; `width`/`height` set the viewBox proportions.
 
 import { LineChart } from '@perfect-design/ui'
 
 Props:
-- labels*: string[] - X-axis labels, one per point.
+- labels: string[] - X-axis category labels, one per point. Required without `times`. With `times` they name the points in tooltips and the data table, beside the time; the axis shows times.
+- times: (Date | number | string)[] - Time of each point, oldest first: Date, epoch milliseconds or ISO 8601. Turns the x axis into a time axis: points sit at their true position and ticks fall on round steps. A date without time is that calendar day in every zone; a time without offset is wall time in `timeZone`.
 - series*: { name: string; data: number[]; tone?: 'chart-1' | 'chart-2' | 'chart-3' | 'chart-4' | 'chart-5' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'muted'; stack?: boolean }[] - One line per entry. More than 5 series cycle through chart-1..5.
 - variant: 'line' | 'area' = 'line' - Lines only, or lines with a soft fill under each. When omitted, the `area` boolean decides.
 - area: boolean = false - Soft fill under each line. Same as `variant="area"`; `variant` wins when both are set.
@@ -19585,17 +20117,22 @@ Props:
 - locale: string - Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.
 - formatOptions: Intl.NumberFormatOptions - Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.
 - chartLabels: ChartLabels - Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.
+- timeZone: string = 'UTC' - IANA zone of the time axis, for example `Europe/Warsaw`. Without it the `ConfigProvider` zone, else UTC, never the device zone, so server and client agree.
+- timeFormatter: (time: Date, context: { kind: "tick" | "tooltip"; unit; locale; timeZone }) => string - Replaces the date text of ticks and of tooltips, the summary and the data table on a time axis. Format in `context.timeZone`.
 - maxPoints: number - Draw at most this many points per series, keeping the ends, the extremes of each stretch and the gaps. The summary and the data table use all data.
 - showTable: boolean = false - Show the data table under the chart, in a scrolling region.
 - tableRows: 'first' | 'last' = 'first' - Which rows the data table keeps when there are more than 200. Use `last` for time series.
 - class: string | object | array - Merged last with tailwind-merge onto the root element.
 
 Enforced requirements (a ContractError is thrown when missing):
+- Throws a ContractError when `times` is not an array, its length differs from `labels` or from a series `data`, an entry cannot be read, or the entries are not sorted oldest first.
 - Throws a ContractError when there is no `label` (or `aria-label` / `aria-labelledby`).
-- Throws a ContractError when `labels` is not an array, `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.
+- Throws a ContractError when `labels` is not an array (and there is no `times`), `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.
 
 Rules:
 - Use `labels` for the x axis and `series[].data` for y values (same index).
+- When the x values are moments, pass `times` instead of preformatted `labels`: gaps and uneven sampling are then drawn to scale. Do not format dates yourself.
+- Set `timeZone` (or a `ConfigProvider` `timeZone`) to the zone readers think in; without it the axis is UTC.
 - Use NaN (or a non-finite number) for missing points: the line breaks instead of interpolating.
 - Provide `valueFormatter` for units and a `label` that states the takeaway.
 - Large series: leave `showDots` on `auto` (off above 60 points).
@@ -19611,6 +20148,7 @@ Rules:
 - Set `tableRows="last"` for time series longer than 200 points.
 
 Accessibility:
+- On a time axis tooltips, the summary and the data table give the full date of each point, with the zone name where a clock time happens twice. Axis labels thin out to coarser round steps instead of overlapping.
 - The chart is `<svg role="img">` with an automatic `aria-label` (points, series, value range); override with `label`.
 - Dots carry native `<title>` tooltips: "Label, Series: value". Isolated points are always drawn so no data is invisible.
 - A visually hidden data table (caption, one row per point, one column per series) follows the chart, so every value is readable as text. It is cut at 200 rows.
@@ -19618,6 +20156,38 @@ Accessibility:
 - The empty state is a `role="img"` element labelled with `emptyText`.
 - The HTML legend names every series so colour is not the only identifier.
 - Variants change only the drawing: `curve`, `variant`, `grid` and `size` leave the image name, the tooltips and the hidden data table identical. `markerShape="series"` adds a third cue (shape) next to colour and dash pattern, and the legend repeats it.
+
+Example: Time axis
+```vue
+<LineChart
+  label="Sample data: queue length overnight"
+  time-zone="Europe/Warsaw"
+  :times="['2026-03-01T20:00', '2026-03-01T21:00', '2026-03-01T23:30', '2026-03-02T00:00', '2026-03-02T04:00']"
+  :series="[{ name: 'Sample queue', data: [4, 9, NaN, 6, 2] }]"
+/>
+```
+
+Example: Time axis with calendar days and named points
+```vue
+<LineChart
+  label="Sample data: stock level by day"
+  :times="['2026-01-05', '2026-02-02', '2026-02-09', '2026-04-06']"
+  :labels="['Opening count', '', 'Restock', '']"
+  :series="[{ name: 'Sample stock', data: [40, 22, 75, 31] }]"
+  show-table
+/>
+```
+
+Example: Time formatter
+```vue
+<LineChart
+  label="Sample data: weekly totals"
+  time-zone="Asia/Tokyo"
+  :times="['2026-03-02', '2026-03-09', '2026-03-16']"
+  :series="[{ name: 'Sample total', data: [12, 18, 15] }]"
+  :time-formatter="(time, { timeZone }) => new Intl.DateTimeFormat('en', { timeZone, month: 'numeric', day: 'numeric' }).format(time)"
+/>
+```
 
 Example: Minimal
 ```vue
@@ -20573,7 +21143,8 @@ Use `ScatterChart` to show how two numbers relate across many items (price again
 import { ScatterChart } from '@perfect-design/ui'
 
 Props:
-- points*: { x: number; y: number; size?: number; label?: string; series?: string }[] - The data. `series` groups points (points without one form the series `Points`), `label` names a point in the tooltip, the table and `showValues`, `size` is the bubble area. Non-finite coordinates are skipped; an empty array shows `emptyText`.
+- points*: { x: number | (Date | string with xType time); y: number; size?: number; label?: string; series?: string }[] - The data. `series` groups points (points without one form the series `Points`), `label` names a point in the tooltip, the table and `showValues`, `size` is the bubble area. Non-finite coordinates are skipped; an empty array shows `emptyText`.
+- xType: 'number' | 'time' = 'number' - `time` reads x as a Date, epoch milliseconds or ISO 8601 and draws a time axis with round date and clock steps. A date without time is that calendar day in every zone. A trend is then quoted as change per unit of time.
 - variant: 'scatter' | 'bubble' | 'connected' = 'scatter' - `scatter` markers of one size, `bubble` markers whose area follows `size` (points without a size get the smallest), `connected` also draws a line per series in data order.
 - markerShape: 'circle' | 'square' | 'diamond' | 'triangle' | 'series' = 'series' - Marker shape. `series` gives each series its own shape (circle, square, diamond, triangle), which the legend repeats; a single series is drawn with circles. A fixed shape applies to every series.
 - size: 'sm' | 'md' | 'lg' = 'md' - Plot height 200 / 280 / 360 viewBox units, marker radius 3.5 / 4.5 / 6 (bubbles 3 to 12, 4 to 18, 5 to 24) and the spacing of the figure.
@@ -20598,15 +21169,19 @@ Props:
 - locale: string - Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.
 - formatOptions: Intl.NumberFormatOptions - Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.
 - labels: ChartLabels - Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.
+- timeZone: string = 'UTC' - IANA zone of the time axis, for example `Europe/Warsaw`. Without it the `ConfigProvider` zone, else UTC, never the device zone, so server and client agree.
+- timeFormatter: (time: Date, context: { kind: "tick" | "tooltip"; unit; locale; timeZone }) => string - Replaces the date text of ticks and of tooltips, the summary and the data table on a time axis. Format in `context.timeZone`.
 - maxPoints: number - Draw at most about this many points, split over the series by size (two at least each), keeping the extremes. The summary, trend and data table use all points.
 - showTable: boolean = false - Show the data table under the chart, in a scrolling region.
 - class: string | object | array - Merged last with tailwind-merge onto the root element (`<figure>`).
 
 Enforced requirements (a ContractError is thrown when missing):
+- Throws a ContractError when `xType` is `time` and an x cannot be read as a moment.
 - Throws a ContractError when there is no `label` (or `title`, `aria-label` or `aria-labelledby`).
 - Throws a ContractError when `points` is not an array or an entry has a non-numeric `x` or `y`. An empty array is valid and shows `emptyText`.
 
 Rules:
+- For moments on x, set `xType="time"` and pass ISO strings or epoch milliseconds; never print a timestamp as a number.
 - Pass `points` as flat `{ x, y }` objects and group them with `series`, never as nested arrays per series.
 - Always set `label` (or `title`) to say what the chart shows, and `xTitle` / `yTitle` with the units.
 - Use `variant="bubble"` only when a third number matters and give every point a `size`; use `connected` only for points that have an order.
@@ -20618,12 +21193,25 @@ Rules:
 - Turn on `showTable` when readers need exact values; do not build a second table from the same data.
 
 Accessibility:
+- On a time axis tooltips, the summary and the data table give the full date of each point, with the zone name where a clock time happens twice. Axis labels thin out to coarser round steps instead of overlapping.
 - The plot is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (point and series counts, x and y ranges, trend equations, skipped points).
 - A visually hidden data table follows the chart with one row per point (label, x, y and size), so every value is readable as text; it is cut at 200 rows and says so in its caption.
 - Series are told apart by marker shape (and by dash pattern when connected), not by colour alone; the HTML legend repeats the shapes. A trend line is dotted and listed in the legend.
 - Each marker has a native `<title>` tooltip with the series, label, x, y and size. Individual points are not tab stops: the data table is the keyboard and screen reader alternative.
 - Axis text is 12px with tabular figures and the SVG is sized to its container (1 unit = 1 CSS px), so labels keep their size and thin out instead of overflowing at 320px. Tick labels are kept inside the viewBox.
 - In forced-colors mode markers, lines and trend lines use the system text colour; shapes and dash patterns carry the series. The loading placeholder is a polite `role="status"` region marked busy; it does not animate.
+
+Example: Time x axis
+```vue
+<ScatterChart
+  x-type="time"
+  class="max-w-xl"
+  label="Sample data: readings over two weeks"
+  time-zone="Europe/Warsaw"
+  trend
+  :points="[{ x: '2026-03-02', y: 12 }, { x: '2026-03-03', y: 15 }, { x: '2026-03-07', y: 14 }, { x: '2026-03-12', y: 22 }, { x: '2026-03-15', y: 24 }]"
+/>
+```
 
 Example: Minimal
 ```vue
@@ -26710,7 +27298,7 @@ Give `columns` and `rows`; the table renders them with `Table` parts. Sorting cy
 import { DataTable, SortHeaderButton, TableCardControls } from '@perfect-design/ui'
 
 Props:
-- columns*: DataTableColumn<T>[] - `{ key, header, sortable?, align?, numeric?, rowHeader?, actions?, width?, accessor?, class? }`. `accessor(row)` defaults to `row[key]`; `width` is an inline CSS width; `numeric` right-aligns with tabular figures; `rowHeader` renders the column as `<th scope="row">` and names the row checkbox; `actions` marks a row-actions column, which in `layout="cards"` has no "Actions:" label and closes the card at the end with a rule.
+- columns*: DataTableColumn<T>[] - `{ key, header, sortable?, align?, numeric?, rowHeader?, actions?, pinned?, width?, accessor?, class? }`. `accessor(row)` defaults to `row[key]`; `width` is an inline CSS width; `numeric` right-aligns with tabular figures; `rowHeader` renders the column as `<th scope="row">` and names the row checkbox; `actions` marks a row-actions column, which in `layout="cards"` has no "Actions:" label and closes the card at the end with a rule. `pinned: 'start' | 'end'` keeps a column at that edge while the table scrolls sideways: start columns move first, end columns last, and the expander and checkbox columns are pinned with a start column. Offsets are measured from the header cells, so `width` is not required. Pinning is released while the pinned columns cover more than half of the table, and is ignored with `layout="cards"`.
 - rows*: T[] - Source rows (never mutated).
 - rowKey: keyof T | ((row: T, index: number) => string | number) = 'id' - Row property name or function giving a unique string or number id, used for selection. Required to resolve for every row when `selectable` is set; otherwise missing ids fall back to the row index.
 - sort: { key: string; direction: "asc" | "desc" } | null = null - v-model:sort. Controlled or uncontrolled.
@@ -26810,6 +27398,7 @@ Rules:
 - Look props: `density` padding, `size` text, `variant` rules and header band, `striped`, `bordered`; `layout="cards"` for phones: below 640px it shows its own "Sort by" select, direction button and "Select all" checkbox (same `v-model:sort` / `v-model:selected` state as the header; relabel with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel`, `selectAllLabel`; hide with `:card-controls="false"`).
 - Bind `v-model:activeKey` and listen to `row-activate` for a directory-and-detail layout; give the panel (a `Sheet`) the row found by the key. Keep `rowKey` stable so the active row survives sorting.
 - For server data set `manual-sort` and `manual-pagination` with `total-rows` and `page-size`; fetch on `update:sort` and `update:page`, reset `page` to 1 when the sort changes, and set `loading` while the request runs.
+- For a wide table set `pinned: 'start'` on the identifying column (and `'end'` on actions) and give the table a minimum width with `table-class`; do not write your own sticky classes. Pinned cells use the `background` token; footer and detail-row cells are not pinned.
 - Export with `toCsv(columns, rows, { selected })`; keep `neutralizeFormulas` on for data other people open in a spreadsheet.
 - Translate built-in text with `labels` or `dataTable.*` labels on a `ConfigProvider`.
 
@@ -26817,6 +27406,7 @@ Accessibility:
 - Native table semantics; sortable headers are buttons inside <th scope="col">. Only the sorted column carries `aria-sort` (ascending or descending); unsorted columns have no `aria-sort`. Focus stays on the header button after a sort, and a visually hidden `role="status"` announces "Sorted by Name, ascending".
 - Mark the identifying column `rowHeader: true` so its cells are `<th scope="row">`.
 - Loading sets aria-busy on the table.
+- Pinned columns are reordered in the DOM, so reading and Tab order match what is shown, and `toCsv` writes the same order. The scroll region gets `scroll-padding` for the pinned widths, so a focused control is not left under them. The pinned edge is a border, which stays visible in forced-colors mode.
 - With the `expanded` slot each row starts with a button named "Details for <row header text>" with `aria-expanded`, and `aria-controls` while its detail row is in the table. The detail row follows its row, so it is next in reading and Tab order. The button is 24px, 44px on coarse pointers.
 - Selection checkboxes are labelled "Select all rows" (header, indeterminate when partially selected) and "Select <row header text>" (or "Select row n" without a row header column). They are 20px targets with 12px cell padding around them.
 - The scroll container is a focusable `role="region"` named by `label` or `caption`, so a wide table scrolls with the arrow keys; `stickyHeader` pins the header inside a height-bounded container.
@@ -27277,6 +27867,32 @@ const csv = computed(() => toCsv(columns, rows, { selected: selected.value }))
   <DataTable v-model:selected="selected" :columns="columns" :rows="rows" selectable caption="Sample data to export" />
   <pre class="overflow-x-auto rounded-md border border-border p-3 text-sm" tabindex="0" role="region" aria-label="CSV preview">{{ csv }}</pre>
 </div>
+```
+
+Example: Pinned columns
+```vue
+<script setup lang="ts">
+const columns = [
+  { key: 'name', header: 'Name', pinned: 'start', rowHeader: true, sortable: true },
+  { key: 'owner', header: 'Owner', width: '14rem' },
+  { key: 'region', header: 'Region', width: '14rem' },
+  { key: 'plan', header: 'Plan', width: '14rem' },
+  { key: 'seats', header: 'Seats', width: '10rem', numeric: true, sortable: true },
+  { key: 'open', header: 'Actions', pinned: 'end', actions: true },
+]
+const rows = [
+  { id: 1, name: 'Item A', owner: 'Sample team 1', region: 'Sample region 1', plan: 'Plan 1', seats: 12 },
+  { id: 2, name: 'Item B', owner: 'Sample team 2', region: 'Sample region 2', plan: 'Plan 2', seats: 40 },
+  { id: 3, name: 'Item C', owner: 'Sample team 1', region: 'Sample region 1', plan: 'Plan 3', seats: 3 },
+]
+const selected = ref([2])
+</script>
+
+<DataTable v-model:selected="selected" :columns="columns" :rows="rows" selectable striped sticky-header table-class="min-w-4xl" container-class="max-h-64" label="Sample data: items with pinned columns">
+  <template #cell-open="{ row }">
+    <Button variant="outline" size="sm" :aria-label="'Open ' + row.name">Open</Button>
+  </template>
+</DataTable>
 ```
 
 Example: Translated text
