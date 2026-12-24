@@ -387,6 +387,7 @@ describe('PromptInput auto-grow', () => {
     await new Promise(requestAnimationFrame)
     expect(ta().element.style.height).toBe('80px')
     cb([{ contentRect: { width: 200 } } as ResizeObserverEntry], {} as ResizeObserver)
+    await new Promise(requestAnimationFrame)
     expect(ta().element.style.height).toBe('120px')
     cb([], {} as ResizeObserver)
     wrapper!.unmount()
