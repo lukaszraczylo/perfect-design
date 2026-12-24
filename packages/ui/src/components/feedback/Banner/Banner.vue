@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -14,8 +14,8 @@ import { focusAfterDismiss } from '../focusAfterDismiss'
 import { BANNER_LAYOUTS, BANNER_SIZES, bannerVariants, type BannerAppearance, type BannerLayout, type BannerPlacement, type BannerSize, type BannerVariant } from './variants'
 
 export interface BannerProps extends BaseProps {
-  /** Tone. */
-  variant?: BannerVariant
+  /** Tone. `danger` is an alias of `destructive`. */
+  variant?: BannerVariant | 'danger'
   /** Where the banner sits: `top` (default full-width strip), `bottom`, `floating` (fixed, centred, rounded card) or `inline` (rounded, in the content flow). */
   placement?: BannerPlacement
   /** `solid` (filled, default) or `soft` (tinted background with a tone border). */
@@ -54,18 +54,34 @@ const emit = defineEmits<{
   action: []
 }>()
 
+/** Shown unless false (v-model:open). */
+const open = defineModel<boolean>('open', { default: true })
+let dismissed = false
+function hide() {
+  dismissed = true
+  open.value = false
+}
 // Storage is read after mount so the first client render matches the server render.
-const visible = ref(true)
 onMounted(() => {
-  if (isBannerDismissed(props.storageKey)) visible.value = false
+  if (isBannerDismissed(props.storageKey)) hide()
 })
+watch(
+  () => props.storageKey,
+  (key) => {
+    if (isBannerDismissed(key)) hide()
+    else if (dismissed) {
+      dismissed = false
+      open.value = true
+    }
+  },
+)
 const root = useTemplateRef('root')
 useRequireContent('Banner', () => root.value, 'Put the message in the default slot.')
 checkAfterMount(() => {
   if (props.dismissible) requireText('Banner', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
 })
 const resolvedVariant = computed<BannerVariant>(() =>
-  (['default', 'info', 'success', 'warning', 'destructive'] as const).includes(props.variant) ? props.variant : 'default',
+  props.variant === 'danger' ? 'destructive' : pick(props.variant, ['default', 'info', 'success', 'warning', 'destructive'] as const, 'default'),
 )
 const resolvedPlacement = computed<BannerPlacement>(() =>
   (['top', 'bottom', 'floating', 'inline'] as const).includes(props.placement) ? props.placement : 'top',
@@ -94,9 +110,9 @@ const ctaClasses = cn(
 )
 
 function dismiss() {
-  if (!visible.value) return
+  if (!open.value) return
   focusAfterDismiss(root.value)
-  visible.value = false
+  hide()
   persistBannerDismissal(props.storageKey)
   emit('dismiss')
 }
@@ -104,7 +120,7 @@ function dismiss() {
 
 <template>
   <div
-    v-if="visible"
+    v-if="open"
     ref="root"
     data-slot="banner"
     :data-variant="resolvedVariant"

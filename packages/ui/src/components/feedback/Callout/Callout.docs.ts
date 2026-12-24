@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import { faBell } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc } from '../../../docs-types'
 
@@ -17,6 +18,7 @@ const doc: ComponentDoc = {
     { name: 'appearance', type: "'soft' | 'solid' | 'outline' | 'minimal'", default: "'soft'", description: 'Surface, independent of `type`. `solid` fills with the type colour and its foreground; `outline` keeps a coloured border on a transparent surface; `minimal` removes border, fill and side padding. Unknown values fall back to `soft`. Non-default values add `data-appearance`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Padding, gap, type scale and icon size. Unknown values fall back to `md`. Non-default values add `data-size`.' },
     { name: 'dismissible', type: 'boolean', default: 'false', description: 'Shows a dismiss (X) button. Dismissing hides the callout and emits `dismiss` once.' },
+    { name: 'open', type: 'boolean', default: 'true', description: 'Whether it is shown (v-model:open). Dismissing sets it to false; set it to true to show it again.' },
     { name: 'dismissLabel', type: 'string', default: "'Dismiss'", description: 'Accessible name of the dismiss button. A blank value throws a ContractError when `dismissible`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
@@ -25,7 +27,7 @@ const doc: ComponentDoc = {
     { name: 'title', description: 'Rich title; overrides the `title` prop.' },
     { name: 'actions', description: 'Buttons or links shown under the text (for example a `Button` with `size="xs"`).' },
   ],
-  emits: [{ name: 'dismiss', payload: '[]', description: 'The dismiss button was used. Fires once; the callout then removes itself.' }],
+  emits: [{ name: 'dismiss', payload: '[]', description: 'The dismiss button was used. Fires once; the callout then removes itself.' }, { name: 'update:open', payload: '[value: boolean]', description: 'Dismissal asked to hide it.' }],
   examples: [
     {
       title: 'Types',
@@ -100,6 +102,16 @@ const doc: ComponentDoc = {
   </template>
 </Callout>`,
     },
+    {
+      title: 'Controlled with v-model:open',
+      description: 'The parent owns visibility, so a dismissed callout can be shown again.',
+      script: `const shown = ref(true)`,
+      code: `<div class="grid gap-2">
+  <Callout v-model:open="shown" type="tip" title="Sample tip" dismissible>Press the slash key to search.</Callout>
+  <Button variant="outline" size="sm" class="w-fit" :disabled="shown" @click="shown = true">Show the tip again</Button>
+</div>`,
+      state: () => ({ shown: ref(true) }),
+    },
   ],
   a11y: [
     'Rendered with role="note" so assistive tech identifies it as supplementary content.',
@@ -113,7 +125,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `Callout` is empty (no `title` and no content).',
     'Throws a ContractError when a `dismissible` `Callout` has a blank `dismissLabel`.',
   ],
-  llmNotes: ['Choose `type` by intent: note, tip, important, warning, caution, danger, success, quote, example.', 'Use Callout for static documentation notes; use Alert for runtime status.', 'Give warning/danger callouts a title that names the consequence.', 'Pick `appearance` for emphasis: soft (default), solid (must not be missed), outline (busy backgrounds), minimal (inline hint).', 'Use `dismissible` only for notes the reader can safely hide; give the `dismissLabel` a specific name.'],
+  llmNotes: ['Use `v-model:open` to control or reopen a dismissible Callout.', 'Choose `type` by intent: note, tip, important, warning, caution, danger, success, quote, example.', 'Use Callout for static documentation notes; use Alert for runtime status.', 'Give warning/danger callouts a title that names the consequence.', 'Pick `appearance` for emphasis: soft (default), solid (must not be missed), outline (busy backgrounds), minimal (inline hint).', 'Use `dismissible` only for notes the reader can safely hide; give the `dismissLabel` a specific name.'],
   replaces: ['hand-rolled Callout markup in app code'],
 }
 export default doc

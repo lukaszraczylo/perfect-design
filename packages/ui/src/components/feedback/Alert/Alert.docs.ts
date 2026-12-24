@@ -15,12 +15,13 @@ const doc: ComponentDoc = {
     { name: 'AlertDescription', description: 'Muted body text of the alert.', props: [{ name: 'class', type: 'string | object | array', description: 'Merged last.' }] },
   ],
   props: [
-    { name: 'variant', type: "'default' | 'info' | 'success' | 'warning' | 'destructive'", default: "'default'", description: 'Tone. Unknown values fall back to `default`.' },
+    { name: 'variant', type: "'default' | 'info' | 'success' | 'warning' | 'destructive' | 'danger'", default: "'default'", description: 'Tone. `danger` is an alias of `destructive`. Unknown values fall back to `default`.' },
     { name: 'appearance', type: "'soft' | 'solid' | 'outline' | 'minimal'", default: "'soft'", description: 'Surface treatment, independent of `variant`. Unknown values fall back to `soft`. Non-default values add a `data-appearance` attribute.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Padding, gap and type scale. Unknown values fall back to `md`. Non-default values add a `data-size` attribute.' },
     { name: 'layout', type: "'default' | 'inline'", default: "'default'", description: 'Body layout. `default` stacks title, description and actions; `inline` puts title, description and the `actions` slot in one wrapping row with the actions pushed to the end. Unknown values fall back to `default`. Non-default values add `data-layout`.' },
     { name: 'icon', type: 'IconDefinition', description: 'Optional FontAwesome icon. Nothing is rendered when omitted.' },
     { name: 'dismissible', type: 'boolean', default: 'false', description: 'Shows a dismiss (X) button. Dismissing hides the alert, moves focus to the next focusable sibling (else the parent region) and emits `dismiss` once. To show it again, change its `:key`.' },
+    { name: 'open', type: 'boolean', default: 'true', description: 'Whether it is shown (v-model:open). Dismissing sets it to false; set it to true to show it again.' },
     { name: 'dismissLabel', type: 'string', default: "'Dismiss'", description: 'Accessible label of the dismiss button.' },
     { name: 'role', type: "'alert' | 'status' | 'note'", description: 'Overrides the computed role: `alert` for warning/destructive, `status` otherwise.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
@@ -29,7 +30,7 @@ const doc: ComponentDoc = {
     { name: 'default', description: 'Usually `AlertTitle` + `AlertDescription`, or plain text.' },
     { name: 'actions', description: 'Buttons or links for the next step. Placed under the text, or at the end of the row with `layout="inline"`.' },
   ],
-  emits: [{ name: 'dismiss', payload: '[]', description: 'The dismiss button was used. Fires once; the alert then removes itself.' }],
+  emits: [{ name: 'dismiss', payload: '[]', description: 'The dismiss button was used. Fires once; the alert then removes itself.' }, { name: 'update:open', payload: '[value: boolean]', description: 'Dismissal asked to hide it.' }],
   examples: [
     {
       title: 'Variants',
@@ -137,6 +138,19 @@ const doc: ComponentDoc = {
 <p class="mt-2 text-sm text-muted-foreground">Dismissed {{ dismissed }} time(s)</p>`,
       state: () => ({ faTriangleExclamation, dismissed: ref(0) }),
     },
+    {
+      title: 'Controlled with v-model:open',
+      description: 'The parent owns visibility, so a dismissed alert can be shown again.',
+      script: `const shown = ref(true)`,
+      code: `<div class="grid gap-2">
+  <Alert v-model:open="shown" variant="danger" dismissible>
+    <AlertTitle>Sample sync failed</AlertTitle>
+    <AlertDescription>The next attempt starts in five minutes.</AlertDescription>
+  </Alert>
+  <Button variant="outline" size="sm" class="w-fit" :disabled="shown" @click="shown = true">Show the alert again</Button>
+</div>`,
+      state: () => ({ shown: ref(true) }),
+    },
   ],
   a11y: [
     'Warning and destructive use role="alert" (assertive). Other variants use role="status" (polite). Override with `role`.',
@@ -150,6 +164,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an `Alert` is empty (no title or text) or is `dismissible` with a blank `dismissLabel`.',
   ],
   llmNotes: [
+    'Use `v-model:open` to control or reopen a dismissible Alert; `variant="danger"` means the same as `destructive`.',
     'A dismissed Alert stays gone until its `:key` changes; bind `:key` to the message id to show a new message.',
     'Always give an Alert a title or text; do not render empty alerts.',
     'Use variant="destructive" for errors and "warning" for recoverable problems.',

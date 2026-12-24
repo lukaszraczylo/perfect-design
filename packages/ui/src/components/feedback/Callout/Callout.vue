@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faCircleCheck, faCircleExclamation, faCircleInfo, faCircleXmark, faLightbulb, faTriangleExclamation, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -8,6 +8,7 @@ import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { checkAfterMount, useRequireContent } from '../requireContent'
 import { pick } from '../pick'
+import { focusAfterDismiss } from '../focusAfterDismiss'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { exampleIcon, quoteIcon } from './icons'
 import { CALLOUT_APPEARANCES, CALLOUT_SIZES, calloutIconVariants, calloutVariants, type CalloutAppearance, type CalloutSize, type CalloutType } from './variants'
@@ -53,7 +54,8 @@ checkAfterMount(() => {
   if (props.dismissible) requireText('Callout', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
 })
 
-const visible = ref(true)
+/** Shown unless false (v-model:open). */
+const open = defineModel<boolean>('open', { default: true })
 const resolvedAppearance = computed<CalloutAppearance>(() => pick(props.appearance, CALLOUT_APPEARANCES, 'soft'))
 const resolvedSize = computed<CalloutSize>(() => pick(props.size, CALLOUT_SIZES, 'md'))
 const resolvedType = computed<CalloutType>(() => (Object.hasOwn(DEFAULT_ICONS, props.type) ? props.type : 'note'))
@@ -71,15 +73,16 @@ const dismissClasses = computed(() =>
 )
 
 function dismiss() {
-  if (!visible.value) return
-  visible.value = false
+  if (!open.value) return
+  focusAfterDismiss(root.value)
+  open.value = false
   emit('dismiss')
 }
 </script>
 
 <template>
   <div
-    v-if="visible"
+    v-if="open"
     ref="root"
     data-slot="callout"
     :data-type="resolvedType"

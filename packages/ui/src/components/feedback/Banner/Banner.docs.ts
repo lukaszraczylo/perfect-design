@@ -11,7 +11,7 @@ const doc: ComponentDoc = {
     'Use `Banner` at the very top of a page or layout for global announcements: maintenance windows, upgrade prompts, degraded service. Set `storageKey` so a dismissed banner stays dismissed across visits. Use `Alert` for messages inside the page content.\n\nPlacements: `top` (default strip at the top of a layout), `bottom` (strip at the bottom, e.g. cookie notices), `floating` (fixed, centred rounded card near the bottom of the viewport for announcements that should not shift layout) and `inline` (rounded block inside the content flow, e.g. above a table). Appearance: `solid` (filled, loud) or `soft` (tinted, calmer). Add a call to action with `actionLabel` (+ `actionHref` for a link) or the `action` slot.',
   status: 'stable',
   props: [
-    { name: 'variant', type: "'default' | 'info' | 'success' | 'warning' | 'destructive'", default: "'default'", description: 'Solid tone. Unknown values fall back to `default`.' },
+    { name: 'variant', type: "'default' | 'info' | 'success' | 'warning' | 'destructive' | 'danger'", default: "'default'", description: 'Solid tone. `danger` is an alias of `destructive`. Unknown values fall back to `default`.' },
     { name: 'placement', type: "'top' | 'bottom' | 'floating' | 'inline'", default: "'top'", description: 'Where the banner sits. `floating` is `position: fixed` (centred, bottom of the viewport); `inline` is a rounded in-flow block. Unknown values fall back to `top`. Non-default values add `data-placement`.' },
     { name: 'appearance', type: "'solid' | 'soft'", default: "'solid'", description: 'Filled tone or tinted background with a tone border. Unknown values fall back to `solid`. `soft` adds `data-appearance`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Padding, gap and type scale. Unknown values fall back to `md`. Non-default values add `data-size`.' },
@@ -21,6 +21,7 @@ const doc: ComponentDoc = {
     { name: 'actionHref', type: 'string', description: 'Turns the built-in call-to-action into a link.' },
     { name: 'icon', type: 'IconDefinition', description: 'Optional leading FontAwesome icon.' },
     { name: 'dismissible', type: 'boolean', default: 'false', description: 'Shows a dismiss button.' },
+    { name: 'open', type: 'boolean', default: 'true', description: 'Whether it is shown (v-model:open). Dismissing sets it to false; set it to true to show it again.' },
     { name: 'dismissLabel', type: 'string', default: "'Dismiss'", description: 'Accessible label of the dismiss button.' },
     { name: 'storageKey', type: 'string', description: 'Remember dismissal in localStorage under `pd-banner:<storageKey>`; the banner is hidden after mount next time (the first render always shows it, so server and client markup match). Storage errors are ignored.' },
     { name: 'role', type: "'alert' | 'status' | 'note'", description: 'Overrides the computed role: `alert` for warning/destructive, `status` otherwise.' },
@@ -31,6 +32,7 @@ const doc: ComponentDoc = {
     { name: 'action', description: 'Right-aligned actions, usually a small Button or link. Overrides `actionLabel`.' },
   ],
   emits: [
+    { name: 'update:open', payload: '[value: boolean]', description: 'Dismissal asked to hide it.' },
     { name: 'dismiss', payload: '[]', description: 'The dismiss button was used (fires once).' },
     { name: 'action', payload: '[]', description: 'The built-in call-to-action (`actionLabel`) was clicked. Not emitted for content in the `action` slot.' },
   ],
@@ -113,6 +115,16 @@ import { faBullhorn, faTriangleExclamation } from '@fortawesome/free-solid-svg-i
   <div class="h-64 p-4 text-sm">Scroll me; the banner stays on top.</div>
 </div>`,
     },
+    {
+      title: 'Controlled with v-model:open',
+      description: 'The parent owns visibility. A remembered dismissal (`storageKey`) sets it to false.',
+      script: `const shown = ref(true)`,
+      code: `<div class="grid gap-2">
+  <Banner v-model:open="shown" variant="danger" placement="inline" dismissible>Sample maintenance starts at 22:00.</Banner>
+  <Button variant="outline" size="sm" class="w-fit" :disabled="shown" @click="shown = true">Show the banner again</Button>
+</div>`,
+      state: () => ({ shown: ref(true) }),
+    },
   ],
   a11y: [
     'role="status" (polite) by default. Warning and destructive use role="alert".',
@@ -126,6 +138,7 @@ import { faBullhorn, faTriangleExclamation } from '@fortawesome/free-solid-svg-i
     'Throws a ContractError when a `Banner` is empty (no text) or is `dismissible` with a blank `dismissLabel`. A dismissible banner without `storageKey` is allowed: it comes back on the next page load.',
   ],
   llmNotes: [
+    'Use `v-model:open` to control or reopen a Banner; `variant="danger"` means the same as `destructive`.',
     'Place one Banner at the top of the layout, outside the main content.',
     'Always set `storageKey` on dismissible marketing/upgrade banners so they do not reappear.',
     'Pick the placement by context: `top`/`bottom` for layout-level strips, `floating` for announcements, `inline` inside content.',

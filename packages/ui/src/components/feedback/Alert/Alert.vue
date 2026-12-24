@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -13,8 +13,8 @@ import { focusAfterDismiss } from '../focusAfterDismiss'
 import { ALERT_LAYOUTS, alertActionsVariants, alertBodyVariants, alertIconVariants, alertVariants, type AlertAppearance, type AlertLayout, type AlertSize, type AlertVariant } from './variants'
 
 export interface AlertProps extends BaseProps {
-  /** Tone. */
-  variant?: AlertVariant
+  /** Tone. `danger` is an alias of `destructive`. */
+  variant?: AlertVariant | 'danger'
   /** Surface treatment: `soft` (tinted, default), `solid`, `outline`, `minimal`. */
   appearance?: AlertAppearance
   /** Density: `sm`, `md` (default), `lg`. */
@@ -40,14 +40,15 @@ const props = withDefaults(defineProps<AlertProps>(), {
 })
 const emit = defineEmits<{ dismiss: [] }>()
 
-const visible = ref(true)
+/** Shown unless false (v-model:open). */
+const open = defineModel<boolean>('open', { default: true })
 const root = useTemplateRef('root')
 useRequireContent('Alert', () => root.value, 'Put an `AlertTitle` and/or `AlertDescription` (or plain text) inside it.')
 checkAfterMount(() => {
   if (props.dismissible) requireText('Alert', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
 })
 const resolvedVariant = computed<AlertVariant>(() =>
-  (['default', 'info', 'success', 'warning', 'destructive'] as const).includes(props.variant) ? props.variant : 'default',
+  props.variant === 'danger' ? 'destructive' : pick(props.variant, ['default', 'info', 'success', 'warning', 'destructive'] as const, 'default'),
 )
 const resolvedAppearance = computed<AlertAppearance>(() =>
   (['soft', 'solid', 'outline', 'minimal'] as const).includes(props.appearance) ? props.appearance : 'soft',
@@ -66,16 +67,16 @@ const dismissClasses = computed(() =>
 )
 
 function dismiss() {
-  if (!visible.value) return
+  if (!open.value) return
   focusAfterDismiss(root.value)
-  visible.value = false
+  open.value = false
   emit('dismiss')
 }
 </script>
 
 <template>
   <div
-    v-if="visible"
+    v-if="open"
     ref="root"
     data-slot="alert"
     :data-variant="resolvedVariant"
