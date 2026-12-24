@@ -8,7 +8,7 @@ import { fillTemplate, mergeLabels } from '../../../lib/plural'
 import { focusRing } from '../../../lib/styles'
 import Button from '../../primitives/Button/Button.vue'
 import CodeViewer from '../CodeViewer/CodeViewer.vue'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useMountedCheck } from '../_shared/contract'
 import DiagramCanvas from '../_diagram/DiagramCanvas.vue'
 import { isVariant } from '../_diagram/palette'
@@ -55,6 +55,7 @@ useMountedCheck(
   [() => props.source],
 )
 
+const config = useConfig()
 const configured = useConfigLabels('mermaidDiagram', DEFAULT_MERMAID_LABELS)
 const L = computed(() => mergeLabels(configured.value, props.labels))
 const t = (key: keyof typeof DEFAULT_MERMAID_LABELS, values: Record<string, string>) => fillTemplate(L.value[key], values)
@@ -128,6 +129,7 @@ const view = computed<View>(() => {
     maxNodes: limit(props.maxNodes, 300),
     maxEdges: limit(props.maxEdges, 600),
     labels: JSON.parse(wordsKey.value) as Record<string, string>,
+    locale: config.value.locale,
   })
   if (!result.ok) {
     // errors found while drawing (limits, empty diagrams) carry a line number but not its text

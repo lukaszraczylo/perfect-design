@@ -2,7 +2,7 @@
  * `gantt` renderer. Layout: label column on the left (bold section names, task names), a tick axis on top, faint
  * gridlines, one bar per task. State is never colour alone: done = outline bar with a check mark, active = solid bar with a
  * thick outline, critical = danger tone with a thick outline, milestone = diamond; each also prints its status as text.
- * Tick labels use a fixed readable format (time, day, week start or month) and ignore `axisFormat`.
+ * Tick labels use a fixed readable format (time, day, week start or month), with month names of `locale`, and ignore `axisFormat`.
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
 import { formatDateTime, makeTicks, MS_DAY, MS_HOUR } from '../../_diagram/ganttDates'
@@ -71,7 +71,7 @@ export function renderGantt(ast: GanttAst, opts: RenderOptions, m: Metrics): Ren
 
   const plotW = Math.round(f * 40)
   const leftInset = half + 4
-  const ticksAll = makeTicks(from, to, ast.hasTime)
+  const ticksAll = makeTicks(from, to, ast.hasTime, opts.locale)
   const px = (ms: number): number => leftInset + ((ms - from) / span) * plotW
   // keep ticks whose labels do not collide
   const ticks: { x: number; label: string; w: number }[] = []

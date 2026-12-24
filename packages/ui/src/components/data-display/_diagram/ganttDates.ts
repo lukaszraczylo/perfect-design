@@ -163,15 +163,26 @@ export interface Tick {
   label: string
 }
 
+function monthFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | undefined {
+  if (!locale) return undefined
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+  } catch {
+    return undefined
+  }
+}
+
 /** Readable ticks for a span: hours for short spans, days, weeks (Mondays) or months. */
-export function makeTicks(from: number, to: number, withTime: boolean): Tick[] {
+export function makeTicks(from: number, to: number, withTime: boolean, locale?: string): Tick[] {
   const span = Math.max(to - from, 1)
   const ticks: Tick[] = []
+  const month = monthFormat(locale, { month: 'short', year: 'numeric' })
+  const day = monthFormat(locale, { day: 'numeric', month: 'short' })
   const label = (ms: number, mode: 'time' | 'day' | 'month'): string => {
     const d = new Date(ms)
     if (mode === 'time') return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
-    if (mode === 'month') return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
-    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+    if (mode === 'month') return month?.format(d) ?? `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+    return day?.format(d) ?? `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
   }
   if (span <= 2 * MS_DAY && withTime) {
     const step = span <= 8 * MS_HOUR ? MS_HOUR : span <= 24 * MS_HOUR ? 3 * MS_HOUR : 6 * MS_HOUR

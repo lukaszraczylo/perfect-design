@@ -183,6 +183,8 @@ export interface RenderOptions {
   title?: string
   /** Words of the drawing and its text version; English where a key is absent. */
   labels?: Readonly<Record<string, string | undefined>>
+  /** Locale of the month names on a date axis; fixed English without it. */
+  locale?: string
 }
 
 /** Metrics derived from `size`, `density` and `rounded`, shared by every renderer. */

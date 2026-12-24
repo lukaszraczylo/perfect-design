@@ -256,7 +256,7 @@ const nodeRows = computed(() =>
   layoutResult.value.order.slice(0, MAX_ROWS).map((i) => {
     const n = graph.value.nodes[i]!
     const ks = incident.value[i]!
-    const list = ks.slice(0, MAX_CONNECTIONS_PER_NODE).map((k) => describeEdge(graph.value, graph.value.edges[k]!, L.value)).join('; ')
+    const list = ks.slice(0, MAX_CONNECTIONS_PER_NODE).map((k) => describeEdge(graph.value, graph.value.edges[k]!, L.value, config.value.locale)).join('; ')
     const connections = ks.length === 0 ? L.value.none : ks.length > MAX_CONNECTIONS_PER_NODE ? t('moreConnections', { list, count: String(ks.length - MAX_CONNECTIONS_PER_NODE) }) : list
     return { id: n.id, label: n.label, group: n.group ?? L.value.none, connections }
   }),

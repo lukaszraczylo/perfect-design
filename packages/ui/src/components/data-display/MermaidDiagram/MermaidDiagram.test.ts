@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { renderToString } from 'vue/server-renderer'
 import { createSSRApp, h, nextTick } from 'vue'
+import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 import MermaidDiagram from './MermaidDiagram.vue'
 import { MERMAID_AUTO_MIN_SCALE } from './variants'
 
@@ -542,5 +543,14 @@ describe('MermaidDiagram: fit="auto"', () => {
     const w = m({ fit: 'auto' }, {}, 'gitGraph')
     expect(w.attributes('data-fit')).toBeUndefined()
     expect(slot(w, 'mermaid-diagram-box').exists()).toBe(false)
+  })
+})
+
+describe('MermaidDiagram gantt axis', () => {
+  it('names months in the locale of a ConfigProvider', () => {
+    const source = 'gantt\n  dateFormat YYYY-MM-DD\n  section S\n  Long task :a1, 2026-01-01, 300d'
+    const w = mount({ render: () => h(ConfigProvider, { locale: 'de-DE' }, () => h(MermaidDiagram, { source })) })
+    expect(w.find('svg').text()).toContain('März 2026')
+    w.unmount()
   })
 })

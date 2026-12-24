@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
+import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 import NetworkGraph from './NetworkGraph.vue'
 
 const nodes = [
@@ -489,5 +490,13 @@ describe('NetworkGraph: sizing', () => {
     w.unmount()
     mounted = []
     expect(disconnect).toHaveBeenCalled()
+  })
+})
+
+describe('NetworkGraph weights', () => {
+  it('uses the number format of a ConfigProvider locale', () => {
+    const w = mount({ render: () => h(ConfigProvider, { locale: 'de-DE' }, () => h(NetworkGraph, { ...base, edges: [{ ...edges[0]!, weight: 2.5 }] })) })
+    expect(w.text()).toContain('2,5')
+    w.unmount()
   })
 })

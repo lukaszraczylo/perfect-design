@@ -164,14 +164,18 @@ type Labels = typeof DEFAULT_NETWORK_GRAPH_LABELS & Record<string, string>
 const DEFAULTS = DEFAULT_NETWORK_GRAPH_LABELS as Labels
 
 /** `A to B` for a directed connection, `A and B` otherwise, plus weight and label when present. */
-export function describeEdge(g: NormGraph, e: NormEdge, labels: Labels = DEFAULTS): string {
+export function describeEdge(g: NormGraph, e: NormEdge, labels: Labels = DEFAULTS, locale?: string): string {
   const pair = fillTemplate(e.directed ? labels.directedPair : labels.undirectedPair, { from: g.nodes[e.from]!.label, to: g.nodes[e.to]!.label })
-  const extra = [e.weight !== null ? fillTemplate(labels.weight, { weight: formatPlain(e.weight) }) : '', e.label].filter(Boolean).join(', ')
+  const extra = [e.weight !== null ? fillTemplate(labels.weight, { weight: formatPlain(e.weight, locale) }) : '', e.label].filter(Boolean).join(', ')
   return `${pair}${extra ? ` (${extra})` : ''}`
 }
 
-export function formatPlain(n: number): string {
-  return new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(n)
+export function formatPlain(n: number, locale = 'en'): string {
+  try {
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n)
+  } catch {
+    return formatPlain(n)
+  }
 }
 
 /** Messages shown under the chart when the data was cut or cleaned. */
