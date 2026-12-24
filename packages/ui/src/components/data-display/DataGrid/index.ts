@@ -14,4 +14,7 @@ export type {
   DataGridRowId,
   DataGridCellEdit,
   DataGridValidateContext,
+  DataGridColumnInput,
+  DataGridExposed,
 } from './types'
+export type { DataGridLabels } from './labels'

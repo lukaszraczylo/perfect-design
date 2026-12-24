@@ -528,10 +528,10 @@ describe('DataGrid editing', () => {
     await edit(w, 2, 0)
     expect((input(w).element as HTMLInputElement).value).toBe('')
   })
-  it('drops an open editor when new rows arrive from outside', async () => {
+  it('drops an open editor when new rows arrive without the edited row', async () => {
     const w = mnt()
     await edit(w, 1, 0)
-    await w.setProps({ rows: makeRows(3) })
+    await w.setProps({ rows: makeRows(3).slice(1) })
     expect(input(w).exists()).toBe(false)
   })
   it('does nothing for a cell edit on a row that vanished', async () => {

@@ -1,11 +1,15 @@
 <script setup lang="ts" generic="T">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, useAttrs, useId, watch, watchPostEffect, reactive } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, useAttrs, useId, watch, watchPostEffect } from 'vue'
 import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import { faCircleExclamation } from '../../../lib/icons'
 import { useClipboard } from '../../../lib/use-helpers'
+import { fillTemplate, pluralText } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
+import { innerControl, isTextEntry } from '../_shared/interactive'
+import { DATA_GRID_LABELS } from './labels'
 import { nextSort, sortRows } from '../DataTable/sort'
 import DataGridCellEditor from './DataGridCellEditor.vue'
 import DataGridHeaderCell from './DataGridHeaderCell.vue'
@@ -13,7 +17,7 @@ import { gridTemplate, orderColumns, SELECT_COLUMN_WIDTH, stickyOffsets, sumWidt
 import { clampPos, inRange, isNavKey, navigate, rangeBetween, samePos, type GridPos } from './grid-navigation'
 import { applyRange, headerState, setAll, toggleId } from './selection'
 import { toTsv } from './tsv'
-import type { DataGridCellEdit, DataGridColumn, DataGridOption, DataGridProps, DataGridRowId, SortState } from './types'
+import type { DataGridCellEdit, DataGridColumn, DataGridExposed, DataGridOption, DataGridProps, DataGridRowId, SortState } from './types'
 import { computeRange, renderedIndexes, scrollTopToReveal, totalHeight, visibleRowCount } from './virtual-window'
 import { DATA_GRID_ROW_HEIGHTS, GRID_FOCUS, DATA_GRID_TOUCH_ROW_HEIGHT, DENSITY_PADDING, EDITOR_TEXT, dataGridVariants, normalizeDensity, normalizeSize, normalizeVariant } from './variants'
 
@@ -37,6 +41,7 @@ const props = withDefaults(defineProps<DataGridProps<T>>(), {
 const rows = defineModel<T[]>('rows', { required: true })
 const sort = defineModel<SortState | null>('sort', { default: null })
 const selected = defineModel<DataGridRowId[]>('selected', { default: () => [] })
+const columnWidths = defineModel<Record<string, number>>('columnWidths', { default: () => ({}) })
 
 const emit = defineEmits<{
   /** A cell value was committed. */
@@ -60,6 +65,12 @@ interface DisplayCol {
   column: DataGridColumn<T>
 }
 
+const config = useConfig()
+const configured = useConfigLabels('dataGrid', DATA_GRID_LABELS, ['copied'])
+const labels = computed(() => ({ ...configured.value, ...props.labels }))
+const numberLocale = computed(() => config.value.locale ?? 'en-US')
+const fill = (template: string, values: Record<string, string>) => fillTemplate(template, values)
+
 const attrs = useAttrs()
 const ARIA_FOR_GRID = ['aria-label', 'aria-labelledby', 'aria-describedby']
 const gridAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([k]) => ARIA_FOR_GRID.includes(k))))
@@ -72,7 +83,11 @@ const viewportEl = ref<HTMLElement | null>(null)
 
 // ---- data
 const safeRows = computed<T[]>(() => (Array.isArray(rows.value) ? rows.value : []))
-const safeColumns = computed(() => (Array.isArray(props.columns) ? props.columns.filter((c) => c && typeof c.key === 'string') : []))
+const safeColumns = computed<DataGridColumn<T>[]>(() =>
+  (Array.isArray(props.columns) ? props.columns : [])
+    .filter((c) => c && typeof c.key === 'string')
+    .map((c) => (c.label ? (c as DataGridColumn<T>) : { ...c, label: c.header ?? '' })),
+)
 const count = computed(() => safeRows.value.length)
 const rowAt = (src: number) => safeRows.value[src] as Row
 
@@ -85,6 +100,15 @@ const rowIdOf = (src: number): DataGridRowId => {
   const raw = rawRowId(safeRows.value[src], src)
   return typeof raw === 'string' || typeof raw === 'number' ? raw : src
 }
+const rowKeys = computed(() => {
+  const seen = new Set<DataGridRowId>()
+  return safeRows.value.map((_, src) => {
+    const id = rowIdOf(src)
+    if (seen.has(id)) return `duplicate:${src}`
+    seen.add(id)
+    return id
+  })
+})
 
 // ---- columns
 const dataColumns = computed(() => orderColumns(safeColumns.value))
@@ -94,8 +118,7 @@ const displayCols = computed<DisplayCol[]>(() => {
   return list
 })
 const colCount = computed(() => displayCols.value.length)
-const widthOverrides = reactive<Record<string, number>>({})
-const colWidths = computed(() => displayCols.value.map((c) => (c.kind === 'select' ? SELECT_COLUMN_WIDTH : widthOf(c.column as DataGridColumn, widthOverrides))))
+const colWidths = computed(() => displayCols.value.map((c) => (c.kind === 'select' ? SELECT_COLUMN_WIDTH : widthOf(c.column as DataGridColumn, columnWidths.value ?? {}))))
 const sticky = computed(() => stickyOffsets(colWidths.value, displayCols.value.map((c) => (c.kind === 'select' ? 'start' : c.column.pinned))))
 const totalWidth = computed(() => sumWidths(colWidths.value))
 const template = computed(() => gridTemplate(colWidths.value))
@@ -142,16 +165,21 @@ function rebuildOrder() {
   }
   const source = safeRows.value
   const idx = Array.from({ length: source.length }, (_, i) => i)
-  order.value = sortRows(idx, s, (i) => (source[i] as Row | null)?.[s.key])
+  const options = column.type === 'select' ? optionMap.value[column.key] : undefined
+  order.value = sortRows(idx, s, (i) => {
+    const value = (source[i] as Row | null)?.[s.key]
+    return options?.find((o) => String(o.value) === String(value))?.label ?? value
+  })
 }
 rebuildOrder()
 watch([sort, safeColumns], rebuildOrder)
 watch(safeRows, (next) => {
   // Our own edit keeps its row where it is until the next sort; any other new data is re-sorted.
   if (toRaw(next) === selfRows) return
-  editing.value = null
   rebuildOrder()
 })
+// In-place push or splice keeps the array identity.
+watch(count, rebuildOrder)
 const srcOf = (v: number) => (order.value ? order.value[v] : v)
 const viewIds = computed<DataGridRowId[]>(() => Array.from({ length: count.value }, (_, v) => rowIdOf(srcOf(v))))
 const selectedSet = computed(() => new Set(selected.value))
@@ -216,7 +244,7 @@ function announce(text: string) {
 }
 watch(
   () => props.loading,
-  (on) => announce(on ? 'Loading rows' : 'Rows loaded'),
+  (on) => announce(on ? labels.value.loading : labels.value.loaded),
 )
 
 // ---- text
@@ -238,17 +266,18 @@ function toggleSort(column: DataGridColumn<T>) {
   if (!column.sortable) return
   const next = nextSort(sort.value, column.key)
   sort.value = next
-  announce(next ? `Sorted by ${column.label}, ${next.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort cleared for ${column.label}`)
+  const template = !next ? labels.value.sortCleared : next.direction === 'asc' ? labels.value.sortedAscending : labels.value.sortedDescending
+  announce(fill(template, { column: column.label }))
 }
 
 // ---- resizing
 function onResize(column: DataGridColumn<T>, width: number) {
-  widthOverrides[column.key] = width
+  if (columnWidths.value?.[column.key] !== width) columnWidths.value = { ...columnWidths.value, [column.key]: width }
 }
 function onResizeEnd(column: DataGridColumn<T>, width: number) {
-  widthOverrides[column.key] = width
+  onResize(column, width)
   emit('column-resize', { key: column.key, width })
-  announce(`${column.label} column ${width} pixels wide`)
+  announce(fill(labels.value.columnWidth, { column: column.label, width: String(width) }))
 }
 
 // ---- selection
@@ -273,20 +302,49 @@ watchPostEffect(() => {
 
 // ---- editing
 interface EditState {
-  row: number
-  col: number
+  id: DataGridRowId
+  /** False when the row has no id of its own, so only the object identifies it. */
+  hasId: boolean
+  record: unknown
+  column: string
+  initial: string
   draft: string
   error: string | null
 }
 const editing = ref<EditState | null>(null)
 const colAt = (ci: number) => displayCols.value[ci]
-const isEditing = (v: number, ci: number) => !!editing.value && editing.value.row === v && editing.value.col === ci
+const hasOwnId = (src: number) => {
+  const raw = rawRowId(safeRows.value[src], src)
+  return typeof raw === 'string' || typeof raw === 'number'
+}
+/** Source index of the edited row, or -1 once it left the data. */
+const editSrc = computed(() => {
+  const e = editing.value
+  if (!e) return -1
+  const same = safeRows.value.findIndex((row) => toRaw(row) === e.record)
+  if (same >= 0 || !e.hasId) return same
+  return safeRows.value.findIndex((_, src) => hasOwnId(src) && rowIdOf(src) === e.id)
+})
+const editView = computed(() => (editSrc.value < 0 || !order.value ? editSrc.value : order.value.indexOf(editSrc.value)))
+const editCol = computed(() => (editing.value ? displayCols.value.findIndex((c) => c.kind === 'data' && c.key === editing.value!.column) : -1))
+const isEditing = (v: number, ci: number) => editView.value === v && editCol.value === ci
+
+watch([editSrc, editCol], ([src, ci]) => {
+  if (!editing.value) return
+  if (src < 0 || ci < 0) editing.value = null
+  else editing.value.record = toRaw(safeRows.value[src])
+})
+watch([editView, editCol], ([v, ci]) => {
+  if (v >= 0 && ci >= 0) active.value = { row: v + 1, col: ci }
+})
 
 function startEdit(v: number, ci: number) {
   const dc = colAt(ci)
   if (!dc || dc.kind !== 'data' || !dc.column.editable || v < 0 || v >= count.value) return
-  const value = rowAt(srcOf(v))?.[dc.column.key]
-  editing.value = { row: v, col: ci, draft: value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value), error: null }
+  const src = srcOf(v)
+  const value = rowAt(src)?.[dc.column.key]
+  const draft = value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value)
+  editing.value = { id: rowIdOf(src), hasId: hasOwnId(src), record: toRaw(safeRows.value[src]), column: dc.column.key, initial: draft, draft, error: null }
   active.value = { row: v + 1, col: ci }
 }
 function parseDraft(column: DataGridColumn<T>, draft: string): { value: unknown; error: string | null } {
@@ -294,11 +352,11 @@ function parseDraft(column: DataGridColumn<T>, draft: string): { value: unknown;
     const t = draft.trim()
     if (t === '') return { value: null, error: null }
     const n = Number(t)
-    return Number.isFinite(n) ? { value: n, error: null } : { value: null, error: 'Enter a number' }
+    return Number.isFinite(n) ? { value: n, error: null } : { value: null, error: labels.value.numberError }
   }
   if (column.type === 'select') {
     const option = optionMap.value[column.key]?.find((o) => String(o.value) === draft)
-    return option ? { value: option.value, error: null } : { value: null, error: 'Choose one of the options' }
+    return option ? { value: option.value, error: null } : { value: null, error: labels.value.optionError }
   }
   return { value: draft, error: null }
 }
@@ -306,10 +364,11 @@ function parseDraft(column: DataGridColumn<T>, draft: string): { value: unknown;
 function commitEdit(event?: Event): boolean {
   const e = editing.value
   if (!e) return true
-  const dc = colAt(e.col)
-  const src = srcOf(e.row)
-  const row = rowAt(src)
-  if (!dc || dc.kind !== 'data' || !row) {
+  const dc = colAt(editCol.value)
+  const src = editSrc.value
+  const row = src < 0 ? undefined : rowAt(src)
+  // An untouched draft is no edit: parsing it would rewrite the value's type.
+  if (!dc || dc.kind !== 'data' || !row || e.draft === e.initial) {
     editing.value = null
     return true
   }
@@ -334,7 +393,7 @@ function commitEdit(event?: Event): boolean {
     selfRows = toRaw(next)
     rows.value = next
     emit('cell-edit', { row: next[src], rowKey: rowIdOf(src), rowIndex: src, column, value: parsed.value, previousValue })
-    announce(`${column.label} changed`)
+    announce(fill(labels.value.changed, { column: column.label }))
   }
   return true
 }
@@ -381,7 +440,7 @@ function copyCells() {
   const n = cells.reduce((sum, r) => sum + r.length, 0)
   if (n === 0) return
   const text = toTsv(cells, props.neutralizeFormulas)
-  void copy(text).then((ok) => announce(ok ? `Copied ${n} ${n === 1 ? 'cell' : 'cells'}` : 'Copy failed'))
+  void copy(text).then((ok) => announce(ok ? pluralText(labels.value, 'copied', n, numberLocale.value) : labels.value.copyFailed))
   emit('copy', { text, cells: n })
 }
 
@@ -395,6 +454,8 @@ function onKeydown(event: KeyboardEvent) {
   const pos = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) }
   const mod = event.ctrlKey || event.metaKey
   const key = event.key
+  const field = pos.row > 0 ? innerControl(target, cell) : null
+  if (field && isTextEntry(field)) return
   if (isNavKey(key)) {
     event.preventDefault()
     const next = navigate(pos, key, mod, navCtx.value)
@@ -420,6 +481,8 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   const v = pos.row - 1
+  const control = innerControl(target, cell)
+  if (control && control.dataset.slot !== 'data-grid-select-row' && (key === 'Enter' || key === ' ')) return
   if (key === 'Enter' || key === 'F2') {
     if (dc?.kind === 'data' && dc.column.editable) {
       event.preventDefault()
@@ -533,7 +596,7 @@ function checkContract() {
     }
     if (keys.has(column.key)) violation('DataGrid', 'unique-column-keys', `column keys must be unique, but "${column.key}" appears more than once.`)
     keys.add(column.key)
-    if (!hasText(column.label)) violation('DataGrid', 'requires-column-label', `column "${column.key}" needs a \`label\`, it names the header cell and its resize handle.`)
+    if (!hasText(column.label ?? column.header)) violation('DataGrid', 'requires-column-label', `column "${column.key}" needs a \`label\`, it names the header cell and its resize handle.`)
     if (column.type === 'select' && (!Array.isArray(column.options) || column.options.length === 0)) violation('DataGrid', 'requires-select-options', `column "${column.key}" has \`type: 'select'\` and needs a non-empty \`options\` list.`)
   }
   if (!props.selectable || !Array.isArray(rows.value)) return
@@ -547,12 +610,13 @@ function checkContract() {
 }
 useMountedCheck(checkContract, [() => props.columns, () => rows.value, () => props.selectable, () => props.label])
 
-defineExpose({
+const exposed: DataGridExposed = {
   /** Scroll a data row (0-based, in the sorted view) into view. */
   scrollToRow: (index: number) => revealRow(Math.min(Math.max(0, Math.floor(index) || 0), Math.max(0, count.value - 1))),
   /** Move focus to a cell: row 0 is the header row, data rows start at 1. */
   focusCell: (row: number, col: number) => focusCell({ row, col }),
-})
+}
+defineExpose(exposed)
 </script>
 
 <template>
@@ -598,7 +662,7 @@ defineExpose({
               :style="stickyStyle(ci)"
               :class="cn('sticky z-10 flex h-full items-center justify-center bg-muted', GRID_FOCUS, variant === 'bordered' && 'border-e border-border')"
             >
-              <input :ref="setHeaderCheckbox" type="checkbox" tabindex="-1" aria-label="Select all rows" data-slot="data-grid-select-all" :class="checkboxClasses" :checked="allState === 'all'" :disabled="count === 0" @click.stop="toggleAll" />
+              <input :ref="setHeaderCheckbox" type="checkbox" tabindex="-1" :aria-label="labels.selectAll" data-slot="data-grid-select-all" :class="checkboxClasses" :checked="allState === 'all'" :disabled="count === 0" @click.stop="toggleAll" />
             </div>
             <DataGridHeaderCell
               v-else
@@ -611,6 +675,7 @@ defineExpose({
               :pinned="isPinned(ci)"
               :rtl="rtl"
               :label="dc.column.label"
+              :resize-label="fill(labels.resizeColumn, { column: dc.column.label })"
               :padding-class="padding"
               :style="stickyStyle(ci)"
               :class="cn(variant === 'bordered' && ci < colCount - 1 && 'border-e border-border', ci === lastStartCol && variant !== 'bordered' && 'border-e border-border', ci === firstEndCol && 'border-s border-border')"
@@ -647,7 +712,7 @@ defineExpose({
         <template v-else>
           <div
             v-for="v in rendered"
-            :key="srcOf(v)"
+            :key="rowKeys[srcOf(v)]"
             role="row"
             data-slot="data-grid-row"
             :aria-rowindex="v + 2"
@@ -672,13 +737,13 @@ defineExpose({
               @mousedown="onCellMousedown(v, ci, $event)"
               @dblclick="startEdit(v, ci)"
             >
-              <input v-if="dc.kind === 'select'" type="checkbox" tabindex="-1" data-slot="data-grid-select-row" :aria-label="`Select row ${v + 1}`" :class="checkboxClasses" :checked="selectedSet.has(viewIds[v])" @click.stop="toggleRow(v, $event.shiftKey)" />
+              <input v-if="dc.kind === 'select'" type="checkbox" tabindex="-1" data-slot="data-grid-select-row" :aria-label="fill(labels.selectRow, { row: String(v + 1) })" :class="checkboxClasses" :checked="selectedSet.has(viewIds[v])" @click.stop="toggleRow(v, $event.shiftKey)" />
               <template v-else-if="isEditing(v, ci) && editing">
                 <DataGridCellEditor
                   :type="dc.column.type ?? 'text'"
                   :model-value="editing.draft"
                   :options="optionMap[dc.key]"
-                  :label="`Edit ${dc.column.label}`"
+                  :label="fill(labels.editCell, { column: dc.column.label })"
                   :error="editing.error"
                   :error-id="errorId"
                   :text-class="EDITOR_TEXT[size]"

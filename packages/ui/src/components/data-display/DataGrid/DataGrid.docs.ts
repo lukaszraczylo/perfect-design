@@ -93,14 +93,15 @@ const doc: ComponentDoc = {
   subgroup: 'Tables',
   summary: 'Spreadsheet-like data grid: keyboard navigation over cells, inline editing with validation, sorting, resizable and pinned columns, row selection, copy as TSV and a windowed render for 10,000 rows.',
   description:
-    'Use `DataGrid` when people work in the cells: move with the arrow keys, press Enter or F2 to edit, copy a block into a spreadsheet. Use `DataTable` for read-only tables with paging and `Table` for static markup. The grid follows the ARIA grid pattern: `role="grid"` with one tab stop (roving tabindex), so Tab enters and leaves it. Give `columns` (`{ key, label, type, editable, width, pinned, sortable, align }`) and `rows`; bind `v-model:rows` to receive edits (the grid never mutates the array it was given, it emits a new array with a new row object). `v-model:sort` and `v-model:selected` work controlled or uncontrolled.\n\nRows have a fixed height (set by `density`), cell text is truncated with an ellipsis, and above 200 rows (or with `virtual`) only the visible window is mounted, so 10,000 rows cost about 30 rows of DOM. The row with the focus stays mounted when it scrolls out of view. Cell values are always rendered as text, never as HTML.\n\nKnown limits: no merged cells, no column reorder or grouping, no row grouping or tree rows, no fill handle, no undo or redo, no paste, no type-to-edit (press Enter or F2 first), no mouse drag selection of cells (use Shift+Arrow or Shift+click), no horizontal virtualization (every column is rendered), no variable row height, no server paging (use the `rows` you have). After you edit a sorted column the row keeps its place until the next sort. Column widths are in pixels and the grid does not stretch to fill a wider container. Change the data by replacing `rows` with a new array; mutating a row in place is not detected. Text direction is read when the grid mounts and when `dir` changes.',
+    'Use `DataGrid` when people work in the cells: move with the arrow keys, press Enter or F2 to edit, copy a block into a spreadsheet. Use `DataTable` for read-only tables with paging and `Table` for static markup. The grid follows the ARIA grid pattern: `role="grid"` with one tab stop (roving tabindex), so Tab enters and leaves it. Give `columns` (`{ key, label, type, editable, width, pinned, sortable, align }`) and `rows`; bind `v-model:rows` to receive edits (the grid never mutates the array it was given, it emits a new array with a new row object). `v-model:sort` and `v-model:selected` work controlled or uncontrolled.\n\nRows have a fixed height (set by `density`), cell text is truncated with an ellipsis, and above 200 rows (or with `virtual`) only the visible window is mounted, so 10,000 rows cost about 30 rows of DOM. The row with the focus stays mounted when it scrolls out of view. Cell values are always rendered as text, never as HTML.\n\nKnown limits: no merged cells, no column reorder or grouping, no row grouping or tree rows, no fill handle, no undo or redo, no paste, no type-to-edit (press Enter or F2 first), no mouse drag selection of cells (use Shift+Arrow or Shift+click), no horizontal virtualization (every column is rendered), no variable row height, no server paging (use the `rows` you have). After you edit a sorted column the row keeps its place until the next sort. Column widths are in pixels and the grid does not stretch to fill a wider container. Change the data by replacing `rows` with a new array, or push and splice a reactive one; a sorted grid does not re-sort when a value is changed in place. An open editor follows its row (by `rowKey`) through sorting and new data, and closes only when the row or column is gone. A template ref typed as `DataGridExposed` offers `scrollToRow(index)` and `focusCell(row, col)`. Text direction is read when the grid mounts and when `dir` changes.',
   status: 'beta',
   props: [
-    { name: 'columns', type: 'DataGridColumn<T>[]', required: true, description: '`{ key, label, type?, editable?, width?, minWidth?, maxWidth?, pinned?, sortable?, resizable?, align?, options?, formatter? }`. `type` is `text` (default), `number` or `select` and picks the editor. `pinned` is `start` or `end`: pinned columns stick to that edge while the grid scrolls sideways and are moved to the edges in the order given. `width` is in px (default 160, resize limits 48 to 1000). `align` is `start`, `center` or `end` (numbers default to `end`). `options` are values or `{ value, label }` for a `select` column. `formatter(value, row)` returns the text shown and copied.' },
+    { name: 'columns', type: 'DataGridColumn<T>[]', required: true, description: '`{ key, label, type?, editable?, width?, minWidth?, maxWidth?, pinned?, sortable?, resizable?, align?, options?, formatter? }`. `type` is `text` (default), `number` or `select` and picks the editor. `pinned` is `start` or `end`: pinned columns stick to that edge while the grid scrolls sideways and are moved to the edges in the order given. `width` is in px (default 160, resize limits 48 to 1000). `align` is `start`, `center` or `end` (numbers default to `end`). `options` are values or `{ value, label }` for a `select` column. `formatter(value, row)` returns the text shown and copied. `header` is accepted in place of `label`, so a `DataTable` column array works.' },
     { name: 'rows', type: 'T[]', required: true, description: 'v-model:rows. Plain objects. An edit emits a new array holding a new object for the edited row; the input is never mutated. Replace the array to change the data.' },
     { name: 'rowKey', type: 'keyof T | ((row: T, index: number) => string | number)', default: "'id'", description: 'Row property or function giving a unique id, used for selection. A row without a string or number id falls back to its index; with `selectable` a missing or repeated id throws a ContractError.' },
     { name: 'label', type: 'string', description: 'Accessible name of the grid. Required unless `aria-label` or `aria-labelledby` is set.' },
     { name: 'sort', type: '{ key: string; direction: "asc" | "desc" } | null', default: 'null', description: 'v-model:sort. Header click, Enter or Space cycles ascending, descending, none. Stable; numbers compare as numbers, text naturally; empty values go last in both directions.' },
+    { name: 'columnWidths', type: 'Record<string, number>', default: '{}', description: 'v-model:column-widths: width in px by column key. A key that is not set uses the column `width`. Values are held within `minWidth` and `maxWidth`. Controlled or uncontrolled.' },
     { name: 'selectable', type: 'boolean', default: 'false', description: 'Adds a pinned checkbox column, `aria-selected` on rows and Space (Shift+Space for a range) on any cell to toggle the row.' },
     { name: 'selected', type: '(string | number)[]', default: '[]', description: 'v-model:selected: ids of the selected rows. Controlled or uncontrolled.' },
     { name: 'validate', type: '(value: unknown, context: DataGridValidateContext<T>) => string | null | undefined | void', description: 'Called before an edit is applied with the parsed value (a number for `number`, the option value for `select`). Return error text to reject it: the editor stays open with `aria-invalid`, the text is shown next to the cell, linked with `aria-describedby`, and announced. Escape cancels.' },
@@ -115,6 +116,7 @@ const doc: ComponentDoc = {
     { name: 'nullText', type: 'string', default: "''", description: 'Shown for null and undefined cells (copied as empty).' },
     { name: 'dir', type: "'ltr' | 'rtl' | 'auto'", default: "'auto'", description: 'Text direction. `auto` reads the nearest `dir` attribute or the computed direction when the grid mounts. Arrow keys, sticky edges, resize and alignment follow it.' },
     { name: 'neutralizeFormulas', type: 'boolean', default: 'true', description: 'In copied text, prefix text cells that start with `=`, `+`, `-`, `@`, tab or carriage return with an apostrophe so a spreadsheet shows them as text instead of running them. Numbers are left alone. Turn off only when the clipboard must hold the exact text.' },
+    { name: 'labels', type: 'Partial<DataGridLabels>', description: 'Built-in text: `selectAll`, `selectRow` (`{row}`), `loading`, `loaded`, `sortedAscending`, `sortedDescending`, `sortCleared` (`{column}`), `columnWidth` (`{column}`, `{width}`), `resizeColumn`, `editCell`, `changed` (`{column}`), `numberError`, `optionError`, `copied` (plural, `{count}`), `copyFailed`. A `ConfigProvider` sets the same keys as `dataGrid.<name>`. The empty message is `emptyText`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="data-grid"`). `aria-label`, `aria-labelledby` and `aria-describedby` go to the grid element; every other attribute goes to the root.' },
   ],
   slots: [
@@ -127,10 +129,36 @@ const doc: ComponentDoc = {
     { name: 'update:sort', payload: '[sort: SortState | null]', description: 'Sort changed from a header.' },
     { name: 'update:selected', payload: '[ids: (string | number)[]]', description: 'Row selection changed.' },
     { name: 'cell-edit', payload: '[edit: { row, rowKey, rowIndex, column, value, previousValue }]', description: 'A value was committed and changed. `rowIndex` is the index in the source rows.' },
+    { name: 'update:columnWidths', payload: '[widths: Record<string, number>]', description: 'A column width changed while dragging or from the keyboard.' },
     { name: 'column-resize', payload: '[resize: { key: string; width: number }]', description: 'A drag ended, or one keyboard step was applied.' },
     { name: 'copy', payload: '[copy: { text: string; cells: number }]', description: 'Cells were copied with Ctrl or Cmd+C (the text is the TSV that was written).' },
   ],
   examples: [
+    {
+      title: 'Controlled column widths',
+      description: 'Bind `v-model:column-widths` to keep the widths a person chose, for example to save them with their settings. Drag a handle or use the arrow keys on it. Sample data.',
+      script: `${columnsScript}
+${rowsScript}
+const widths = ref({ item: 240 })`,
+      code: `<div class="space-y-3">
+  <DataGrid v-model:rows="rows" v-model:column-widths="widths" :columns="columns" label="Sample crates, saved widths" />
+  <p class="text-sm text-muted-foreground">Item column: {{ widths.item }}px</p>
+</div>`,
+      state: () => ({ columns, rows: ref(makeRows()), widths: ref<Record<string, number>>({ item: 240 }) }),
+    },
+    {
+      title: 'Translated text',
+      description: 'The `labels` prop replaces the built-in names and announcements. Sample data.',
+      script: `${columnsScript}
+${rowsScript}
+const labels = { selectAll: 'Alle Zeilen auswählen', selectRow: 'Zeile {row} auswählen', resizeColumn: 'Spalte {column} anpassen', editCell: '{column} bearbeiten', numberError: 'Bitte eine Zahl eingeben' }`,
+      code: `<DataGrid v-model:rows="rows" :columns="columns" :labels="labels" selectable label="Beispielkisten" />`,
+      state: () => ({
+        columns,
+        rows: ref(makeRows()),
+        labels: { selectAll: 'Alle Zeilen auswählen', selectRow: 'Zeile {row} auswählen', resizeColumn: 'Spalte {column} anpassen', editCell: '{column} bearbeiten', numberError: 'Bitte eine Zahl eingeben' },
+      }),
+    },
     {
       title: 'Editable cells with validation',
       description: 'Focus a cell and press Enter or F2 (or double click) to edit. Enter saves, Escape cancels, Tab saves and moves on. Quantity must be a number and under 100; sample data.',
@@ -272,6 +300,8 @@ const rows = ref([{ id: 1, item: 'Sample crate A', qty: 12, note: 'Sample note' 
     'Mark columns `editable: true` to edit them (default is read-only); use `type: "number"` or `type: "select"` with `options` for typed editors.',
     'For many rows set a `height` and leave `virtual` on auto; rows have a fixed height and text is truncated, so do not put tall content in cells.',
     'With `selectable`, every row needs a unique string or number `id` (or pass `rowKey`).',
+    'Persist widths with `v-model:column-widths`; translate built-in text with `labels` or `dataGrid.*` labels on a `ConfigProvider`.',
+    'Type a template ref as `DataGridExposed` (`useTemplateRef<DataGridExposed>("grid")`); `InstanceType<typeof DataGrid>` does not compile for a generic component.',
     'Cell values render as text; format with `formatter` or a `cell-<key>` slot, never with HTML strings.',
     'Do not use it for read-only report tables: use `DataTable` (paging, cards on phones) or `Table`.',
   ],

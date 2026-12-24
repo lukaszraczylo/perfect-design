@@ -1,6 +1,7 @@
 import type { BaseProps } from '../../../lib/types'
 export type { SortState } from '../DataTable/types'
 import type { SortState } from '../DataTable/types'
+import type { DataGridLabels } from './labels'
 
 
 export type DataGridRowId = string | number
@@ -44,6 +45,19 @@ export interface DataGridColumn<T = Record<string, unknown>> {
   formatter?: (value: unknown, row: T) => string
 }
 
+/** A column as the `columns` prop takes it: `header` (the `DataTable` name) may stand in for `label`. */
+export type DataGridColumnInput<T = Record<string, unknown>> =
+  | (DataGridColumn<T> & { header?: string })
+  | (Omit<DataGridColumn<T>, 'label'> & { header: string; label?: string })
+
+/** Methods on a `DataGrid` template ref. */
+export interface DataGridExposed {
+  /** Scroll a data row (0-based, in the sorted view) into view. */
+  scrollToRow: (index: number) => void
+  /** Move focus to a cell: row 0 is the header row, data rows start at 1. */
+  focusCell: (row: number, col: number) => Promise<void>
+}
+
 export interface DataGridValidateContext<T = Record<string, unknown>> {
   row: T
   rowKey: DataGridRowId
@@ -62,9 +76,9 @@ export interface DataGridCellEdit<T = Record<string, unknown>> {
   previousValue: unknown
 }
 
-/** Props besides the three v-models: `v-model:rows`, `v-model:sort` and `v-model:selected`. */
+/** Props besides the v-models: `v-model:rows`, `v-model:sort`, `v-model:selected` and `v-model:column-widths`. */
 export interface DataGridProps<T = Record<string, unknown>> extends BaseProps {
-  columns: DataGridColumn<T>[]
+  columns: DataGridColumnInput<T>[]
   /** Row property or function giving a unique string or number id. Default `'id'`; a missing id falls back to the index. */
   rowKey?: keyof T | ((row: T, index: number) => DataGridRowId)
   /** Accessible name of the grid. Required unless `aria-label` / `aria-labelledby` is set. */
@@ -89,4 +103,6 @@ export interface DataGridProps<T = Record<string, unknown>> extends BaseProps {
   dir?: 'ltr' | 'rtl' | 'auto'
   /** Prefix copied text that a spreadsheet would run as a formula (default true). */
   neutralizeFormulas?: boolean
+  /** Built-in text, for translation. A `ConfigProvider` can set it too (`dataGrid.*`). */
+  labels?: Partial<DataGridLabels>
 }

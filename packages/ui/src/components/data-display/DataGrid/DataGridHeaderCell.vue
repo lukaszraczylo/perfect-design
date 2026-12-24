@@ -21,6 +21,7 @@ const props = defineProps<{
   pinned?: boolean
   rtl: boolean
   label: string
+  resizeLabel: string
   /** Horizontal padding class from the grid density. */
   paddingClass?: string
 }>()
@@ -151,7 +152,7 @@ const cellClasses = computed(() =>
       aria-orientation="vertical"
       data-slot="data-grid-resize-handle"
       :data-dragging="dragging ? 'true' : undefined"
-      :aria-label="`Resize ${label} column`"
+      :aria-label="resizeLabel"
       :aria-valuenow="width"
       :aria-valuemin="min"
       :aria-valuemax="max"
