@@ -3,12 +3,24 @@ import { computed, inject, useSlots } from 'vue'
 import { violation } from '../../../lib/contract'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { cn } from '../../../lib/cn'
+import { mergeLabels } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import { hasText, useMountedCheck } from '../_shared/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { TIMELINE_KEY, timelineConnectorVariants, timelineItemVariants, timelineMarkerVariants, type TimelineStatus } from './variants'
 
+export interface TimelineItemLabels {
+  /** Spoken before an item with that status. */
+  success: string
+  warning: string
+  danger: string
+  info: string
+}
+
 export interface TimelineItemProps extends BaseProps {
+  /** Replace the spoken status words, for translation. */
+  labels?: Partial<TimelineItemLabels>
   /** Tone of the marker. */
   status?: TimelineStatus
   title?: string
@@ -36,8 +48,9 @@ const markerClasses = computed(() => timelineMarkerVariants({ status: props.stat
 const compact = computed(() => size.value === 'compact')
 const large = computed(() => size.value === 'large')
 /** The marker tone is colour only, so non-neutral statuses are also spoken. */
-const STATUS_TEXT: Record<TimelineStatus, string> = { neutral: '', primary: '', success: 'Success', warning: 'Warning', danger: 'Error', info: 'Info' }
-const statusText = computed(() => STATUS_TEXT[props.status] ?? '')
+const provided = useConfigLabels('timeline', { success: 'Success', warning: 'Warning', danger: 'Error', info: 'Info' })
+const words = computed(() => mergeLabels(provided.value, props.labels))
+const statusText = computed(() => (props.status === 'success' || props.status === 'warning' || props.status === 'danger' || props.status === 'info' ? words.value[props.status] : ''))
 </script>
 
 <template>

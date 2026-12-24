@@ -20,12 +20,18 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'soft' | 'solid' | 'ghost' | 'outline'", default: "'soft'", description: 'Tinted background, solid fill, text only, or bordered text. Unknown values fall back to `soft`.' },
     { name: 'shape', type: "'rounded' | 'pill' | 'square'", default: "'rounded'", description: 'Corner radius: 6px, fully round, or none. Unknown values fall back to `rounded`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Badge size. Unknown values fall back to `md`.' },
+    { name: 'labels', type: 'Partial<TrendBadgeLabels>', description: 'Screen-reader texts: `noData`, `noChange`, `increase`, `decrease`, `increaseOf` and `decreaseOf` (`{value}`). `ConfigProvider` keys: `trendBadge.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [
     { name: 'default', props: '{ text: string; direction: TrendDirection; tone: "good" | "bad" | "neutral" }', description: 'Replace the visible value text (the screen-reader text keeps the formatted value).' },
   ],
   examples: [
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the screen-reader words.',
+      code: `<TrendBadge :value="12" format="percent" :labels="{ increaseOf: 'Anstieg um {value}' }" />`,
+    },
     {
       title: 'Up, down and flat',
       description: 'Direction comes from the sign of the value; up is good by default. Sample data.',
@@ -79,6 +85,7 @@ const doc: ComponentDoc = {
   ],
   related: ['KpiTile', 'StatGroup', 'Sparkline', 'Badge'],
   llmNotes: [
+    'Translate the spoken words with `labels` or `trendBadge.*` provider keys.',
     'Pass the absolute magnitude or a signed number; the sign is never printed, the arrow is.',
     'Set `inverse` (or good-when="down") for cost, latency and error-rate metrics.',
     'Use `format="percent"` with percentage points (12 means 12%), not fractions.',

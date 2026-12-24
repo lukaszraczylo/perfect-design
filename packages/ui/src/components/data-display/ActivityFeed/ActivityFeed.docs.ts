@@ -47,6 +47,7 @@ const doc: ComponentDoc = {
     { name: 'loading', type: 'boolean', default: 'false', description: 'The next page is loading: the button is disabled, the feed is `aria-busy` and a polite status says so.' },
     { name: 'loadMoreLabel', type: 'string', default: "'Load more activity'", description: 'Text of the load more button.' },
     { name: 'expanded', type: '(string | number)[]', description: 'Ids of the events whose details are open (`v-model:expanded`). Leave it unset for uncontrolled use.' },
+    { name: 'labels', type: 'Partial<ActivityFeedLabels>', description: 'Built-in texts: `empty`, `loadMore`, `loading`, `showDetails`, `hideDetails`, `detailsFor` (`{summary}`), `undated`, `success`, `warning`, `danger`, `info`. `ConfigProvider` keys: `activityFeed.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [
@@ -60,6 +61,11 @@ const doc: ComponentDoc = {
     { name: 'update:expanded', payload: '[ids: (string | number)[]]', description: 'New list of open ids, for `v-model:expanded`.' },
   ],
   examples: [
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the built-in words.',
+      code: `<ActivityFeed label="Sample activity" :events="[{ id: 1, actor: 'Deploy bot', action: 'finished', target: 'sample job', time: '2026-03-02T09:05:00Z', tone: 'success', details: 'Sample details' }]" :labels="{ showDetails: 'Details zeigen', success: 'Erfolg', detailsFor: 'zu {summary}' }" />`,
+    },
     {
       title: 'Basic list',
       description: 'Sample data. `now` is fixed so the relative times never change.',
@@ -179,6 +185,7 @@ function more() {
     'Throws a ContractError when an event has a blank `action`.',
   ],
   llmNotes: [
+    'Translate with `labels` or `activityFeed.*` provider keys.',
     'Actor avatars blur when a surrounding `ConfigProvider` sets `blurMedia` (privacy, not decoration); there is no prop on this component.',
     'Always set `label`; give every event a unique, stable `id` and a non-blank `action`.',
     'Pass `now` (and `time-zone`) for server-rendered pages so the output matches on the client.',

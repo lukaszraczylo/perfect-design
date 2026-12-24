@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, useSlots } from 'vue'
 import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
+import { fillTemplate, mergeLabels } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { faCircleCheck, faCircleInfo, faCircleXmark, faTriangleExclamation } from '../../../lib/icons'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { focusRing } from '../../../lib/styles'
@@ -49,7 +51,27 @@ export interface ActivityEvent {
   details?: string
 }
 
+export interface ActivityFeedLabels {
+  empty: string
+  loadMore: string
+  /** Announced while the next page loads. */
+  loading: string
+  showDetails: string
+  hideDetails: string
+  /** Screen-reader ending of the details button; `{summary}` is the event. */
+  detailsFor: string
+  /** Heading for events without a date in `grouped`. */
+  undated: string
+  /** Spoken before an event with that tone. */
+  success: string
+  warning: string
+  danger: string
+  info: string
+}
+
 export interface ActivityFeedProps extends BaseProps {
+  /** Replace any of the built-in texts, for translation. */
+  labels?: Partial<ActivityFeedLabels>
   /** The events, in the order to show them (newest first or oldest first is your choice). */
   events?: readonly ActivityEvent[] | null
   /** Accessible name of the feed. Required (or pass `aria-label` / `aria-labelledby`). */
@@ -92,7 +114,6 @@ const props = withDefaults(defineProps<ActivityFeedProps>(), {
   headingLevel: 3,
   hasMore: false,
   loading: false,
-  loadMoreLabel: 'Load more activity',
 })
 const emit = defineEmits<{
   /** The load more button was pressed. */
@@ -108,6 +129,22 @@ defineSlots<{
   'load-more'(props: { loading: boolean }): unknown
   details(props: { event: ActivityEvent }): unknown
 }>()
+
+const DEFAULT_LABELS: ActivityFeedLabels = {
+  empty: 'No activity yet.',
+  loadMore: 'Load more activity',
+  loading: 'Loading more activity.',
+  showDetails: 'Show details',
+  hideDetails: 'Hide details',
+  detailsFor: 'for {summary}',
+  undated: 'Undated',
+  success: 'Success',
+  warning: 'Warning',
+  danger: 'Error',
+  info: 'Info',
+}
+const provided = useConfigLabels('activityFeed', DEFAULT_LABELS)
+const text = computed(() => mergeLabels(provided.value, props.labels))
 
 const attrs = useAttrs()
 const uid = useId()
@@ -170,7 +207,6 @@ interface Row {
   title: string | undefined
   detailsId: string
 }
-const TONE_TEXT: Record<ActivityFeedTone, string> = { neutral: '', primary: '', success: 'Success', warning: 'Warning', danger: 'Error', info: 'Info' }
 const TONE_ICON: Partial<Record<ActivityFeedTone, IconDefinition>> = { success: faCircleCheck, warning: faTriangleExclamation, danger: faCircleXmark, info: faCircleInfo }
 
 const rows = computed<Row[]>(() => {
@@ -191,7 +227,7 @@ const rows = computed<Row[]>(() => {
       index,
       event,
       tone,
-      toneText: TONE_TEXT[tone],
+      toneText: tone === 'success' || tone === 'warning' || tone === 'danger' || tone === 'info' ? text.value[tone] : '',
       icon: event.icon ?? TONE_ICON[tone],
       summary: [actor, event.action, event.target].filter((s) => hasText(s)).join(' '),
       initials: getInitials(actor),
@@ -216,7 +252,7 @@ const sections = computed<Section[]>(() => {
   for (const row of rows.value) {
     const explicit = hasText(row.event.group) ? row.event.group.trim() : ''
     const date = toDate(row.event.time)
-    const title = explicit || (date ? fmt.value.day.format(date) : 'Undated')
+    const title = explicit || (date ? fmt.value.day.format(date) : text.value.undated)
     let section = map.get(title)
     if (!section) map.set(title, (section = { key: title, title, headingId: `${uid}-group-${map.size}`, rows: [] }))
     section.rows.push(row)
@@ -255,7 +291,7 @@ const toggleClass = cn('-ms-1.5 mt-0.5 inline-flex min-h-6 items-center rounded-
     :class="classes"
   >
     <div v-if="rows.length === 0" data-slot="activity-feed-empty" class="rounded-md border border-dashed p-4 text-center text-muted-foreground">
-      <slot name="empty">No activity yet.</slot>
+      <slot name="empty">{{ text.empty }}</slot>
     </div>
     <template v-else>
       <div
@@ -304,7 +340,7 @@ const toggleClass = cn('-ms-1.5 mt-0.5 inline-flex min-h-6 items-center rounded-
                   :aria-controls="isOpen(row.event.id) ? row.detailsId : undefined"
                   :class="toggleClass"
                   @click="toggle(row)"
-                >{{ isOpen(row.event.id) ? 'Hide details' : 'Show details' }}<span class="sr-only"> for {{ row.summary }}</span></button>
+                >{{ isOpen(row.event.id) ? text.hideDetails : text.showDetails }}<span class="sr-only">{{ ' ' + fillTemplate(text.detailsFor, { summary: row.summary }) }}</span></button>
                 <div v-if="isOpen(row.event.id)" :id="row.detailsId" data-slot="activity-feed-details" class="mt-1 whitespace-pre-wrap break-words border-s ps-3 text-muted-foreground">
                   <slot name="details" :event="row.event">{{ row.event.details }}</slot>
                 </div>
@@ -316,9 +352,9 @@ const toggleClass = cn('-ms-1.5 mt-0.5 inline-flex min-h-6 items-center rounded-
     </template>
     <div v-if="hasMore" data-slot="activity-feed-more" class="mt-3 flex justify-center">
       <slot name="load-more" :loading="loading">
-        <Button data-slot="activity-feed-load-more" variant="outline" size="sm" :loading="loading" @click="emit('load-more')">{{ loadMoreLabel }}</Button>
+        <Button data-slot="activity-feed-load-more" variant="outline" size="sm" :loading="loading" @click="emit('load-more')">{{ loadMoreLabel ?? text.loadMore }}</Button>
       </slot>
     </div>
-    <span data-slot="activity-feed-status" role="status" class="sr-only">{{ loading ? 'Loading more activity.' : '' }}</span>
+    <span data-slot="activity-feed-status" role="status" class="sr-only">{{ loading ? text.loading : '' }}</span>
   </div>
 </template>

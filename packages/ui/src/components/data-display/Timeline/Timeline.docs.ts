@@ -28,11 +28,19 @@ const doc: ComponentDoc = {
         { name: 'time', type: 'string', description: 'Human-readable time text.' },
         { name: 'datetime', type: 'string', description: 'Machine-readable value for `<time datetime>`.' },
         { name: 'icon', type: 'IconDefinition', description: 'FontAwesome icon inside the marker; a dot is used when omitted.' },
+        { name: 'labels', type: 'Partial<TimelineItemLabels>', description: 'Spoken status words: `success`, `warning`, `danger`, `info`. `ConfigProvider` keys: `timeline.*`.' },
         { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
       ],
     },
   ],
   examples: [
+    {
+      title: 'Translated status words',
+      description: 'Sample data.',
+      code: `<Timeline label="Sample data: translated steps">
+  <TimelineItem title="Packed" status="success" :labels="{ success: 'Erledigt' }" />
+</Timeline>`,
+    },
     {
       title: 'Basic',
       description: 'Sample data.',
@@ -139,6 +147,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `layout="horizontal"` timeline, which is a focusable scroll region, has no `label` (or `aria-label` / `aria-labelledby`).',
   ],
   llmNotes: [
+    'Translate the spoken status with `labels` on `TimelineItem` or `timeline.*` provider keys.',
     'Newest-first or oldest-first is up to you; keep it consistent and say which in surrounding copy.',
     'Put status words in the title/body too, colour alone is not enough.',
     'Pick the layout on Timeline (children adapt): `horizontal` for 3-5 short steps, `alternating` for history pages, `compact` for sidebars.',

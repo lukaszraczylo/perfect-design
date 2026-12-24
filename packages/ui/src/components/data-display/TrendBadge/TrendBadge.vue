@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { cn } from '../../../lib/cn'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { fillTemplate, mergeLabels } from '../../../lib/plural'
 import { DEFAULT_NUMBER_LOCALE } from '../../typography/FormattedNumber/format'
 import type { BaseProps } from '../../../lib/types'
 import { TREND_BADGE_SHAPES, TREND_BADGE_SIZES, TREND_BADGE_VARIANTS, trendBadgeVariants, type TrendBadgeShape, type TrendBadgeSize, type TrendBadgeTone, type TrendBadgeVariant } from './variants'
@@ -9,7 +10,19 @@ import { TREND_BADGE_SHAPES, TREND_BADGE_SIZES, TREND_BADGE_VARIANTS, trendBadge
 export type TrendDirection = 'up' | 'down' | 'flat'
 export type TrendBadgeFormat = 'number' | 'percent' | 'compact' | 'currency'
 
+export interface TrendBadgeLabels {
+  noData: string
+  noChange: string
+  increase: string
+  decrease: string
+  /** `{value}` is the formatted magnitude. */
+  increaseOf: string
+  decreaseOf: string
+}
+
 export interface TrendBadgeProps extends BaseProps {
+  /** Replace any of the screen-reader texts, for translation. */
+  labels?: Partial<TrendBadgeLabels>
   /** Arrow direction. When omitted it is derived from the sign of `value`. */
   direction?: TrendDirection
   /** Magnitude of the change. The sign is NOT printed (the arrow carries it). null / NaN / Infinity render `–`. */
@@ -88,11 +101,15 @@ const text = computed(() => {
   return formatter().format(Math.abs(props.value as number))
 })
 
+const DEFAULT_LABELS: TrendBadgeLabels = { noData: 'No data', noChange: 'No change', increase: 'Increase', decrease: 'Decrease', increaseOf: 'Increase of {value}', decreaseOf: 'Decrease of {value}' }
+const providedLabels = useConfigLabels('trendBadge', DEFAULT_LABELS)
+const words = computed(() => mergeLabels(providedLabels.value, props.labels))
 const srText = computed(() => {
-  if (invalid.value) return 'No data'
-  if (dir.value === 'flat') return 'No change'
-  const word = dir.value === 'up' ? 'Increase' : 'Decrease'
-  return text.value ? `${word} of ${text.value}` : word
+  if (invalid.value) return words.value.noData
+  if (dir.value === 'flat') return words.value.noChange
+  const up = dir.value === 'up'
+  if (!text.value) return up ? words.value.increase : words.value.decrease
+  return fillTemplate(up ? words.value.increaseOf : words.value.decreaseOf, { value: text.value })
 })
 
 const ARROW: Record<TrendDirection, string> = {
