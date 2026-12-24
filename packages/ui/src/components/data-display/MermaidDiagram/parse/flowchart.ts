@@ -282,7 +282,7 @@ function parseNode(st: ParseState, c: Cursor): string {
     if (c.startsWith(':::')) {
       c.i += 3
       const s = c.i
-      while (/[\w-]/.test(c.at())) c.i++
+      while (/\w/.test(c.at()) || (c.at() === '-' && /\w/.test(c.s[c.i + 1] ?? ''))) c.i++
       if (c.i === s) c.fail('Expected a class name after ":::".')
       classes = classes.concat(c.s.slice(s, c.i).split(','))
     }
@@ -301,6 +301,21 @@ function parseNode(st: ParseState, c: Cursor): string {
 
 const ARROW = /([<ox])?(?:(-{2,})|(={2,})|(-\.+-)|(~{3,}))([>ox])?/y
 const TEXT_OPEN = /(--|==|-\.)(?=\s)/y
+/** Link text written against the dashes (`A--yes-->B`): only when what follows cannot extend the arrow itself. */
+const TIGHT_TEXT_OPEN = /(?:(?:--|==)(?![-=<>ox])|-\.(?![-.]))/y
+const textCloser = (family: string) => (family === '--' ? /-{2,}[>ox]|-{3,}/g : family === '==' ? /={2,}[>ox]|={3,}/g : /\.+-[>ox]?/g)
+
+function textOpener(c: Cursor): string | undefined {
+  TEXT_OPEN.lastIndex = c.i
+  const spaced = TEXT_OPEN.exec(c.s)
+  if (spaced) return spaced[1]
+  TIGHT_TEXT_OPEN.lastIndex = c.i
+  const family = TIGHT_TEXT_OPEN.exec(c.s)?.[0]
+  if (!family) return undefined
+  const closer = textCloser(family)
+  closer.lastIndex = c.i + family.length
+  return closer.test(c.s) ? family : undefined
+}
 
 interface Link {
   id?: string
@@ -370,11 +385,9 @@ function parseLink(c: Cursor): Link {
 }
 
 function parseLinkBody(c: Cursor, start: number): Link {
-  TEXT_OPEN.lastIndex = c.i
-  const to = TEXT_OPEN.exec(c.s)
-  if (to) {
-    const family = to[1]!
-    const re = family === '--' ? /-{2,}[>ox]|-{3,}/g : family === '==' ? /={2,}[>ox]|={3,}/g : /\.+-[>ox]?/g
+  const family = textOpener(c)
+  if (family) {
+    const re = textCloser(family)
     re.lastIndex = c.i + family.length
     const m = re.exec(c.s)
     if (!m) return c.fail(`This link text is not closed. After the text, end the arrow: ${family === '--' ? '"-->" or "---"' : family === '==' ? '"==>" or "==="' : '".->" or ".-"'}.`, start)

@@ -55,6 +55,14 @@ const TAGS = new Set(['done', 'active', 'crit', 'milestone'])
 const ID = /^[\p{L}\p{N}_-]+$/u
 const DIRECTIVE = /^([A-Za-z]+)(?:\s+(.*))?$/
 
+/** A directive argument may hold a colon (`axisFormat %H:%M`); only a date, duration or `until` at the end makes a task. */
+function endsLikeTask(text: string, fmt: DateFormat): boolean {
+  const colon = text.indexOf(':')
+  if (colon < 0) return false
+  const last = text.slice(Math.max(colon, text.lastIndexOf(',')) + 1).trim()
+  return parseDateText(last, fmt) !== undefined || !!looksLikeDuration(last) || /^until\s/i.test(last)
+}
+
 interface Item {
   text: string
   /** Index in the line text of the first character of the item. */
@@ -119,7 +127,7 @@ export function parseGantt(p: PreparedSource): GanttAst {
       ast.hasTime = fmt.hasTime
       continue
     }
-    if (word !== undefined && IGNORED.has(word) && (!l.text.includes(':') || word === 'todayMarker' || word === 'click')) continue
+    if (word !== undefined && IGNORED.has(word) && (word === 'todayMarker' || word === 'click' || !endsLikeTask(l.text, fmt))) continue
     if (word === 'section' && dm![2] !== undefined) {
       const name = dm![2].trim()
       if (!name) fail(l.no, colOf(l, word.length), 'A section needs a name, for example "section Planning".')
@@ -195,7 +203,10 @@ export function parseGantt(p: PreparedSource): GanttAst {
       const at = l.text.indexOf(um[1]!, endItem.at + 5)
       end = lookup(l, um[1]!, at, 'until').start
       deps.push(um[1]!)
-    } else if (durEnd !== undefined) end = durEnd
+    } else if (durEnd !== undefined) {
+      if (Number.isNaN(new Date(durEnd).getTime())) fail(l.no, colOf(l, endItem.at), `The duration "${endItem.text}" is too large: the task would end after the last date that can be shown.`)
+      end = durEnd
+    }
     else if (looksLikeDuration(endItem.text) && parseDateText(endItem.text, fmt) === undefined) {
       const m = looksLikeDuration(endItem.text)!
       fail(l.no, colOf(l, endItem.at), `The duration unit "${m[2]}" in "${endItem.text}" is not supported. Use ms, s, m (minutes), h, d, w, M (months) or y (years), for example "3d" or "2M". Months and years must be whole numbers.`)

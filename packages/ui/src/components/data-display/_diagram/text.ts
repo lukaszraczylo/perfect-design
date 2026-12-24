@@ -114,16 +114,17 @@ export function wrapText(text: string, maxWidth: number, fontPx: number, bold = 
       }
       if (line) out.push(line)
       line = ''
-      let rest = word
-      while (measureText(rest, fontPx, bold) > limit) {
-        let cut = 1
-        while (cut < rest.length && measureText(rest.slice(0, cut + 1), fontPx, bold) <= limit) cut++
+      let from = 0
+      for (;;) {
+        let cut = from + 1
+        while (cut < word.length && measureText(word.slice(from, cut + 1), fontPx, bold) <= limit) cut++
+        if (cut >= word.length) break
         // never split a surrogate pair
-        if (cut < rest.length && /[\ud800-\udbff]/.test(rest[cut - 1]!)) cut++
-        out.push(rest.slice(0, cut))
-        rest = rest.slice(cut)
+        if (/[\ud800-\udbff]/.test(word[cut - 1]!)) cut++
+        out.push(word.slice(from, cut))
+        from = cut
       }
-      line = rest
+      line = word.slice(from)
     }
     if (line) out.push(line)
   }

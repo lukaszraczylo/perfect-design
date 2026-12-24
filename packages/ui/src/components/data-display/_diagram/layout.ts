@@ -108,6 +108,8 @@ interface LevelLayout {
 
 const EDGE_SEP = 14
 const MAX_SWEEPS = 24
+/** Each rank adds a dummy vertex per edge, so a very long link must not grow the graph without bound. */
+const MAX_MIN_LEN = 20
 const ITERATIONS = 10
 
 function fenwickCrossings(layers: number[][], down: number[][], pos: Int32Array): number {
@@ -184,7 +186,7 @@ function layoutLevel(items: Item[], edges: EdgeRef[], dir: Direction, o: LayoutO
       routes.set(ref.id, { pts: [], backward: false })
       continue
     }
-    es.push({ ref, u: a, v: b, rev: false, len: Math.max(1, Math.floor(ref.minLen)), chain: [] })
+    es.push({ ref, u: a, v: b, rev: false, len: Math.min(MAX_MIN_LEN, Math.max(1, Math.floor(ref.minLen))), chain: [] })
   }
 
   // 1. cycle removal
@@ -240,9 +242,9 @@ function layoutLevel(items: Item[], edges: EdgeRef[], dir: Direction, o: LayoutO
   for (const u of topo) for (const ei of outD[u]!) rank[es[ei]!.v] = Math.max(rank[es[ei]!.v]!, rank[u]! + 2 * es[ei]!.len)
   for (let k = topo.length - 1; k >= 0; k--) {
     const u = topo[k]!
-    if (inE[u]!.length === 0 && outD[u]!.length > 0) rank[u] = Math.min(...outD[u]!.map((ei) => rank[es[ei]!.v]! - 2 * es[ei]!.len))
+    if (inE[u]!.length === 0 && outD[u]!.length > 0) rank[u] = outD[u]!.reduce((low, ei) => Math.min(low, rank[es[ei]!.v]! - 2 * es[ei]!.len), Infinity)
   }
-  const base = Math.min(...rank)
+  const base = rank.reduce((low, r) => Math.min(low, r), Infinity)
   for (let i = 0; i < n; i++) rank[i]! -= base
 
   // 3. dummies
@@ -273,7 +275,7 @@ function layoutLevel(items: Item[], edges: EdgeRef[], dir: Direction, o: LayoutO
     link(prev, e.v)
   }
   const total = vw.length
-  const layerCount = Math.max(...layerOf) + 1
+  const layerCount = layerOf.reduce((high, r) => Math.max(high, r), 0) + 1
 
   // 4. initial order by depth-first traversal, then barycentre sweeps
   const layers: number[][] = Array.from({ length: layerCount }, () => [])
