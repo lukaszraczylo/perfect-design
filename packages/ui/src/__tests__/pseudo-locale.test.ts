@@ -75,9 +75,9 @@ const KNOWN: Record<string, readonly string[]> = {
   Select: ['Warning'],
   // data-display/DataTable/TableCardControls.vue:61
   Table: ['Select all'],
-  // forms/TagsInput/TagsInput.vue:70 (`removeLabel`)
+  // forms/TagsInput/TagsInput.vue:76 (`removeLabel`)
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  TagsInput: ['Remove filled', 'Remove ghost', 'Remove lg', 'Remove locked', 'Remove md', 'Remove one', 'Remove ops@example.com', 'Remove outline', 'Remove pill', 'Remove read-only', 'Remove sm', 'Remove square', 'Remove too', 'Remove two', 'Remove typescript', 'Remove underline', 'Remove vue', 'Remove xs', 'Warning'],
+  TagsInput: ['Remove first', 'Remove second', 'Remove filled', 'Remove ghost', 'Remove lg', 'Remove locked', 'Remove md', 'Remove one', 'Remove ops@example.com', 'Remove outline', 'Remove pill', 'Remove read-only', 'Remove sm', 'Remove square', 'Remove too', 'Remove two', 'Remove typescript', 'Remove underline', 'Remove vue', 'Remove xs', 'Warning'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   TimeInput: ['Warning'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches

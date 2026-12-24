@@ -511,3 +511,8 @@ CASES.push(
   bad('DateTimePicker', 'requires-clearLabel', 'aria-label="Sample" clearable :labels="{ clear: \' \' }"'),
   bad('DateTimePicker', 'requires-dialogLabel', 'aria-label="Sample" :labels="{ dialog: \' \' }"'),
 )
+
+CASES.push(
+  bad('MaskedInput', 'requires-accessible-name', 'mask="##"'),
+  bad('MaskedInput', 'requires-mask', 'aria-label="Sample" mask="-"'),
+)
