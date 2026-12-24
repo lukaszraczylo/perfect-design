@@ -2,6 +2,10 @@
 import { computed, nextTick, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { mergeLabels, fillTemplate } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import {
   normalizeRatingPrecision,
@@ -15,6 +19,12 @@ import {
   type RatingSize,
   type RatingTone,
 } from './variants'
+
+export interface RatingLabels {
+  name: string
+  value: string
+  required: string
+}
 
 export interface RatingProps {
   /** Current rating, `0` (or `null`) meaning no rating. Out-of-range / NaN values are clamped to `0..max`. */
@@ -39,6 +49,8 @@ export interface RatingProps {
   size?: RatingSize
   /** Form field name; renders a hidden input with the numeric value. */
   name?: string
+  /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
+  labels?: Partial<RatingLabels>
   class?: HTMLAttributes['class']
 }
 
@@ -95,6 +107,19 @@ watch(
   () => (value.value = normalize(props.modelValue)),
 )
 
+const settle = useRejectableModel(() => (props.modelValue === undefined ? undefined : normalize(props.modelValue)), value, 0)
+
+const configured = useConfigLabels('rating', { name: 'Rating', value: '{value} out of {max}', required: 'Required' })
+const labels = computed(() => mergeLabels(configured.value, props.labels as Record<string, string> | undefined))
+const config = useConfig()
+const requiredId = `rating-required-${uid}`
+const describedBy = computed(() => [control.describedBy.value, control.required.value ? requiredId : undefined].filter(Boolean).join(' ') || undefined)
+useRequiredProxy(
+  () => rootEl.value,
+  () => control.required.value && value.value === 0,
+  () => control.disabled.value,
+)
+
 const hover = ref<number | null>(null)
 const locked = computed(() => control.disabled.value || props.readonly)
 const shown = computed(() => hover.value ?? value.value)
@@ -106,6 +131,7 @@ function set(next: number) {
   if (n === value.value) return
   value.value = n
   emit('update:modelValue', n)
+  settle()
 }
 
 const isRtl = () => !!rootEl.value && getComputedStyle(rootEl.value).direction === 'rtl'
@@ -174,13 +200,13 @@ const classes = computed(() => cn(ratingVariants({ size: normalizeRatingSize(pro
     aria-valuemin="0"
     :aria-valuemax="count"
     :aria-valuenow="value"
-    :aria-valuetext="`${value} out of ${count}`"
+    :aria-valuetext="fillTemplate(labels.value, { value, max: count }, config.locale)"
     :aria-readonly="readonly ? 'true' : undefined"
     :aria-disabled="control.disabled.value ? 'true' : undefined"
-    :aria-label="fieldLabelId ? undefined : 'Rating'"
+    :aria-label="fieldLabelId ? undefined : labels.name"
     :aria-labelledby="fieldLabelId"
     :aria-invalid="control.invalid.value ? 'true' : undefined"
-    :aria-describedby="control.describedBy.value"
+    :aria-describedby="describedBy"
     :data-tone="tone !== 'warning' ? tone : undefined"
     :data-readonly="readonly ? '' : undefined"
     :data-disabled="control.disabled.value ? '' : undefined"
@@ -208,6 +234,7 @@ const classes = computed(() => cn(ratingVariants({ size: normalizeRatingSize(pro
         </span>
       </span>
     </span>
-    <input v-if="name" type="hidden" :name="name" :value="value" />
+    <span v-if="control.required.value" :id="requiredId" data-slot="rating-required" class="sr-only">{{ labels.required }}</span>
+    <input v-if="name" type="hidden" :name="name" :value="value" :disabled="control.disabled.value" />
   </div>
 </template>

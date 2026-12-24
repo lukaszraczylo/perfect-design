@@ -4,6 +4,14 @@ import Rating from './Rating.vue'
 import Field from '../Field/Field.vue'
 import { ratingVariants } from './variants'
 
+/** Mounts Rating under a parent that accepts every change, as `v-model` does. */
+const bound = (options: { props?: Record<string, unknown>; [key: string]: unknown } = {}) => {
+  const w: ReturnType<typeof mount<typeof Rating>> = mount(Rating, {
+    ...options,
+    props: { ...options.props, 'onUpdate:modelValue': (v: number) => w.setProps({ modelValue: v }) },
+  })
+  return w
+}
 const fills = (w: ReturnType<typeof mount>) => w.findAll('[data-slot=rating-star]').map((s) => Number(s.attributes('data-fill')))
 
 /** jsdom has no layout: give every star a 20px wide box starting at x=0. */
@@ -46,7 +54,7 @@ describe('Rating', () => {
   })
 
   it('clearable: re-click on the same star resets to 0', async () => {
-    const w = mount(Rating, { props: { modelValue: 2, clearable: true } })
+    const w = bound({ props: { modelValue: 2, clearable: true } })
     await w.findAll('[data-slot=rating-star]')[1].trigger('click')
     expect(w.emitted('update:modelValue')?.[0]).toEqual([0])
     expect(fills(w)).toEqual([0, 0, 0, 0, 0])
@@ -104,7 +112,7 @@ describe('Rating', () => {
     const key = (w: ReturnType<typeof mount>, k: string) => w.find('[data-slot=rating]').trigger('keydown', { key: k })
 
     it('arrows, Home and End', async () => {
-      const w = mount(Rating, { props: { modelValue: 2 } })
+      const w = bound({ props: { modelValue: 2 } })
       await key(w, 'ArrowRight')
       await key(w, 'ArrowUp')
       await key(w, 'ArrowLeft')
@@ -264,7 +272,7 @@ describe('Rating', () => {
 
     it('arrow keys and half-star pointer follow the writing direction in RTL', async () => {
       stubRect()
-      const w = mount(Rating, { props: { modelValue: 2, allowHalf: true }, attachTo: document.body })
+      const w = bound({ props: { modelValue: 2, allowHalf: true }, attachTo: document.body })
       w.element.setAttribute('dir', 'rtl')
       const root = w.find('[data-slot=rating]')
       await root.trigger('keydown', { key: 'ArrowLeft' })

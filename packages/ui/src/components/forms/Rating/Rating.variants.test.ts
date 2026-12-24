@@ -19,6 +19,14 @@ import {
   resolveRatingGlyph,
 } from './variants'
 
+/** Mounts Rating under a parent that accepts every change, as `v-model` does. */
+const bound = (options: { props?: Record<string, unknown>; attrs?: Record<string, unknown> }) => {
+  const w: ReturnType<typeof mount<typeof Rating>> = mount(Rating, {
+    ...options,
+    props: { ...options.props, 'onUpdate:modelValue': (v: number) => w.setProps({ modelValue: v }) },
+  })
+  return w
+}
 type W = ReturnType<typeof mount>
 const named = { 'aria-label': 'Sample rating' }
 const root = (w: W) => w.find('[data-slot=rating]')
@@ -113,7 +121,7 @@ describe('Rating variations', () => {
 
     it('every tone still sets the value from the keyboard and the pointer', async () => {
       for (const tone of RATING_TONES) {
-        const w = mount(Rating, { props: { tone, modelValue: 1 }, attrs: named })
+        const w = bound({ props: { tone, modelValue: 1 }, attrs: named })
         await root(w).trigger('keydown', { key: 'ArrowRight' })
         expect(root(w).attributes('aria-valuenow')).toBe('2')
         await stars(w)[3].trigger('click')
@@ -176,7 +184,7 @@ describe('Rating variations', () => {
     })
 
     it('0.5 behaves like allowHalf', async () => {
-      const w = mount(Rating, { props: { precision: 0.5, modelValue: 2.3 }, attrs: named })
+      const w = bound({ props: { precision: 0.5, modelValue: 2.3 }, attrs: named })
       expect(root(w).attributes('aria-valuenow')).toBe('2.5')
       await root(w).trigger('keydown', { key: 'ArrowRight' })
       expect(root(w).attributes('aria-valuenow')).toBe('3')
@@ -190,7 +198,7 @@ describe('Rating variations', () => {
     })
 
     it('0.25 steps with the arrow keys, pages by one, and clamps at both ends', async () => {
-      const w = mount(Rating, { props: { precision: 0.25, modelValue: 1 }, attrs: named })
+      const w = bound({ props: { precision: 0.25, modelValue: 1 }, attrs: named })
       await root(w).trigger('keydown', { key: 'ArrowRight' })
       expect(root(w).attributes('aria-valuenow')).toBe('1.25')
       await root(w).trigger('keydown', { key: 'ArrowUp' })
@@ -260,13 +268,13 @@ describe('Rating variations', () => {
     })
 
     it('precision wins over allowHalf; an invalid precision falls back to allowHalf, then to whole steps', async () => {
-      const a = mount(Rating, { props: { precision: 0.25, allowHalf: true, modelValue: 1 }, attrs: named })
+      const a = bound({ props: { precision: 0.25, allowHalf: true, modelValue: 1 }, attrs: named })
       await root(a).trigger('keydown', { key: 'ArrowRight' })
       expect(root(a).attributes('aria-valuenow')).toBe('1.25')
-      const b = mount(Rating, { props: { precision: 0.3 as never, allowHalf: true, modelValue: 1 }, attrs: named })
+      const b = bound({ props: { precision: 0.3 as never, allowHalf: true, modelValue: 1 }, attrs: named })
       await root(b).trigger('keydown', { key: 'ArrowRight' })
       expect(root(b).attributes('aria-valuenow')).toBe('1.5')
-      const c = mount(Rating, { props: { precision: 0.3 as never, modelValue: 1 }, attrs: named })
+      const c = bound({ props: { precision: 0.3 as never, modelValue: 1 }, attrs: named })
       await root(c).trigger('keydown', { key: 'ArrowRight' })
       expect(root(c).attributes('aria-valuenow')).toBe('2')
     })
@@ -289,7 +297,7 @@ describe('Rating variations', () => {
 
   describe('combinations', () => {
     it('tone + icon + precision + size render together without losing a11y', async () => {
-      const w = mount(Rating, { props: { tone: 'danger', icon: 'heart', precision: 0.5, size: 'lg', modelValue: 3.5, max: 6 }, attrs: named })
+      const w = bound({ props: { tone: 'danger', icon: 'heart', precision: 0.5, size: 'lg', modelValue: 3.5, max: 6 }, attrs: named })
       expect(solid(w).classes()).toContain('fill-destructive')
       expect(solid(w).find('path').attributes('d')).toBe(RATING_PATHS.heart)
       expect(root(w).classes()).toEqual(expect.arrayContaining(['gap-1', '[&_svg]:size-7']))

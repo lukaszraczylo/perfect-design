@@ -23,6 +23,7 @@ const doc: ComponentDoc = {
     { name: 'required', type: 'boolean', default: 'false', description: 'Inherited from a surrounding Field. `aria-required` is not valid on `role="slider"`, so it is not rendered; mark the requirement in the Field label.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Icon size (16 / 20 / 28 px glyph, plus 4px padding per side so every star is at least 24px; 44px on coarse pointers).' },
     { name: 'name', type: 'string', description: 'Renders a hidden input with the numeric value for native form posts.' },
+    { name: 'labels', type: 'Partial<RatingLabels>', description: 'Built-in text: `name`, `value` (`{value}`, `{max}`), `required`. Wins over `ConfigProvider` labels (`rating.<key>`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   emits: [{ name: 'update:modelValue', payload: '[value: number]', description: 'Emitted when the rating changes (click, or Arrow, Page and Home/End keys). Not emitted when the value stays the same.' }],
@@ -109,6 +110,10 @@ const doc: ComponentDoc = {
 </Field>`,
       state: () => ({ score: ref(0) }),
     },
+    {
+      title: 'Translated text',
+      code: `<Rating :model-value="3" aria-label="Ocena próbki" :labels="{ name: 'Ocena', value: '{value} z {max}' }" />`,
+    },
   ],
   a11y: [
     'Root has `role="slider"` with `aria-valuemin=0`, `aria-valuemax=max`, `aria-valuenow` and `aria-valuetext` ("3 out of 5"). Stars are `aria-hidden`.',
@@ -123,6 +128,8 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the slider has no accessible name beyond the fallback "Rating": no `Field` label, `aria-label` or `aria-labelledby`.',
   ],
   llmNotes: [
+    'A `required` rating of 0 blocks native form submission.',
+    'Translate the spoken text with `labels`.',
     'Give Rating an `aria-label` or wrap it in Field with a label; without either it throws a ContractError.',
     'Use `v-model` with a number; 0 means no rating. Use `readonly` to display averages (with `allow-half` for x.5).',
     'Do not import star icons; Rating draws its own SVG glyphs from tokens. Use `icon="heart"` or `icon="circle"`, or pass an icon definition for another shape.',
