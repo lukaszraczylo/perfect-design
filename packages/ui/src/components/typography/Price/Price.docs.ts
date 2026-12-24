@@ -7,8 +7,8 @@ const doc: ComponentDoc = {
   summary: 'A locale-aware price with an optional period, a struck-through previous price and a label for free or missing amounts.',
   description:
     'Use `Price` wherever an amount of money is shown: plan cards, rate lists, order summaries. It formats with `Intl.NumberFormat` (through `formatPrice`), uses tabular figures, and never throws on bad input.\n\n' +
-    'Digits: whole amounts show no fraction digits, other amounts show two, unless `minimumFractionDigits` or `maximumFractionDigits` say otherwise. `locale` defaults to the `ConfigProvider` locale, else `en-US`, never the browser locale, so server and client render the same text.\n\n' +
-    'Safe fallbacks: a missing, NaN or infinite `amount` renders `fallback` (default a dash, announced as "No price"); an invalid `currency` code renders a plain number; a malformed `locale` falls back to `en-US`. `freeLabel` replaces a zero amount ("Free"). With `compareAt` the old price is struck through for sighted users and screen readers hear "Was X, now Y". The default slot replaces the amount text. For plain strings (chart labels, `aria-label`) use `formatPrice(amount, options)` exported next to the component; `significantFractionDigits` picks the digits for metered rates such as 0.0004.\n\n' +
+    'Digits: whole amounts show no fraction digits, other amounts show the digits of the currency (USD 2, JPY 0, KWD 3), unless `minimumFractionDigits` or `maximumFractionDigits` say otherwise. `locale` defaults to the `ConfigProvider` locale, else `en-US`, never the browser locale, so server and client render the same text.\n\n' +
+    'Safe fallbacks: a missing, NaN or infinite `amount` renders `fallback` (default a dash, announced as "No price"); an invalid `currency` code renders a plain number; a malformed `locale` falls back to `en-US`. `freeLabel` replaces a zero amount ("Free"). With `compareAt` the old price is struck through for sighted users and screen readers hear "Was X, now Y". The default slot replaces the amount text. For plain strings (chart labels, `aria-label`) use `formatPrice(amount, options)` exported next to the component; `significantFractionDigits` picks the digits (up to 12) for metered rates such as 0.0004; `currencyFractionDigits` returns the digits of a currency.\n\n' +
     'Not for percentages or counts: use `FormattedNumber`. Not for a whole plan: use `PricingCard`.',
   status: 'stable',
   props: [
@@ -18,17 +18,23 @@ const doc: ComponentDoc = {
     { name: 'period', type: 'string', description: 'Text after the amount, smaller and muted, such as "/month".' },
     { name: 'compareAt', type: 'number', description: 'Previous price. Struck through before the amount; screen readers read "Was X, now Y". Ignored when `amount` is missing or `compareAt` is not finite.' },
     { name: 'notation', type: "'standard' | 'compact'", default: "'standard'", description: '`compact` shortens large amounts ("$1.2M"). Unknown values mean `standard`.' },
-    { name: 'minimumFractionDigits', type: 'number', description: 'Fewest fraction digits. Default 0 for whole amounts and 2 otherwise.' },
-    { name: 'maximumFractionDigits', type: 'number', description: 'Most fraction digits. Default 0 for whole amounts and 2 otherwise.' },
+    { name: 'minimumFractionDigits', type: 'number', description: 'Fewest fraction digits. Default 0 for whole amounts, else the digits of the currency.' },
+    { name: 'maximumFractionDigits', type: 'number', description: 'Most fraction digits. Default 0 for whole amounts, else the digits of the currency.' },
     { name: 'freeLabel', type: 'string', description: 'Text shown when `amount` is exactly 0, such as "Free". Unset formats the zero.' },
     { name: 'fallback', type: 'string', default: "'—'", description: 'Text for a missing or non-finite amount. The default dash is announced as "No price".' },
     { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: 'Amount scale; the period and previous price scale with it. Unknown values fall back to `md`.' },
     { name: 'tone', type: "'default' | 'muted' | 'primary'", default: "'default'", description: 'Amount colour. Unknown values fall back to `default`.' },
     { name: 'as', type: 'string', default: "'span'", description: 'Root element tag.' },
+    { name: 'labels', type: 'Partial<PriceLabels>', description: 'Screen-reader words: `was`, `now` and `noPrice`. ConfigProvider keys: price.was, price.now, price.noPrice.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'default', description: 'Replaces the formatted amount text, for example a range such as "from" plus a number. The period and previous price still render.' }],
   examples: [
+    {
+      title: 'Translated previous price',
+      description: 'labels replaces the words screen readers hear.',
+      code: `<Price :amount="9" :compare-at="12" :labels="{ was: 'Before', now: 'today' }" />`,
+    },
     {
       title: 'Minimal',
       description: 'A whole amount with a period. Labelled sample value.',
@@ -95,6 +101,7 @@ const doc: ComponentDoc = {
     'Use `locale` that matches the page language so digits and separators read correctly.',
   ],
   llmNotes: [
+    'Translate `was`, `now` and `noPrice` with `labels` or a ConfigProvider.',
     'Pass the amount as a number in major units; never pre-format it, `Price` formats it.',
     'Pass `locale` from app state, or wrap the app in `ConfigProvider`; the fallback is `en-US`, not the browser locale.',
     'Use `free-label` for zero amounts and `:compare-at` for a previous price; never hand-roll a strike-through.',

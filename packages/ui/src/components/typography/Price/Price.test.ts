@@ -149,7 +149,34 @@ describe('formatPrice and significantFractionDigits', () => {
     expect(significantFractionDigits(0.4)).toBe(2)
     expect(significantFractionDigits(0.004)).toBe(3)
     expect(significantFractionDigits(0.0004)).toBe(4)
-    expect(significantFractionDigits(0.123456789)).toBe(6)
+    expect(significantFractionDigits(0.123456789)).toBe(9)
+    expect(significantFractionDigits(0.1234567891234)).toBe(12)
     expect(significantFractionDigits(Number.NaN)).toBe(2)
+  })
+})
+
+describe('Price rates, currency digits and labels', () => {
+  it('formats sub-microdollar rates when asked for significant digits', () => {
+    for (const [rate, shown] of [[0.00000015, '$0.00000015'], [0.0000025, '$0.0000025']] as const) {
+      const digits = significantFractionDigits(rate)
+      expect(formatPrice(rate, { minimumFractionDigits: digits, maximumFractionDigits: digits })).toBe(shown)
+    }
+    expect(significantFractionDigits(0.1 + 0.2)).toBe(2)
+  })
+
+  it.each([['JPY', 12.5, '¥13'], ['KWD', 1.2345, 'KWD 1.235'], ['USD', 12.5, '$12.50']])('takes the digits of %s', (currency, amount, shown) => {
+    expect(formatPrice(amount, { currency }).replace(/\s/g, ' ')).toBe(shown)
+  })
+
+  const was = (props: Record<string, unknown>, labels?: Record<string, string>) =>
+    mount(ConfigProvider, { props: { labels }, slots: { default: () => h(Price, { amount: 9, compareAt: 12, ...props }) } })
+      .find('.sr-only')
+      .text()
+
+  it('reads price.* labels, the old Price.* prefix and the labels prop', () => {
+    expect(was({}, { 'price.was': 'Vorher' })).toContain('Vorher $12')
+    expect(was({}, { 'Price.was': 'Ancien' })).toContain('Ancien $12')
+    expect(was({}, { 'price.was': 'Vorher', 'Price.was': 'Ancien' })).toContain('Vorher')
+    expect(was({ labels: { was: 'Before' } }, { 'price.was': 'Vorher' })).toContain('Before')
   })
 })

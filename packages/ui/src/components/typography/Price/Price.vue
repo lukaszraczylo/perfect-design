@@ -2,10 +2,17 @@
 import { computed } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { mergeLabels } from '../../../lib/plural'
 import type { BaseProps } from '../../../lib/types'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { DEFAULT_PRICE_FALLBACK, DEFAULT_PRICE_LOCALE, formatPrice, isPriceAmount, resolvePriceLocale } from './format'
 import { priceAuxVariants, priceVariants, resolvePriceSize, resolvePriceTone, type PriceSize, type PriceTone } from './variants'
+
+export interface PriceLabels {
+  was: string
+  now: string
+  noPrice: string
+}
 
 export interface PriceProps extends BaseProps {
   /** The amount in major units (49.5 is 49.50). null, undefined, NaN and Infinity render `fallback`. */
@@ -28,6 +35,8 @@ export interface PriceProps extends BaseProps {
   fallback?: string
   size?: PriceSize
   tone?: PriceTone
+  /** Screen-reader words: `was`, `now` and `noPrice`. */
+  labels?: Partial<PriceLabels>
   as?: PrimitiveProps['as']
 }
 
@@ -36,7 +45,11 @@ defineSlots<{ default?: () => unknown }>()
 const props = withDefaults(defineProps<PriceProps>(), { size: 'md', tone: 'default', fallback: DEFAULT_PRICE_FALLBACK, as: 'span' })
 
 const config = useConfig()
-const labels = useConfigLabels('Price', { was: 'Was', now: 'now', noPrice: 'No price' })
+const DEFAULT_LABELS: PriceLabels = { was: 'Was', now: 'now', noPrice: 'No price' }
+// `Price.*` is the prefix earlier releases read; `price.*` wins over it.
+const legacyLabels = useConfigLabels('Price', DEFAULT_LABELS)
+const configLabels = useConfigLabels('price', { was: '', now: '', noPrice: '' })
+const labels = computed(() => mergeLabels(mergeLabels({ ...legacyLabels.value }, configLabels.value), props.labels))
 
 const size = computed(() => resolvePriceSize(props.size))
 const tone = computed(() => resolvePriceTone(props.tone))

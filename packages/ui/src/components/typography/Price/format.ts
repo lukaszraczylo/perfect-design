@@ -3,7 +3,7 @@ import { formatNumber, normalizeCurrency, resolveNumberLocale } from '../Formatt
 export const DEFAULT_PRICE_CURRENCY = 'USD'
 export const DEFAULT_PRICE_LOCALE = 'en-US'
 export const DEFAULT_PRICE_FALLBACK = '—'
-export const MAX_PRICE_DIGITS = 6
+export const MAX_PRICE_DIGITS = 12
 
 export interface FormatPriceOptions {
   /** ISO 4217 code. Invalid codes render a plain number. Default `USD`. */
@@ -28,7 +28,9 @@ export const isPriceAmount = (amount: unknown): amount is number => typeof amoun
  */
 export function significantFractionDigits(amount: number, min = 2, max = MAX_PRICE_DIGITS): number {
   if (!Number.isFinite(amount)) return min
-  for (let d = min; d < max; d++) if (Number(amount.toFixed(d)) === amount) return d
+  // The tolerance ignores float noise such as 0.1 + 0.2.
+  const slack = Math.abs(amount) * 1e-12
+  for (let d = min; d < max; d++) if (Math.abs(Number(amount.toFixed(d)) - amount) <= slack) return d
   return max
 }
 
@@ -36,11 +38,17 @@ export function significantFractionDigits(amount: number, min = 2, max = MAX_PRI
 export const resolvePriceLocale = (locale: unknown): string =>
   typeof locale === 'string' && locale.trim() ? resolveNumberLocale(locale) : DEFAULT_PRICE_LOCALE
 
-function digitsFor(amount: number, o: FormatPriceOptions): Pick<Intl.NumberFormatOptions, 'minimumFractionDigits' | 'maximumFractionDigits'> {
+/** Fraction digits the currency uses (JPY 0, KWD 3); 2 without a valid code. */
+export function currencyFractionDigits(currency: string | undefined): number {
+  const code = normalizeCurrency(currency)
+  return code ? (new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits ?? 2) : 2
+}
+
+function digitsFor(amount: number, code: string | undefined, o: FormatPriceOptions): Pick<Intl.NumberFormatOptions, 'minimumFractionDigits' | 'maximumFractionDigits'> {
   const hasMin = typeof o.minimumFractionDigits === 'number' && Number.isFinite(o.minimumFractionDigits)
   const hasMax = typeof o.maximumFractionDigits === 'number' && Number.isFinite(o.maximumFractionDigits)
   if (o.notation === 'compact' && !hasMin && !hasMax) return {}
-  const base = Number.isInteger(amount) ? 0 : 2
+  const base = Number.isInteger(amount) ? 0 : currencyFractionDigits(code)
   const min = hasMin ? o.minimumFractionDigits! : hasMax ? Math.min(base, Math.max(0, Math.trunc(o.maximumFractionDigits!))) : base
   const max = hasMax ? o.maximumFractionDigits! : Math.max(base, min)
   return { minimumFractionDigits: min, maximumFractionDigits: max }
@@ -48,8 +56,8 @@ function digitsFor(amount: number, o: FormatPriceOptions): Pick<Intl.NumberForma
 
 /**
  * Format a price with `Intl.NumberFormat`. Never throws: an invalid amount returns `fallback`, an invalid currency
- * renders a plain number, a bad locale falls back to `en-US`. Whole amounts show no fraction digits, others show 2,
- * unless digits are given.
+ * renders a plain number, a bad locale falls back to `en-US`. Whole amounts show no fraction digits, others show the
+ * currency's own (USD 2, JPY 0, KWD 3), unless digits are given.
  */
 export function formatPrice(amount: number | null | undefined, options: FormatPriceOptions = {}): string {
   const fallback = options.fallback ?? DEFAULT_PRICE_FALLBACK
@@ -61,7 +69,7 @@ export function formatPrice(amount: number | null | undefined, options: FormatPr
     currency: code,
     locale: resolvePriceLocale(options.locale),
     notation: options.notation === 'compact' ? 'compact' : undefined,
-    ...digitsFor(amount, options),
+    ...digitsFor(amount, code, options),
     fallback,
   })
 }
