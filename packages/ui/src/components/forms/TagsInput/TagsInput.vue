@@ -23,6 +23,8 @@ export interface TagsInputProps {
   /** Initial tags when uncontrolled. */
   defaultValue?: string[]
   placeholder?: string
+  /** Texts offered in the browser's suggestion list; choosing one adds it. Existing tags are left out. */
+  suggestions?: string[]
   /** Maximum number of tags; further additions are rejected. 0 / omitted = unlimited. */
   max?: number
   disabled?: boolean
@@ -123,6 +125,8 @@ const configured = useConfigLabels('tagsInput', { invalid: 'Not accepted' })
 const rejected = ref<{ message: string } | null>(null)
 const { message: status, announce } = useAnnouncer()
 const uid = useId()
+const listId = `tags-input-list-${uid}`
+const offered = computed(() => (props.suggestions ?? []).filter((s) => !model.value.includes(prepare(s))))
 const input = ref<ComponentPublicInstance | null>(null)
 useRequireAccessibleName('TagsInput', () => input.value?.$el as HTMLElement | undefined, 'Wrap it in `Field` with a `label`, or set `ariaLabel` / `aria-labelledby`.')
 
@@ -186,7 +190,13 @@ function onInputCapture(e: Event) {
   const el = textInput(e)
   if (!el) return
   rejected.value = null
-  const { data, isComposing } = e as InputEvent
+  const { data, isComposing, inputType } = e as InputEvent
+  // A pick from the suggestion list replaces the text in one step.
+  if (inputType === 'insertReplacementText' && props.suggestions?.includes(el.value)) {
+    e.stopPropagation()
+    if (add(prepare(el.value))) el.value = ''
+    return
+  }
   const delimiter = props.delimiter
   if (isComposing || typeof data !== 'string' || !(delimiter === data || (delimiter instanceof RegExp && delimiter.test(data)))) return
   const text = el.value.replace(delimiter, '')
@@ -209,6 +219,18 @@ function onFocusout(e: FocusEvent) {
   held = null
 }
 
+/** Adds one complete tag; false when it is refused. */
+function add(tag: string): boolean {
+  if (!tag || control.disabled.value || refused(tag)) return false
+  if ((props.max && model.value.length >= props.max) || model.value.includes(tag)) {
+    onInvalid(tag)
+    return false
+  }
+  onUpdate([...model.value, tag])
+  onAdd(tag)
+  return true
+}
+
 /** Pasted lists are split here: reka would let empty segments take a `max` slot and skip `validate`. */
 function onPaste(e: ClipboardEvent) {
   const el = textInput(e)
@@ -216,16 +238,7 @@ function onPaste(e: ClipboardEvent) {
   e.preventDefault()
   const text = e.clipboardData?.getData('text') ?? ''
   rejected.value = null
-  for (const part of props.delimiter ? text.split(props.delimiter) : [text]) {
-    const tag = prepare(part)
-    if (!tag || refused(tag)) continue
-    if ((props.max && model.value.length >= props.max) || model.value.includes(tag)) {
-      onInvalid(tag)
-      continue
-    }
-    onUpdate([...model.value, tag])
-    onAdd(tag)
-  }
+  for (const part of props.delimiter ? text.split(props.delimiter) : [text]) add(prepare(part))
 }
 
 const root = ref<ComponentPublicInstance | null>(null)
@@ -326,7 +339,11 @@ const rootClasses = computed(() =>
       :class="cn('min-w-24 flex-1 bg-transparent py-0.5 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed', TAGS_INPUT_TEXT[fieldSize])"
       v-bind="$attrs"
       :aria-describedby="describedBy"
+      :list="suggestions?.length ? listId : undefined"
     />
+    <datalist v-if="suggestions?.length" :id="listId" data-slot="tags-input-suggestions">
+      <option v-for="s in offered" :key="s" :value="s" />
+    </datalist>
     <FieldStatusIcon :status="fieldStatus" :id="statusId" :class="['translate-y-0', TAGS_INPUT_ICON_TOP[fieldSize]]" />
     <span v-if="rejected?.message" :id="errorId" data-slot="tags-input-error" class="w-full text-xs text-destructive">{{ rejected.message }}</span>
     <span data-slot="tags-input-status" role="status" class="sr-only">{{ status }}</span>
