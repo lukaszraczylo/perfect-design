@@ -40,3 +40,9 @@ import { configureStrictMode } from './src/lib/contract'
 import { filterKnownTestWarnings } from './src/lib/console-filter'
 configureStrictMode('off')
 filterKnownTestWarnings()
+
+// Vue drops an event for a listener that was attached in the same millisecond, and a test can mount and click that fast.
+// Two reads of the clock never return the same value here, so the order of the two always shows.
+const systemNow = Date.now.bind(Date)
+let lastNow = 0
+Date.now = () => (lastNow = Math.max(systemNow(), lastNow + 0.001))

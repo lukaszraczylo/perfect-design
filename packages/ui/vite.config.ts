@@ -1,7 +1,21 @@
+import { availableParallelism } from 'node:os'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
+
+// These files remove `window` or `document`, change `TZ`, or load Tailwind's compiler. A VM context allows none of that.
+const PROCESS_TESTS = [
+  'src/__tests__/{corners,css-validity,pack-cascade,ssr}.test.ts',
+  'src/components/data-display/_diagram/palette.test.ts',
+  'src/components/forms/Calendar/dateMath.test.ts',
+  'src/components/forms/Field/useShownLocale.test.ts',
+  'src/components/forms/pickers-zones.test.ts',
+  'src/components/marketing/CookieConsent/storage.test.ts',
+  'src/components/marketing/Lightbox/Lightbox.ssr.test.ts',
+  'src/lib/hotkeys.test.ts',
+]
+const MAX_WORKERS = 4
 
 export default defineConfig(({ command }) => ({
   plugins: [vue(), tailwindcss()],
@@ -38,8 +52,19 @@ export default defineConfig(({ command }) => ({
     // a full run prints only warnings that are genuinely new and unexpected.
     disableConsoleIntercept: true,
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.test.ts'],
     css: false,
+    // Few workers on purpose: more of them only add memory and starve the rest of the machine.
+    maxWorkers: Math.min(MAX_WORKERS, availableParallelism()),
+    // A VM context leaks its modules, so a worker restarts at this size. Only read here, not in a project.
+    vmMemoryLimit: '512MB',
+    projects: [
+      {
+        extends: true,
+        // One jsdom per worker instead of one per file; each file still gets its own context.
+        test: { name: 'vm', pool: 'vmThreads', include: ['src/**/*.test.ts'], exclude: PROCESS_TESTS },
+      },
+      { extends: true, test: { name: 'process', pool: 'forks', include: PROCESS_TESTS } },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,vue}'],
