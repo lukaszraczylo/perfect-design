@@ -14,6 +14,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'modelValue', type: '{ start: Date; end: Date } | null', description: 'v-model. Wrong shapes and invalid dates count as empty. Uncontrolled when omitted.' },
     { name: 'placeholder', type: 'string', default: "'Pick a date range'", description: 'Text shown while empty. Also the `dateRangePicker.placeholder` ConfigProvider label; `clearLabel`, `requiredLabel`, `dialogLabel` and `presetsLabel` read `dateRangePicker.clear`, `.required`, `.dialog` and `.presets`.' },
+    { name: 'timeZone', type: 'string', description: 'IANA zone for today and for the day of a value or preset with a time of day. Default: the ConfigProvider `timeZone`, else the device zone. Unknown names are ignored.' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else `en`.' },
     { name: 'format', type: 'Intl.DateTimeFormatOptions', default: "{ dateStyle: 'medium' }", description: 'How each end is displayed. Invalid option combinations fall back to a default format.' },
     { name: 'name', type: 'string', description: 'Form field name. Adds hidden inputs `name[from]` and `name[to]` that submit ISO dates (`2024-05-01`) with a native form. A required, empty picker blocks the submit.' },
@@ -134,6 +135,13 @@ const presets = [
   <DateRangePicker status="error" aria-label="Error" />
 </div>`,
     },
+    {
+      title: 'Time zone',
+      description: '`timeZone` decides which day is today and which day an instant falls on. Without it the ConfigProvider zone applies, then the device zone.',
+      code: `<div class="grid max-w-xs gap-2">
+  <DateRangePicker aria-label="Report days" time-zone="Asia/Tokyo" />
+</div>`,
+    },
   ],
   a11y: [
     'The trigger is a button with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (set while open). Its name is built with `aria-labelledby`: the label source (`Field` label, your `aria-label`, or your own `aria-labelledby`) followed by the visible range text, so the visible text is always part of the accessible name.',
@@ -153,6 +161,7 @@ const presets = [
     'Throws a ContractError when an entry of `presets` has a blank `label` or a `range` without two valid dates.',
   ],
   llmNotes: [
+    'Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; local-midnight Dates need no zone.',
     'Translate with ConfigProvider `dateRangePicker.*` and `calendar.*` labels; `calendarLabels`, `weekNumbers` and `captionLayout` configure the calendar.',
     'Inside a native form, a reset restores the initial value and emits it.',
     'Use `v-model` with `{ start: Date, end: Date } | null`; the emitted range is always normalised (start <= end).',

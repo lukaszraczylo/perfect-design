@@ -52,6 +52,7 @@ import {
   type CalendarSize,
   type CalendarVariant,
 } from './variants'
+import { pickerZone, todayInZone } from './zone'
 
 /** Built-in text. Each also reads the ConfigProvider label `calendar.<key>`. */
 export interface CalendarLabels {
@@ -80,6 +81,8 @@ export interface CalendarProps {
   isDateDisabled?: (date: Date) => boolean
   /** First day of the week, 0 (Sunday) - 6 (Saturday). Default: from the locale (Intl.Locale weekInfo), else Sunday. */
   weekStart?: number
+  /** IANA zone that decides which day is today. Default: the ConfigProvider `timeZone`, else the device zone. */
+  timeZone?: string
   /** BCP 47 locale for month, weekday and day names. Unknown tags fall back to the runtime default. */
   locale?: string
   /** 1, 2 or 3 months side by side (or stacked, see `orientation`). Anything else renders one. */
@@ -184,11 +187,12 @@ const today = ref<Date | null>(null)
 const FALLBACK_DAY = createDate(1970, 0, 1)
 let quietMonth: number | null = null
 let midnightTimer: ReturnType<typeof setTimeout> | undefined
+const zone = computed(() => pickerZone(props.timeZone, config.value.timeZone))
 function refreshToday() {
-  const now = new Date()
-  today.value = startOfDay(now)
-  const next = createDate(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-  midnightTimer = setTimeout(refreshToday, Math.max(1000, next.getTime() - now.getTime()))
+  clearTimeout(midnightTimer)
+  const { day, left } = todayInZone(zone.value)
+  today.value = day
+  midnightTimer = setTimeout(refreshToday, Math.max(1000, left))
 }
 onMounted(() => {
   refreshToday()
@@ -199,6 +203,7 @@ onMounted(() => {
   quietMonth = monthIndex(first) // the initial month is not a navigation, so it is not announced
   visible.value = first
 })
+watch(zone, () => today.value && refreshToday())
 onBeforeUnmount(() => clearTimeout(midnightTimer))
 
 // --- selection (controlled by modelValue, uncontrolled when it is never provided) ---

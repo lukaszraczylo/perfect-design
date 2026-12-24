@@ -7,6 +7,7 @@ import { floatingSurface, focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
 import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
 import { addDays, compareDays, formatDateIntl, formatISODate, isDateDisabled as dayDisabled, isSameDay, toRange, type CalendarRange, type CalendarValue } from '../Calendar/dateMath'
+import { dayInZone, pickerZone } from '../Calendar/zone'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -29,6 +30,8 @@ export interface DateRangePickerProps {
   modelValue?: CalendarRange | null
   /** Text shown while empty. */
   placeholder?: string
+  /** IANA zone for today and for the day of values and presets with a time of day. Default: the ConfigProvider `timeZone`, else the device zone. */
+  timeZone?: string
   /** BCP 47 locale for the calendar and the displayed value. */
   locale?: string
   /** Intl.DateTimeFormat options applied to both ends of the displayed value. */
@@ -129,7 +132,12 @@ watch(
   () => props.modelValue,
   (v) => (inner.value = v),
 )
-const value = computed(() => toRange(inner.value))
+const zone = computed(() => pickerZone(props.timeZone, config.value.timeZone))
+function rangeOf(v: unknown): CalendarRange | null {
+  const r = v as Partial<CalendarRange> | null | undefined
+  return toRange({ start: dayInZone(r?.start, zone.value), end: dayInZone(r?.end, zone.value) })
+}
+const value = computed(() => rangeOf(inner.value))
 const text = computed(() => {
   const r = value.value
   if (!r) return ''
@@ -153,11 +161,11 @@ function commit(next: CalendarRange | null) {
   if ('modelValue' in vnodeProps || 'model-value' in vnodeProps) void nextTick(() => (inner.value = props.modelValue))
 }
 
-const initial = toRange(props.modelValue)
+const initial = rangeOf(props.modelValue)
 useFormReset(
   rootRef,
   (target) => {
-    const start = target ? toRange(target.value) : initial
+    const start = target ? rangeOf(target.value) : initial
     const now = value.value
     if (start ? now && isSameDay(start.start, now.start) && isSameDay(start.end, now.end) : !now) return
     commit(start)
@@ -175,7 +183,7 @@ function onPick(v: CalendarValue) {
 
 const presetList = computed(() =>
   (Array.isArray(props.presets) ? props.presets : []).flatMap((p, index) => {
-    const range = toRange(p?.range)
+    const range = rangeOf(p?.range)
     const label = typeof p?.label === 'string' ? p.label.trim() : ''
     return range && label ? [{ key: `${index}-${label}`, label, range, disabled: presetOutOfBounds(range), pressed: !!value.value && isSameDay(value.value.start, range.start) && isSameDay(value.value.end, range.end) }] : []
   }),
@@ -318,6 +326,7 @@ const CLEAR =
         :is-date-disabled="isDateDisabled"
         :week-start="weekStart"
         :locale="localeTag"
+        :time-zone="zone"
         @update:model-value="onPick"
       />
       </div>

@@ -681,6 +681,7 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
             :min="calBounds.min"
             :max="calBounds.max"
             :locale="localeTag"
+            :time-zone="zone"
             :labels="calendarLabels"
             :disabled="control.disabled.value"
             :readonly="readonly"

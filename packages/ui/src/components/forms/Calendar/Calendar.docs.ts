@@ -19,6 +19,7 @@ const doc: ComponentDoc = {
     { name: 'max', type: 'Date', description: 'Latest selectable day (inclusive).' },
     { name: 'isDateDisabled', type: '(date: Date) => boolean', description: 'Predicate; return true to disable a day (weekends, holidays, booked days). Receives a Date at local midnight.' },
     { name: 'weekStart', type: 'number', description: 'First weekday, 0 = Sunday .. 6 = Saturday. Default comes from the locale (Intl.Locale week info), else Sunday. Invalid values use the default.' },
+    { name: 'timeZone', type: 'string', description: 'IANA zone that decides which day is today. Default: the ConfigProvider `timeZone`, else the device zone. Unknown names are ignored.' },
     { name: 'locale', type: 'string', description: 'BCP 47 tag used for month, weekday and day names/numerals. Default: the ConfigProvider locale, else `en`. Unknown tags fall back to the runtime default.' },
     { name: 'numberOfMonths', type: '1 | 2 | 3', default: '1', description: 'Months shown at once (side by side, or stacked with `orientation="vertical"`). Any value other than 2 or 3 renders one month.' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Layout of several months: `horizontal` wraps them side by side, `vertical` stacks them. Unknown values fall back to `horizontal`.' },
@@ -153,6 +154,13 @@ const date = ref(null)`,
   <Calendar readonly />
 </div>`,
     },
+    {
+      title: 'Time zone',
+      description: '`timeZone` decides which day is today. Without it the ConfigProvider zone applies, then the device zone.',
+      code: `<div class="flex">
+  <Calendar time-zone="Asia/Tokyo" />
+</div>`,
+    },
   ],
   a11y: [
     'With `captionLayout="dropdown"` the heading is two native selects named `Month` and `Year`, and the grid takes the month and year as its `aria-label`. Arrow keys with Alt, Ctrl or Meta stay with the browser.',
@@ -169,6 +177,7 @@ const date = ref(null)`,
     'Throws a ContractError when the previous or next month button has no name, that is when `prevLabel` or `nextLabel` is blank.',
   ],
   llmNotes: [
+    'Set `timeZone` (or ConfigProvider `timeZone`) when today must follow a business zone, not the device.',
     'Set `captionLayout="dropdown"` when people pick dates years away, such as a birth date, and pass `min`/`max` to limit the years.',
     'Translate with ConfigProvider `calendar.<key>` labels or the `labels` prop.',
     'Use `mode="range"` with `v-model="{start,end}|null"`; `mode="multiple"` with a `Date[]`; default `single` with `Date | null`.',

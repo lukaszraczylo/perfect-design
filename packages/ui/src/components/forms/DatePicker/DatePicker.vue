@@ -5,11 +5,11 @@ import { faXmark } from '../../../lib/icons'
 import { floatingSurface, focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
 import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
-import { createDate, formatDateIntl, formatISODate, isSameDay, startOfDay, toSingle, type CalendarValue } from '../Calendar/dateMath'
+import { formatDateIntl, formatISODate, isSameDay, type CalendarValue } from '../Calendar/dateMath'
+import { dayInZone, pickerZone } from '../Calendar/zone'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useShownLocale } from '../Field/useShownLocale'
-import { wallParts } from '../TimeRangePicker/timeRange'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -24,6 +24,8 @@ export interface DatePickerProps {
   modelValue?: Date | null
   /** Text shown while empty. */
   placeholder?: string
+  /** IANA zone for today and for the day of a value with a time of day. Default: the ConfigProvider `timeZone`, else the device zone. */
+  timeZone?: string
   /** BCP 47 locale for the calendar and the displayed value. */
   locale?: string
   /** Intl.DateTimeFormat options for the displayed value. Bad options fall back to the default. */
@@ -115,14 +117,8 @@ watch(
   () => props.modelValue,
   (v) => (inner.value = v),
 )
-// A value at local midnight is a calendar day already. One with a time of day is an instant, whose day depends on the zone.
-function dayOf(v: unknown): Date | null {
-  const day = toSingle(v)
-  const zone = config.value.timeZone
-  if (!day || !zone || (v as Date).getTime() === startOfDay(v as Date).getTime()) return day
-  const p = wallParts((v as Date).getTime(), zone)
-  return createDate(p.year, p.month - 1, p.day)
-}
+const zone = computed(() => pickerZone(props.timeZone, config.value.timeZone))
+const dayOf = (v: unknown) => dayInZone(v, zone.value)
 const value = computed(() => dayOf(inner.value))
 const text = computed(() => (value.value ? formatDateIntl(value.value, localeTag.value, props.format) : ''))
 
@@ -248,6 +244,7 @@ const CLEAR =
         :caption-layout="captionLayout"
         :labels="calendarLabels"
         :locale="localeTag"
+        :time-zone="zone"
         @update:model-value="onPick"
         @select="setOpen(false, true)"
       />
