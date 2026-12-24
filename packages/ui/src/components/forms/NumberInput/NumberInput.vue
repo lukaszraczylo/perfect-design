@@ -3,7 +3,7 @@ import { computed, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { faMinus, faPlus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
@@ -66,11 +66,12 @@ const props = withDefaults(defineProps<NumberInputProps>(), {
   shape: 'rounded',
   status: 'default',
   showSteppers: true,
-  decrementLabel: 'Decrease',
-  incrementLabel: 'Increase',
-  invalidLabel: 'Not a number, value restored',
-  adjustedLabel: 'Adjusted to',
+  decrementLabel: undefined,
+  incrementLabel: undefined,
+  invalidLabel: undefined,
+  adjustedLabel: undefined,
 })
+const builtIn = useConfigText('numberInput', props, { decrementLabel: 'Decrease', incrementLabel: 'Increase', invalidLabel: 'Not a number, value restored', adjustedLabel: 'Adjusted to' })
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 const bound = useResetModel(() => props.modelValue)
 
@@ -189,7 +190,7 @@ function commitNumber(next: number | null) {
   let n = clamp(next)
   const places = props.precision ?? codec.value.decimals
   if (places !== undefined) n = clamp(round(n, places))
-  if (n !== next && announceAdjust) announce(`${props.adjustedLabel} ${format(n)}`)
+  if (n !== next && announceAdjust) announce(`${builtIn.value.adjustedLabel} ${format(n)}`)
   const changed = n !== value.value
   value.value = n
   text.value = format(n)
@@ -214,7 +215,7 @@ function commitText() {
   const parsed = codec.value.parse(text.value)
   if (parsed === null) {
     text.value = format(value.value)
-    announce(props.invalidLabel)
+    announce(builtIn.value.invalidLabel)
     return
   }
   commitNumber(parsed)
@@ -317,7 +318,7 @@ function inputAttrs() {
       data-slot="number-input-decrement"
       type="button"
       tabindex="-1"
-      :aria-label="decrementLabel"
+      :aria-label="builtIn.decrementLabel"
       :disabled="locked || atMin"
       :class="cn(buttonClasses, 'border-e border-input')"
       @click="onStepper(-1)"
@@ -366,7 +367,7 @@ function inputAttrs() {
       data-slot="number-input-increment"
       type="button"
       tabindex="-1"
-      :aria-label="incrementLabel"
+      :aria-label="builtIn.incrementLabel"
       :disabled="locked || atMax"
       :class="cn(buttonClasses, 'border-s border-input')"
       @click="onStepper(1)"

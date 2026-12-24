@@ -20,58 +20,18 @@ const ATTRIBUTES = ['aria-label', 'aria-description', 'aria-roledescription', 'a
 
 /** Built-in strings that ignore the provider. The cause is in the component: remove the entry when it is fixed. */
 const KNOWN: Record<string, readonly string[]> = {
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  Combobox: ['Warning'],
   // marketing/ComparisonTable/ComparisonTable.vue:77, ComparisonCell.vue:10
   ComparisonTable: ['Included', 'Not included'],
   // marketing/CookieConsent/CookieConsent.vue:55
   CookieConsent: ['Choose categories', 'Cookie categories'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  CopyField: ['Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  DateInput: ['Warning'],
   // marketing/FaqList/FaqList.vue:47
   FaqList: ['Question categories'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  FileDropzone: ['Warning'],
-  // forms/FilterBar/FilterChip.vue (removeName reads DEFAULT_LABELS, not the provider)
-  FilterBar: ['Remove filter: Insured is Yes', 'Remove filter: Status is Booked'],
   // marketing/Hero/Hero.vue:120
   Hero: ['main.ts code', 'zsh code'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  Input: ['Warning'],
   // render/flowchart.ts:115, render/state.ts:86 and :204, render/gantt.ts:196 (under data-display/MermaidDiagram)
   MermaidDiagram: ['Connections', 'End', 'Gantt chart with 5 tasks in 2 sections, from 2026-03-02 to 2026-04-09'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  ModelPicker: ['Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  MultiSelect: ['Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  NativeSelect: ['Warning'],
-  // forms/NumberInput/NumberInput.vue:69
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  NumberInput: ['Decrease', 'Increase', 'Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  PasswordInput: ['Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  PinInput: ['Warning'],
   // marketing/PricingTable (no useConfigLabels)
   PricingTable: ['Included', 'Not included'],
-  // forms/PromptInput/PromptInput.vue:80
-  PromptInput: ['Over the character limit'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  SearchInput: ['Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  Select: ['Warning'],
-  // forms/TagsInput/TagsInput.vue:76 (`removeLabel`)
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  TagsInput: ['Remove first', 'Remove second', 'Remove filled', 'Remove ghost', 'Remove lg', 'Remove locked', 'Remove md', 'Remove one', 'Remove ops@example.com', 'Remove outline', 'Remove pill', 'Remove read-only', 'Remove sm', 'Remove square', 'Remove too', 'Remove two', 'Remove typescript', 'Remove underline', 'Remove vue', 'Remove xs', 'Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  TimeInput: ['Warning'],
-  // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
-  TreeSelect: ['Warning'],
-  // forms/NumberInput/NumberInput.vue:69 (the input inside it)
-  UsageEstimator: ['Decrease', 'Increase'],
 }
 
 /** Text an example composes itself, which reads like a label template. */

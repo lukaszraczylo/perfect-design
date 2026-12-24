@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch, type HTMLAttributes } from 'vue'
 import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import { useDebounceFn } from '../../../lib/use-helpers'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { Price, formatPrice, significantFractionDigits } from '../../typography/Price'
 import { formatNumber } from '../../typography/FormattedNumber/format'
 import { useControllable } from '../CheckboxCard/use-controllable'
@@ -79,12 +79,13 @@ const props = withDefaults(defineProps<UsageEstimatorProps>(), {
   period: undefined,
   input: 'both',
   showBreakdown: true,
-  totalLabel: 'Estimated total',
+  totalLabel: undefined,
   labels: undefined,
   note: undefined,
   size: 'md',
   variant: 'card',
 })
+const text = useConfigText('usageEstimator', props, { totalLabel: 'Estimated total' })
 const emit = defineEmits<{ 'update:modelValue': [value: Record<string, number>] }>()
 defineSlots<{ note?: () => unknown }>()
 
@@ -141,7 +142,7 @@ function hintOf(d: UsageDimension): string {
 
 const announcement = ref('')
 const announce = useDebounceFn(() => {
-  announcement.value = `${props.totalLabel}: ${money(total.value)}${props.period ? ` ${props.period}` : ''}`
+  announcement.value = `${text.value.totalLabel}: ${money(total.value)}${props.period ? ` ${props.period}` : ''}`
 }, ANNOUNCE_DELAY_MS)
 watch(total, () => announce())
 
@@ -223,7 +224,7 @@ const totalClasses = computed(() => usageEstimatorTotalVariants({ size: size.val
       <input v-for="(d, i) in dimensions" :key="`${i}-${d.id}`" type="hidden" data-slot="usage-estimator-input" :name="`${name}[${d.id}]`" :value="quantity(d)" :disabled="control.disabled.value || undefined" />
     </template>
     <div data-slot="usage-estimator-total" :class="totalClasses">
-      <span data-slot="usage-estimator-total-label" class="font-medium">{{ totalLabel }}</span>
+      <span data-slot="usage-estimator-total-label" class="font-medium">{{ text.totalLabel }}</span>
       <Price :amount="total" :currency="currency" :locale="locale" :period="period" size="lg" />
     </div>
     <p v-if="note || $slots.note" data-slot="usage-estimator-note" class="text-sm text-muted-foreground"><slot name="note">{{ note }}</slot></p>

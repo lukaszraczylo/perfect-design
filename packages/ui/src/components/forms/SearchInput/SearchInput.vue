@@ -14,6 +14,7 @@ import { fieldAddonButton } from '../Field/field-styles'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { searchInputVariants } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface SearchInputProps {
   modelValue?: string | null
@@ -46,7 +47,8 @@ export interface SearchInputProps {
 }
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<SearchInputProps>(), { debounce: 0, variant: 'outline', size: 'md', shape: 'rounded', status: 'default', clearLabel: 'Clear search', landmarkLabel: 'Search' })
+const props = withDefaults(defineProps<SearchInputProps>(), { debounce: 0, variant: 'outline', size: 'md', shape: 'rounded', status: 'default', clearLabel: undefined, landmarkLabel: undefined })
+const text = useConfigText('searchInput', props, { clearLabel: 'Clear search', landmarkLabel: 'Search' })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   search: [value: string]
@@ -77,8 +79,8 @@ useTextReset(inputEl, model, props.modelValue ?? '', (value) => {
 }, bound)
 useRequireAccessibleName('SearchInput', () => inputEl.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 onMounted(() => {
-  requireText('SearchInput', 'clearLabel', props.clearLabel, 'It names the clear button; leave it unset for the default.')
-  if (props.landmark) requireText('SearchInput', 'landmarkLabel', props.landmarkLabel, 'It names the `role="search"` landmark; leave it unset for the default.')
+  requireText('SearchInput', 'clearLabel', text.value.clearLabel, 'It names the clear button; leave it unset for the default.')
+  if (props.landmark) requireText('SearchInput', 'landmarkLabel', text.value.landmarkLabel, 'It names the `role="search"` landmark; leave it unset for the default.')
 })
 const debouncedSearch = useDebounceFn((value: string) => emit('search', value), () => Math.max(0, Number(props.debounce) || 0))
 onBeforeUnmount(() => debouncedSearch.cancel())
@@ -154,7 +156,7 @@ defineExpose({ el: inputEl, clear, focus: () => inputEl.value?.focus() })
   <div
     data-slot="search-input"
     :role="landmark ? 'search' : undefined"
-    :aria-label="landmark ? landmarkLabel : undefined"
+    :aria-label="landmark ? text.landmarkLabel : undefined"
     :class="cn('relative w-full', props.class)"
   >
     <Icon
@@ -187,7 +189,7 @@ defineExpose({ el: inputEl, clear, focus: () => inputEl.value?.focus() })
       v-if="showClear"
       type="button"
       data-slot="search-input-clear"
-      :aria-label="clearLabel"
+      :aria-label="text.clearLabel"
       :class="fieldAddonButton"
       @click="clear"
     >

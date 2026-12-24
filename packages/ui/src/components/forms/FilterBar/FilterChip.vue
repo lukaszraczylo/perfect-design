@@ -9,6 +9,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { fill } from './format'
 import { DEFAULT_LABELS } from './types'
 import { filterChipRemoveVariants, filterChipVariants, normalizeFilterSize, normalizeFilterVariant, type FilterBarSize, type FilterBarVariant } from './variants'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 
 export interface FilterChipProps extends BaseProps {
   /** Text of the chip ("Status is Open"). The default slot overrides it. Required: it also names the remove button. */
@@ -30,6 +31,7 @@ export interface FilterChipProps extends BaseProps {
 const props = withDefaults(defineProps<FilterChipProps>(), { variant: 'default', size: 'md', removable: true, as: 'span' })
 const emit = defineEmits<{ remove: [] }>()
 
+const builtInText = useConfigLabels('filterBar', { remove: DEFAULT_LABELS.remove })
 const labelEl = ref<HTMLElement | null>(null)
 onMounted(async () => {
   await nextTick()
@@ -39,7 +41,7 @@ onMounted(async () => {
 })
 
 const classes = computed(() => cn(filterChipVariants({ variant: normalizeFilterVariant(props.variant), size: normalizeFilterSize(props.size) }), props.class))
-const removeName = computed(() => props.removeLabel?.trim() || fill(DEFAULT_LABELS.remove, { filter: props.label?.trim() ?? '' }).replace(/:\s*$/, ''))
+const removeName = computed(() => props.removeLabel?.trim() || fill(builtInText.value.remove, { filter: props.label?.trim() ?? '' }).replace(/:\s*$/, ''))
 
 function remove() {
   if (!props.disabled) emit('remove')

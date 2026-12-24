@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type HTMLAttributes, type InputHTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -72,10 +72,11 @@ const props = withDefaults(defineProps<EditableProps>(), {
   rows: 3,
   size: 'md',
   variant: 'plain',
-  savedLabel: 'Saved',
-  cancelledLabel: 'Changes discarded',
+  savedLabel: undefined,
+  cancelledLabel: undefined,
   autocomplete: 'off',
 })
+const text = useConfigText('editable', props, { savedLabel: 'Saved', cancelledLabel: 'Changes discarded' })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   /** Draft committed (also fired when the value is unchanged). */
@@ -179,7 +180,7 @@ function finish(next: string, refocus: boolean) {
     settle()
   }
   emit('submit', next)
-  announce(`${props.savedLabel}${next ? `: ${next}` : ''}`)
+  announce(`${text.value.savedLabel}${next ? `: ${next}` : ''}`)
   if (refocus) restoreFocus()
 }
 
@@ -233,7 +234,7 @@ function cancel(refocus = false) {
   if (!editing.value || pending.value) return
   editing.value = false
   emit('cancel', value.value)
-  announce(props.cancelledLabel)
+  announce(text.value.cancelledLabel)
   if (refocus) restoreFocus()
 }
 

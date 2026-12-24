@@ -9,6 +9,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { copyFieldButtonVariants, copyFieldVariants } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface CopyFieldProps {
   /** Text shown in the read-only input and copied to the clipboard. */
@@ -46,15 +47,16 @@ export interface CopyFieldProps {
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<CopyFieldProps>(), {
-  label: 'Copy',
-  copiedLabel: 'Copied',
-  failedLabel: 'Copy failed',
+  label: undefined,
+  copiedLabel: undefined,
+  failedLabel: undefined,
   copiedDuring: 2000,
   variant: 'outline',
   size: 'md',
   shape: 'rounded',
   status: 'default',
 })
+const builtIn = useConfigText('copyField', props, { label: 'Copy', copiedLabel: 'Copied', failedLabel: 'Copy failed' })
 const emit = defineEmits<{
   copy: [value: string]
   'copy-error': [error: unknown]
@@ -93,7 +95,7 @@ async function onCopy() {
     emit('copy-error', new Error('Copy to clipboard failed'))
   }
 }
-const status = computed(() => (copied.value ? props.copiedLabel : failed.value ? props.failedLabel : ''))
+const status = computed(() => (copied.value ? builtIn.value.copiedLabel : failed.value ? builtIn.value.failedLabel : ''))
 
 const look = computed(() => ({ size: normalizeFieldSize(props.size), variant: normalizeVariant(props.variant), shape: normalizeShape(props.shape), status: kind.value }))
 const inputClasses = computed(() => cn(copyFieldVariants(look.value), kind.value !== 'default' && FIELD_STATUS_PAD, props.inputClass))
@@ -143,7 +145,7 @@ defineExpose({ el: inputEl, copy: onCopy })
       @click="onCopy"
     >
       <Icon :icon="copied ? faCheck : faCopy" size="sm" />
-      <span :class="iconOnly && 'sr-only'">{{ copied ? copiedLabel : failed ? failedLabel : label }}</span>
+      <span :class="iconOnly && 'sr-only'">{{ copied ? builtIn.copiedLabel : failed ? builtIn.failedLabel : builtIn.label }}</span>
     </button>
     <span data-slot="copy-field-status" role="status" aria-live="polite" class="sr-only">{{ status }}</span>
   </div>

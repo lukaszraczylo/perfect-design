@@ -3,6 +3,7 @@ import { computed, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { FIELD_STATUS_ICONS, FIELD_STATUS_ICON_CLASSES, FIELD_STATUS_TEXT, normalizeStatus, type FieldStatus } from './field-variants'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 
 /**
  * Status icon of a text field (success, warning, error), positioned inside a `relative` wrapper at the inline end.
@@ -10,8 +11,9 @@ import { FIELD_STATUS_ICONS, FIELD_STATUS_ICON_CLASSES, FIELD_STATUS_TEXT, norma
  * from `aria-describedby`. Renders nothing for `default`. Internal helper of the text fields, not exported from the package.
  */
 const props = defineProps<{ status?: FieldStatus; id?: string; label?: string; class?: HTMLAttributes['class'] }>()
+const statusText = useConfigLabels('field', FIELD_STATUS_TEXT)
 const status = computed(() => normalizeStatus(props.status))
-const text = computed(() => (status.value === 'success' || status.value === 'warning' ? (props.label ?? FIELD_STATUS_TEXT[status.value]) : ''))
+const text = computed(() => (status.value === 'success' || status.value === 'warning' ? (props.label ?? statusText.value[status.value]) : ''))
 </script>
 
 <template>

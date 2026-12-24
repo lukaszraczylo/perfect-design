@@ -9,7 +9,7 @@ import { CREATE_VALUE, creatableText, forcedActive } from '../Combobox/forced'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { checkOptionValues } from '../CheckboxCard/contract-helpers'
 import { mergeLabels, fillTemplate, pluralText } from '../../../lib/plural'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { contractValues, groupOptions, isOptionValue, limitGroups, normalizeLimit, PassThrough, type OptionGroup } from '../Combobox/options'
 import { useInheritedDirection } from '../../../lib/use-direction'
 import { useFormReset, useResetModel, type ResetTarget } from '../Field/useFormReset'
@@ -122,10 +122,10 @@ const props = withDefaults(defineProps<MultiSelectProps<V>>(), {
   defaultValue: () => [],
   open: undefined,
   options: () => [],
-  placeholder: 'Select...',
+  placeholder: undefined,
   searchable: true,
-  searchPlaceholder: 'Search...',
-  emptyText: 'No results found',
+  searchPlaceholder: undefined,
+  emptyText: undefined,
   max: undefined,
   maxVisible: 3,
   actions: true,
@@ -138,6 +138,7 @@ const props = withDefaults(defineProps<MultiSelectProps<V>>(), {
   id: undefined,
   limit: undefined,
 })
+const builtIn = useConfigText('multiSelect', props, { placeholder: 'Select...', searchPlaceholder: 'Search...', emptyText: 'No results found' })
 const emit = defineEmits<{
   'update:modelValue': [value: V[]]
   'update:open': [open: boolean]
@@ -270,7 +271,7 @@ const isSelected = (v: V) => selected.value.includes(v)
 const isLocked = (o: MultiSelectOption<V>) => !!o.disabled || (!isSelected(o.value) && limitReached.value)
 const statusText = computed(() => {
   if (busyText.value) return busyText.value
-  if (filtered.value.length === 0) return createText.value ? fillTemplate(labels.value.create, { value: createText.value }) : props.emptyText
+  if (filtered.value.length === 0) return createText.value ? fillTemplate(labels.value.create, { value: createText.value }) : builtIn.value.emptyText
   return query.value.trim() ? pluralText(labels.value, 'available', filtered.value.length, config.value.locale) : ''
 })
 const createText = computed(() =>
@@ -555,7 +556,7 @@ onBeforeUnmount(() => {
         @keydown="onTriggerKeydown"
       >
         <span :id="valueId" data-slot="multi-select-value" class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-          <span v-if="selected.length === 0" data-slot="multi-select-placeholder" class="truncate text-muted-foreground">{{ placeholder }}</span>
+          <span v-if="selected.length === 0" data-slot="multi-select-placeholder" class="truncate text-muted-foreground">{{ builtIn.placeholder }}</span>
           <template v-else>
             <span
               v-for="v in chips"
@@ -608,8 +609,8 @@ onBeforeUnmount(() => {
           data-slot="multi-select-search-input"
           type="text"
           autocomplete="off"
-          :placeholder="searchPlaceholder"
-          :aria-label="searchPlaceholder"
+          :placeholder="builtIn.searchPlaceholder"
+          :aria-label="builtIn.searchPlaceholder"
           :aria-controls="listId"
           :aria-activedescendant="activeDescendant"
           class="h-8 w-full rounded-sm border border-input bg-transparent pe-2 ps-8 text-md focus-visible:outline-hidden placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 md:text-sm pointer-coarse:h-11"
@@ -693,7 +694,7 @@ onBeforeUnmount(() => {
       <div v-if="loading" data-slot="multi-select-loading" aria-hidden="true" class="px-2 py-3 text-center text-sm text-muted-foreground">{{ busyText }}</div>
       <div v-else-if="loadError" data-slot="multi-select-load-error" aria-hidden="true" class="px-2 py-3 text-center text-sm text-destructive">{{ busyText }}</div>
       <div v-else-if="filtered.length === 0 && !createText" data-slot="multi-select-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">
-        <slot name="empty">{{ emptyText }}</slot>
+        <slot name="empty">{{ builtIn.emptyText }}</slot>
       </div>
     </component>
     </component>

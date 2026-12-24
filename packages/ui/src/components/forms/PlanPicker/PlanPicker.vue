@@ -8,7 +8,7 @@ import { violation } from '../../../lib/contract'
 import Badge from '../../primitives/Badge/Badge.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { Price } from '../../typography/Price'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useControllable } from '../CheckboxCard/use-controllable'
 import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
@@ -100,8 +100,8 @@ const props = withDefaults(defineProps<PlanPickerProps>(), {
   defaultBilling: 'monthly',
   showBillingToggle: false,
   billingLabels: undefined,
-  yearlyNote: 'Billed yearly',
-  customLabel: 'Custom',
+  yearlyNote: undefined,
+  customLabel: undefined,
   currency: undefined,
   locale: undefined,
   name: undefined,
@@ -109,6 +109,7 @@ const props = withDefaults(defineProps<PlanPickerProps>(), {
   variant: 'cards',
   dir: undefined,
 })
+const text = useConfigText('planPicker', props, { yearlyNote: 'Billed yearly', customLabel: 'Custom' })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'update:billing': [value: PlanPickerBilling]
@@ -159,11 +160,12 @@ const itemClasses = computed(() => planPickerItemVariants({ variant: variant.val
 const dotClasses = radioGroupDotVariants()
 const priceSize = computed(() => (size.value === 'lg' ? 'md' : 'sm'))
 
+const billingText = useConfigLabels('planPicker', { monthly: 'Monthly', yearly: 'Yearly', billingPeriod: 'Billing period' })
 const billingOptions = computed(() => [
-  { value: 'monthly', label: props.billingLabels?.monthly ?? 'Monthly' },
-  { value: 'yearly', label: props.billingLabels?.yearly ?? 'Yearly' },
+  { value: 'monthly', label: props.billingLabels?.monthly ?? billingText.value.monthly },
+  { value: 'yearly', label: props.billingLabels?.yearly ?? billingText.value.yearly },
 ])
-const billingName = computed(() => props.billingLabels?.group ?? 'Billing period')
+const billingName = computed(() => props.billingLabels?.group ?? billingText.value.billingPeriod)
 
 /** Price shown for a plan in the current billing mode. A yearly price is used only when the plan has one. */
 function priceOf(plan: PlanPickerPlan) {
@@ -258,8 +260,8 @@ function onBilling(value: unknown) {
         </span>
         <span data-slot="plan-picker-price" :id="idOf(i, 'price')" class="grid justify-items-end text-end">
           <Price v-if="priceOf(plan).amount !== null" :amount="priceOf(plan).amount" :currency="currency" :locale="locale" :period="priceOf(plan).period" :size="priceSize" />
-          <span v-else data-slot="plan-picker-custom" class="font-medium">{{ customLabel }}</span>
-          <span v-if="priceOf(plan).yearly && yearlyNote" data-slot="plan-picker-note" class="text-xs text-muted-foreground">{{ yearlyNote }}</span>
+          <span v-else data-slot="plan-picker-custom" class="font-medium">{{ text.customLabel }}</span>
+          <span v-if="priceOf(plan).yearly && text.yearlyNote" data-slot="plan-picker-note" class="text-xs text-muted-foreground">{{ text.yearlyNote }}</span>
         </span>
       </RadioGroupItem>
     </RadioGroupRoot>

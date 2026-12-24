@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fillTemplate } from '../../../lib/plural'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type ComponentPublicInstance, type HTMLAttributes } from 'vue'
 import { faXmark } from '../../../lib/icons'
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui'
@@ -6,7 +7,7 @@ import { cn } from '../../../lib/cn'
 import { useInheritedDirection } from '../../../lib/use-direction'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -73,17 +74,18 @@ export interface TagsInputProps {
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<TagsInputProps>(), {
   delimiter: ',',
-  removeLabel: 'Remove',
-  addedLabel: 'Added',
-  removedLabel: 'Removed',
-  duplicateLabel: 'Already added',
-  maxLabel: 'Tag limit reached',
+  removeLabel: undefined,
+  addedLabel: undefined,
+  removedLabel: undefined,
+  duplicateLabel: undefined,
+  maxLabel: undefined,
   size: 'md',
   variant: 'outline',
   shape: 'rounded',
   status: 'default',
   dir: undefined,
 })
+const builtIn = useConfigText('tagsInput', props, { addedLabel: 'Added', removedLabel: 'Removed', duplicateLabel: 'Already added', maxLabel: 'Tag limit reached' })
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
   /** A tag was added. */
@@ -120,7 +122,8 @@ function prepare(raw: unknown): string {
   const text = String(raw).trim()
   return text && props.normalize ? props.normalize(text) : text
 }
-const configured = useConfigLabels('tagsInput', { invalid: 'Not accepted' })
+const configured = useConfigLabels('tagsInput', { invalid: 'Not accepted', removeTag: 'Remove {tag}' })
+const removeName = (tag: unknown) => (props.removeLabel === undefined ? fillTemplate(configured.value.removeTag, { tag: String(tag) }) : `${props.removeLabel} ${tag}`)
 /** Reason shown under the field after `validate` rejected the pending text. */
 const rejected = ref<{ message: string } | null>(null)
 const { message: status, announce } = useAnnouncer()
@@ -145,13 +148,13 @@ function onUpdate(v: unknown) {
 function onAdd(tag: unknown) {
   if (tag === '') return
   emit('add', tag as string)
-  announce(`${props.addedLabel} ${tag}`)
+  announce(`${builtIn.value.addedLabel} ${tag}`)
 }
 
 /** The focused remove button unmounts with its tag: keep the caret in the text input. */
 function onRemove(tag: unknown) {
   emit('remove', tag as string)
-  announce(`${props.removedLabel} ${tag}`)
+  announce(`${builtIn.value.removedLabel} ${tag}`)
   void nextTick(() => (input.value?.$el as HTMLElement | undefined)?.focus())
 }
 
@@ -161,7 +164,7 @@ function onInvalid(tag: unknown) {
   const reason: TagRejectReason = props.max && model.value.length >= props.max ? 'max' : 'duplicate'
   if (reason === 'duplicate') emit('duplicate', value)
   emit('reject', { value, reason })
-  announce(`${reason === 'max' ? props.maxLabel : props.duplicateLabel}: ${value}`)
+  announce(`${reason === 'max' ? builtIn.value.maxLabel : builtIn.value.duplicateLabel}: ${value}`)
 }
 
 /** True when `validate` refuses the tag; reports it. */
@@ -324,7 +327,7 @@ const rootClasses = computed(() =>
         data-slot="tags-input-item-delete"
         :id="`${uid}-remove-${i}`"
         :aria-labelledby="`${uid}-remove-${i}`"
-        :aria-label="`${removeLabel} ${tag}`"
+        :aria-label="removeName(tag)"
         class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid data-[disabled]:pointer-events-none pointer-coarse:size-9"
       >
         <Icon :icon="faXmark" size="xs" />

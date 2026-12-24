@@ -11,6 +11,7 @@ import type { FileRejection } from '../FileDropzone/FileDropzone.vue'
 import { stopIcon } from './icons'
 import { useAttachments, type PromptInputLabels } from './useAttachments'
 import { normalizePromptSize, normalizePromptVariant, promptInputVariants, type PromptInputSize, type PromptInputVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface PromptInputProps {
   /** Text of the prompt (`v-model`). Uncontrolled when omitted. */
@@ -75,11 +76,12 @@ const props = withDefaults(defineProps<PromptInputProps>(), {
   rows: 1,
   maxRows: 8,
   clearOnSubmit: true,
-  submitLabel: 'Send',
-  stopLabel: 'Stop',
-  limitNearLabel: 'Close to the character limit',
-  limitOverLabel: 'Over the character limit',
+  submitLabel: undefined,
+  stopLabel: undefined,
+  limitNearLabel: undefined,
+  limitOverLabel: undefined,
 })
+const builtIn = useConfigText('promptInput', props, { submitLabel: 'Send', stopLabel: 'Stop', limitNearLabel: 'Close to the character limit', limitOverLabel: 'Over the character limit' })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   submit: [value: string]
@@ -122,7 +124,7 @@ const limit = computed(() => (typeof props.maxLength === 'number' && props.maxLe
 const over = computed(() => limit.value > 0 && count.value > limit.value)
 const near = computed(() => limit.value > 0 && !over.value && count.value >= limit.value * NEAR)
 /** Static messages only (never the running count), so the live region speaks when the state changes, not on every key. */
-const liveMessage = computed(() => (over.value ? props.limitOverLabel : near.value ? props.limitNearLabel : ''))
+const liveMessage = computed(() => (over.value ? builtIn.value.limitOverLabel : near.value ? builtIn.value.limitNearLabel : ''))
 
 const trimmed = computed(() => model.value.trim())
 const locked = computed(() => control.disabled.value || !!props.readonly)
@@ -303,7 +305,7 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
         >
           <Icon v-if="over" :icon="faCircleExclamation" size="sm" />
           <span>{{ count }} / {{ limit }}</span>
-          <span v-if="over">{{ limitOverLabel }}</span>
+          <span v-if="over">{{ builtIn.limitOverLabel }}</span>
         </span>
         <span v-if="limit" data-slot="prompt-input-limit-status" role="status" class="sr-only">{{ liveMessage }}</span>
         <slot name="actions" />
@@ -314,7 +316,7 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
           :size="BUTTON_SIZES[size]"
           rounded="full"
           :disabled="control.disabled.value"
-          :aria-label="stopLabel"
+          :aria-label="builtIn.stopLabel"
           @click="emit('stop')"
         >
           <Icon :icon="stopIcon" />
@@ -325,7 +327,7 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
           :size="BUTTON_SIZES[size]"
           rounded="full"
           :disabled="!canSubmit"
-          :aria-label="submitLabel"
+          :aria-label="builtIn.submitLabel"
           @click="submit"
         >
           <Icon :icon="faArrowUp" />
