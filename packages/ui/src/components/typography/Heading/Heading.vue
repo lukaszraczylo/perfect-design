@@ -72,9 +72,9 @@ const visualSize = computed<HeadingSize>(() =>
 const variant = computed<HeadingVariant>(() => (headingVariantNames.includes(props.variant) ? props.variant : 'default'))
 const align = computed<HeadingAlign | undefined>(() => (props.align && headingAligns.includes(props.align) ? props.align : undefined))
 
-const hasEyebrow = computed(() => Boolean(props.eyebrow) || Boolean(slots.eyebrow))
-const hasDescription = computed(() => Boolean(props.description) || Boolean(slots.description))
-const grouped = computed(() => hasEyebrow.value || hasDescription.value)
+// Functions, not computeds: `slots` is not reactive, so a slot that appears after mount must be read on each render.
+const hasEyebrow = () => Boolean(props.eyebrow || slots.eyebrow)
+const hasDescription = () => Boolean(props.description || slots.description)
 
 const classes = computed(() =>
   cn(
@@ -94,12 +94,12 @@ const descriptionClasses = computed(() => headingDescriptionVariants({ size: hea
 </script>
 
 <template>
-  <div v-if="grouped" data-slot="heading-group" :class="groupClasses">
-    <Eyebrow v-if="hasEyebrow" :tone="eyebrowTone"><slot name="eyebrow">{{ eyebrow }}</slot></Eyebrow>
+  <div v-if="hasEyebrow() || hasDescription()" data-slot="heading-group" :class="groupClasses">
+    <Eyebrow v-if="hasEyebrow()" :tone="eyebrowTone"><slot name="eyebrow">{{ eyebrow }}</slot></Eyebrow>
     <Primitive v-bind="$attrs" data-slot="heading" :as="tag" :as-child="asChild" :class="classes">
       <slot />
     </Primitive>
-    <p v-if="hasDescription" data-slot="heading-description" :class="descriptionClasses">
+    <p v-if="hasDescription()" data-slot="heading-description" :class="descriptionClasses">
       <slot name="description">{{ description }}</slot>
     </p>
   </div>

@@ -64,12 +64,37 @@ export function useScrollable(el: Ref<unknown>): Ref<boolean> {
 }
 
 const AUTO = 'data-auto-tabindex'
+const AUTO_ROLE = 'data-auto-role'
+const AUTO_LABEL = 'data-auto-label'
+
+/** A keyboard stop needs a role and a name. A table keeps its own role, and names the author wrote stay. */
+function nameRegion(node: HTMLElement, name: string | undefined) {
+  if (name === undefined) return
+  const named = node.hasAttribute('aria-labelledby') || !!node.querySelector(':scope > caption')
+  if (named || (node.hasAttribute('aria-label') && !node.hasAttribute(AUTO_LABEL))) name = node.getAttribute('aria-label') ?? undefined
+  else {
+    node.setAttribute('aria-label', name)
+    node.setAttribute(AUTO_LABEL, '')
+  }
+  if (node.tagName !== 'TABLE' && !node.hasAttribute('role')) {
+    node.setAttribute('role', 'region')
+    node.setAttribute(AUTO_ROLE, '')
+  }
+}
+
+function unnameRegion(node: HTMLElement) {
+  if (node.hasAttribute(AUTO_ROLE)) node.removeAttribute('role')
+  if (node.hasAttribute(AUTO_LABEL)) node.removeAttribute('aria-label')
+  node.removeAttribute(AUTO_ROLE)
+  node.removeAttribute(AUTO_LABEL)
+}
 
 /**
  * Gives every matching scrolling descendant (default `pre`) `tabindex="0"` while it overflows, for content
  * the library does not render itself (Markdown, CMS HTML). Elements that already carry a `tabindex` are left alone.
+ * With `name`, each of those also gets an accessible name (and `role="region"` unless it is a table).
  */
-export function useFocusableScrollers(root: Ref<unknown>, selector = 'pre') {
+export function useFocusableScrollers(root: Ref<unknown>, selector = 'pre', name?: (node: HTMLElement) => string) {
   const nodes = () => Array.from(toElement(root.value)?.querySelectorAll<HTMLElement>(selector) ?? [])
   observeTargets(
     nodes,
@@ -81,7 +106,9 @@ export function useFocusableScrollers(root: Ref<unknown>, selector = 'pre') {
             node.setAttribute('tabindex', '0')
             node.setAttribute(AUTO, '')
           }
+          if (node.hasAttribute(AUTO)) nameRegion(node, name?.(node))
         } else if (auto) {
+          unnameRegion(node)
           node.removeAttribute('tabindex')
           node.removeAttribute(AUTO)
         }

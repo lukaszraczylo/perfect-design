@@ -90,7 +90,8 @@ const doc: ComponentDoc = {
   ],
   a11y: ['Renders real h1-h6 elements; keep one h1 per page and do not skip levels.', 'Use `size` rather than a different `level` to change appearance.', 'The eyebrow and description are separate elements (p) next to the heading, so the heading text itself stays the accessible name.', 'Heading text always uses solid token colours; `tone="warning"` switches to the dark warning ink in light mode so it stays AA.', 'In examples and pages, start nested headings one level below the surrounding section so the outline never jumps (h2 then h3, not h2 then h4).'],
   related: ['Text', 'Eyebrow', 'Lead', 'Prose'],
-  llmNotes: ['Choose `level` for document structure, `size` for looks.', 'One h1 per page.', 'Do not set font sizes with raw classes; use `size`.', 'Use `description` instead of stacking Heading + Text by hand.', 'Use `eyebrow` only when it adds information the heading lacks.'],
+  llmNotes: [
+    '`eyebrow` and `description` slots may appear after mount.','Choose `level` for document structure, `size` for looks.', 'One h1 per page.', 'Do not set font sizes with raw classes; use `size`.', 'Use `description` instead of stacking Heading + Text by hand.', 'Use `eyebrow` only when it adds information the heading lacks.'],
   replaces: ['ad-hoc h1-h6 with text-* classes across apps'],
 }
 export default doc

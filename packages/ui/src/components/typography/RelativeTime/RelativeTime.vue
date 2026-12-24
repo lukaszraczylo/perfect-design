@@ -53,7 +53,7 @@ export interface RelativeTimeProps extends BaseProps {
   dateStyle?: DateStyle
   /** `none` leaves the time of day out. */
   timeStyle?: TimeStyle
-  /** IANA zone for the absolute date, e.g. `UTC`. Before mount it is `UTC` when not given, so server and client agree. */
+  /** IANA zone for the absolute date, e.g. `UTC`. Defaults to the ConfigProvider zone; with neither it is `UTC` before mount, so server and client agree. */
   timeZone?: string
   /** Text shown when `datetime` is not a valid moment. */
   fallback?: string
@@ -91,7 +91,7 @@ const absolute = computed(() =>
     locale: locale.value,
     dateStyle: props.dateStyle,
     timeStyle: props.timeStyle,
-    timeZone: props.timeZone ?? (mounted.value ? undefined : 'UTC'),
+    timeZone: props.timeZone ?? config.value.timeZone ?? (mounted.value ? undefined : 'UTC'),
   }),
 )
 const relative = computed(() =>

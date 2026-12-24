@@ -64,6 +64,7 @@ export const CONFIG_LABEL_KEYS = {
   progressRing: ['label'],
   promptAttachments: ['list', 'remove', 'retry', 'pending', 'uploading', 'done', 'error', 'progress', 'announcement'],
   promptInput: ['attach', 'drop', 'added', 'addedMany', 'typeNotAllowed', 'tooLarge', 'onlyOne', 'atMost', 'pastedImage'],
+  prose: ['code', 'table'],
   rateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   RateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   rating: ['name', 'value', 'required'],
