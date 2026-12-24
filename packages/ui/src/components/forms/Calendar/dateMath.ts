@@ -261,6 +261,8 @@ export interface CalendarFormatters {
   dayNumber: (n: number) => string
   /** "Thursday, February 29, 2024" */
   fullDate: (d: Date) => string
+  /** "Feb" */
+  monthName: (month: number) => string
 }
 
 /** Intl.DateTimeFormat that never throws: bad locale or options degrade to the runtime default. */
@@ -281,15 +283,26 @@ export function safeDateTimeFormat(locale: string | undefined, options?: Intl.Da
   throw last
 }
 
+// Calendars whose months line up with the Gregorian grid; any other would name days the grid does not show.
+const GRID_CALENDARS = new Set(['gregory', 'buddhist', 'japanese', 'roc', 'iso8601'])
+
+/** `safeDateTimeFormat` for a Gregorian grid. An explicit `options.calendar` wins. */
+export function gridDateTimeFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const format = safeDateTimeFormat(locale, options)
+  if (options.calendar || GRID_CALENDARS.has(format.resolvedOptions().calendar)) return format
+  return safeDateTimeFormat(locale, { ...options, calendar: 'gregory' })
+}
+
 /** Format a day with Intl. Invalid dates give ''. Bad locale/options fall back to the runtime default. */
 export function formatDateIntl(d: Date, locale?: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
-  return isValidDate(d) ? safeDateTimeFormat(locale, options).format(d) : ''
+  return isValidDate(d) ? gridDateTimeFormat(locale, options).format(d) : ''
 }
 
 /** Build the Intl formatters once per locale (constructing them per cell is slow). */
 export function createCalendarFormatters(locale?: string): CalendarFormatters {
-  const monthYear = safeDateTimeFormat(locale, { month: 'long', year: 'numeric' })
-  const full = safeDateTimeFormat(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  const monthYear = gridDateTimeFormat(locale, { month: 'long', year: 'numeric' })
+  const full = gridDateTimeFormat(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  const month = gridDateTimeFormat(locale, { month: 'short' })
   const short = safeDateTimeFormat(locale, { weekday: 'short' })
   const long = safeDateTimeFormat(locale, { weekday: 'long' })
   let numbers: Intl.NumberFormat
@@ -302,6 +315,7 @@ export function createCalendarFormatters(locale?: string): CalendarFormatters {
     monthYear: (d) => (isValidDate(d) ? monthYear.format(d) : ''),
     fullDate: (d) => (isValidDate(d) ? full.format(d) : ''),
     dayNumber: (n) => numbers.format(n),
+    monthName: (m) => month.format(createDate(2023, m, 1)),
     weekdays: (weekStart) =>
       Array.from({ length: 7 }, (_, i) => {
         const d = createDate(2023, 0, 1 + ((weekStart + i) % 7)) // 2023-01-01 is a Sunday

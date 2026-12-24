@@ -3,6 +3,7 @@ import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref
 import { cn } from '../../../lib/cn'
 import { accessibleName, violation } from '../../../lib/contract'
 import { faChevronLeft, faChevronRight } from '../../../lib/icons'
+import { hasModifier } from '../../../lib/direction'
 import { focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -52,6 +53,19 @@ import {
   type CalendarVariant,
 } from './variants'
 
+/** Built-in text. Each also reads the ConfigProvider label `calendar.<key>`. */
+export interface CalendarLabels {
+  previous: string
+  next: string
+  /** `{date}` is replaced with the full date. */
+  rangeStart: string
+  rangeBlocked: string
+  week: string
+  weekShort: string
+  month: string
+  year: string
+}
+
 export interface CalendarProps {
   /** Selection: `Date | null` (single), `{ start, end } | null` (range), `Date[]` (multiple). Wrong shapes are treated as empty. */
   modelValue?: CalendarValue
@@ -82,6 +96,10 @@ export interface CalendarProps {
   weekShort?: string
   /** Show the "February 2024" heading above each month. */
   showHeading?: boolean
+  /** `dropdown` turns the heading into month and year selects. */
+  captionLayout?: 'label' | 'dropdown'
+  /** Built-in text. The single-string props below win over it. */
+  labels?: Partial<CalendarLabels>
   /** Disables every day and the navigation. */
   disabled?: boolean
   /** Days stay focusable but cannot be selected. Month navigation still works. */
@@ -106,11 +124,7 @@ const props = withDefaults(defineProps<CalendarProps>(), {
   orientation: 'horizontal',
   shape: 'rounded',
   weekNumbers: false,
-  weekLabel: 'Week',
-  weekShort: 'Wk',
-  prevLabel: 'Previous month',
-  nextLabel: 'Next month',
-  rangeStartMessage: 'Range start {date}. Choose the end date.',
+  captionLayout: 'label',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: CalendarValue]
@@ -123,7 +137,28 @@ const emit = defineEmits<{
 const uid = useId()
 const root = ref<HTMLElement | null>(null)
 const config = useConfig()
-const labels = useConfigLabels('calendar', { rangeBlocked: 'The range cannot include unavailable dates. Choose another end date.' })
+const provided = useConfigLabels('calendar', {
+  previous: 'Previous month',
+  next: 'Next month',
+  rangeStart: 'Range start {date}. Choose the end date.',
+  rangeBlocked: 'The range cannot include unavailable dates. Choose another end date.',
+  week: 'Week',
+  weekShort: 'Wk',
+  month: 'Month',
+  year: 'Year',
+})
+const text = computed<CalendarLabels>(() => {
+  const all = { ...provided.value, ...props.labels }
+  return {
+    ...all,
+    previous: props.prevLabel ?? all.previous,
+    next: props.nextLabel ?? all.next,
+    rangeStart: props.rangeStartMessage ?? all.rangeStart,
+    rangeBlocked: props.rangeBlockedMessage ?? all.rangeBlocked,
+    week: props.weekLabel ?? all.week,
+    weekShort: props.weekShort ?? all.weekShort,
+  }
+})
 const localeTag = computed(() => props.locale ?? config.value.locale ?? 'en')
 const instance = getCurrentInstance()
 /** Text of the persistent polite live region: new month(s) after navigation, range anchor prompt. */
@@ -277,11 +312,44 @@ const canNext = computed(
 
 function shiftMonth(delta: number) {
   if (delta < 0 ? !canPrev.value : !canNext.value) return
+  moveWindow(delta)
+}
+
+function moveWindow(delta: number) {
   const next = addMonths(visible.value, delta)
   if (!isValidDate(next)) return
   setVisible(next)
   focused.value = clampDate(addMonths(focused.value, delta), props.min, props.max)
   showDate(focused.value)
+}
+
+// --- month and year selects ---
+const dropdowns = computed(() => props.showHeading && props.captionLayout === 'dropdown')
+/** Years offered around the shown one when `min` or `max` does not limit them. */
+const YEARS_BACK = 100
+const YEARS_AHEAD = 10
+
+function yearOptions(shown: number) {
+  const lo = Math.min(bounds.value.min?.getFullYear() ?? shown - YEARS_BACK, shown)
+  const hi = Math.max(bounds.value.max?.getFullYear() ?? shown + YEARS_AHEAD, shown)
+  return Array.from({ length: hi - lo + 1 }, (_, i) => ({ value: lo + i, text: fmt.value.dayNumber(lo + i) }))
+}
+
+function monthOptions(year: number) {
+  const lo = bounds.value.min ? monthIndex(bounds.value.min) : -Infinity
+  const hi = bounds.value.max ? monthIndex(bounds.value.max) : Infinity
+  return Array.from({ length: 12 }, (_, m) => ({ value: m, text: fmt.value.monthName(m), disabled: year * 12 + m < lo || year * 12 + m > hi }))
+}
+
+/** Show `year`/`month`, pulled inside min/max, in the column `column`. */
+function jump(column: number, year: number, month: number) {
+  const target = startOfMonth(clampDate(createDate(year, month, 1), props.min, props.max))
+  moveWindow(monthIndex(target) - monthIndex(visible.value) - column)
+}
+
+function onSelect(e: Event, column: number, part: 'month' | 'year', shown: { year: number; month: number }) {
+  const value = Number((e.target as HTMLSelectElement).value)
+  jump(column, part === 'year' ? value : shown.year, part === 'month' ? value : shown.month)
 }
 
 function isRtl(el: HTMLElement | null): boolean {
@@ -291,7 +359,7 @@ function isRtl(el: HTMLElement | null): boolean {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (props.disabled) return
+  if (props.disabled || hasModifier(e)) return
   const f = focused.value
   // In a right-to-left page the day to the left is the later one.
   const step = isRtl(e.currentTarget as HTMLElement | null) ? -1 : 1
@@ -376,7 +444,8 @@ const months = computed(() =>
   Array.from({ length: count.value }, (_, i) => {
     const first = addMonths(visible.value, i)
     return {
-      key: formatISODate(first),
+      year: first.getFullYear(),
+      month: first.getMonth(),
       label: fmt.value.monthYear(first),
       weeks: getMonthGrid(first.getFullYear(), first.getMonth(), weekStart.value).map((week) => ({
         number: weekNumberOf(week),
@@ -406,11 +475,11 @@ function onDayClick(d: Date) {
     commit(toggleDay(multiple.value, d))
   } else if (!anchor.value) {
     anchor.value = d
-    announcement.value = props.rangeStartMessage.replace('{date}', fmt.value.fullDate(d))
+    announcement.value = text.value.rangeStart.replace('{date}', fmt.value.fullDate(d))
   } else {
     const range = normalizeRange(anchor.value, d) as CalendarRange
     if (rangeBlocked(range)) {
-      announcement.value = props.rangeBlockedMessage ?? labels.value.rangeBlocked
+      announcement.value = text.value.rangeBlocked
       return
     }
     anchor.value = null
@@ -458,6 +527,9 @@ const nextNavIndex = computed(() => (props.orientation === 'vertical' ? 0 : mont
 const NAV =
   'absolute top-0 inline-flex size-(--calendar-cell) items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent motion-reduce:transition-none ' +
   focusRing
+const SELECT =
+  'min-h-6 min-w-0 cursor-pointer rounded-sm border bg-background text-md text-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm ' +
+  focusRing
 const DAY =
   'relative inline-flex size-(--calendar-cell) items-center justify-center rounded-md tabular-nums transition-colors hover:bg-accent hover:text-accent-foreground motion-reduce:transition-none ' +
   focusRing +
@@ -477,21 +549,43 @@ const DAY =
   >
     <div data-slot="calendar-status" role="status" class="sr-only">{{ announcement }}</div>
     <div data-slot="calendar-months" :data-orientation="orientation" :class="monthsClasses">
-      <div v-for="(m, mi) in months" :key="m.key" data-slot="calendar-month">
+      <div v-for="(m, mi) in months" :key="mi" data-slot="calendar-month">
         <div data-slot="calendar-header" class="relative mb-1 flex h-(--calendar-cell) items-center justify-center">
           <button
             v-if="mi === 0"
             type="button"
             data-slot="calendar-prev"
             :class="cn(NAV, 'start-0')"
-            :aria-label="prevLabel"
+            :aria-label="text.previous"
             :disabled="disabled"
             :aria-disabled="!disabled && !canPrev ? 'true' : undefined"
             @click="shiftMonth(-1)"
           >
             <Icon :icon="faChevronLeft" size="sm" class="rtl:rotate-180" />
           </button>
-          <div v-if="showHeading" :id="`${uid}-heading-${mi}`" data-slot="calendar-heading" class="font-medium">
+          <div v-if="dropdowns" data-slot="calendar-caption" class="flex min-w-0 max-w-full gap-1 px-(--calendar-cell)">
+            <select
+              data-slot="calendar-month-select"
+              :class="SELECT"
+              :aria-label="text.month"
+              :value="m.month"
+              :disabled="disabled"
+              @change="onSelect($event, mi, 'month', m)"
+            >
+              <option v-for="o in monthOptions(m.year)" :key="o.value" :value="o.value" :disabled="o.disabled">{{ o.text }}</option>
+            </select>
+            <select
+              data-slot="calendar-year-select"
+              :class="SELECT"
+              :aria-label="text.year"
+              :value="m.year"
+              :disabled="disabled"
+              @change="onSelect($event, mi, 'year', m)"
+            >
+              <option v-for="o in yearOptions(m.year)" :key="o.value" :value="o.value">{{ o.text }}</option>
+            </select>
+          </div>
+          <div v-else-if="showHeading" :id="`${uid}-heading-${mi}`" data-slot="calendar-heading" class="font-medium">
             {{ m.label }}
           </div>
           <button
@@ -499,7 +593,7 @@ const DAY =
             type="button"
             data-slot="calendar-next"
             :class="cn(NAV, 'end-0')"
-            :aria-label="nextLabel"
+            :aria-label="text.next"
             :disabled="disabled"
             :aria-disabled="!disabled && !canNext ? 'true' : undefined"
             @click="shiftMonth(1)"
@@ -511,8 +605,8 @@ const DAY =
           role="grid"
           data-slot="calendar-grid"
           class="border-collapse"
-          :aria-labelledby="showHeading ? `${uid}-heading-${mi}` : undefined"
-          :aria-label="showHeading ? undefined : m.label"
+          :aria-labelledby="showHeading && !dropdowns ? `${uid}-heading-${mi}` : undefined"
+          :aria-label="showHeading && !dropdowns ? undefined : m.label"
           :aria-multiselectable="mode !== 'single' ? 'true' : undefined"
           :aria-readonly="readonly ? 'true' : undefined"
           :aria-disabled="disabled ? 'true' : undefined"
@@ -526,10 +620,10 @@ const DAY =
                 role="columnheader"
                 scope="col"
                 data-slot="calendar-week-header"
-                :aria-label="weekLabel"
+                :aria-label="text.week"
                 class="size-(--calendar-cell) p-0 text-xs font-normal text-muted-foreground"
               >
-                {{ weekShort }}
+                {{ text.weekShort }}
               </th>
               <th
                 v-for="w in weekdays"
@@ -551,7 +645,7 @@ const DAY =
                 role="rowheader"
                 scope="row"
                 data-slot="calendar-week-number"
-                :aria-label="`${weekLabel} ${week.number}`"
+                :aria-label="`${text.week} ${week.number}`"
                 class="size-(--calendar-cell) p-0 text-xs font-normal text-muted-foreground tabular-nums"
               >
                 {{ fmt.dayNumber(week.number) }}

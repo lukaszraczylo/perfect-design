@@ -1,5 +1,5 @@
 export { default as Calendar } from './Calendar.vue'
-export type { CalendarProps } from './Calendar.vue'
+export type { CalendarProps, CalendarLabels } from './Calendar.vue'
 export { calendarVariants, calendarMonthsVariants } from './variants'
 export type { CalendarVariants, CalendarVariant, CalendarSize, CalendarShape, CalendarOrientation } from './variants'
 export type { CalendarRange, CalendarMode, CalendarValue } from './dateMath'
