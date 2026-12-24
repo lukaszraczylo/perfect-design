@@ -46,15 +46,13 @@ describe('List', () => {
       let clicks = 0
       const w = mount(ListItem, { props: { interactive: true }, slots: { default: 'x' } })
       w.element.addEventListener('click', () => clicks++) // native: Vue skips same-millisecond bubble invokers after a capture invoker
-      expect(w.attributes('tabindex')).toBe('0')
+      expect(w.find('button').exists()).toBe(true)
+      expect(w.attributes('tabindex')).toBeUndefined()
       expect(w.classes()).toContain('cursor-pointer')
       expect(w.attributes('data-interactive')).toBeDefined()
-      await w.trigger('keydown', { key: 'Enter' })
-      await w.trigger('keydown', { key: ' ' })
-      await w.trigger('keydown', { key: 'a' })
-      expect(clicks).toBe(2)
-      await w.trigger('click')
-      expect(clicks).toBe(3)
+      // A native button turns Enter and Space into this click.
+      await w.find('button').trigger('click')
+      expect(clicks).toBe(1)
     })
 
     it('ignores keydown bubbling from inner controls', async () => {
@@ -177,14 +175,14 @@ describe('List', () => {
       })
       const [a, b, c] = w.findAll('li')
       a!.element.addEventListener('click', () => clicks++)
-      expect(a!.attributes('tabindex')).toBe('0')
+      expect(a!.find('button').exists()).toBe(true)
       expect(a!.classes()).toContain('cursor-pointer')
       expect(a!.attributes('data-interactive')).toBeDefined()
-      await a!.trigger('keydown', { key: 'Enter' })
+      await a!.find('button').trigger('click')
       expect(clicks).toBe(1)
-      expect(b!.attributes('tabindex')).toBeUndefined()
+      expect(b!.find('button').exists()).toBe(false)
       expect(b!.attributes('data-interactive')).toBeUndefined()
-      expect(c!.attributes('tabindex')).toBeUndefined()
+      expect(c!.find('button').attributes('disabled')).toBeDefined()
       expect(w.find('ul').classes()).toContain('divide-y')
     })
 
@@ -226,7 +224,7 @@ describe('List', () => {
 
     it('ListItem used outside a List behaves as before', () => {
       const w = mount(ListItem, { props: { interactive: true } })
-      expect(w.attributes('tabindex')).toBe('0')
+      expect(w.find('button').exists()).toBe(true)
       expect(w.classes()).not.toContain('bg-card')
     })
 

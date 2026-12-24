@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue'
+import { computed, h, inject, ref, type FunctionalComponent } from 'vue'
 import { violation } from '../../../lib/contract'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
@@ -56,8 +56,24 @@ const classes = computed(() =>
   ),
 )
 
+// A focusable `li` has no role, so an interactive one gets a real button around its content; trailing stays outside.
+const wrapped = computed(() => isInteractive.value && !props.asChild && props.as === 'li')
+const button = computed(() =>
+  wrapped.value
+    ? {
+        type: 'button',
+        'data-slot': 'list-item-button',
+        disabled: props.disabled || undefined,
+        'aria-current': props.selected ? 'true' : undefined,
+        class: cn('cursor-pointer rounded-md text-start', focusRing, marked.value ? 'block w-full' : ['flex min-w-0 flex-1 items-center gap-3', withAvatar.value && 'gap-4']),
+      }
+    : undefined,
+)
+const RowContent: FunctionalComponent<{ button?: Record<string, unknown> }> = (p, { slots }) => (p.button ? h('button', p.button, slots.default?.()) : slots.default?.())
+RowContent.props = ['button']
+
 function onKeydown(e: KeyboardEvent) {
-  if (!active.value || native.value || e.target !== e.currentTarget) return
+  if (!active.value || native.value || wrapped.value || e.target !== e.currentTarget) return
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).click()
@@ -77,7 +93,7 @@ function onClick(e: MouseEvent) {
     data-slot="list-item"
     :as="as"
     :as-child="asChild"
-    :tabindex="active && !native ? 0 : undefined"
+    :tabindex="active && !native && !wrapped ? 0 : undefined"
     :aria-disabled="disabled ? 'true' : undefined"
     :aria-current="selected ? 'true' : undefined"
     :data-state="selected ? 'selected' : undefined"
@@ -87,16 +103,18 @@ function onClick(e: MouseEvent) {
     @keydown="onKeydown"
   >
     <slot v-if="asChild" />
-    <template v-else-if="marked">
+    <RowContent v-else-if="marked" :button="button">
       <slot />
       <span v-if="$slots.description" data-slot="list-item-description" :class="cn('block text-muted-foreground', listDescriptionSizes[size])"><slot name="description" /></span>
-    </template>
+    </RowContent>
     <template v-else>
+      <RowContent :button="button">
       <span v-if="$slots.leading" data-slot="list-item-leading" :class="cn('flex shrink-0 items-center', withAvatar ? 'text-foreground' : 'text-muted-foreground')"><slot name="leading" /></span>
       <span data-slot="list-item-content" :class="cn('flex min-w-0 flex-1 flex-col', withAvatar && 'font-medium')">
         <slot />
         <span v-if="$slots.description" data-slot="list-item-description" :class="cn(listDescriptionSizes[size], 'text-muted-foreground', withAvatar && 'font-normal')"><slot name="description" /></span>
       </span>
+      </RowContent>
       <span v-if="$slots.trailing" data-slot="list-item-trailing" class="flex shrink-0 items-center gap-2 text-muted-foreground"><slot name="trailing" /></span>
     </template>
   </Primitive>

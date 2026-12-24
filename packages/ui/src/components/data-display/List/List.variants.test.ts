@@ -71,7 +71,7 @@ describe('List variations', () => {
     })
     it('keeps interactive rows keyboard operable and at least 24px high at sm', () => {
       const w = make({ size: 'sm', variant: 'interactive' })
-      expect(li(w).attributes('tabindex')).toBe('0')
+      expect(li(w).find('button').exists()).toBe(true)
       // py-1.5 (12px) plus a 16px line of 12px text is 28px
       expect(li(w).classes()).toContain('py-1.5')
       expect(li(w).classes()).toContain('text-xs')

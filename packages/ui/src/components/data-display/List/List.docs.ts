@@ -31,7 +31,7 @@ const doc: ComponentDoc = {
       props: [
         { name: 'as', type: 'string | Component', default: "'li'", description: 'Element to render.' },
         { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the slot child; leading/trailing layout is skipped.' },
-        { name: 'interactive', type: 'boolean', default: 'false', description: 'Hover/focus styles, tabindex=0 and Enter/Space activation (non-native elements). Defaults to true inside `<List variant="interactive">`; `:interactive="false"` opts a row out.' },
+        { name: 'interactive', type: 'boolean', default: 'false', description: 'Hover/focus styles and keyboard activation. On the default `li` the leading slot and the content sit in a real `button` (`data-slot="list-item-button"`) and `trailing` stays outside it, so its links and buttons are not nested; other non-native elements get tabindex=0 and Enter/Space. Defaults to true inside `<List variant="interactive">`; `:interactive="false"` opts a row out.' },
         { name: 'selected', type: 'boolean', default: 'false', description: 'Highlight and set aria-current.' },
         { name: 'disabled', type: 'boolean', default: 'false', description: 'Dim and block clicks/keys.' },
         classProp,
@@ -156,7 +156,7 @@ const doc: ComponentDoc = {
   ],
   a11y: [
     'Explicit `role="list"` is set so lists keep list semantics in Safari even with list-style removed.',
-    'Interactive non-native items get `tabindex=0` and respond to Enter/Space; prefer `as="a"`/`as="button"` for real navigation/actions.',
+    'An interactive `li` wraps its content in a `button`, so it is announced as a button inside a list item; other non-native elements get `tabindex=0` and respond to Enter/Space. Prefer `as="a"` for navigation.',
     '`selected` sets `aria-current`; `disabled` sets `aria-disabled`.',
     'Rows are flat: no accent stripe or hover movement. Selection is a background plus `aria-current`, not colour alone. Slot text inherits a muted colour: give a Button inside `trailing` its own `text-foreground` on selected rows.',
     '`size` and `gap` change spacing and text only. Interactive rows keep at least a 28px height at `sm`, above the 24px minimum target.',
@@ -172,6 +172,7 @@ const doc: ComponentDoc = {
     'Choose the look with `variant` on List (not per row): `card` for separated entries, `with-avatar` for people lists, `interactive` when every row is clickable.',
     'Set `size` and `gap` on List, not per row; `gap` only affects `plain` and `card`.',
     'Make an item interactive only if it does something; navigation should be a link.',
+    'In an interactive `li` item put links and buttons in `trailing` only: the other slots are inside a button.',
     'Do not place block-level layout (cards) inside ListItem; use Card grid instead.',
   ],
   replaces: ['hand-rolled List markup in app code'],
