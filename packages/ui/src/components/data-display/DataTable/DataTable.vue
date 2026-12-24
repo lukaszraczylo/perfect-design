@@ -269,13 +269,15 @@ function toggleAll(event: Event) {
 
 function toggleRow(entry: Entry, event: Event) {
   const el = event.target as HTMLInputElement
+  // Read before the writes: a bound model changes only after the parent renders.
+  const wasSelected = isSelected(entry.id)
   if (serverAll.value) selected.value = pageIds.value.filter((id) => id !== entry.id)
   else {
     selected.value = selectedSet.value.has(entry.id)
       ? selected.value.filter((id) => id !== entry.id)
       : [...selected.value, entry.id]
   }
-  if (!isSelected(entry.id) || serverAll.value) allMatching.value = false
+  if (wasSelected) allMatching.value = false
   void resync(el, () => isSelected(entry.id))
 }
 

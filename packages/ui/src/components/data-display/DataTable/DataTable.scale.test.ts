@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import DataTable from './DataTable.vue'
 
 type W = VueWrapper<any>
@@ -84,6 +84,22 @@ describe('DataTable select all matching', () => {
     await w.find<HTMLInputElement>('[data-slot=data-table-select-row]').trigger('change')
     expect(w.emitted('update:allMatching')!.at(-1)).toEqual([false])
     expect(w.emitted('update:selected')!.at(-1)).toEqual([[6, 7, 8, 9]])
+  })
+})
+
+describe('DataTable select all matching after a change', () => {
+  it('ends when a row is unchecked while the app binds both models', async () => {
+    const selected = ref<number[]>([])
+    const allMatching = ref(false)
+    const w = mount(
+      defineComponent(() => () => h(DataTable as any, { columns, label: 'Sample', rows: rowsOf(12), pageSize: 5, selectable: true, selectAllMatching: true, selected: selected.value, 'onUpdate:selected': (v: number[]) => (selected.value = v), allMatching: allMatching.value, 'onUpdate:allMatching': (v: boolean) => (allMatching.value = v) })),
+      { attachTo: document.body },
+    ) as W
+    wrappers.push(w)
+    await headerBox(w).trigger('change')
+    await bar(w).find('button').trigger('click')
+    await w.find<HTMLInputElement>('[data-slot=data-table-select-row]').trigger('change')
+    expect([selected.value.length, allMatching.value]).toEqual([11, false])
   })
 })
 
