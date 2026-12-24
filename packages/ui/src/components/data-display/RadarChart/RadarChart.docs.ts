@@ -36,6 +36,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -143,8 +144,14 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<RadarChart tooltip label="Sample review scores" :axes="['Speed', 'Cost', 'Docs']" :series="[{ name: 'Sample plan', data: [4, 3, 5] }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The chart is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (axis and series counts, value range and scale).',
     'A visually hidden data table (axes as rows, one column per series) follows the chart, so every value is readable as text; missing values read "n/a".',
     'Series are told apart by dash pattern and marker shape (and by the legend), not by colour alone; `dots` uses marker shapes only. Each marker has a native `<title>` tooltip with the axis, series and value.',
@@ -157,6 +164,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `axes` is not an array or has 1 or 2 names, `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Use at least 3 axes and keep it to about 10; give each series one value per axis, in the order of `axes`.',
     'Set `label` (or `title`) to say what is compared. Name the unit in `valueFormatter` and set `min` / `max` when several charts must share a scale.',
     'Limit the chart to 2 or 3 series; with `variant="area"` the fills overlap.',

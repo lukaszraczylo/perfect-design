@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, getCurrentInstance, ref, useId } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -72,6 +73,8 @@ export interface SankeyProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<SankeyProps>(), {
@@ -235,49 +238,51 @@ const rootClass = computed(() => cn(sankeyVariants({ variant: variant.value, siz
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="sankey" :data-variant="variant" :data-size="size" :class="rootClass">
     <p v-if="title" data-slot="sankey-title" class="text-sm font-medium text-foreground">{{ title }}</p>
     <p v-if="description" data-slot="sankey-description" class="text-xs text-muted-foreground">{{ description }}</p>
-    <svg
-      ref="svgEl"
-      data-slot="sankey-svg"
-      :role="selectable() ? 'group' : 'img'"
-      :aria-label="explicitName || summary"
-      :aria-labelledby="labelledby"
-      :aria-describedby="`${uid}-summary`"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <g data-slot="sankey-links" :transform="`translate(0 ${MARGIN})`">
-        <path
-          v-for="(r, i) in ribbons"
-          :key="r.key"
-          data-slot="sankey-link"
-          :d="r.d"
-          :class="[r.cls, selectable() && FOCUS]"
-          v-bind="interactive(i, r.title)"
-          @focus="current = i"
-          @click="choose(r.pick)"
-          @keydown="onKeydown($event, r.pick)"
-        ><title>{{ r.title }}</title></path>
-      </g>
-      <g data-slot="sankey-nodes">
-        <rect
-          v-for="(n, i) in nodesDrawn"
-          :key="n.id"
-          data-slot="sankey-node"
-          :x="n.x" :y="n.y" :width="nodeW" :height="n.h"
-          rx="1"
-          :class="[n.cls, selectable() && FOCUS]"
-          v-bind="interactive(ribbons.length + i, n.title)"
-          @focus="current = ribbons.length + i"
-          @click="choose(n.pick)"
-          @keydown="onKeydown($event, n.pick)"
-        ><title>{{ n.title }}</title></rect>
-      </g>
-      <g data-slot="sankey-labels" class="fill-foreground text-xs">
-        <template v-for="n in nodesDrawn" :key="n.id">
-          <text v-if="n.text" data-slot="sankey-label" :x="n.text.x" :y="n.text.y" :text-anchor="n.text.anchor" dominant-baseline="middle">{{ isolate(n.text.label) }}<tspan v-if="n.text.value" class="tabular-nums" dx="4">{{ n.text.value }}</tspan></text>
-        </template>
-      </g>
-    </svg>
+    <ChartTooltip :enabled="tooltip" :name="explicitName || summary" :view-width="W">
+      <svg
+        ref="svgEl"
+        data-slot="sankey-svg"
+        :role="selectable() ? 'group' : 'img'"
+        :aria-label="explicitName || summary"
+        :aria-labelledby="labelledby"
+        :aria-describedby="`${uid}-summary`"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
+      >
+        <g data-slot="sankey-links" :transform="`translate(0 ${MARGIN})`">
+          <path
+            v-for="(r, i) in ribbons"
+            :key="r.key"
+            data-slot="sankey-link"
+            :d="r.d"
+            :class="[r.cls, selectable() && FOCUS]"
+            v-bind="interactive(i, r.title)"
+            @focus="current = i"
+            @click="choose(r.pick)"
+            @keydown="onKeydown($event, r.pick)"
+           :data-tip="tooltip ? r.title : undefined"><title v-if="!tooltip">{{ r.title }}</title></path>
+        </g>
+        <g data-slot="sankey-nodes">
+          <rect
+            v-for="(n, i) in nodesDrawn"
+            :key="n.id"
+            data-slot="sankey-node"
+            :x="n.x" :y="n.y" :width="nodeW" :height="n.h"
+            rx="1"
+            :class="[n.cls, selectable() && FOCUS]"
+            v-bind="interactive(ribbons.length + i, n.title)"
+            @focus="current = ribbons.length + i"
+            @click="choose(n.pick)"
+            @keydown="onKeydown($event, n.pick)"
+           :data-tip="tooltip ? n.title : undefined"><title v-if="!tooltip">{{ n.title }}</title></rect>
+        </g>
+        <g data-slot="sankey-labels" class="fill-foreground text-xs">
+          <template v-for="n in nodesDrawn" :key="n.id">
+            <text v-if="n.text" data-slot="sankey-label" :x="n.text.x" :y="n.text.y" :text-anchor="n.text.anchor" dominant-baseline="middle">{{ isolate(n.text.label) }}<tspan v-if="n.text.value" class="tabular-nums" dx="4">{{ n.text.value }}</tspan></text>
+          </template>
+        </g>
+      </svg>
+    </ChartTooltip>
     <p v-if="message" data-slot="sankey-message" class="text-xs text-muted-foreground">{{ message }}</p>
     <p :id="`${uid}-summary`" data-slot="sankey-summary" class="sr-only">{{ summary }}</p>
     <div data-slot="sankey-data-table" class="sr-only">

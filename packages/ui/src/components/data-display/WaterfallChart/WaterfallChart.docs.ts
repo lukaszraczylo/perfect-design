@@ -39,6 +39,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -150,8 +151,14 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<WaterfallChart tooltip label="Sample balance" :items="[{ label: 'Start', value: 100, type: 'total' }, { label: 'Refunds', value: -20 }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The chart is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (bar count, start and end level, number of increases and decreases).',
     'A visually hidden data table lists every bar as a row named with its kind ("Refunds (decrease)") with the signed change and the running total, so no number depends on the picture.',
     'Increase and decrease are never told apart by colour alone: decreases are hatched (bars), dashed (steps) or hollow (lollipop), values carry a plus or minus sign, and the legend repeats the markings. Each mark has a native `<title>` tooltip.',
@@ -164,6 +171,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `items` is not an array, an item has no `label`, an unknown `type`, or a `start` / `delta` has no numeric `value`. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Pass `items` in order: the opening value first, then the changes (negative numbers for decreases), then `{ label, type: "total" }`; do not compute running totals yourself.',
     'Use `type: "subtotal"` for an intermediate sum and `type: "total"` for the closing bar; their `value` is ignored.',
     'Set `label` (or `title`) to say what the bridge shows and use `valueFormatter` for currency or units; `showValues` prints signed changes.',

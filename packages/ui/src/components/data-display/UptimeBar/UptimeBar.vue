@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
@@ -44,6 +45,8 @@ export interface UptimeBarProps extends BaseProps {
   locale?: string
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<UptimeBarProps>(), { size: 'md', hideSummary: false })
@@ -124,9 +127,11 @@ const barClass = computed(() => uptimeBarVariants({ size: oneOf<UptimeSize>(prop
     <span data-slot="uptime-bar-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else data-slot="uptime-bar" :class="cn('flex w-full min-w-0 flex-col gap-1.5', $props.class)">
-    <div ref="track" data-slot="uptime-bar-track" role="img" :aria-label="name" :class="barClass">
-      <span v-for="(s, i) in drawn" :key="i" data-slot="uptime-bar-segment" :data-state="s.state" :title="s.text" :class="s.cls" />
-    </div>
+    <ChartTooltip :enabled="tooltip" :name="name">
+      <div ref="track" data-slot="uptime-bar-track" role="img" :aria-label="name" :class="barClass">
+        <span v-for="(s, i) in drawn" :key="i" data-slot="uptime-bar-segment" :data-state="s.state" :title="tooltip ? undefined : s.text" :data-tip="tooltip ? s.text : undefined" :class="s.cls" />
+      </div>
+    </ChartTooltip>
     <div v-if="!hideSummary" data-slot="uptime-bar-summary" class="text-xs text-muted-foreground tabular-nums">
       <slot name="summary" :total="segs.length" :counts="counts" :text="summaryText">{{ summaryText }}</slot>
     </div>

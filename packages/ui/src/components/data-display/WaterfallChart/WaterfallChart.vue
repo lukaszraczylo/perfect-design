@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -75,6 +76,8 @@ export interface WaterfallChartProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<WaterfallChartProps>(), {
@@ -406,111 +409,113 @@ const patternFill = computed(() => `url(#${ids.pattern})`)
     :class="rootClass"
   >
     <ChartCaption data-slot="waterfall-chart" :title="hasTitle ? title : undefined" :description="hasDescription ? description : undefined" :description-id="ids.description" />
-    <svg
-      data-slot="waterfall-chart-svg"
-      role="img"
-      :aria-label="imageName"
-      :aria-labelledby="labelledby"
-      :aria-describedby="describedby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <defs v-if="variant === 'bars' && counts.decrease">
-        <pattern :id="ids.pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" :class="tones.decrease.fillSoft" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke-width="3" :class="[tones.decrease.stroke, FORCED_STROKE]" />
-        </pattern>
-      </defs>
-      <g v-if="showGrid" data-slot="waterfall-chart-grid">
+    <ChartTooltip :enabled="tooltip" :name="imageName" :view-width="W">
+      <svg
+        data-slot="waterfall-chart-svg"
+        role="img"
+        :aria-label="imageName"
+        :aria-labelledby="labelledby"
+        :aria-describedby="describedby"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
+      >
+        <defs v-if="variant === 'bars' && counts.decrease">
+          <pattern :id="ids.pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" :class="tones.decrease.fillSoft" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke-width="3" :class="[tones.decrease.stroke, FORCED_STROKE]" />
+          </pattern>
+        </defs>
+        <g v-if="showGrid" data-slot="waterfall-chart-grid">
+          <line
+            v-for="g in gridLines"
+            :key="g.t"
+            :x1="g.line.x1" :x2="g.line.x2" :y1="g.line.y1" :y2="g.line.y2"
+            class="stroke-border"
+            stroke-width="1"
+          />
+        </g>
+        <g v-if="showAxis" data-slot="waterfall-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
+          <text
+            v-for="g in gridLines"
+            :key="g.t"
+            data-slot="waterfall-chart-tick"
+            :x="g.text.x" :y="g.text.y" :text-anchor="g.text.anchor" dominant-baseline="middle"
+          >{{ g.label }}</text>
+          <text
+            v-for="l in catLabels"
+            :key="`c${l.i}`"
+            data-slot="waterfall-chart-category"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle" :transform="l.rotate"
+          ><tspan v-for="(line, k) in l.lines" :key="k" :x="l.x" :y="line.y">{{ isolate(line.text) }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
+        </g>
+        <g v-if="connectors.length" data-slot="waterfall-chart-connectors" class="stroke-muted-foreground" stroke-width="1" stroke-dasharray="2 2" fill="none">
+          <path v-for="c in connectors" :key="c.i" data-slot="waterfall-chart-connector" :d="c.d" />
+        </g>
+        <g data-slot="waterfall-chart-marks">
+          <template v-for="d in drawn" :key="d.index">
+            <template v-if="variant === 'bars'">
+              <rect
+                v-if="d.kind === 'decrease'"
+                data-slot="waterfall-chart-bar"
+                :data-index="d.index" :data-kind="d.kind" :data-type="d.type"
+                :x="d.rect.x" :y="d.rect.y" :width="d.rect.w" :height="d.rect.h"
+                :fill="patternFill"
+                stroke-width="1.5"
+                :class="[tones.decrease.stroke, FORCED_STROKE]"
+               :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></rect>
+              <rect
+                v-else
+                data-slot="waterfall-chart-bar"
+                :data-index="d.index" :data-kind="d.kind" :data-type="d.type"
+                :x="d.rect.x" :y="d.rect.y" :width="d.rect.w" :height="d.rect.h"
+                :class="[tones[d.kind].fill, FORCED_FILL]"
+               :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></rect>
+            </template>
+            <g v-else-if="variant === 'steps'" data-slot="waterfall-chart-step" :data-index="d.index" :data-kind="d.kind" :data-type="d.type" fill="none" :class="[tones[d.kind].stroke, FORCED_STROKE]">
+              <path data-slot="waterfall-chart-riser" :d="d.riser" stroke-width="1.5" :stroke-dasharray="d.kind === 'decrease' ? '4 3' : undefined" />
+              <path data-slot="waterfall-chart-tread" :d="d.tread" stroke-width="4" :stroke-dasharray="d.kind === 'decrease' ? '6 3' : undefined" :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></path>
+            </g>
+            <g v-else data-slot="waterfall-chart-lollipop" :data-index="d.index" :data-kind="d.kind" :data-type="d.type">
+              <path data-slot="waterfall-chart-stem" :d="d.stem" fill="none" stroke-width="2" :class="[tones[d.kind].stroke, FORCED_STROKE]" />
+              <circle
+                v-if="d.kind === 'increase'"
+                data-slot="waterfall-chart-head"
+                :cx="d.head.x" :cy="d.head.y" :r="headR"
+                :class="[tones.increase.fill, FORCED_FILL]"
+               :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></circle>
+              <circle
+                v-else-if="d.kind === 'decrease'"
+                data-slot="waterfall-chart-head"
+                :cx="d.head.x" :cy="d.head.y" :r="headR - 1"
+                stroke-width="2.5"
+                :class="['fill-background', tones.decrease.stroke, FORCED_STROKE]"
+               :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></circle>
+              <rect
+                v-else
+                data-slot="waterfall-chart-head"
+                :x="d.head.x - headR" :y="d.head.y - headR" :width="headR * 2" :height="headR * 2"
+                :class="[tones.total.fill, FORCED_FILL]"
+               :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></rect>
+            </g>
+          </template>
+        </g>
+        <g v-if="valueLabels.length" data-slot="waterfall-chart-values" class="fill-foreground text-xs tabular-nums">
+          <text
+            v-for="l in valueLabels"
+            :key="l.i"
+            data-slot="waterfall-chart-value"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ l.text }}</text>
+        </g>
         <line
-          v-for="g in gridLines"
-          :key="g.t"
-          :x1="g.line.x1" :x2="g.line.x2" :y1="g.line.y1" :y2="g.line.y2"
-          class="stroke-border"
+          v-if="showAxis"
+          data-slot="waterfall-chart-baseline"
+          :x1="zero.x1" :x2="zero.x2" :y1="zero.y1" :y2="zero.y2"
+          class="stroke-muted-foreground"
           stroke-width="1"
         />
-      </g>
-      <g v-if="showAxis" data-slot="waterfall-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
-        <text
-          v-for="g in gridLines"
-          :key="g.t"
-          data-slot="waterfall-chart-tick"
-          :x="g.text.x" :y="g.text.y" :text-anchor="g.text.anchor" dominant-baseline="middle"
-        >{{ g.label }}</text>
-        <text
-          v-for="l in catLabels"
-          :key="`c${l.i}`"
-          data-slot="waterfall-chart-category"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle" :transform="l.rotate"
-        ><tspan v-for="(line, k) in l.lines" :key="k" :x="l.x" :y="line.y">{{ isolate(line.text) }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
-      </g>
-      <g v-if="connectors.length" data-slot="waterfall-chart-connectors" class="stroke-muted-foreground" stroke-width="1" stroke-dasharray="2 2" fill="none">
-        <path v-for="c in connectors" :key="c.i" data-slot="waterfall-chart-connector" :d="c.d" />
-      </g>
-      <g data-slot="waterfall-chart-marks">
-        <template v-for="d in drawn" :key="d.index">
-          <template v-if="variant === 'bars'">
-            <rect
-              v-if="d.kind === 'decrease'"
-              data-slot="waterfall-chart-bar"
-              :data-index="d.index" :data-kind="d.kind" :data-type="d.type"
-              :x="d.rect.x" :y="d.rect.y" :width="d.rect.w" :height="d.rect.h"
-              :fill="patternFill"
-              stroke-width="1.5"
-              :class="[tones.decrease.stroke, FORCED_STROKE]"
-            ><title>{{ d.title }}</title></rect>
-            <rect
-              v-else
-              data-slot="waterfall-chart-bar"
-              :data-index="d.index" :data-kind="d.kind" :data-type="d.type"
-              :x="d.rect.x" :y="d.rect.y" :width="d.rect.w" :height="d.rect.h"
-              :class="[tones[d.kind].fill, FORCED_FILL]"
-            ><title>{{ d.title }}</title></rect>
-          </template>
-          <g v-else-if="variant === 'steps'" data-slot="waterfall-chart-step" :data-index="d.index" :data-kind="d.kind" :data-type="d.type" fill="none" :class="[tones[d.kind].stroke, FORCED_STROKE]">
-            <path data-slot="waterfall-chart-riser" :d="d.riser" stroke-width="1.5" :stroke-dasharray="d.kind === 'decrease' ? '4 3' : undefined" />
-            <path data-slot="waterfall-chart-tread" :d="d.tread" stroke-width="4" :stroke-dasharray="d.kind === 'decrease' ? '6 3' : undefined"><title>{{ d.title }}</title></path>
-          </g>
-          <g v-else data-slot="waterfall-chart-lollipop" :data-index="d.index" :data-kind="d.kind" :data-type="d.type">
-            <path data-slot="waterfall-chart-stem" :d="d.stem" fill="none" stroke-width="2" :class="[tones[d.kind].stroke, FORCED_STROKE]" />
-            <circle
-              v-if="d.kind === 'increase'"
-              data-slot="waterfall-chart-head"
-              :cx="d.head.x" :cy="d.head.y" :r="headR"
-              :class="[tones.increase.fill, FORCED_FILL]"
-            ><title>{{ d.title }}</title></circle>
-            <circle
-              v-else-if="d.kind === 'decrease'"
-              data-slot="waterfall-chart-head"
-              :cx="d.head.x" :cy="d.head.y" :r="headR - 1"
-              stroke-width="2.5"
-              :class="['fill-background', tones.decrease.stroke, FORCED_STROKE]"
-            ><title>{{ d.title }}</title></circle>
-            <rect
-              v-else
-              data-slot="waterfall-chart-head"
-              :x="d.head.x - headR" :y="d.head.y - headR" :width="headR * 2" :height="headR * 2"
-              :class="[tones.total.fill, FORCED_FILL]"
-            ><title>{{ d.title }}</title></rect>
-          </g>
-        </template>
-      </g>
-      <g v-if="valueLabels.length" data-slot="waterfall-chart-values" class="fill-foreground text-xs tabular-nums">
-        <text
-          v-for="l in valueLabels"
-          :key="l.i"
-          data-slot="waterfall-chart-value"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ l.text }}</text>
-      </g>
-      <line
-        v-if="showAxis"
-        data-slot="waterfall-chart-baseline"
-        :x1="zero.x1" :x2="zero.x2" :y1="zero.y1" :y2="zero.y2"
-        class="stroke-muted-foreground"
-        stroke-width="1"
-      />
-    </svg>
+      </svg>
+    </ChartTooltip>
     <ul v-if="legendVisible" data-slot="waterfall-chart-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <li v-for="item in legendItems" :key="item.kind" data-slot="waterfall-chart-legend-item" :data-kind="item.kind" class="inline-flex items-center gap-1.5">
         <svg viewBox="0 0 12 12" class="size-3 shrink-0 overflow-hidden" aria-hidden="true" focusable="false">

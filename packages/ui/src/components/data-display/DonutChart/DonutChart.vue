@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -43,6 +44,8 @@ export interface DonutChartProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<DonutChartProps>(), {
@@ -159,40 +162,42 @@ const summary = computed(() => text('donutSummary', { chart: label('donutChart')
   </div>
   <div v-else v-bind="rootAttrs" data-slot="donut-chart" :class="cn(rootClass, $props.class)">
     <div data-slot="donut-chart-figure" :class="figureClass">
-      <svg data-slot="donut-chart-svg" role="img" :aria-label="explicitName || summary" :aria-labelledby="labelledby" :viewBox="half ? '0 0 100 50' : '0 0 100 100'" class="size-full">
-        <template v-if="half">
-          <path data-slot="donut-chart-track" :d="halfArc" pathLength="100" fill="none" :stroke-width="stroke" class="stroke-muted" />
-          <path
-            v-for="(s, i) in drawn"
-            :key="i"
-            data-slot="donut-chart-segment"
-            :d="halfArc" pathLength="100" fill="none"
-            :stroke-width="stroke"
-            :stroke-dasharray="`${s.arcLen} ${Math.max(0, 100 - s.arcLen)}`"
-            :stroke-dashoffset="-s.arcOffset"
-            :class="s.tone.stroke"
-          ><title>{{ s.title }}</title></path>
-        </template>
-        <circle
-          v-else
-          data-slot="donut-chart-track"
-          cx="50" cy="50" :r="R" fill="none"
-          :stroke-width="stroke"
-          class="stroke-muted"
-        />
-        <g v-if="!half" transform="rotate(-90 50 50)">
+      <ChartTooltip :enabled="tooltip" :name="explicitName || summary" class="size-full">
+        <svg data-slot="donut-chart-svg" role="img" :aria-label="explicitName || summary" :aria-labelledby="labelledby" :viewBox="half ? '0 0 100 50' : '0 0 100 100'" class="size-full">
+          <template v-if="half">
+            <path data-slot="donut-chart-track" :d="halfArc" pathLength="100" fill="none" :stroke-width="stroke" class="stroke-muted" />
+            <path
+              v-for="(s, i) in drawn"
+              :key="i"
+              data-slot="donut-chart-segment"
+              :d="halfArc" pathLength="100" fill="none"
+              :stroke-width="stroke"
+              :stroke-dasharray="`${s.arcLen} ${Math.max(0, 100 - s.arcLen)}`"
+              :stroke-dashoffset="-s.arcOffset"
+              :class="s.tone.stroke"
+             :data-tip="tooltip ? s.title : undefined"><title v-if="!tooltip">{{ s.title }}</title></path>
+          </template>
           <circle
-            v-for="(s, i) in drawn"
-            :key="i"
-            data-slot="donut-chart-segment"
+            v-else
+            data-slot="donut-chart-track"
             cx="50" cy="50" :r="R" fill="none"
             :stroke-width="stroke"
-            :stroke-dasharray="`${s.len} ${Math.max(0, circumference - s.len)}`"
-            :stroke-dashoffset="-s.offset"
-            :class="s.tone.stroke"
-          ><title>{{ s.title }}</title></circle>
-        </g>
-      </svg>
+            class="stroke-muted"
+          />
+          <g v-if="!half" transform="rotate(-90 50 50)">
+            <circle
+              v-for="(s, i) in drawn"
+              :key="i"
+              data-slot="donut-chart-segment"
+              cx="50" cy="50" :r="R" fill="none"
+              :stroke-width="stroke"
+              :stroke-dasharray="`${s.len} ${Math.max(0, circumference - s.len)}`"
+              :stroke-dashoffset="-s.offset"
+              :class="s.tone.stroke"
+             :data-tip="tooltip ? s.title : undefined"><title v-if="!tooltip">{{ s.title }}</title></circle>
+          </g>
+        </svg>
+      </ChartTooltip>
       <div data-slot="donut-chart-center" :class="centerClass">
         <slot name="center" :total="total">
           <span data-slot="donut-chart-total" class="text-lg font-semibold leading-tight tabular-nums">{{ fmtCenter(total) }}</span>

@@ -34,6 +34,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -134,8 +135,14 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<FunnelChart tooltip label="Sample signup steps" :stages="[{ label: 'Visited', value: 100 }, { label: 'Signed up', value: 40 }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The chart is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (stage count, first and last stage).',
     'A visually hidden data table (stages as rows) lists the value, the percent of the previous stage and the percent of the first stage of every stage, so no number depends on the picture; missing rates read "n/a".',
     'Meaning never rests on colour: every stage carries its label, and its value and conversion are text (on a plate in the page background when drawn inside a shape, so the text keeps the normal text contrast). Each shape has a native `<title>` tooltip.',
@@ -148,6 +155,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `stages` is not an array or a stage has no `label` or no numeric `value`. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Pass `stages` in the order of the process, each as `{ label, value }`; do not pre-compute percentages, use `showConversion`.',
     'Set `label` (or `title`) to say what the funnel measures and use `valueFormatter` for units.',
     'Use `variant="pyramid"` only when the first stage is the broadest and should sit at the base; for a normal funnel use `funnel`.',

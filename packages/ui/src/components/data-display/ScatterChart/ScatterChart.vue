@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -89,6 +90,8 @@ export interface ScatterChartProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<ScatterChartProps>(), {
@@ -425,124 +428,126 @@ const rootClass = computed(() => cn(scatterChartVariants({ size: sizeKey.value }
   />
   <figure v-else ref="rootEl" v-bind="rootAttrs" data-slot="scatter-chart" :data-variant="variant" :class="rootClass">
     <ChartCaption data-slot="scatter-chart" :title="hasTitle ? title : undefined" :description="hasDescription ? description : undefined" :description-id="ids.description" />
-    <svg
-      data-slot="scatter-chart-svg"
-      role="img"
-      :aria-label="imageName"
-      :aria-labelledby="labelledby"
-      :aria-describedby="describedby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <g v-if="gridMode !== 'none'" data-slot="scatter-chart-grid" :data-grid="gridMode === 'full' ? undefined : gridMode">
-        <template v-if="showH">
-          <line
+    <ChartTooltip :enabled="tooltip" :name="imageName" :view-width="W">
+      <svg
+        data-slot="scatter-chart-svg"
+        role="img"
+        :aria-label="imageName"
+        :aria-labelledby="labelledby"
+        :aria-describedby="describedby"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
+      >
+        <g v-if="gridMode !== 'none'" data-slot="scatter-chart-grid" :data-grid="gridMode === 'full' ? undefined : gridMode">
+          <template v-if="showH">
+            <line
+              v-for="g in yLabels"
+              :key="`h${g.t}`"
+              data-slot="scatter-chart-grid-horizontal"
+              :x1="margins.x0" :x2="margins.x1" :y1="g.y" :y2="g.y"
+              class="stroke-border"
+              stroke-width="1"
+              :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
+            />
+          </template>
+          <template v-if="showV">
+            <line
+              v-for="t in xTicks"
+              :key="`v${t}`"
+              data-slot="scatter-chart-grid-vertical"
+              :x1="r2(sx(t))" :x2="r2(sx(t))" :y1="margins.y0" :y2="margins.y1"
+              class="stroke-border"
+              stroke-width="1"
+              :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
+            />
+          </template>
+        </g>
+        <g v-if="showAxis" data-slot="scatter-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
+          <text
             v-for="g in yLabels"
-            :key="`h${g.t}`"
-            data-slot="scatter-chart-grid-horizontal"
-            :x1="margins.x0" :x2="margins.x1" :y1="g.y" :y2="g.y"
-            class="stroke-border"
-            stroke-width="1"
-            :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
-          />
-        </template>
-        <template v-if="showV">
-          <line
-            v-for="t in xTicks"
-            :key="`v${t}`"
-            data-slot="scatter-chart-grid-vertical"
-            :x1="r2(sx(t))" :x2="r2(sx(t))" :y1="margins.y0" :y2="margins.y1"
-            class="stroke-border"
-            stroke-width="1"
-            :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
-          />
-        </template>
-      </g>
-      <g v-if="showAxis" data-slot="scatter-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
-        <text
-          v-for="g in yLabels"
-          :key="`y${g.t}`"
-          data-slot="scatter-chart-tick-y"
-          :x="r2(margins.x0 - 6)" :y="g.y" text-anchor="end" dominant-baseline="middle"
-        >{{ g.text }}</text>
-        <text
-          v-for="l in xLabels"
-          :key="`x${l.t}`"
-          data-slot="scatter-chart-tick-x"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ isolate(l.text) }}</text>
-      </g>
-      <g v-if="showAxis" data-slot="scatter-chart-axis-lines" class="stroke-muted-foreground" stroke-width="1" fill="none">
-        <line :x1="margins.x0" :x2="margins.x1" :y1="margins.y1" :y2="margins.y1" />
-        <line :x1="margins.x0" :x2="margins.x0" :y1="margins.y0" :y2="margins.y1" />
-        <line v-if="zeroLines.x !== null" data-slot="scatter-chart-zero-x" :x1="zeroLines.x" :x2="zeroLines.x" :y1="margins.y0" :y2="margins.y1" />
-        <line v-if="zeroLines.y !== null" data-slot="scatter-chart-zero-y" :x1="margins.x0" :x2="margins.x1" :y1="zeroLines.y" :y2="zeroLines.y" />
-      </g>
-      <g v-if="xTitle || yTitle" data-slot="scatter-chart-titles" class="fill-muted-foreground text-xs font-medium">
-        <text v-if="xTitle" data-slot="scatter-chart-title-x" :x="r2((margins.x0 + margins.x1) / 2)" :y="H - 6" text-anchor="middle">{{ isolate(xTitleText) }}<title v-if="xTitleText !== xTitle">{{ xTitle }}</title></text>
-        <text
-          v-if="yTitle"
-          data-slot="scatter-chart-title-y"
-          :x="12" :y="r2((margins.y0 + margins.y1) / 2)"
-          :transform="`rotate(-90 12 ${r2((margins.y0 + margins.y1) / 2)})`"
-          text-anchor="middle"
-        >{{ isolate(yTitleText) }}<title v-if="yTitleText !== yTitle">{{ yTitle }}</title></text>
-      </g>
-      <g v-if="lines.length" data-slot="scatter-chart-lines" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path
-          v-for="ln in lines"
-          :key="ln.si"
-          data-slot="scatter-chart-line"
-          :data-series="ln.si"
-          :d="ln.d"
-          :stroke-dasharray="ln.dash || undefined"
-          :class="[ln.stroke, FORCED_STROKE]"
-        />
-      </g>
-      <g v-if="trends.length" data-slot="scatter-chart-trends" fill="none" stroke-width="1.5" stroke-linecap="round">
-        <line
-          v-for="t in trends"
-          :key="t.si"
-          data-slot="scatter-chart-trend"
-          :data-series="t.si"
-          :x1="t.x1" :x2="t.x2" :y1="t.y1" :y2="t.y2"
-          stroke-dasharray="1 5"
-          :class="[t.stroke, FORCED_STROKE]"
-        ><title>{{ `${t.name}: ${t.text}` }}</title></line>
-      </g>
-      <g data-slot="scatter-chart-points">
-        <template v-for="m in marks" :key="m.key">
-          <circle
-            v-if="m.shape === 'circle'"
-            data-slot="scatter-chart-point"
-            :data-series="m.si"
-            :cx="m.x" :cy="m.y" :r="m.r"
-            :fill-opacity="variant === 'bubble' ? 0.7 : undefined"
-            stroke-width="1.5"
-            :class="[m.tone, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
-          ><title>{{ m.title }}</title></circle>
+            :key="`y${g.t}`"
+            data-slot="scatter-chart-tick-y"
+            :x="r2(margins.x0 - 6)" :y="g.y" text-anchor="end" dominant-baseline="middle"
+          >{{ g.text }}</text>
+          <text
+            v-for="l in xLabels"
+            :key="`x${l.t}`"
+            data-slot="scatter-chart-tick-x"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ isolate(l.text) }}</text>
+        </g>
+        <g v-if="showAxis" data-slot="scatter-chart-axis-lines" class="stroke-muted-foreground" stroke-width="1" fill="none">
+          <line :x1="margins.x0" :x2="margins.x1" :y1="margins.y1" :y2="margins.y1" />
+          <line :x1="margins.x0" :x2="margins.x0" :y1="margins.y0" :y2="margins.y1" />
+          <line v-if="zeroLines.x !== null" data-slot="scatter-chart-zero-x" :x1="zeroLines.x" :x2="zeroLines.x" :y1="margins.y0" :y2="margins.y1" />
+          <line v-if="zeroLines.y !== null" data-slot="scatter-chart-zero-y" :x1="margins.x0" :x2="margins.x1" :y1="zeroLines.y" :y2="zeroLines.y" />
+        </g>
+        <g v-if="xTitle || yTitle" data-slot="scatter-chart-titles" class="fill-muted-foreground text-xs font-medium">
+          <text v-if="xTitle" data-slot="scatter-chart-title-x" :x="r2((margins.x0 + margins.x1) / 2)" :y="H - 6" text-anchor="middle">{{ isolate(xTitleText) }}<title v-if="xTitleText !== xTitle">{{ xTitle }}</title></text>
+          <text
+            v-if="yTitle"
+            data-slot="scatter-chart-title-y"
+            :x="12" :y="r2((margins.y0 + margins.y1) / 2)"
+            :transform="`rotate(-90 12 ${r2((margins.y0 + margins.y1) / 2)})`"
+            text-anchor="middle"
+          >{{ isolate(yTitleText) }}<title v-if="yTitleText !== yTitle">{{ yTitle }}</title></text>
+        </g>
+        <g v-if="lines.length" data-slot="scatter-chart-lines" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path
-            v-else
-            data-slot="scatter-chart-point"
-            :data-series="m.si"
-            :data-marker="m.shape"
-            :d="m.d"
-            :fill-opacity="variant === 'bubble' ? 0.7 : undefined"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-            :class="[m.tone, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
-          ><title>{{ m.title }}</title></path>
-        </template>
-      </g>
-      <g v-if="valueLabels.length" data-slot="scatter-chart-values" class="fill-foreground text-xs tabular-nums">
-        <text
-          v-for="l in valueLabels"
-          :key="l.key"
-          data-slot="scatter-chart-value"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ isolate(l.text) }}</text>
-      </g>
-    </svg>
+            v-for="ln in lines"
+            :key="ln.si"
+            data-slot="scatter-chart-line"
+            :data-series="ln.si"
+            :d="ln.d"
+            :stroke-dasharray="ln.dash || undefined"
+            :class="[ln.stroke, FORCED_STROKE]"
+          />
+        </g>
+        <g v-if="trends.length" data-slot="scatter-chart-trends" fill="none" stroke-width="1.5" stroke-linecap="round">
+          <line
+            v-for="t in trends"
+            :key="t.si"
+            data-slot="scatter-chart-trend"
+            :data-series="t.si"
+            :x1="t.x1" :x2="t.x2" :y1="t.y1" :y2="t.y2"
+            stroke-dasharray="1 5"
+            :class="[t.stroke, FORCED_STROKE]"
+           :data-tip="tooltip ? `${t.name}: ${t.text}` : undefined"><title v-if="!tooltip">{{ `${t.name}: ${t.text}` }}</title></line>
+        </g>
+        <g data-slot="scatter-chart-points">
+          <template v-for="m in marks" :key="m.key">
+            <circle
+              v-if="m.shape === 'circle'"
+              data-slot="scatter-chart-point"
+              :data-series="m.si"
+              :cx="m.x" :cy="m.y" :r="m.r"
+              :fill-opacity="variant === 'bubble' ? 0.7 : undefined"
+              stroke-width="1.5"
+              :class="[m.tone, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
+             :data-tip="tooltip ? m.title : undefined"><title v-if="!tooltip">{{ m.title }}</title></circle>
+            <path
+              v-else
+              data-slot="scatter-chart-point"
+              :data-series="m.si"
+              :data-marker="m.shape"
+              :d="m.d"
+              :fill-opacity="variant === 'bubble' ? 0.7 : undefined"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+              :class="[m.tone, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
+             :data-tip="tooltip ? m.title : undefined"><title v-if="!tooltip">{{ m.title }}</title></path>
+          </template>
+        </g>
+        <g v-if="valueLabels.length" data-slot="scatter-chart-values" class="fill-foreground text-xs tabular-nums">
+          <text
+            v-for="l in valueLabels"
+            :key="l.key"
+            data-slot="scatter-chart-value"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ isolate(l.text) }}</text>
+        </g>
+      </svg>
+    </ChartTooltip>
     <ChartMarkerLegend v-if="legendVisible" data-slot="scatter-chart-legend" :items="legendItems" />
     <span :id="ids.summary" data-slot="scatter-chart-summary" class="sr-only">{{ summary }}</span>
     <ChartDataTable :visible="showTable" :category-header="label('point')" :labels="labels" :caption="tableCaption" :categories="tableSeries.categories" :series="tableSeries.series" :format="fmtY" :formats="tableSeries.formats" />

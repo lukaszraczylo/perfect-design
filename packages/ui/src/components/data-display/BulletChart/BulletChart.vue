@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref, useId } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -57,6 +58,8 @@ export interface BulletChartProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<BulletChartProps>(), {
@@ -335,56 +338,58 @@ const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, vari
       :tabindex="geometry.scroll ? 0 : undefined"
       :aria-label="geometry.scroll ? text('scrollable', { name }) : undefined"
     >
-      <svg
-        data-slot="bullet-chart-svg"
-        role="img"
-        :aria-label="name"
-        :aria-labelledby="labelledby"
-        :viewBox="`0 0 ${geometry.W} ${geometry.H}`"
-        :width="geometry.scroll ? geometry.W : undefined"
-        :class="geometry.scroll ? 'h-auto max-w-none [direction:ltr]' : 'h-auto w-full [direction:ltr]'"
-      >
-        <defs>
-          <pattern :id="`${patternId}-dense`" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="4" stroke-width="1.5" class="stroke-muted-foreground/50" />
-          </pattern>
-          <pattern :id="`${patternId}-sparse`" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="8" stroke-width="1.5" class="stroke-muted-foreground/50" />
-          </pattern>
-        </defs>
-        <g v-if="geometry.ticks.length" data-slot="bullet-chart-grid">
-          <line v-for="t in geometry.ticks" :key="t.key" :x1="t.line.x1" :x2="t.line.x2" :y1="t.line.y1" :y2="t.line.y2" class="stroke-border" stroke-width="1" />
-        </g>
-        <g v-for="row in geometry.rows" :key="row.index" data-slot="bullet-chart-row" :data-index="row.index">
-          <g data-slot="bullet-chart-bands">
-            <template v-for="b in row.bands" :key="b.key">
-              <rect :data-slot="b.slot" :data-index="b.index" :x="b.x" :y="b.y" :width="b.w" :height="b.h" :class="[b.cls, 'stroke-border forced-colors:stroke-foreground']" stroke-width="1"><title>{{ b.title }}</title></rect>
-              <rect v-if="b.hatch" data-slot="bullet-chart-hatch" :data-hatch="b.hatch" :x="b.x" :y="b.y" :width="b.w" :height="b.h" :fill="`url(#${patternId}-${b.hatch})`" aria-hidden="true" />
-            </template>
+      <ChartTooltip :enabled="tooltip" :name="name" :class="geometry.scroll ? 'w-fit' : undefined">
+        <svg
+          data-slot="bullet-chart-svg"
+          role="img"
+          :aria-label="name"
+          :aria-labelledby="labelledby"
+          :viewBox="`0 0 ${geometry.W} ${geometry.H}`"
+          :width="geometry.scroll ? geometry.W : undefined"
+          :class="geometry.scroll ? 'h-auto max-w-none [direction:ltr]' : 'h-auto w-full [direction:ltr]'"
+        >
+          <defs>
+            <pattern :id="`${patternId}-dense`" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="4" stroke-width="1.5" class="stroke-muted-foreground/50" />
+            </pattern>
+            <pattern :id="`${patternId}-sparse`" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke-width="1.5" class="stroke-muted-foreground/50" />
+            </pattern>
+          </defs>
+          <g v-if="geometry.ticks.length" data-slot="bullet-chart-grid">
+            <line v-for="t in geometry.ticks" :key="t.key" :x1="t.line.x1" :x2="t.line.x2" :y1="t.line.y1" :y2="t.line.y2" class="stroke-border" stroke-width="1" />
           </g>
-          <g v-if="row.rangeTexts.length" data-slot="bullet-chart-range-labels" class="fill-muted-foreground text-xs tabular-nums">
-            <text v-for="t in row.rangeTexts" :key="t.key" data-slot="bullet-chart-range-label" :x="t.x" :y="t.y" :text-anchor="t.anchor" dominant-baseline="middle">{{ t.text }}</text>
+          <g v-for="row in geometry.rows" :key="row.index" data-slot="bullet-chart-row" :data-index="row.index">
+            <g data-slot="bullet-chart-bands">
+              <template v-for="b in row.bands" :key="b.key">
+                <rect :data-slot="b.slot" :data-index="b.index" :x="b.x" :y="b.y" :width="b.w" :height="b.h" :class="[b.cls, 'stroke-border forced-colors:stroke-foreground']" stroke-width="1" :data-tip="tooltip ? b.title : undefined"><title v-if="!tooltip">{{ b.title }}</title></rect>
+                <rect v-if="b.hatch" data-slot="bullet-chart-hatch" :data-hatch="b.hatch" :x="b.x" :y="b.y" :width="b.w" :height="b.h" :fill="`url(#${patternId}-${b.hatch})`" :class="tooltip ? 'pointer-events-none' : undefined" aria-hidden="true" />
+              </template>
+            </g>
+            <g v-if="row.rangeTexts.length" data-slot="bullet-chart-range-labels" class="fill-muted-foreground text-xs tabular-nums">
+              <text v-for="t in row.rangeTexts" :key="t.key" data-slot="bullet-chart-range-label" :x="t.x" :y="t.y" :text-anchor="t.anchor" dominant-baseline="middle">{{ t.text }}</text>
+            </g>
+            <rect
+              v-if="row.measure"
+              data-slot="bullet-chart-measure"
+              :x="row.measure.x" :y="row.measure.y" :width="row.measure.w" :height="row.measure.h"
+              :class="[row.measure.cls, 'stroke-background forced-colors:stroke-foreground']"
+              stroke-width="1"
+             :data-tip="tooltip ? row.measure.title : undefined"><title v-if="!tooltip">{{ row.measure.title }}</title></rect>
+            <path v-if="row.overflow" data-slot="bullet-chart-overflow" :d="row.overflow" :class="row.measure?.cls" :data-tip="tooltip ? builtin('beyondScale') : undefined"><title v-if="!tooltip">{{ builtin('beyondScale') }}</title></path>
+            <g v-if="row.target" data-slot="bullet-chart-target" :data-tip="tooltip ? row.target.title : undefined">
+              <line :x1="row.target.x1" :x2="row.target.x2" :y1="row.target.y1" :y2="row.target.y2" class="stroke-foreground" stroke-width="2" stroke-linecap="butt" />
+              <path data-slot="bullet-chart-target-cap" :d="row.target.cap" class="fill-foreground stroke-background" stroke-width="1" />
+              <title v-if="!tooltip">{{ row.target.title }}</title>
+            </g>
+            <text data-slot="bullet-chart-label" :x="row.labelPos.x" :y="row.labelPos.y" :text-anchor="row.labelPos.anchor" dominant-baseline="middle" class="fill-foreground text-xs">{{ isolate(row.label) }}<title v-if="row.full">{{ row.full }}</title></text>
+            <text v-if="row.value" data-slot="bullet-chart-value" :x="row.value.x" :y="row.value.y" :text-anchor="row.value.anchor" dominant-baseline="middle" class="fill-foreground text-xs tabular-nums">{{ row.value.text }}</text>
           </g>
-          <rect
-            v-if="row.measure"
-            data-slot="bullet-chart-measure"
-            :x="row.measure.x" :y="row.measure.y" :width="row.measure.w" :height="row.measure.h"
-            :class="[row.measure.cls, 'stroke-background forced-colors:stroke-foreground']"
-            stroke-width="1"
-          ><title>{{ row.measure.title }}</title></rect>
-          <path v-if="row.overflow" data-slot="bullet-chart-overflow" :d="row.overflow" :class="row.measure?.cls"><title>{{ builtin('beyondScale') }}</title></path>
-          <g v-if="row.target" data-slot="bullet-chart-target">
-            <line :x1="row.target.x1" :x2="row.target.x2" :y1="row.target.y1" :y2="row.target.y2" class="stroke-foreground" stroke-width="2" stroke-linecap="butt" />
-            <path data-slot="bullet-chart-target-cap" :d="row.target.cap" class="fill-foreground stroke-background" stroke-width="1" />
-            <title>{{ row.target.title }}</title>
+          <g v-if="geometry.ticks.length" data-slot="bullet-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
+            <text v-for="t in geometry.ticks" :key="t.key" data-slot="bullet-chart-tick" :x="t.text.x" :y="t.text.y" :text-anchor="t.text.anchor" dominant-baseline="middle">{{ t.label }}</text>
           </g>
-          <text data-slot="bullet-chart-label" :x="row.labelPos.x" :y="row.labelPos.y" :text-anchor="row.labelPos.anchor" dominant-baseline="middle" class="fill-foreground text-xs">{{ isolate(row.label) }}<title v-if="row.full">{{ row.full }}</title></text>
-          <text v-if="row.value" data-slot="bullet-chart-value" :x="row.value.x" :y="row.value.y" :text-anchor="row.value.anchor" dominant-baseline="middle" class="fill-foreground text-xs tabular-nums">{{ row.value.text }}</text>
-        </g>
-        <g v-if="geometry.ticks.length" data-slot="bullet-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
-          <text v-for="t in geometry.ticks" :key="t.key" data-slot="bullet-chart-tick" :x="t.text.x" :y="t.text.y" :text-anchor="t.text.anchor" dominant-baseline="middle">{{ t.label }}</text>
-        </g>
-      </svg>
+        </svg>
+      </ChartTooltip>
     </div>
     <ChartLegend v-if="showLegend" :items="legendItems" data-slot="bullet-chart-legend" />
     <p v-for="(msg, i) in messages" :key="i" data-slot="bullet-chart-message" class="text-xs text-muted-foreground">{{ msg }}</p>

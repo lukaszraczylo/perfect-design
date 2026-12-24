@@ -25,6 +25,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   slots: [{ name: 'center', description: 'Replaces the default centre content (total + caption).', props: '{ total: number }' }],
@@ -115,8 +116,14 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<DonutChart tooltip label="Sample storage by kind" :data="[{ label: 'Images', value: 30 }, { label: 'Logs', value: 12 }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The ring is `<svg role="img">` with an automatic `aria-label` (segment count and total); override with `label`.',
     'Each segment has a native `<title>` tooltip "Label: value (pct%)"; the HTML legend repeats every value and percentage as real text.',
     'The empty state is a `role="img"` element labelled with `emptyText`.',
@@ -129,6 +136,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `data` is not an array, or a segment lacks a non-empty string `label` or a finite number `value`. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Use for 2–6 parts of a whole; prefer BarChart beyond that.',
     'Pass `{ label, value }` objects; tones auto-cycle chart-1..5 or set `tone` per segment.',
     'Put the headline in the `center` slot only when the default total is not what you want to say.',

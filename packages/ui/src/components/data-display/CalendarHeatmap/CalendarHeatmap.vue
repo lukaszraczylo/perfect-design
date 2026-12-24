@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -73,6 +74,8 @@ export interface CalendarHeatmapProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<CalendarHeatmapProps>(), {
@@ -287,37 +290,39 @@ const radius = computed(() => (sizeKey.value === 'sm' ? 1.5 : 2))
       :aria-label="name"
       :class="cn(fit ? 'w-full' : 'w-fit', 'max-w-full min-w-0 overflow-x-auto focus-visible:ring-inset', focusRing)"
     >
-      <svg
-        data-slot="calendar-heatmap-svg"
-        role="img"
-        :aria-label="name"
-        :aria-labelledby="labelledby"
-        :viewBox="`0 0 ${layout.W} ${layout.H}`"
-        :width="layout.W"
-        :height="layout.H"
-        class="max-w-none shrink-0 [direction:ltr]"
-      >
-        <g v-if="monthTexts.length" data-slot="calendar-heatmap-months" class="fill-muted-foreground text-xs">
-          <text v-for="(m, i) in monthTexts" :key="i" data-slot="calendar-heatmap-month" :x="m.x" y="8" dominant-baseline="middle">{{ m.text }}</text>
-        </g>
-        <g v-if="weekdayTexts.length" data-slot="calendar-heatmap-weekdays" class="fill-muted-foreground text-xs">
-          <text v-for="d in weekdayTexts" :key="d.day" data-slot="calendar-heatmap-weekday" :x="d.x" :y="d.y" text-anchor="end" dominant-baseline="middle">{{ d.text }}</text>
-        </g>
-        <g data-slot="calendar-heatmap-days" stroke-width="1">
-          <template v-for="d in days" :key="d.key">
-            <circle v-if="shapeKey === 'circle'" data-slot="calendar-heatmap-day" :data-date="d.date" :cx="d.x + layout.cell / 2" :cy="d.y + layout.cell / 2" :r="layout.cell / 2" :class="d.cls"><title>{{ d.title }}</title></circle>
-            <rect v-else data-slot="calendar-heatmap-day" :data-date="d.date" :x="d.x" :y="d.y" :width="layout.cell" :height="layout.cell" :rx="radius" :class="d.cls"><title>{{ d.title }}</title></rect>
-          </template>
-        </g>
-        <g v-if="showLegend" data-slot="calendar-heatmap-legend" stroke-width="1">
-          <text data-slot="calendar-heatmap-legend-text" :x="layout.left" :y="layout.legendTop + layout.legendH / 2" dominant-baseline="middle" class="fill-muted-foreground text-xs">{{ legendText.less }}</text>
-          <template v-for="c in legendCells" :key="c.key">
-            <circle v-if="shapeKey === 'circle'" data-slot="calendar-heatmap-legend-swatch" :cx="c.x + layout.lcell / 2" :cy="c.y + layout.legendH / 2" :r="layout.lcell / 2" :class="c.cls" />
-            <rect v-else data-slot="calendar-heatmap-legend-swatch" :x="c.x" :y="c.y + (layout.legendH - layout.lcell) / 2" :width="layout.lcell" :height="layout.lcell" :rx="radius" :class="c.cls" />
-          </template>
-          <text data-slot="calendar-heatmap-legend-text" :x="layout.left + layout.lessW + legendCells.length * layout.lstep + 2" :y="layout.legendTop + layout.legendH / 2" dominant-baseline="middle" class="fill-muted-foreground text-xs">{{ legendText.more }}</text>
-        </g>
-      </svg>
+      <ChartTooltip :enabled="tooltip" :name="name" :class="fit ? 'w-full' : 'w-fit'">
+        <svg
+          data-slot="calendar-heatmap-svg"
+          role="img"
+          :aria-label="name"
+          :aria-labelledby="labelledby"
+          :viewBox="`0 0 ${layout.W} ${layout.H}`"
+          :width="layout.W"
+          :height="layout.H"
+          class="max-w-none shrink-0 [direction:ltr]"
+        >
+          <g v-if="monthTexts.length" data-slot="calendar-heatmap-months" class="fill-muted-foreground text-xs">
+            <text v-for="(m, i) in monthTexts" :key="i" data-slot="calendar-heatmap-month" :x="m.x" y="8" dominant-baseline="middle">{{ m.text }}</text>
+          </g>
+          <g v-if="weekdayTexts.length" data-slot="calendar-heatmap-weekdays" class="fill-muted-foreground text-xs">
+            <text v-for="d in weekdayTexts" :key="d.day" data-slot="calendar-heatmap-weekday" :x="d.x" :y="d.y" text-anchor="end" dominant-baseline="middle">{{ d.text }}</text>
+          </g>
+          <g data-slot="calendar-heatmap-days" stroke-width="1">
+            <template v-for="d in days" :key="d.key">
+              <circle v-if="shapeKey === 'circle'" data-slot="calendar-heatmap-day" :data-date="d.date" :cx="d.x + layout.cell / 2" :cy="d.y + layout.cell / 2" :r="layout.cell / 2" :class="d.cls" :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></circle>
+              <rect v-else data-slot="calendar-heatmap-day" :data-date="d.date" :x="d.x" :y="d.y" :width="layout.cell" :height="layout.cell" :rx="radius" :class="d.cls" :data-tip="tooltip ? d.title : undefined"><title v-if="!tooltip">{{ d.title }}</title></rect>
+            </template>
+          </g>
+          <g v-if="showLegend" data-slot="calendar-heatmap-legend" stroke-width="1">
+            <text data-slot="calendar-heatmap-legend-text" :x="layout.left" :y="layout.legendTop + layout.legendH / 2" dominant-baseline="middle" class="fill-muted-foreground text-xs">{{ legendText.less }}</text>
+            <template v-for="c in legendCells" :key="c.key">
+              <circle v-if="shapeKey === 'circle'" data-slot="calendar-heatmap-legend-swatch" :cx="c.x + layout.lcell / 2" :cy="c.y + layout.legendH / 2" :r="layout.lcell / 2" :class="c.cls" />
+              <rect v-else data-slot="calendar-heatmap-legend-swatch" :x="c.x" :y="c.y + (layout.legendH - layout.lcell) / 2" :width="layout.lcell" :height="layout.lcell" :rx="radius" :class="c.cls" />
+            </template>
+            <text data-slot="calendar-heatmap-legend-text" :x="layout.left + layout.lessW + legendCells.length * layout.lstep + 2" :y="layout.legendTop + layout.legendH / 2" dominant-baseline="middle" class="fill-muted-foreground text-xs">{{ legendText.more }}</text>
+          </g>
+        </svg>
+      </ChartTooltip>
     </div>
     <p v-for="(msg, i) in messages" :key="i" data-slot="calendar-heatmap-message" class="text-xs text-muted-foreground">{{ msg }}</p>
     <ChartDataTable :visible="showTable"

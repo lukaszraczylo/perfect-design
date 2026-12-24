@@ -47,6 +47,7 @@ const doc: ComponentDoc = {
     { name: 'timeFormatter', type: '(time: Date, context: { kind: "tick" | "tooltip"; unit; locale; timeZone }) => string', description: 'Replaces the date text of ticks and of tooltips, the summary and the data table on a time axis. Format in `context.timeZone`.' },
     { name: 'maxPoints', type: 'number', description: 'Draw at most about this many points, split over the series by size (two at least each), keeping the extremes. The summary, trend and data table use all points.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -193,8 +194,14 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<ScatterChart tooltip label="Sample size and load time" :points="[{ x: 12, y: 340 }, { x: 30, y: 420 }, { x: 45, y: 610 }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'On a time axis tooltips, the summary and the data table give the full date of each point, with the zone name where a clock time happens twice. Axis labels thin out to coarser round steps instead of overlapping.',
     'The plot is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (point and series counts, x and y ranges, trend equations, skipped points).',
     'A visually hidden data table follows the chart with one row per point (label, x, y and size), so every value is readable as text; it is cut at 200 rows and says so in its caption.',
@@ -210,6 +217,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `points` is not an array or an entry has a non-numeric `x` or `y`. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'For moments on x, set `xType="time"` and pass ISO strings or epoch milliseconds; never print a timestamp as a number.',
     'Pass `points` as flat `{ x, y }` objects and group them with `series`, never as nested arrays per series.',
     'Always set `label` (or `title`) to say what the chart shows, and `xTitle` / `yTitle` with the units.',

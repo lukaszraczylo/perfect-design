@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import { nearestIndex, type ChartTipContent } from './tooltip'
@@ -21,6 +21,8 @@ const props = defineProps<{
   content?: (index: number) => ChartTipContent | undefined
 }>()
 
+defineOptions({ inheritAttrs: false })
+const attrs = useAttrs()
 const emit = defineEmits<{ pick: [index: number | null] }>()
 
 const SNAP = 24 // px: a tap this close to a small mark picks it
@@ -71,9 +73,12 @@ function place() {
   }
   const w = box.value?.offsetWidth ?? 0
   const h = box.value?.offsetHeight ?? 0
-  const wide = root.value.clientWidth
+  const host = root.value.getBoundingClientRect()
+  const view = document.documentElement.clientWidth
+  const from = Math.max(0, -host.left)
+  const to = view ? Math.min(root.value.clientWidth, view - host.left) : root.value.clientWidth
   at.value = {
-    left: Math.max(0, Math.min(x - w / 2, wide - w)),
+    left: Math.max(from, Math.min(x - w / 2, to - w)),
     top: y - h - GAP >= 0 ? y - h - GAP : y + GAP,
   }
 }
@@ -93,7 +98,7 @@ function markAt(e: PointerEvent): Element | null {
   let near = SNAP
   for (const el of stops()) {
     const r = el.getBoundingClientRect()
-    if (!r.width && !r.height) continue
+    if ((!r.width && !r.height) || Math.max(r.width, r.height) > SNAP) continue
     const d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2)
     if (d <= near) [best, near] = [el, d]
   }
@@ -155,7 +160,7 @@ function onKeydown(e: KeyboardEvent) {
     role="group"
     tabindex="0"
     :aria-label="name"
-    :class="cn('relative w-full min-w-0 rounded-md', focusRing)"
+    :class="cn('relative w-full min-w-0 rounded-md', focusRing, attrs.class as string | undefined)"
     @pointermove="onPointer"
     @pointerdown="onPointer"
     @pointerleave="onLeave"

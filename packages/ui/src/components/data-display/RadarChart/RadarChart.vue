@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -71,6 +72,8 @@ export interface RadarChartProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<RadarChartProps>(), {
@@ -259,91 +262,93 @@ const rootClass = computed(() => cn(radarChartVariants({ size: sizeKey.value }),
   />
   <figure v-else ref="rootEl" v-bind="rootAttrs" data-slot="radar-chart" :data-variant="variant" :data-shape="shape" :class="rootClass">
     <ChartCaption data-slot="radar-chart" :title="hasTitle ? title : undefined" :description="hasDescription ? description : undefined" :description-id="ids.description" />
-    <svg
-      data-slot="radar-chart-svg"
-      role="img"
-      :aria-label="imageName"
-      :aria-labelledby="labelledby"
-      :aria-describedby="describedby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <g data-slot="radar-chart-grid" fill="none" stroke-width="1" class="stroke-border">
-        <template v-for="ring in rings" :key="ring.k">
-          <circle v-if="shape === 'circle'" data-slot="radar-chart-ring" :cx="cx" :cy="cy" :r="ring.r" />
-          <path v-else data-slot="radar-chart-ring" :d="ring.d" />
-        </template>
-        <line v-for="s in spokes" :key="s.i" data-slot="radar-chart-spoke" :x1="cx" :y1="cy" :x2="s.x" :y2="s.y" />
-      </g>
-      <g data-slot="radar-chart-axes" class="fill-foreground text-xs">
-        <text
-          v-for="l in axisLabels"
-          :key="l.i"
-          data-slot="radar-chart-axis"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        ><tspan
-          v-for="(line, k) in l.lines"
-          :key="k"
-          :x="l.x"
-          :y="r2(l.y + (k - (l.lines.length - 1) / 2) * LINE)"
-        >{{ isolate(line) }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
-      </g>
-      <g
-        v-if="ringLabels.length"
-        data-slot="radar-chart-scale"
-        class="fill-muted-foreground stroke-background text-xs tabular-nums"
-        stroke-width="3"
-        stroke-linejoin="round"
-        paint-order="stroke"
+    <ChartTooltip :enabled="tooltip" :name="imageName" :view-width="W">
+      <svg
+        data-slot="radar-chart-svg"
+        role="img"
+        :aria-label="imageName"
+        :aria-labelledby="labelledby"
+        :aria-describedby="describedby"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
       >
-        <text v-for="l in ringLabels" :key="l.k" data-slot="radar-chart-ring-label" :x="l.x" :y="l.y" dominant-baseline="middle">{{ l.text }}</text>
-      </g>
-      <g v-for="sh in shapes" :key="sh.si" data-slot="radar-chart-series" :data-series="sh.si">
-        <path
-          v-if="sh.d && variant === 'area'"
-          data-slot="radar-chart-area"
-          :d="sh.d"
-          stroke="none"
-          :class="[sh.tone.fillSoft, 'forced-colors:fill-transparent']"
-        />
-        <path
-          v-if="sh.d"
-          data-slot="radar-chart-line"
-          :d="sh.d"
-          fill="none"
-          stroke-width="2"
+        <g data-slot="radar-chart-grid" fill="none" stroke-width="1" class="stroke-border">
+          <template v-for="ring in rings" :key="ring.k">
+            <circle v-if="shape === 'circle'" data-slot="radar-chart-ring" :cx="cx" :cy="cy" :r="ring.r" />
+            <path v-else data-slot="radar-chart-ring" :d="ring.d" />
+          </template>
+          <line v-for="s in spokes" :key="s.i" data-slot="radar-chart-spoke" :x1="cx" :y1="cy" :x2="s.x" :y2="s.y" />
+        </g>
+        <g data-slot="radar-chart-axes" class="fill-foreground text-xs">
+          <text
+            v-for="l in axisLabels"
+            :key="l.i"
+            data-slot="radar-chart-axis"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          ><tspan
+            v-for="(line, k) in l.lines"
+            :key="k"
+            :x="l.x"
+            :y="r2(l.y + (k - (l.lines.length - 1) / 2) * LINE)"
+          >{{ isolate(line) }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
+        </g>
+        <g
+          v-if="ringLabels.length"
+          data-slot="radar-chart-scale"
+          class="fill-muted-foreground stroke-background text-xs tabular-nums"
+          stroke-width="3"
           stroke-linejoin="round"
-          :stroke-dasharray="sh.dash || undefined"
-          :class="[sh.tone.stroke, FORCED_STROKE]"
-        />
-        <template v-for="p in sh.dots" :key="p.i">
-          <circle
-            v-if="sh.marker === 'circle'"
-            data-slot="radar-chart-dot"
-            :cx="p.x" :cy="p.y" :r="markerR"
-            stroke-width="1.5"
-            :class="[sh.tone.fill, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
-          ><title>{{ p.title }}</title></circle>
+          paint-order="stroke"
+        >
+          <text v-for="l in ringLabels" :key="l.k" data-slot="radar-chart-ring-label" :x="l.x" :y="l.y" dominant-baseline="middle">{{ l.text }}</text>
+        </g>
+        <g v-for="sh in shapes" :key="sh.si" data-slot="radar-chart-series" :data-series="sh.si">
           <path
-            v-else
-            data-slot="radar-chart-dot"
-            :data-marker="sh.marker"
-            :d="p.path"
-            stroke-width="1.5"
+            v-if="sh.d && variant === 'area'"
+            data-slot="radar-chart-area"
+            :d="sh.d"
+            stroke="none"
+            :class="[sh.tone.fillSoft, 'forced-colors:fill-transparent']"
+          />
+          <path
+            v-if="sh.d"
+            data-slot="radar-chart-line"
+            :d="sh.d"
+            fill="none"
+            stroke-width="2"
             stroke-linejoin="round"
-            :class="[sh.tone.fill, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
-          ><title>{{ p.title }}</title></path>
-        </template>
-      </g>
-      <g v-if="valueLabels.length" data-slot="radar-chart-values" class="fill-foreground text-xs tabular-nums">
-        <text
-          v-for="l in valueLabels"
-          :key="l.key"
-          data-slot="radar-chart-value"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ l.text }}</text>
-      </g>
-    </svg>
+            :stroke-dasharray="sh.dash || undefined"
+            :class="[sh.tone.stroke, FORCED_STROKE]"
+          />
+          <template v-for="p in sh.dots" :key="p.i">
+            <circle
+              v-if="sh.marker === 'circle'"
+              data-slot="radar-chart-dot"
+              :cx="p.x" :cy="p.y" :r="markerR"
+              stroke-width="1.5"
+              :class="[sh.tone.fill, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
+             :data-tip="tooltip ? p.title : undefined"><title v-if="!tooltip">{{ p.title }}</title></circle>
+            <path
+              v-else
+              data-slot="radar-chart-dot"
+              :data-marker="sh.marker"
+              :d="p.path"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+              :class="[sh.tone.fill, 'stroke-background', FORCED_FILL, FORCED_CANVAS_STROKE]"
+             :data-tip="tooltip ? p.title : undefined"><title v-if="!tooltip">{{ p.title }}</title></path>
+          </template>
+        </g>
+        <g v-if="valueLabels.length" data-slot="radar-chart-values" class="fill-foreground text-xs tabular-nums">
+          <text
+            v-for="l in valueLabels"
+            :key="l.key"
+            data-slot="radar-chart-value"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ l.text }}</text>
+        </g>
+      </svg>
+    </ChartTooltip>
     <ChartMarkerLegend v-if="legendVisible" data-slot="radar-chart-legend" :items="legendItems" />
     <span :id="ids.summary" data-slot="radar-chart-summary" class="sr-only">{{ summary }}</span>
     <ChartDataTable :visible="showTable" :category-header="label('axis')" :labels="labels" :caption="tableCaption" :categories="axes" :series="series" :format="fmtTip" />

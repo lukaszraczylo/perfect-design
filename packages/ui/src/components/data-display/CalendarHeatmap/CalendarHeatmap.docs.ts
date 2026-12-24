@@ -54,6 +54,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -202,8 +203,14 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<CalendarHeatmap tooltip label="Sample deploys per day" :data="[{ date: '2025-01-02', value: 3 }, { date: '2025-01-03', value: 4 }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The grid is one `role="img"` SVG named by `label`, `title`, `aria-label` or `aria-labelledby` (an automatic summary with the range and the total is the fallback when strict mode is off). It sits in a focusable `role="region"` with the same name, so a keyboard user can scroll a wide calendar.',
     'A visually hidden table gives the text alternative by month: total, active days, busiest day and days without data. No value depends on colour.',
     'Every day cell has a native tooltip with the weekday, date and value ("Mon 3 Mar 2025: 12", or "no data"). Cells keep an outline in forced-colors mode and the legend shows every step.',
@@ -217,6 +224,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `start` or `end` is set but is not a real `YYYY-MM-DD` date.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Give every CalendarHeatmap a `label` or a `title`.',
     'Pass `data` as `{ date: "YYYY-MM-DD", value }`; use `start` and `end` so a quiet period still shows its empty days.',
     'Never compute `start` or `end` from the current date inside a server-rendered page without passing it in; the component itself never reads the clock.',

@@ -36,6 +36,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   emits: [{ name: 'select', payload: '[selection: SankeySelection]', description: '{ type: "node", id, label, value } or { type: "link", source, target, value }. Listening makes the parts focusable buttons.' }],
@@ -193,8 +194,14 @@ const doc: ComponentDoc = {
   @select="(picked) => console.info(picked.type)"
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<Sankey tooltip label="Sample traffic flow" :nodes="[{ id: 'web', label: 'Web' }, { id: 'api', label: 'API' }]" :links="[{ source: 'web', target: 'api', value: 30 }]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The drawing is one SVG `role="img"` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by an automatic summary (nodes, flows, layers).',
     'A visually hidden table lists every flow as From, To and Value (first 200 rows). It is the text alternative; the nodes and ribbons also carry native tooltips ("Shipped to Lost: 10").',
     'Colour is never the only signal: every node that has room is labelled with its name and value, ribbons are matched to their ends by position and tooltip, and the table names every flow. Ribbon tints stay at 45 percent or less so labels over them keep their contrast in light and dark.',
@@ -207,6 +214,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `links` is not an array of flows. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Pass `links` as `{ source, target, value }` with ids that name the nodes; add `nodes` only to set labels.',
     'Values must be numbers above zero. Do not pass flows that loop back (A to B to A); they are dropped.',
     'Always set `label` or `title`; use `valueFormatter` for units.',

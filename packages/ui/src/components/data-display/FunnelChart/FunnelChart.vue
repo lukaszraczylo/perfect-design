@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -66,6 +67,8 @@ export interface FunnelChartProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<FunnelChartProps>(), {
@@ -312,44 +315,46 @@ const rootClass = computed(() => cn(funnelChartVariants({ size: sizeKey.value })
     :class="rootClass"
   >
     <ChartCaption data-slot="funnel-chart" :title="hasTitle ? title : undefined" :description="hasDescription ? description : undefined" :description-id="ids.description" />
-    <svg
-      data-slot="funnel-chart-svg"
-      role="img"
-      :aria-label="imageName"
-      :aria-labelledby="labelledby"
-      :aria-describedby="describedby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <g data-slot="funnel-chart-stages">
-        <template v-for="s in shapes" :key="s.i">
-          <path
-            v-if="s.d"
-            data-slot="funnel-chart-stage"
-            :data-index="s.i"
-            :d="s.d"
-            :class="[s.tone, FORCED_FILL]"
-          ><title>{{ s.title }}</title></path>
-        </template>
-      </g>
-      <g data-slot="funnel-chart-labels" class="text-xs tabular-nums">
-        <template v-for="t in texts" :key="t.key">
-          <rect
-            v-if="t.chip"
-            data-slot="funnel-chart-chip"
-            :x="t.chip.x" :y="t.chip.y" :width="t.chip.w" :height="t.chip.h"
-            rx="3"
-            class="fill-background stroke-border"
-            stroke-width="1"
-          />
-          <text
-            :data-slot="`funnel-chart-${t.kind === 'chip' ? 'label' : t.kind}`"
-            :x="t.x" :y="t.y" :text-anchor="t.anchor" dominant-baseline="middle"
-            :class="t.kind === 'conv' ? 'fill-muted-foreground' : 'fill-foreground'"
-          >{{ isolate(t.text) }}<title v-if="t.full">{{ t.full }}</title></text>
-        </template>
-      </g>
-    </svg>
+    <ChartTooltip :enabled="tooltip" :name="imageName" :view-width="W">
+      <svg
+        data-slot="funnel-chart-svg"
+        role="img"
+        :aria-label="imageName"
+        :aria-labelledby="labelledby"
+        :aria-describedby="describedby"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
+      >
+        <g data-slot="funnel-chart-stages">
+          <template v-for="s in shapes" :key="s.i">
+            <path
+              v-if="s.d"
+              data-slot="funnel-chart-stage"
+              :data-index="s.i"
+              :d="s.d"
+              :class="[s.tone, FORCED_FILL]"
+             :data-tip="tooltip ? s.title : undefined"><title v-if="!tooltip">{{ s.title }}</title></path>
+          </template>
+        </g>
+        <g data-slot="funnel-chart-labels" :class="['text-xs tabular-nums', tooltip && 'pointer-events-none']">
+          <template v-for="t in texts" :key="t.key">
+            <rect
+              v-if="t.chip"
+              data-slot="funnel-chart-chip"
+              :x="t.chip.x" :y="t.chip.y" :width="t.chip.w" :height="t.chip.h"
+              rx="3"
+              class="fill-background stroke-border"
+              stroke-width="1"
+            />
+            <text
+              :data-slot="`funnel-chart-${t.kind === 'chip' ? 'label' : t.kind}`"
+              :x="t.x" :y="t.y" :text-anchor="t.anchor" dominant-baseline="middle"
+              :class="t.kind === 'conv' ? 'fill-muted-foreground' : 'fill-foreground'"
+            >{{ isolate(t.text) }}<title v-if="t.full">{{ t.full }}</title></text>
+          </template>
+        </g>
+      </svg>
+    </ChartTooltip>
     <span :id="ids.summary" data-slot="funnel-chart-summary" class="sr-only">{{ summary }}</span>
     <ChartDataTable :visible="showTable" :category-header="label('stage')" :labels="labels" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
   </figure>

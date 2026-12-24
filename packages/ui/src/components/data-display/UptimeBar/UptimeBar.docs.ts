@@ -21,6 +21,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Locale for the counts and plurals. Default: the `ConfigProvider` locale, else English.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text such as `noChecks`, `checks`, `up` and `down` (`chart.*` keys). `stateLabels` wins for state names.' },
     { name: 'maxSegments', type: 'number', description: 'Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check. Without it, neighbours merge only when the failures do not fit the width.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   slots: [{ name: 'summary', props: '{ total: number; counts: Record<state, number>; text: string }', description: 'Replaces the visible summary line. The accessible name is unchanged; use `summary` to change both.' }],
@@ -71,8 +72,14 @@ const doc: ComponentDoc = {
   :segments="[{ state: 'up' }, { state: 'up' }, { state: 'up' }, { state: 'down' }, { state: 'up' }, { state: 'up' }, { state: 'up' }, { state: 'up' }]"
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<UptimeBar tooltip label="Sample checks" :segments="['up', 'up', 'down', 'up']" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'The strip is a `role="img"` named "<label>: <summary>", so a screen reader gets the counts without 200 separate stops. Segments are not focusable.',
     'State never relies on colour alone: the summary line shows the counts as text and each segment has a native tooltip with its label and state name. Touch and keyboard users read the summary.',
     'The success, warning and destructive fills and the muted track are semantic tokens, checked in every theme. No animation.',
@@ -84,6 +91,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `segments` is not an array. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Pass `segments` oldest first, one per check or period; add `label` (time or day) so tooltips are useful.',
     'Always set `label`; compute figures such as an uptime percentage yourself and pass them as `summary`.',
     'Translate state names with `stateLabels`; use `StatusDot` for one current state instead.',

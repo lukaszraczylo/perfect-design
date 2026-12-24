@@ -33,6 +33,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -118,8 +119,14 @@ const grid = days.map((_, r) => weeks.map((_, c) => ((r * 7 + c * 13) % 11 < 3 ?
   :labels="{ noData: 'Keine Daten' }"
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` shows each value on hover, tap and keyboard.',
+      code: `<Heatmap tooltip label="Sample requests by hour" :values="[[1, 4, 2], [3, 0, 5]]" />`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
     'Native table semantics: row and column labels are `<th scope>`, cells are `<td>`; a visually hidden `<caption>` carries `label` or an automatic summary.',
     'Each cell contains its value as visually hidden text ("no data" for empty cells), so colour is never the only carrier; the swatch has a native tooltip.',
     'The grid sits in a focusable `role="region"` (named by `label` or the summary) that scrolls horizontally, so a wide heatmap never widens the page and keyboard users can scroll it. Text is 12px; the legend uses tabular figures.',
@@ -132,6 +139,7 @@ const grid = days.map((_, r) => weeks.map((_, c) => ((r * 7 + c * 13) % 11 < 3 ?
     'Throws a ContractError when `values` is not an array of rows (each row an array). An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'Pass `values` as rows × columns; use null for missing cells (zero is also drawn as empty).',
     'Provide `rowLabels`/`colLabels` so the table is understandable to screen readers.',
     'Use `shape="circle"` for sparse matrices and `gap="lg"` to separate cells further; keep squares for dense calendars. `levels` already sets the number of intensity steps (1 to 5), so there is no separate `scale` prop.',

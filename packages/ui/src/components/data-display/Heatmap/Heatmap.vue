@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartTooltip from '../_chart/ChartTooltip.vue'
 import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
@@ -56,6 +57,8 @@ export interface HeatmapProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Value box on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<HeatmapProps>(), {
@@ -228,39 +231,41 @@ const summary = computed(() => {
     :data-fill="filling ? '' : undefined"
     :class="cn('relative flex max-w-full min-w-0 flex-col gap-2 overflow-x-auto focus-visible:ring-inset', fit ? 'w-full' : 'w-fit', focusRing, $props.class)"
   >
-    <table
-      ref="tableEl"
-      data-slot="heatmap-table"
-      :role="fit ? 'table' : undefined"
-      :class="fit ? ['grid w-full justify-start text-xs text-muted-foreground', heatmapFitGapClass[gapKey]] : tableClass"
-      :style="fit ? fitTableStyle : undefined"
-    >
-      <caption class="sr-only">{{ label || summary }}</caption>
-      <thead v-if="hasColLabels" :class="fit ? 'contents' : undefined" :role="fit ? 'rowgroup' : undefined">
-        <tr :class="fit ? 'contents' : undefined" :role="fit ? 'row' : undefined">
-          <td v-if="hasRowLabels" :role="fit ? 'presentation' : undefined" />
-          <th
-            v-for="c in cols"
-            :key="c"
-            data-slot="heatmap-col-label"
-            scope="col"
-            :role="fit ? 'columnheader' : undefined"
-            :class="fit ? ['flex min-w-0 p-0 font-normal whitespace-nowrap', colLabelAlign(c - 1)] : 'whitespace-nowrap p-0 text-start font-normal'"
-          >
-            <span :class="labelShown(c - 1) ? '' : 'sr-only'">{{ colName(c - 1) }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody :class="fit ? 'contents' : undefined" :role="fit ? 'rowgroup' : undefined">
-        <tr v-for="(row, r) in grid" :key="r" data-slot="heatmap-row" :class="fit ? 'contents' : undefined" :role="fit ? 'row' : undefined">
-          <th v-if="hasRowLabels" data-slot="heatmap-row-label" scope="row" :role="fit ? 'rowheader' : undefined" :class="fit ? 'flex items-center justify-end pe-1 font-normal whitespace-nowrap' : 'whitespace-nowrap pe-1 text-end font-normal'">{{ row.label }}</th>
-          <td v-for="(cell, c) in row.cells" :key="c" data-slot="heatmap-cell" :role="fit ? 'cell' : undefined" :data-empty="cell.value === null ? 'true' : undefined" class="p-0">
-            <span class="sr-only">{{ cell.text }}</span>
-            <span data-slot="heatmap-swatch" :title="cell.title" aria-hidden="true" :class="[fit ? fitCellClass : cellClass, cell.cls, FORCED_SWATCH]" />
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <ChartTooltip :enabled="tooltip" :name="label || summary">
+      <table
+        ref="tableEl"
+        data-slot="heatmap-table"
+        :role="fit ? 'table' : undefined"
+        :class="fit ? ['grid w-full justify-start text-xs text-muted-foreground', heatmapFitGapClass[gapKey]] : tableClass"
+        :style="fit ? fitTableStyle : undefined"
+      >
+        <caption class="sr-only">{{ label || summary }}</caption>
+        <thead v-if="hasColLabels" :class="fit ? 'contents' : undefined" :role="fit ? 'rowgroup' : undefined">
+          <tr :class="fit ? 'contents' : undefined" :role="fit ? 'row' : undefined">
+            <td v-if="hasRowLabels" :role="fit ? 'presentation' : undefined" />
+            <th
+              v-for="c in cols"
+              :key="c"
+              data-slot="heatmap-col-label"
+              scope="col"
+              :role="fit ? 'columnheader' : undefined"
+              :class="fit ? ['flex min-w-0 p-0 font-normal whitespace-nowrap', colLabelAlign(c - 1)] : 'whitespace-nowrap p-0 text-start font-normal'"
+            >
+              <span :class="labelShown(c - 1) ? '' : 'sr-only'">{{ colName(c - 1) }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody :class="fit ? 'contents' : undefined" :role="fit ? 'rowgroup' : undefined">
+          <tr v-for="(row, r) in grid" :key="r" data-slot="heatmap-row" :class="fit ? 'contents' : undefined" :role="fit ? 'row' : undefined">
+            <th v-if="hasRowLabels" data-slot="heatmap-row-label" scope="row" :role="fit ? 'rowheader' : undefined" :class="fit ? 'flex items-center justify-end pe-1 font-normal whitespace-nowrap' : 'whitespace-nowrap pe-1 text-end font-normal'">{{ row.label }}</th>
+            <td v-for="(cell, c) in row.cells" :key="c" data-slot="heatmap-cell" :role="fit ? 'cell' : undefined" :data-empty="cell.value === null ? 'true' : undefined" class="p-0">
+              <span class="sr-only">{{ cell.text }}</span>
+              <span data-slot="heatmap-swatch" :title="tooltip ? undefined : cell.title" :data-tip="tooltip ? cell.title : undefined" aria-hidden="true" :class="[fit ? fitCellClass : cellClass, cell.cls, FORCED_SWATCH]" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ChartTooltip>
     <div v-if="showLegend" data-slot="heatmap-legend" class="flex items-center gap-1 text-xs text-muted-foreground tabular-nums" :style="legendInset > 0 ? { paddingInlineStart: `${legendInset}px` } : undefined" aria-hidden="true">
       <span>{{ legendText.less }}</span>
       <span v-for="(c, i) in legend" :key="i" data-slot="heatmap-legend-swatch" :class="[legendCellClass, c, FORCED_SWATCH]" />
