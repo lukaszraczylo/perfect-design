@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick, onErrorCaptured, ref } from 'vue'
 import { configureStrictMode } from '../../../lib/contract'
 import { ChatMessage } from '../ChatMessage'
 import { ChatThread } from './index'
+import doc from './ChatThread.docs'
 
 interface Msg {
   id: number
@@ -681,5 +682,15 @@ describe('ChatThread contract', () => {
     await open({}, { default: () => 'x' })
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+})
+
+describe('ChatThread docs', () => {
+  it('shows the message text in the windowed history example', () => {
+    const example = doc.examples.find((e) => e.title === 'Long history rendered in windows')!
+    const Demo = { components: { ChatThread, ChatMessage }, setup: () => example.state!(), template: example.code }
+    const w = mount(Demo)
+    expect(w.text()).toContain('Sample message 40')
+    w.unmount()
   })
 })

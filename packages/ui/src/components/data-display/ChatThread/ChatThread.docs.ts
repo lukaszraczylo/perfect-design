@@ -216,7 +216,7 @@ const older = () => {
       title: 'Long history rendered in windows',
       description: '`window-size` keeps the DOM small: only the latest messages render until the reader asks for more.',
       code: `<ChatThread label="Sample conversation" class="h-64" item-key="id" :window-size="5" :messages="messages">
-  <template #message="{ message }"><ChatMessage role="user" :content="message.text" /></template>
+  <template #message="{ message }"><ChatMessage role="user" :markdown="message.text" /></template>
 </ChatThread>`,
       script: `const messages = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, text: "Sample message " + (i + 1) }))`,
       state: () => ({ messages: Array.from({ length: 40 }, (_, i) => ({ id: i + 1, text: `Sample message ${i + 1}` })) }),
