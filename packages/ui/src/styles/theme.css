@@ -271,6 +271,7 @@
     text-rendering: optimizeLegibility;
   }
   /* What an opaque layer inside a panel must match (sticky and pinned table cells). Unset on the page itself. */
+  :where(.dark, [data-theme], [data-palette], [data-style]) { --pd-surface: var(--background); }
   [data-slot="card"]:not([data-variant="outline"], [data-variant="ghost"]) { --pd-surface: var(--card); }
   [data-slot="card"][data-variant="filled"] { --pd-surface: var(--muted); }
   :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]) { --pd-surface: var(--popover); }
