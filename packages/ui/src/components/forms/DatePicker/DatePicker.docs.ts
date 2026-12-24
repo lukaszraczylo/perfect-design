@@ -14,7 +14,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'modelValue', type: 'Date | null', description: 'v-model. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.' },
     { name: 'placeholder', type: 'string', default: "'Pick a date'", description: 'Text shown while empty.' },
-    { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Unknown tags fall back to the runtime default.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else `en`. Unknown tags fall back to the runtime default.' },
     { name: 'format', type: 'Intl.DateTimeFormatOptions', default: "{ dateStyle: 'medium' }", description: 'How the value is displayed. Invalid option combinations fall back to a default format.' },
     { name: 'name', type: 'string', description: 'Form field name. Adds a hidden input that submits the day as an ISO date (`2024-05-01`) with a native form. A required, empty picker blocks the submit.' },
     { name: 'min', type: 'Date', description: 'Earliest selectable day.' },
@@ -36,6 +36,10 @@ const doc: ComponentDoc = {
     { name: 'clearLabel', type: 'string', default: "'Clear date'", description: 'aria-label of the clear button.' },
     { name: 'requiredLabel', type: 'string', default: "'Required'", description: 'Visually hidden description announced with the trigger while `required` (translate it).' },
     { name: 'dialogLabel', type: 'string', default: "'Choose date'", description: 'aria-label of the dropdown dialog.' },
+    { name: 'captionLayout', type: "'label' | 'dropdown'", default: "'label'", description: '`dropdown` turns the calendar headings into month and year selects. Unknown values fall back to `label`.' },
+    { name: 'weekNumbers', type: 'boolean', default: 'false', description: 'Adds a column with the ISO week number to the calendar.' },
+    { name: 'calendarLabels', type: 'Partial<CalendarLabels>', description: 'Built-in text of the calendar (`previous`, `next`, `rangeStart`, `rangeBlocked`, `week`, `weekShort`, `month`, `year`). Also read from the ConfigProvider as `calendar.<key>`.' },
+    { name: 'numberOfMonths', type: '1 | 2 | 3', default: '1', description: 'Months shown side by side in the dropdown.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the trigger button with tailwind-merge.' },
   ],
   emits: [
@@ -66,6 +70,14 @@ const due = ref(null)`,
         weekend: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
         due: ref<Date | null>(null),
       }),
+    },
+    {
+      title: 'Far dates and several months',
+      description: '`captionLayout="dropdown"` jumps to a month and a year. `numberOfMonths` and `weekNumbers` go to the calendar, and `calendarLabels` translates it.',
+      code: `<div class="grid min-h-96 max-w-xs content-start gap-2">
+  <DatePicker aria-label="Date of birth" caption-layout="dropdown" :max="new Date(2010, 11, 31)" />
+  <DatePicker aria-label="Start date" :number-of-months="2" week-numbers :calendar-labels="{ week: 'Calendar week', weekShort: 'CW' }" />
+</div>`,
     },
     {
       title: 'Format and locale',
@@ -121,6 +133,8 @@ const due = ref(null)`,
   ],
   llmNotes: [
     'Use `v-model` with `Date | null`; never mutate the Date in place.',
+    'For a birth date set `captionLayout="dropdown"` with `max`; `numberOfMonths`, `weekNumbers` and `calendarLabels` configure the calendar.',
+    'Inside a native form, a reset restores the initial value and emits it.',
     'Wrap in `Field` with a label; add `clearable` for optional dates.',
     'Restrict dates with `min`/`max`/`isDateDisabled`, not by validating after the fact.',
     'Use `locale` and `format` for display; do not format the Date yourself for the trigger text.',

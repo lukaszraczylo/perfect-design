@@ -15,6 +15,7 @@ const emit = defineEmits<{ invalid: [] }>()
     autocomplete="off"
     :name="name"
     :value="value"
+    :default-value.prop="value"
     :required="required"
     :disabled="disabled"
     @invalid="emit('invalid')"

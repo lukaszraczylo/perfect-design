@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, getCurrentInstance, nextTick, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { faXmark } from '../../../lib/icons'
 import { floatingSurface, focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
-import Calendar from '../Calendar/Calendar.vue'
-import { formatDateIntl, formatISODate, toSingle, type CalendarValue } from '../Calendar/dateMath'
+import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
+import { formatDateIntl, formatISODate, isSameDay, toSingle, type CalendarValue } from '../Calendar/dateMath'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
+import { useFormReset } from '../Field/useFormReset'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -33,6 +34,14 @@ export interface DatePickerProps {
   isDateDisabled?: (date: Date) => boolean
   /** First weekday, 0 (Sunday) - 6 (Saturday). Default from the locale. */
   weekStart?: number
+  /** Months shown side by side in the dropdown: 1, 2 or 3. */
+  numberOfMonths?: CalendarProps['numberOfMonths']
+  /** Adds a column with the ISO week number to the calendar. */
+  weekNumbers?: boolean
+  /** `dropdown` turns the calendar headings into month and year selects. */
+  captionLayout?: CalendarProps['captionLayout']
+  /** Built-in text of the calendar; see `Calendar` `labels`. */
+  calendarLabels?: Partial<CalendarLabels>
   /** Show a clear button while a value is set. */
   clearable?: boolean
   disabled?: boolean
@@ -70,6 +79,8 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
   shape: 'rounded',
   status: 'default',
   align: 'start',
+  numberOfMonths: 1,
+  captionLayout: 'label',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: Date | null]
@@ -83,7 +94,7 @@ const placeholderText = computed(() => props.placeholder ?? labels.value.placeho
 const clearText = computed(() => props.clearLabel ?? labels.value.clear)
 const requiredText = computed(() => props.requiredLabel ?? labels.value.required)
 const dialogText = computed(() => props.dialogLabel ?? labels.value.dialog)
-const localeTag = computed(() => props.locale ?? config.value.locale)
+const localeTag = computed(() => props.locale ?? config.value.locale ?? 'en')
 const wantedSize = computed<DatePickerSize>(() => props.size ?? (DATE_PICKER_SIZES.includes(config.value.size as DatePickerSize) ? (config.value.size as DatePickerSize) : 'md'))
 
 const control = useFieldControl({ invalid: () => props.invalid || props.status === 'error', disabled: () => props.disabled, required: () => props.required })
@@ -111,10 +122,20 @@ const { rootRef, triggerRef, calendarRef, isOpen, setOpen, toggle, onKeydown, on
 })
 useRequirePickerName('DatePicker', () => triggerRef.value, valueId, () => ({ clearable: props.clearable, clearLabel: clearText.value, dialogLabel: dialogText.value }))
 
+const instance = getCurrentInstance()
 function commit(next: Date | null) {
   inner.value = next
   emit('update:modelValue', next)
+  // A controlled parent that ignores the update keeps the old prop: show that, not our optimistic value.
+  const vnodeProps = instance?.vnode.props ?? {}
+  if ('modelValue' in vnodeProps || 'model-value' in vnodeProps) void nextTick(() => (inner.value = props.modelValue))
 }
+
+const initial = toSingle(props.modelValue)
+useFormReset(rootRef, () => {
+  if (isSameDay(initial, value.value) || (!initial && !value.value)) return
+  commit(initial)
+})
 
 function onPick(v: CalendarValue) {
   if (v instanceof Date) commit(v)
@@ -205,6 +226,10 @@ const CLEAR =
         :max="max"
         :is-date-disabled="isDateDisabled"
         :week-start="weekStart"
+        :number-of-months="numberOfMonths"
+        :week-numbers="weekNumbers"
+        :caption-layout="captionLayout"
+        :labels="calendarLabels"
         :locale="localeTag"
         @update:model-value="onPick"
         @select="setOpen(false, true)"
