@@ -239,6 +239,8 @@ Use \`Markdown\` for prose with code fences, \`CodeViewer\` to show plain source
     { name: 'rounded', type: "'none' | 'sm' | 'md' | 'full'", default: "'md'", description: 'Corner radius of rectangular nodes and boxes. `full` makes pills. Shapes that are round by definition (stadium, circle) are not affected.' },
     { name: 'tone', type: TONE, default: "'neutral'", description: 'Accent of nodes that the source does not style itself: the outline colour (outline), the tint (filled, soft). Ignored by `mono`. Pie slices use the categorical chart colours.' },
     { name: 'fit', type: "'width' | 'scroll' | 'auto'", default: "'width'", description: '`width` scales the SVG down to the container (viewBox); `scroll` keeps the natural size inside a focusable, named scroll region; `auto` is `width` until the scale would fall below 0.6 (`MERMAID_AUTO_MIN_SCALE`), then `scroll`. The resolved value is on the root as `data-fit`.' },
+    { name: 'zoomable', type: 'boolean', default: 'false', description: 'Adds Zoom out, Zoom in and Reset zoom buttons and a focusable viewport: drag, touch or arrow keys pan; pinch, Ctrl or Command plus wheel, + and - zoom; 0 resets.' },
+    { name: 'labels', type: 'MermaidDiagramLabels', description: 'Built-in strings (buttons, error titles, region names) to replace. Also set by `ConfigProvider` as `mermaidDiagram.<key>`. Parser messages and the text version stay English.' },
     { name: 'showSource', type: 'boolean', default: 'false', description: 'Show the Mermaid source below the diagram (read-only, with a copy button). Readers can also toggle it with the "Show source" button.' },
     { name: 'showCode', type: 'boolean', default: 'false', description: 'Alias of `showSource`.' },
     { name: 'showTable', type: 'boolean', default: 'false', description: 'Show the text version (nodes and connections, participants and messages, slices with values) as visible content. It is always in the page for screen readers; this makes it visible too. Readers can toggle it with the "Show as text" button.' },
@@ -256,6 +258,16 @@ Use \`Markdown\` for prose with code fences, \`CodeViewer\` to show plain source
     { name: 'rendered', payload: "[event: { type: string; nodes: number; edges: number }]", description: 'The diagram was drawn, on mount and after every change of the source or the options. `type` is `flowchart`, `sequence`, `pie`, `state`, `er`, `class`, `gantt`, `mindmap`, `timeline` or `journey`.' },
   ],
   examples: [
+    {
+      title: 'Zoom and pan',
+      description: 'Sample data. `zoomable` lets a large diagram be read on a small screen.',
+      code: `<MermaidDiagram zoomable title="Sample booking flow" source="flowchart LR&#10;  A[Booking received] --> B[Assign driver] --> C[Load pallets] --> D[Depart depot] --> E[Delivery confirmed]" />`,
+    },
+    {
+      title: 'Translated labels',
+      description: '`labels` replaces built-in strings; anything left out stays English.',
+      code: `<MermaidDiagram title="Beispiel" source="flowchart LR&#10;  A[Start] --> B[Ende]" :labels="{ showText: 'Als Text zeigen', hideText: 'Text ausblenden', showSource: 'Quelle zeigen', hideSource: 'Quelle ausblenden' }" />`,
+    },
     one('flow', FLOW, 'Flowchart', 'A flowchart with a decision, labels, a database and a stadium. Sample content.', '<MermaidDiagram :source="flow" title="Booking flow (sample)" />'),
     one('shapes', SHAPES, 'Flowchart: node shapes', 'All eleven node shapes. Each shape is also named in the text version, so meaning does not depend on the outline.', '<MermaidDiagram :source="shapes" title="Node shapes" fit="scroll" />'),
     one('edges', EDGES, 'Flowchart: edge types', 'Solid, plain, dotted, thick, circle end, cross end, both ways and labelled. Dotted and thick lines differ by pattern and weight, not colour.', '<MermaidDiagram :source="edges" title="Edge types" fit="scroll" />'),
@@ -392,6 +404,7 @@ Use \`Markdown\` for prose with code fences, \`CodeViewer\` to show plain source
     'Use `variant="mono"` for print-like output and `variant="soft"` inside cards that already have a border.',
     'Handle `@error` when the source comes from users; read `line` and `column` to point at the mistake.',
     'Import `parseMermaid` and `renderModel` to validate or inspect a source without mounting the component.',
+    'Add `zoomable` when a diagram is larger than its container and must stay readable; translate with `labels` or `ConfigProvider` keys `mermaidDiagram.<key>`.',
     'Keep diagrams under the default 300 nodes; raise `maxNodes` deliberately.',
   ],
   replaces: ['mermaid.js client-side rendering', 'hand-drawn SVG diagrams', 'pre-rendered diagram images'],

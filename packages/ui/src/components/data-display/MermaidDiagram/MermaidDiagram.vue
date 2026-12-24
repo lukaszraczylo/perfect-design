@@ -3,9 +3,12 @@ import { computed, onMounted, ref, useId, watch } from 'vue'
 import { Primitive } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
+import { faMinus, faPlus } from '../../../lib/icons'
+import { fillTemplate, mergeLabels } from '../../../lib/plural'
 import { focusRing } from '../../../lib/styles'
 import Button from '../../primitives/Button/Button.vue'
 import CodeViewer from '../CodeViewer/CodeViewer.vue'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useMountedCheck } from '../_shared/contract'
 import DiagramCanvas from '../_diagram/DiagramCanvas.vue'
 import { isVariant } from '../_diagram/palette'
@@ -15,6 +18,8 @@ import { oneOf } from '../_chart/chartKit'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { parseMermaid, type MermaidAst } from './parse'
 import { renderModel } from './render'
+import { DEFAULT_MERMAID_LABELS } from './labels'
+import { useZoomPan, ZOOM_MAX, ZOOM_STEP } from './useZoomPan'
 import type { MermaidDiagramBaseProps, MermaidErrorEvent, MermaidRenderedEvent } from './types'
 import { MERMAID_AUTO_MIN_SCALE, MERMAID_DENSITIES, MERMAID_EDGE_STYLES, MERMAID_FITS, MERMAID_ROUNDED, MERMAID_SIZES, mermaidDiagramVariants } from './variants'
 
@@ -35,6 +40,7 @@ const props = withDefaults(defineProps<MermaidDiagramProps>(), {
   maxEdges: 600,
   maxSourceLength: 100_000,
   maxLineLength: 2000,
+  zoomable: false,
   as: 'figure',
 })
 const emit = defineEmits<{
@@ -48,6 +54,10 @@ useMountedCheck(
   () => requireText('MermaidDiagram', 'source', props.source, 'Pass the Mermaid text, for example `source="flowchart TD\\n  A[Start] --> B[Done]"`.'),
   [() => props.source],
 )
+
+const configured = useConfigLabels('mermaidDiagram', DEFAULT_MERMAID_LABELS)
+const L = computed(() => mergeLabels(configured.value, props.labels))
+const t = (key: keyof typeof DEFAULT_MERMAID_LABELS, values: Record<string, string>) => fillTemplate(L.value[key], values)
 
 const uid = useId()
 const variant = computed(() => (isVariant(props.variant) ? props.variant : 'outline'))
@@ -127,6 +137,14 @@ const view = computed<View>(() => {
 const model = computed(() => view.value.drawn?.model)
 const error = computed(() => view.value.error)
 
+const {
+  box: zoomBox, scale, zoom, zoomBy, reset: resetZoom, pointerdown, pointermove, pointerup, wheel, keydown,
+} = useZoomPan(() => {
+  const natural = model.value?.width ?? 0
+  return requestedFit.value !== 'scroll' && available.value > 0 && natural > 0 ? Math.min(1, available.value / natural) : 1
+})
+watch(() => props.source, resetZoom)
+
 const visibleTitle = computed(() => props.title?.trim() || model.value?.title || view.value.drawn?.ast.meta.title || undefined)
 const accessibleName = computed(() => props.title?.trim() || view.value.drawn?.ast.meta.accTitle || visibleTitle.value || model.value!.summary)
 const accessibleDescription = computed(() => {
@@ -154,10 +172,10 @@ const captionTag = computed(() => (props.as === 'figure' ? 'figcaption' : 'div')
 // These are read only while an error is shown (the template guards them with v-if="error").
 const errorTitle = computed(() => {
   const e = error.value!
-  if (e.code === 'unsupported') return `Diagram type not supported: ${e.diagramType}`
-  if (e.code === 'empty') return 'Nothing to draw'
-  if (e.code === 'limit') return 'Diagram is too large'
-  return `Syntax error at line ${e.line}, column ${e.column}`
+  if (e.code === 'unsupported') return t('errorUnsupported', { type: String(e.diagramType) })
+  if (e.code === 'empty') return L.value.errorEmpty
+  if (e.code === 'limit') return L.value.errorLimit
+  return t('errorSyntax', { line: String(e.line), column: String(e.column) })
 })
 const quiet = computed(() => error.value!.code === 'unsupported' || error.value!.code === 'empty')
 const caret = computed(() => ' '.repeat(Math.max(0, error.value!.column - 1)) + '^')
@@ -192,17 +210,44 @@ const sourceId = computed(() => `${uid}-source`)
     >
       <p data-slot="mermaid-diagram-error-title" class="font-medium">{{ errorTitle }}</p>
       <p data-slot="mermaid-diagram-error-message" class="mt-1 break-words">{{ error.message }}</p>
-      <pre v-if="showLine" data-slot="mermaid-diagram-error-line" role="group" tabindex="0" aria-label="Source line with the error" :class="cn('mt-2 overflow-x-auto rounded-sm bg-card p-2 font-mono text-xs', focusRing)"><code>{{ error.line }} | {{ error.sourceLine }}</code><template v-if="showCaret">{{ '\n' }}<span aria-hidden="true" class="text-destructive">{{ ' '.repeat(String(error.line).length + 3) + caret }}</span></template></pre>
+      <pre v-if="showLine" data-slot="mermaid-diagram-error-line" role="group" tabindex="0" :aria-label="L.errorLine" :class="cn('mt-2 overflow-x-auto rounded-sm bg-card p-2 font-mono text-xs', focusRing)"><code>{{ error.line }} | {{ error.sourceLine }}</code><template v-if="showCaret">{{ '\n' }}<span aria-hidden="true" class="text-destructive">{{ ' '.repeat(String(error.line).length + 3) + caret }}</span></template></pre>
     </div>
 
     <template v-else-if="model">
       <div ref="box" data-slot="mermaid-diagram-box" class="min-w-0">
+        <template v-if="zoomable">
+          <div role="group" :aria-label="L.zoomControls" data-slot="mermaid-diagram-zoom" class="mb-2 flex flex-wrap items-center gap-1">
+            <Button variant="outline" size="icon-sm" :aria-label="L.zoomOut" :icon-start="faMinus" @click="zoomBy(1 / ZOOM_STEP)" />
+            <span data-slot="mermaid-diagram-zoom-level" role="status" class="min-w-12 text-center tabular-nums text-muted-foreground">{{ Math.round(scale * 100) }}%</span>
+            <Button variant="outline" size="icon-sm" :aria-label="L.zoomIn" :icon-start="faPlus" :disabled="scale >= ZOOM_MAX" @click="zoomBy(ZOOM_STEP)" />
+            <Button variant="outline" size="sm" :disabled="zoom === null" @click="resetZoom">{{ L.zoomReset }}</Button>
+          </div>
+          <div
+            ref="zoomBox"
+            data-slot="mermaid-diagram-viewport"
+            role="region"
+            tabindex="0"
+            dir="ltr"
+            :aria-label="t('zoomable', { name: accessibleName })"
+            :class="cn('max-h-96 min-w-0 cursor-grab touch-pan-x touch-pan-y overflow-auto rounded-sm active:cursor-grabbing', focusRing)"
+            @keydown="keydown"
+            @wheel="wheel"
+            @pointerdown="pointerdown"
+            @pointermove="pointermove"
+            @pointerup="pointerup"
+            @pointercancel="pointerup"
+          >
+            <div class="flex w-max min-w-full justify-center">
+              <DiagramCanvas :model="model" :variant="variant" fit="scroll" :scale="scale" :uid="uid" :title="accessibleName" :description="accessibleDescription" />
+            </div>
+          </div>
+        </template>
         <div
-          v-if="fit === 'scroll'"
+          v-else-if="fit === 'scroll'"
           data-slot="mermaid-diagram-viewport"
           role="region"
           tabindex="0"
-          :aria-label="`${accessibleName}, scrollable diagram`"
+          :aria-label="t('scrollable', { name: accessibleName })"
           :class="cn('min-w-0 overflow-auto rounded-sm', focusRing)"
         >
           <DiagramCanvas :model="model" :variant="variant" fit="scroll" :uid="uid" :title="accessibleName" :description="accessibleDescription" />
@@ -230,7 +275,7 @@ const sourceId = computed(() => `${uid}-source`)
     </template>
 
     <div v-if="sourceOpen" :id="sourceId" data-slot="mermaid-diagram-source" class="min-w-0">
-      <CodeViewer :source="source" language="plain" filename="diagram.mmd" label="Mermaid source" :line-numbers="true" :foldable="false" />
+      <CodeViewer :source="source" language="plain" filename="diagram.mmd" :label="L.sourceName" :line-numbers="true" :foldable="false" />
     </div>
 
     <div v-if="model || error" data-slot="mermaid-diagram-controls" class="flex flex-wrap items-center gap-1">
@@ -241,14 +286,14 @@ const sourceId = computed(() => `${uid}-source`)
         :aria-expanded="textOpen"
         :aria-controls="textId"
         @click="textOpen = !textOpen"
-      >{{ textOpen ? 'Hide text version' : 'Show as text' }}</Button>
+      >{{ textOpen ? L.hideText : L.showText }}</Button>
       <Button
         variant="ghost"
         size="xs"
         :aria-expanded="sourceOpen"
         :aria-controls="sourceId"
         @click="sourceOpen = !sourceOpen"
-      >{{ sourceOpen ? 'Hide source' : 'Show source' }}</Button>
+      >{{ sourceOpen ? L.hideSource : L.showSource }}</Button>
     </div>
   </Primitive>
 </template>

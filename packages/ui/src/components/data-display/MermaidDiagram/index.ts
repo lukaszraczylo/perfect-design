@@ -1,5 +1,6 @@
 export { default as MermaidDiagram } from './MermaidDiagram.vue'
 export type { MermaidDiagramProps } from './MermaidDiagram.vue'
+export type { MermaidDiagramLabels } from './labels'
 export type {
   MermaidDiagramBaseProps, MermaidDiagramVariant, MermaidDiagramSize, MermaidDiagramDensity, MermaidDiagramEdgeStyle,
   MermaidDiagramDirection, MermaidDiagramRounded, MermaidDiagramTone, MermaidDiagramFit, MermaidRenderedEvent, MermaidErrorEvent,

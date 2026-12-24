@@ -1,6 +1,7 @@
 import type { BaseProps } from '../../../lib/types'
 import type { DiagramDensity, DiagramRounded, DiagramSize, DiagramTone, Direction, EdgeStyle } from '../_diagram/types'
 import type { DiagramVariant } from '../_diagram/palette'
+import type { MermaidDiagramLabels } from './labels'
 
 export type MermaidDiagramVariant = DiagramVariant
 export type MermaidDiagramSize = DiagramSize
@@ -34,6 +35,10 @@ export interface MermaidDiagramBaseProps extends BaseProps {
   maxSourceLength?: number
   /** Longest single source line, in characters, that is parsed. Default 2000. */
   maxLineLength?: number
+  /** Adds zoom buttons and lets the drawing be panned by drag, touch or arrow keys and zoomed by pinch, Ctrl plus wheel or + and -. */
+  zoomable?: boolean
+  /** Built-in strings to replace, for example for translation. A `ConfigProvider` sets them as `mermaidDiagram.<key>`. */
+  labels?: MermaidDiagramLabels
   as?: string
 }
 

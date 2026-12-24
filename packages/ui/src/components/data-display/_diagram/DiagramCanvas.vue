@@ -16,6 +16,8 @@ const props = defineProps<{
   uid: string
   title: string
   description?: string
+  /** Drawing size relative to the model, for zooming. */
+  scale?: number
 }>()
 
 const variant = computed<DiagramVariant>(() => (isVariant(props.variant) ? props.variant : 'outline'))
@@ -43,8 +45,8 @@ const lineY = (y: number, size: number, i: number, n: number) => Math.round((y +
     role="img"
     focusable="false"
     :aria-labelledby="labelledby"
-    :width="model.width"
-    :height="model.height"
+    :width="model.width * (scale ?? 1)"
+    :height="model.height * (scale ?? 1)"
     :viewBox="`0 0 ${model.width} ${model.height}`"
     :data-type="model.type"
     :class="classes"
