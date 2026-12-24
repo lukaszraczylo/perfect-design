@@ -32,6 +32,31 @@ const keyed = [
   { id: 'custom', label: 'Custom preset' },
 ]
 
+const flatScript = (name: string) => `const ${name} = [
+  { id: 'draft', label: 'Draft - fast', description: 'Quick first pass for short texts.', badges: ['Fast'] },
+  { id: 'review', label: 'Review - careful', description: 'Slower, checks each claim twice.', badges: ['Careful'] },
+  { id: 'summary', label: 'Summary - compact', description: 'Keeps the output to a few lines.' },
+  { id: 'archive', label: 'Archive - retired', description: 'Kept for old projects only.', badges: ['Retired'], disabled: true },
+]`
+
+const groupsScript = `const groups = [
+  { label: 'Everyday', options: [
+    { id: 'draft', label: 'Draft - fast', description: 'Quick first pass for short texts.', badges: ['Fast'] },
+    { id: 'summary', label: 'Summary - compact', description: 'Keeps the output to a few lines.' },
+  ] },
+  { label: 'Thorough', options: [
+    { id: 'review', label: 'Review - careful', description: 'Slower, checks each claim twice.', badges: ['Careful'] },
+    { id: 'audit', label: 'Audit - exhaustive', description: 'Longest run, lists every finding.', badges: ['Slow', 'Preview'] },
+  ] },
+]`
+
+const keyedScript = `const items = [
+  { id: 'draft', label: 'Draft - fast', group: 'Everyday', description: 'Quick first pass for short texts.' },
+  { id: 'summary', label: 'Summary - compact', group: 'Everyday', description: 'Keeps the output to a few lines.' },
+  { id: 'review', label: 'Review - careful', group: 'Thorough', description: 'Slower, checks each claim twice.' },
+  { id: 'custom', label: 'Custom preset' },
+]`
+
 const doc: ComponentDoc = {
   name: 'ModelPicker',
   group: 'forms',
@@ -79,7 +104,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
-      script: "const preset = ref('')\nconst presets = [{ id: 'draft', label: 'Draft - fast', description: 'Quick first pass for short texts.', badges: ['Fast'] }, ...]",
+      script: `${flatScript('presets')}\nconst preset = ref('')`,
       code: `<div class="grid max-w-sm gap-2">
   <ModelPicker v-model="preset" :options="presets" aria-label="Preset" placeholder="Choose a preset" clearable />
   <p class="text-sm text-muted-foreground">Selected: {{ preset || 'nothing' }}</p>
@@ -89,26 +114,27 @@ const doc: ComponentDoc = {
     {
       title: 'Groups as data',
       description: 'Entries of `{ label, options }` become labelled groups. Typing filters across all groups and hides a group when none of its options match.',
-      script: "const preset = ref('review')",
+      script: `${groupsScript}\nconst preset = ref('review')`,
       code: `<ModelPicker v-model="preset" class="max-w-sm" :options="groups" aria-label="Preset" />`,
       state: () => ({ preset: ref('review'), groups: grouped }),
     },
     {
       title: 'Groups with a group key',
       description: 'A flat list where each option names its `group`. Options without one stay ungrouped.',
-      script: "const preset = ref('')",
+      script: `${keyedScript}\nconst preset = ref('')`,
       code: `<ModelPicker v-model="preset" class="max-w-sm" :options="items" aria-label="Preset" placeholder="Choose a preset" />`,
       state: () => ({ preset: ref(''), items: keyed }),
     },
     {
       title: 'Uncontrolled with a default',
+      script: flatScript('options'),
       code: `<ModelPicker class="max-w-sm" :options="options" default-value="summary" aria-label="Preset" />`,
       state: () => ({ options: flat }),
     },
     {
       title: 'In a Field with an empty state',
       description: 'Type something that matches nothing to see `emptyText`.',
-      script: "const preset = ref('')",
+      script: `${flatScript('options')}\nconst preset = ref('')`,
       code: `<Field class="max-w-sm" label="Preset" hint="Search by name or description." required>
   <ModelPicker v-model="preset" :options="options" placeholder="Search presets" empty-text="No preset matches that search" />
 </Field>`,
@@ -116,6 +142,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Variants',
+      script: flatScript('options'),
       description: 'Outline (default), filled, underline and ghost.',
       code: `<div class="grid max-w-sm gap-2">
   <ModelPicker aria-label="Outline" placeholder="Outline" :options="options" />
@@ -127,6 +154,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Sizes and shapes',
+      script: flatScript('options'),
       code: `<div class="grid max-w-sm gap-2">
   <ModelPicker size="xs" aria-label="Extra small" placeholder="xs" :options="options" />
   <ModelPicker size="sm" aria-label="Small" placeholder="sm" :options="options" />
@@ -138,6 +166,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Status',
+      script: flatScript('options'),
       description: 'Success, warning and error add an icon left of the toggle button. Pair them with a visible message in a Field.',
       code: `<div class="grid max-w-sm gap-3">
   <Field label="Reviewer" hint="Sample message: this preset is available."><ModelPicker status="success" default-value="review" :options="options" /></Field>
@@ -149,7 +178,7 @@ const doc: ComponentDoc = {
     {
       title: 'Custom row',
       description: 'The `option` slot replaces the row content. Keep the label as visible text.',
-      script: "const preset = ref('draft')",
+      script: `${flatScript('options')}\nconst preset = ref('draft')`,
       code: `<ModelPicker v-model="preset" class="max-w-sm" aria-label="Preset" :options="options">
   <template #option="{ option }"><span>{{ option.label }}</span></template>
 </ModelPicker>`,
@@ -158,7 +187,7 @@ const doc: ComponentDoc = {
     {
       title: 'Server search',
       description: '`ignore-filter` shows the options as the server returned them, so a match on a field outside the label is not hidden. The records are sample data filtered in the script.',
-      script: "const all = [{ id: 'a', label: 'Sample record A', code: 'ACC-1' }, { id: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref('')\nconst found = ref(all)\nconst search = (term) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
+      script: "const all = [{ id: 'a', label: 'Sample record A', code: 'ACC-1' }, { id: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref('')\nconst found = ref(all)\nconst search = (term: string) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
       code: `<ModelPicker v-model="record" class="max-w-xs" aria-label="Sample record" placeholder="Search by name or code" ignore-filter :options="found" @update:search-term="search" />`,
       state: () => {
         const all = [

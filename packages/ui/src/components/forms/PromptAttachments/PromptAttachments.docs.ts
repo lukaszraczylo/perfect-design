@@ -6,7 +6,11 @@ const items = [
   { id: 2, name: 'sample-report.pdf', size: 1572864, status: 'uploading', progress: 40 },
   { id: 3, name: 'sample-photo.png', size: 5242880, status: 'error', error: 'Sample error: the file is too large.' },
 ]
-const script = `const items = ref([{ id: 1, name: 'sample-notes.txt', size: 2048, status: 'done' } /* ... */])`
+const script = `const items = ref<PromptAttachment[]>([
+  { id: 1, name: 'sample-notes.txt', size: 2048, status: 'done' },
+  { id: 2, name: 'sample-report.pdf', size: 1572864, status: 'uploading', progress: 40 },
+  { id: 3, name: 'sample-photo.png', size: 5242880, status: 'error', error: 'Sample error: the file is too large.' },
+])`
 
 const doc: ComponentDoc = {
   name: 'PromptAttachments',
@@ -35,7 +39,7 @@ const doc: ComponentDoc = {
     <PromptAttachments :items="items" @remove="remove" @retry="retry" />
   </template>
 </PromptInput>`,
-      script: `${script}\nconst remove = (item) => (items.value = items.value.filter((i) => i.id !== item.id))\nconst retry = (item) => (items.value = items.value.map((i) => (i.id === item.id ? { ...i, status: 'uploading' } : i)))`,
+      script: `${script}\nconst remove = (item: PromptAttachment) => (items.value = items.value.filter((i) => i.id !== item.id))\nconst retry = (item: PromptAttachment) => (items.value = items.value.map((i) => (i.id === item.id ? { ...i, status: 'uploading' } : i)))`,
       state: () => {
         const list = ref(items)
         const remove = (item: { id: number }) => (list.value = list.value.filter((i) => i.id !== item.id))

@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import type { PromptAttachment } from '../PromptAttachments/PromptAttachments.vue'
 import { faPlus } from '../../../lib/icons'
 
 const doc: ComponentDoc = {
@@ -55,7 +56,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
-      script: "const text = ref('')\nconst sent = ref('')\nfunction onSubmit(v) { sent.value = v }",
+      script: "const text = ref('')\nconst sent = ref('')\nfunction onSubmit(v: string) { sent.value = v }",
       code: `<div class="grid max-w-xl gap-2">
   <PromptInput v-model="text" aria-label="Message" placeholder="Write a message" @submit="onSubmit" />
   <p class="text-sm text-muted-foreground">Last sent: {{ sent || 'nothing yet' }}</p>
@@ -97,7 +98,7 @@ const doc: ComponentDoc = {
     {
       title: 'Attach button, actions and footer',
       description: 'The toolbar slots take plain buttons. Icon-only buttons need an `aria-label`.',
-      script: "const text = ref('')",
+      script: "import { faPlus } from '@fortawesome/free-solid-svg-icons'\nconst text = ref('')",
       code: `<PromptInput v-model="text" class="max-w-xl" aria-label="Message">
   <template #header><Badge variant="outline">notes.txt</Badge></template>
   <template #attach><IconButton label="Attach a file" variant="outline" shape="circle" :icon="faPlus" /></template>
@@ -109,17 +110,17 @@ const doc: ComponentDoc = {
     {
       title: 'Attachments by button, paste and drop',
       description: 'The app keeps the files: `attach` adds them to the list `PromptAttachments` shows, and `error` gives the reason for the rest. The prompt announces rejections and `PromptAttachments` announces new files, so the visible message needs no live region.',
-      script: `const items = ref([])
+      script: `const items = ref<PromptAttachment[]>([])
 const problem = ref('')
 const sent = ref('')
 let next = 0
-function add(files) {
+function add(files: File[]) {
   problem.value = ''
-  items.value = [...items.value, ...files.map((f) => ({ id: ++next, name: f.name, size: f.size, status: 'done' }))]
+  items.value = [...items.value, ...files.map((f): PromptAttachment => ({ id: ++next, name: f.name, size: f.size, status: 'done' }))]
 }
-function reject(message) { problem.value = message }
-function remove(item) { items.value = items.value.filter((i) => i.id !== item.id) }
-function send(text) {
+function reject(message: string) { problem.value = message }
+function remove(item: PromptAttachment) { items.value = items.value.filter((i) => i.id !== item.id) }
+function send(text: string) {
   sent.value = (text || 'No text') + ', ' + items.value.length + ' files'
   items.value = []
 }`,
@@ -145,7 +146,7 @@ function send(text) {
   <p class="text-sm text-muted-foreground">Last sent: {{ sent || 'nothing yet' }}</p>
 </div>`,
       state: () => {
-        const items = ref<{ id: number; name: string; size: number; status: 'done' }[]>([])
+        const items = ref<PromptAttachment[]>([])
         const problem = ref('')
         const sent = ref('')
         let next = 0
@@ -158,7 +159,7 @@ function send(text) {
             items.value = [...items.value, ...files.map((f) => ({ id: ++next, name: f.name, size: f.size, status: 'done' as const }))]
           },
           reject: (message: string) => (problem.value = message),
-          remove: (item: { id: number }) => (items.value = items.value.filter((i) => i.id !== item.id)),
+          remove: (item: PromptAttachment) => (items.value = items.value.filter((i) => i.id !== item.id)),
           send: (text: string) => {
             sent.value = `${text || 'No text'}, ${items.value.length} files`
             items.value = []

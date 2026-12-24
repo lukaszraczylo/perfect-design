@@ -53,7 +53,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
-      script: 'const date = ref(null)',
+      script: 'const date = ref<Date | null>(null)',
       code: `<div class="grid min-h-96 max-w-xs content-start gap-2">
   <DatePicker v-model="date" aria-label="Date" />
   <p class="text-sm text-muted-foreground">{{ date ? date.toDateString() : 'No date chosen' }}</p>
@@ -64,8 +64,8 @@ const doc: ComponentDoc = {
       title: 'In a Field, clearable, with limits',
       description: 'Only future dates, no weekends; invalid state comes from the Field error.',
       script: `const today = new Date()
-const weekend = (d) => d.getDay() === 0 || d.getDay() === 6
-const due = ref(null)`,
+const weekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
+const due = ref<Date | null>(null)`,
       code: `<Field class="min-h-96 max-w-xs content-start" label="Due date" hint="Weekdays only." :error="due ? '' : 'Choose a due date'" required>
   <DatePicker v-model="due" clearable :min="today" :is-date-disabled="weekend" />
 </Field>`,
@@ -129,7 +129,7 @@ const due = ref(null)`,
     {
       title: 'Typed entry',
       description: 'Type the date in the order of the locale and press Enter or leave the field, or pick it from the calendar.',
-      script: 'const date = ref(null)',
+      script: 'const date = ref<Date | null>(null)',
       code: `<Field class="min-h-96 max-w-xs content-start" label="Invoice date" hint="Type or pick a date.">
   <DatePicker v-model="date" editable clearable locale="en-GB" />
 </Field>`,

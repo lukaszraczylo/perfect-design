@@ -10,6 +10,15 @@ const fruit = [
   { value: 'fig', label: 'Fig' },
 ]
 
+const fruitScript = `const fruit = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry' },
+  { value: 'date', label: 'Date', disabled: true },
+  { value: 'elder', label: 'Elderberry' },
+  { value: 'fig', label: 'Fig' },
+]`
+
 const doc: ComponentDoc = {
   name: 'MultiSelect',
   group: 'forms',
@@ -66,8 +75,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
-      script: `const picked = ref(['apple', 'cherry'])
-const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Banana' }, { value: 'cherry', label: 'Cherry' }, { value: 'date', label: 'Date', disabled: true }, { value: 'elder', label: 'Elderberry' }, { value: 'fig', label: 'Fig' }]`,
+      script: `${fruitScript}\nconst picked = ref(['apple', 'cherry'])`,
       code: `<div class="grid max-w-sm gap-2">
   <MultiSelect v-model="picked" :options="fruit" placeholder="Pick fruit" aria-label="Fruit" />
   <p class="text-sm text-muted-foreground">Selected: {{ picked.join(', ') || 'none' }}</p>
@@ -76,7 +84,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'Chips overflow (+N more)',
-      script: `const picked = ref(['apple', 'banana', 'cherry', 'elder', 'fig'])`,
+      script: `${fruitScript}\nconst picked = ref(['apple', 'banana', 'cherry', 'elder', 'fig'])`,
       code: `<div class="max-w-sm">
   <MultiSelect v-model="picked" :options="fruit" :max-visible="2" aria-label="Many fruit" />
 </div>`,
@@ -84,7 +92,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'Maximum selections',
-      script: `const picked = ref(['apple'])`,
+      script: `${fruitScript}\nconst picked = ref(['apple'])`,
       code: `<div class="max-w-sm">
   <MultiSelect v-model="picked" :options="fruit" :max="2" clearable aria-label="Up to two fruit" placeholder="Choose up to 2" />
 </div>`,
@@ -92,6 +100,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'Sizes',
+      script: fruitScript,
       code: `<div class="grid max-w-sm gap-3">
   <MultiSelect :options="fruit" size="xs" placeholder="Extra small" aria-label="Extra small" />
   <MultiSelect :options="fruit" size="sm" placeholder="Small" aria-label="Small" />
@@ -102,6 +111,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'Variants and shapes',
+      script: fruitScript,
       description: 'Outline (default), filled, underline and ghost, then pill and square corners.',
       code: `<div class="grid max-w-sm gap-3">
   <MultiSelect :options="fruit" placeholder="Outline" aria-label="Outline" />
@@ -115,6 +125,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'Status',
+      script: fruitScript,
       description: 'Success, warning and error add an icon before the chevron. Pair them with a visible message in a Field.',
       code: `<div class="grid max-w-sm gap-4">
   <Field label="Fruit for the box" hint="Sample message: all of these are in stock."><MultiSelect :options="fruit" status="success" :default-value="['apple']" /></Field>
@@ -125,6 +136,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'Without search, without actions',
+      script: fruitScript,
       code: `<div class="max-w-sm">
   <MultiSelect :options="fruit" :searchable="false" :actions="false" placeholder="Type to jump" aria-label="Plain list" />
 </div>`,
@@ -132,6 +144,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     },
     {
       title: 'In a Field: invalid and disabled',
+      script: fruitScript,
       code: `<div class="grid max-w-sm gap-4">
   <Field label="Fruit" error="Choose at least one fruit.">
     <MultiSelect :options="fruit" invalid placeholder="Choose fruit" />
@@ -143,7 +156,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     {
       title: 'Server search',
       description: '`ignore-filter` shows the options as the server returned them, so a match on a field outside the label is not hidden. The records are sample data filtered in the script.',
-      script: "const all = [{ value: 'a', label: 'Sample record A', code: 'ACC-1' }, { value: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref([])\nconst found = ref(all)\nconst search = (term) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
+      script: "const all = [{ value: 'a', label: 'Sample record A', code: 'ACC-1' }, { value: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref<string[]>([])\nconst found = ref(all)\nconst search = (term: string) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
       code: `<MultiSelect v-model="record" class="max-w-xs" aria-label="Sample record" placeholder="Search by name or code" ignore-filter :options="found" @update:search-term="search" />`,
       state: () => {
         const all = [
@@ -185,7 +198,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     {
       title: 'Create a missing option',
       description: 'Type a new name, then choose the "Create" row.',
-      script: "const tags = ref([{ value: 'alpha', label: 'alpha' }])\nconst chosen = ref([])\nconst add = (text) => {\n  tags.value = [...tags.value, { value: text, label: text }]\n  chosen.value = [...chosen.value, text]\n}",
+      script: "const tags = ref([{ value: 'alpha', label: 'alpha' }])\nconst chosen = ref<string[]>([])\nconst add = (text: string) => {\n  tags.value = [...tags.value, { value: text, label: text }]\n  chosen.value = [...chosen.value, text]\n}",
       code: `<MultiSelect v-model="chosen" class="max-w-xs" aria-label="Sample tag" placeholder="Tag" creatable :options="tags" @create="add" />`,
       state: () => {
         const tags = ref([{ value: 'alpha', label: 'alpha' }])

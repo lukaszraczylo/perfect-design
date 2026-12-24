@@ -48,7 +48,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Single date',
-      script: 'const date = ref(null)',
+      script: 'const date = ref<Date | null>(null)',
       code: `<div class="grid gap-2">
   <Calendar v-model="date" />
   <p class="text-sm text-muted-foreground">Selected: {{ date ? date.toDateString() : 'none' }}</p>
@@ -58,7 +58,7 @@ const doc: ComponentDoc = {
     {
       title: 'Date range',
       description: 'First click anchors, hover previews, second click completes. Clicking an earlier day second swaps the ends.',
-      script: 'const range = ref(null)',
+      script: 'const range = ref<CalendarRange | null>(null)',
       code: `<div class="grid gap-2">
   <Calendar v-model="range" mode="range" />
   <p class="text-sm text-muted-foreground">
@@ -78,7 +78,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Two months',
-      script: 'const range = ref(null)',
+      script: 'const range = ref<CalendarRange | null>(null)',
       code: `<Calendar v-model="range" mode="range" :number-of-months="2" />`,
       state: () => ({ range: ref<{ start: Date; end: Date } | null>(null) }),
     },
@@ -122,8 +122,8 @@ const doc: ComponentDoc = {
       description: 'Only the next 30 days, no weekends. Disabled days stay focusable but cannot be selected.',
       script: `const today = new Date()
 const max = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30)
-const weekend = (d) => d.getDay() === 0 || d.getDay() === 6
-const date = ref(null)`,
+const weekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
+const date = ref<Date | null>(null)`,
       code: `<Calendar v-model="date" :min="today" :max="max" :is-date-disabled="weekend" />`,
       state: () => {
         const today = new Date()

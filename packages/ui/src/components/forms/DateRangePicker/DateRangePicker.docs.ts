@@ -52,7 +52,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
-      script: 'const range = ref(null)',
+      script: 'const range = ref<CalendarRange | null>(null)',
       code: `<div class="grid min-h-96 max-w-sm content-start gap-2">
   <DateRangePicker v-model="range" aria-label="Date range" />
   <p class="text-sm text-muted-foreground">
@@ -98,7 +98,7 @@ const stay = ref(null)`,
     {
       title: 'Presets',
       description: 'Shortcut ranges beside the calendar. The one that matches the current value is marked pressed.',
-      script: `const day = (n) => new Date(2024, 1, n)
+      script: `const day = (n: number) => new Date(2024, 1, n)
 const range = ref({ start: day(5), end: day(11) })
 const presets = [
   { label: 'First week of February', range: { start: day(1), end: day(7) } },

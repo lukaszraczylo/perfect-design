@@ -59,7 +59,7 @@ const doc: ComponentDoc = {
     {
       title: 'In a Field, with billing toggle and form value',
       description: 'The Field label names the group and carries the hint. `name` submits the selected id with the form; the toggle switches every plan to its yearly price.',
-      script: `${PLANS_SCRIPT}\nconst plan = ref('b')\nconst billing = ref('monthly')`,
+      script: `${PLANS_SCRIPT}\nconst plan = ref('b')\nconst billing = ref<PlanPickerBilling>('monthly')`,
       code: `<form class="grid max-w-lg gap-4" @submit.prevent>
   <Field label="Plan" hint="Sample plans. You can change plan later." required>
     <PlanPicker v-model="plan" v-model:billing="billing" name="plan" show-billing-toggle :plans="plans" />
@@ -97,7 +97,7 @@ const doc: ComponentDoc = {
     {
       title: 'Yearly billing and German prices',
       description: 'A plan without `yearlyPrice` keeps its price in both modes. `locale` and `currency` format the amounts.',
-      script: `${PLANS_SCRIPT}\nconst billing = ref('yearly')`,
+      script: `${PLANS_SCRIPT}\nconst billing = ref<PlanPickerBilling>('yearly')`,
       code: `<PlanPicker v-model:billing="billing" show-billing-toggle locale="de-DE" currency="EUR" yearly-note="Jährlich abgerechnet" :billing-labels="{ group: 'Abrechnung', monthly: 'Monatlich', yearly: 'Jährlich' }" :plans="plans" aria-label="Tarif" class="max-w-lg" />`,
       state: () => ({ plans, billing: ref('yearly') }),
     },

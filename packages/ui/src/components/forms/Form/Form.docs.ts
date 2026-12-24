@@ -118,6 +118,10 @@ const form = useForm({
   }),
 })
 const done = ref('')
+const createWorkspace = async (values: { handle: string }) => {
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  return { handleTaken: values.handle === 'sample' }
+}
 async function save() {
   const reply = await createWorkspace(form.values)
   if (reply.handleTaken) form.setErrors({ handle: 'This handle is taken. Choose another handle.' })
@@ -134,7 +138,14 @@ async function save() {
   </FormSection>
   <FormActions submit-label="Save profile" />
 </Form>`,
-      script: `const form = useForm({ initialValues: { name: '', email: '' }, onSubmit: (v) => saveProfile(v) })`,
+      script: `const saved = ref('')
+const form = useForm({
+  initialValues: { name: '', email: '' },
+  validate: (v) => ({ name: v.name.trim() ? '' : 'Enter a display name', email: v.email.includes('@') ? '' : 'Enter an email address with an @' }),
+  onSubmit: (v) => {
+    saved.value = \`Saved \${v.name}\`
+  },
+})`,
       state: profile,
     },
   ],

@@ -46,7 +46,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Multiple with limits and custom content',
-      script: `const docs = ref([])
+      script: `import { faFilePdf } from '@fortawesome/free-solid-svg-icons'
+const docs = ref<File[]>([])
 const message = ref('')`,
       code: `<Field label="Attachments" hint="PDF only, up to 3 files" class="w-96 max-w-full">
   <FileDropzone v-model="docs" multiple accept=".pdf" :max-files="3" @error="message = $event">
@@ -95,9 +96,9 @@ const message = ref('')`,
     {
       title: 'Upload progress',
       script: `const files = ref([new File(['sample'], 'sample-report.txt')])
-const state = () => ({ status: 'uploading', progress: 40 })`,
+const state = () => ({ status: 'uploading' as const, progress: 40 })`,
       code: `<FileDropzone v-model="files" multiple :file-state="state" aria-label="Sample upload" />`,
-      state: () => ({ files: ref([new File(['sample'], 'sample-report.txt')]), state: () => ({ status: 'uploading', progress: 40 }) }),
+      state: () => ({ files: ref([new File(['sample'], 'sample-report.txt')]), state: () => ({ status: 'uploading' as const, progress: 40 }) }),
     },
   ],
   a11y: [

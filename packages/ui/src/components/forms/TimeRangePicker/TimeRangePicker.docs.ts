@@ -75,7 +75,7 @@ const doc: ComponentDoc = {
     {
       title: 'Basic',
       description: 'A trigger with every preset. Choosing one writes concrete UTC strings to the model.',
-      script: 'const range = ref(null)',
+      script: 'const range = ref<TimeRangeValue | null>(null)',
       code: `<div class="grid max-w-sm content-start gap-2">
   <TimeRangePicker v-model="range" aria-label="Time window" />
   <p class="text-sm text-muted-foreground">{{ range ? range.from + ' to ' + range.to : 'No window chosen' }}</p>
@@ -95,8 +95,8 @@ const doc: ComponentDoc = {
     {
       title: 'Chosen presets and labels',
       description: 'Show only some presets, in your order, with your own words. Without `custom` there are no from/to fields.',
-      script: `const range = ref(null)
-const presets = ['last-1-hour', 'last-24-hours', 'today', 'yesterday']
+      script: `const range = ref<TimeRangeValue | null>(null)
+const presets: TimeRangePresetId[] = ['last-1-hour', 'last-24-hours', 'today', 'yesterday']
 const presetLabels = { 'last-1-hour': 'Past hour', 'last-24-hours': 'Past day' }`,
       code: `<TimeRangePicker class="max-w-sm" v-model="range" :presets="presets" :preset-labels="presetLabels" aria-label="Activity window" />`,
       state: () => ({
@@ -115,8 +115,8 @@ const presetLabels = { 'last-1-hour': 'Past hour', 'last-24-hours': 'Past day' }
     {
       title: 'Segmented row',
       description: 'A compact radio group of presets, with the date and time fields below when Custom range is chosen. Arrow keys move through the segments and choose them.',
-      script: `const range = ref(null)
-const presets = ['last-15-minutes', 'last-1-hour', 'last-24-hours', 'custom']`,
+      script: `const range = ref<TimeRangeValue | null>(null)
+const presets: TimeRangePresetId[] = ['last-15-minutes', 'last-1-hour', 'last-24-hours', 'custom']`,
       code: `<TimeRangePicker class="max-w-xl" v-model="range" variant="segmented" :presets="presets" now="2024-05-15T12:30:00Z" aria-label="Window" />`,
       state: () => ({ range: ref(null), presets: ['last-15-minutes', 'last-1-hour', 'last-24-hours', 'custom'] }),
     },

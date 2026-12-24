@@ -122,7 +122,7 @@ const doc: ComponentDoc = {
     {
       title: 'Server search',
       description: '`ignore-filter` shows the options as the server returned them, so a match on a field outside the label is not hidden. The records are sample data filtered in the script.',
-      script: "const all = [{ value: 'a', label: 'Sample record A', code: 'ACC-1' }, { value: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref('')\nconst found = ref(all)\nconst search = (term) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
+      script: "const all = [{ value: 'a', label: 'Sample record A', code: 'ACC-1' }, { value: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref('')\nconst found = ref(all)\nconst search = (term: string) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
       code: `<Combobox v-model="record" class="max-w-xs" aria-label="Sample record" placeholder="Search by name or code" ignore-filter :options="found" @update:search-term="search" />`,
       state: () => {
         const all = [
@@ -157,7 +157,7 @@ const doc: ComponentDoc = {
     {
       title: 'Create a missing option',
       description: 'Type a new name, then choose the "Create" row.',
-      script: "const tags = ref([{ value: 'alpha', label: 'alpha' }])\nconst chosen = ref('')\nconst add = (text) => {\n  tags.value = [...tags.value, { value: text, label: text }]\n  chosen.value = text\n}",
+      script: "const tags = ref([{ value: 'alpha', label: 'alpha' }])\nconst chosen = ref('')\nconst add = (text: string) => {\n  tags.value = [...tags.value, { value: text, label: text }]\n  chosen.value = text\n}",
       code: `<Combobox v-model="chosen" class="max-w-xs" aria-label="Sample tag" placeholder="Tag" creatable :options="tags" @create="add" />`,
       state: () => {
         const tags = ref([{ value: 'alpha', label: 'alpha' }])

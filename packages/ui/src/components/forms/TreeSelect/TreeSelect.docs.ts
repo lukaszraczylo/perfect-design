@@ -116,8 +116,8 @@ const doc: ComponentDoc = {
     {
       title: 'Load children when a node opens',
       description: 'Set `loading` while you fetch, then set `children` on the same node. The sample data arrives after a short wait.',
-      script: `const nodes = ref([{ id: 'region', label: 'Sample region', hasChildren: true }])
-function load(item) {
+      script: `const nodes = ref<TreeItem[]>([{ id: 'region', label: 'Sample region', hasChildren: true }])
+function load(item: TreeItem) {
   nodes.value = [{ ...item, loading: true }]
   setTimeout(() => (nodes.value = [{ ...item, loading: false, children: [{ id: 'site-a', label: 'Sample site A' }, { id: 'site-b', label: 'Sample site B' }] }]), 600)
 }`,
@@ -203,7 +203,7 @@ function load(item) {
       description: 'With `ignore-filter` the tree shows what the server returned, opened. The sample records are filtered in the script.',
       script: `const all = [{ id: 'north', label: 'Sample region north', children: [{ id: 'n1', label: 'Sample site A, code ACC-1' }] }, { id: 'south', label: 'Sample region south', children: [{ id: 's1', label: 'Sample site B, code ACC-2' }] }]
 const found = ref(all)
-const search = (term) => (found.value = all.filter((region) => region.children[0].label.toLowerCase().includes(term.toLowerCase())))`,
+const search = (term: string) => (found.value = all.filter((region) => region.children[0].label.toLowerCase().includes(term.toLowerCase())))`,
       code: `<div class="max-w-sm">
   <TreeSelect :items="found" ignore-filter aria-label="Sample site" @update:search-term="search" />
 </div>`,

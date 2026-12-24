@@ -51,7 +51,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
-      script: 'const start = ref(null)',
+      script: 'const start = ref<Date | null>(null)',
       code: `<div class="grid min-h-120 max-w-xs content-start gap-2">
   <DateTimePicker v-model="start" aria-label="Start" />
   <p class="text-sm text-muted-foreground">{{ start ? start.toISOString() : 'No time chosen' }}</p>

@@ -60,6 +60,7 @@ const doc: ComponentDoc = {
     {
       title: 'Icon and attached button',
       description: 'An icon inside an inset group, and a joined group where the Button keeps its own surface.',
+      script: "import { faMagnifyingGlass, faEnvelope } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="grid max-w-sm gap-4">
   <Field label="Search the docs">
     <InputGroup>

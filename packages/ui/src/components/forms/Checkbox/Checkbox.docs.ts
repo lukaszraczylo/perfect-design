@@ -77,7 +77,7 @@ const all = computed(() => {
   const n = items.value.filter((i) => i.on).length
   return n === 0 ? false : n === items.value.length ? true : 'indeterminate'
 })
-function toggleAll(v) { items.value.forEach((i) => (i.on = v === true)) }`,
+function toggleAll(v: boolean | 'indeterminate') { items.value.forEach((i) => (i.on = v === true)) }`,
       code: `<div class="grid gap-2">
   <Checkbox :model-value="all" label="All channels" @update:model-value="toggleAll" />
   <div class="grid gap-2 pl-6">

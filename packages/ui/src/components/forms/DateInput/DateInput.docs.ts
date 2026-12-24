@@ -47,8 +47,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Custom message and validation event',
-      script: `const when = ref('2023-01-01')
-const status = ref('')`,
+      script: `const when = ref<string | null>('2023-01-01')
+const status = ref<string | null>('')`,
       code: `<div class="flex w-56 flex-col gap-2">
   <DateInput
     v-model="when"

@@ -18,6 +18,21 @@ const applied = (): FilterItem[] => [
   { id: 'f3', field: 'carrier', operator: 'in', value: ['kestrel', 'brightwater'] },
 ]
 
+const fieldsScript = `const fields: FilterField[] = [
+  { id: 'status', label: 'Status', type: 'select', options: [{ value: 'booked', label: 'Booked' }, { value: 'in-transit', label: 'In transit' }, { value: 'delivered', label: 'Delivered' }] },
+  { id: 'reference', label: 'Reference', type: 'text', placeholder: 'KF-1042' },
+  { id: 'weight', label: 'Weight (kg)', type: 'number', min: 0, step: 5 },
+  { id: 'delivery', label: 'Delivery date', type: 'date' },
+  { id: 'carrier', label: 'Carrier', type: 'multi-select', options: [{ value: 'kestrel', label: 'Kestrel Freight' }, { value: 'orchard', label: 'Orchard Mill Haulage' }, { value: 'brightwater', label: 'Brightwater Co' }] },
+  { id: 'insured', label: 'Insured', type: 'boolean' },
+]`
+
+const appliedScript = `const filters: FilterItem[] = [
+  { id: 'f1', field: 'status', operator: 'eq', value: 'in-transit' },
+  { id: 'f2', field: 'weight', operator: 'gt', value: 120 },
+  { id: 'f3', field: 'carrier', operator: 'in', value: ['kestrel', 'brightwater'] },
+]`
+
 const doc: ComponentDoc = {
   name: 'FilterBar',
   group: 'forms',
@@ -67,19 +82,25 @@ const doc: ComponentDoc = {
     {
       title: 'Basic',
       description: 'Sample shipment filters. Open "Add filter", pick a field, a condition and a value; every type has its own editor.',
-      script: `const fields = [{ id: 'status', label: 'Status', type: 'select', options: [...] }, { id: 'weight', label: 'Weight (kg)', type: 'number' }, { id: 'carrier', label: 'Carrier', type: 'multi-select', options: [...] }, ...]
-const filters = ref([{ id: 'f1', field: 'status', operator: 'eq', value: 'in-transit' }, ...])`,
+      script: `${fieldsScript}
+const filters = ref<FilterItem[]>([
+  { id: 'f1', field: 'status', operator: 'eq', value: 'in-transit' },
+  { id: 'f2', field: 'weight', operator: 'gt', value: 120 },
+  { id: 'f3', field: 'carrier', operator: 'in', value: ['kestrel', 'brightwater'] },
+])`,
       code: `<FilterBar v-model="filters" :fields="fields" />`,
       state: () => ({ fields, filters: ref(applied()) }),
     },
     {
       title: 'Empty and uncontrolled',
+      script: fieldsScript,
       description: 'Without `v-model` the bar keeps its own list. "Clear all" only shows once a filter exists.',
       code: `<FilterBar :fields="fields" />`,
       state: () => ({ fields }),
     },
     {
       title: 'Variants',
+      script: `${fieldsScript}\n${appliedScript}`,
       description: '`default`, `compact` and `inline` side by side.',
       code: `<div class="grid gap-6">
   <FilterBar variant="default" :default-value="filters" :fields="fields" />
@@ -90,6 +111,7 @@ const filters = ref([{ id: 'f1', field: 'status', operator: 'eq', value: 'in-tra
     },
     {
       title: 'Sizes',
+      script: `${fieldsScript}\n${appliedScript}`,
       code: `<div class="grid gap-6">
   <FilterBar size="sm" :default-value="filters" :fields="fields" />
   <FilterBar size="md" :default-value="filters" :fields="fields" />
@@ -100,7 +122,9 @@ const filters = ref([{ id: 'f1', field: 'status', operator: 'eq', value: 'in-tra
     {
       title: 'URL query round trip',
       description: '`filtersToQuery` returns a plain object (`{ filter: string[] }`) for `router.push({ query })` or `new URLSearchParams`; `queryToFilters` restores typed filters and skips anything that does not fit `fields`.',
-      script: `import { filtersToQuery, queryToFilters } from '@perfect-design/ui'
+      script: `${fieldsScript}
+// In an app this is the query of the current route.
+const route = { query: { filter: ['status:eq:delivered', 'reference:contains:KF%3A10', 'weight:gt:__proto__', 'unknown:eq:x'] } }
 const filters = ref(queryToFilters(route.query, { fields }))
 const query = computed(() => filtersToQuery(filters.value))`,
       code: `<div class="grid gap-3">
@@ -114,6 +138,7 @@ const query = computed(() => filtersToQuery(filters.value))`,
     },
     {
       title: 'Limit, disabled and custom wording',
+      script: `${fieldsScript}\n${appliedScript}\nconst labels = { group: 'Active filters', add: 'New filter', clear: 'Reset', operators: { eq: '=', gt: '>' } }`,
       description: '`max` disables "Add filter" at the limit, `disabled` locks the bar, `labels` replaces the text (here shortened operator wording).',
       code: `<div class="grid gap-6">
   <FilterBar :default-value="filters" :fields="fields" :max="3" />
@@ -124,6 +149,11 @@ const query = computed(() => filtersToQuery(filters.value))`,
     },
     {
       title: 'Narrow container and long values',
+      script: `${fieldsScript}
+const filters: FilterItem[] = [
+  { id: 'long1', field: 'reference', operator: 'contains', value: 'KF-1042-pallet-consolidation-northern-depot-holding-area' },
+  { id: 'long2', field: 'carrier', operator: 'in', value: ['kestrel', 'orchard', 'brightwater'] },
+]`,
       description: 'Chips wrap their text and the bar wraps its rows instead of overflowing, here in a 16rem column.',
       code: `<div class="max-w-64">
   <FilterBar :default-value="filters" :fields="fields" />
@@ -138,6 +168,7 @@ const query = computed(() => filtersToQuery(filters.value))`,
     },
     {
       title: 'FilterChip on its own',
+      script: "const removed = ref('')",
       description: 'The chip is exported for summary lines. It renders a span by default and always names its remove button.',
       code: `<div class="flex flex-wrap items-center gap-2">
   <FilterChip label="Status is Booked" @remove="removed = 'Status'" />
