@@ -547,6 +547,13 @@ describe('MermaidDiagram: fit="auto"', () => {
 })
 
 describe('MermaidDiagram gantt axis', () => {
+  it('writes pie numbers in the locale of a ConfigProvider', () => {
+    const source = 'pie showData\n  "A" : 1.5\n  "B" : 2.5'
+    const w = mount({ render: () => h(ConfigProvider, { locale: 'de-DE' }, () => h(MermaidDiagram, { source })) })
+    expect(w.text()).toContain('A: 1,5 (37,5%)')
+    w.unmount()
+  })
+
   it('names months in the locale of a ConfigProvider', () => {
     const source = 'gantt\n  dateFormat YYYY-MM-DD\n  section S\n  Long task :a1, 2026-01-01, 300d'
     const w = mount({ render: () => h(ConfigProvider, { locale: 'de-DE' }, () => h(MermaidDiagram, { source })) })

@@ -4,6 +4,7 @@
  * leader lines and the legend (right of the pie, or below when the labels are wide) repeats label, value and percentage.
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
+import { formatNumber } from '../../_chart/chartMath'
 import { cleanLabel, measureText, r2, wrapText } from '../../_diagram/text'
 import { ParseFail, type ChartSlot, type Metrics, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { PieAst } from '../parse/pie'
@@ -14,10 +15,6 @@ const SLOTS: readonly ChartSlot[] = ['chart-1', 'chart-2', 'chart-3', 'chart-4',
 const LABEL_FROM = 3
 /** Natural width of the whole chart at the default font size. */
 const MAX_WIDTH = 560
-
-const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 10, useGrouping: false })
-const num = (n: number): string => fmt.format(n)
-const pct = (share: number): string => `${num(Math.round(share * 1000) / 10)}%`
 
 interface Row {
   label: string
@@ -39,6 +36,8 @@ function spread(ys: number[], gap: number, lo: number, hi: number): number[] {
 
 export function renderPie(ast: PieAst, opts: RenderOptions, m: Metrics): RenderModel {
   const { say, count } = diagramWords(opts.labels)
+  const num = (n: number): string => formatNumber(n, opts.locale ?? 'en-US', { maximumFractionDigits: 10, useGrouping: false })
+  const pct = (share: number): string => `${num(Math.round(share * 1000) / 10)}%`
   if (ast.slices.length === 0) throw new ParseFail(1, 1, 'This pie has no slices. Add a line such as "Dogs" : 42.', 'empty')
   checkLimits(ast.slices.length, 0, opts)
   const total = ast.slices.reduce((s, x) => s + x.value, 0)
