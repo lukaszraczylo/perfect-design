@@ -441,16 +441,16 @@ function onDocumentPointerdown(e: Event) {
   if (root.value && !isOwn(e.target as Node)) close()
 }
 
+const focusPanel = () => (searchInput.value ?? listbox.value)?.focus()
+
 watch(isOpen, (open) => {
   if (typeof document === 'undefined') return
   if (open) {
     activeValue.value = selected.value.find((v) => navigable.value.some((o) => o.value === v)) ?? navigable.value[0]?.value
     if (typeahead) jumpToTypeahead() // opened by typing on the trigger
     document.addEventListener('pointerdown', onDocumentPointerdown)
-    void nextTick(async () => {
-      if (props.portal) await nextTick()
-      ;(searchInput.value ?? listbox.value)?.focus()
-    })
+    // A portalled panel mounts later, so its own mount event moves the focus.
+    if (!props.portal) void nextTick(focusPanel)
   } else document.removeEventListener('pointerdown', onDocumentPointerdown)
 })
 
@@ -503,7 +503,10 @@ const contentProps = computed(() =>
         align: 'start',
         sideOffset: 4,
         // Focus, Escape and outside presses are handled here, as for the inline panel.
-        onOpenAutoFocus: (e: Event) => e.preventDefault(),
+        onOpenAutoFocus: (e: Event) => {
+          e.preventDefault()
+          focusPanel()
+        },
         onCloseAutoFocus: (e: Event) => e.preventDefault(),
         onEscapeKeyDown: (e: Event) => e.preventDefault(),
         onInteractOutside: (e: Event) => e.preventDefault(),

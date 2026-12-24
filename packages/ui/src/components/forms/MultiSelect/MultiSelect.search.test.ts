@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
@@ -84,7 +84,8 @@ describe('MultiSelect search and large lists', () => {
   it('portals the panel on request and still selects and closes', async () => {
     const w = mountIt({ portal: true })
     await open(w)
-    await nextTick()
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('multi-select-search-input')
     const panel = document.querySelector('[data-slot=multi-select-content]')!
     expect(w.element.contains(panel)).toBe(false)
     ;(panel.querySelector('[data-slot=multi-select-option]') as HTMLElement).click()
