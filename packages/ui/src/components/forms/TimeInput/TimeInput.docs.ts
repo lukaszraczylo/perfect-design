@@ -29,10 +29,16 @@ const doc: ComponentDoc = {
     { name: 'minuteLabel', type: 'string', default: "'Minutes'", description: 'Accessible name of the minute segment.' },
     { name: 'periodLabel', type: 'string', default: "'AM/PM'", description: 'Accessible name of the AM/PM segment.' },
     { name: 'adjustedLabel', type: 'string', default: "'Adjusted to'", description: 'Spoken through the polite live region when `min`/`max` moves the entered time (`Adjusted to 09:00`).' },
+    { name: 'labels', type: 'Partial<TimeInputLabels>', description: 'Built-in text: `hours`, `minutes`, `period`, `adjusted`, `empty`, `am`, `pm`. Also read from the ConfigProvider as `timeInput.<key>`. `hourLabel`, `minuteLabel`, `periodLabel` and `adjustedLabel` win over it.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   emits: [{ name: 'update:modelValue', payload: '[value: string | null]', description: '24h `HH:mm` when both segments are filled (after min/max clamping); `null` when a segment is cleared. Duplicate values are not re-emitted.' }],
   examples: [
+    {
+      title: 'Translated segments',
+      description: '`labels` renames the segments and the AM and PM text.',
+      code: `<TimeInput aria-label="Start time" hour12 :labels="{ hours: 'Stunden', minutes: 'Minuten', empty: 'Leer', am: 'vorm.', pm: 'nachm.' }" />`,
+    },
     {
       title: 'Basic (24h)',
       script: "const time = ref('09:30')",
@@ -121,6 +127,8 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `hourLabel` or `minuteLabel` is blank, or `periodLabel` is blank with `hour12`.',
   ],
   llmNotes: [
+    'Translate with ConfigProvider `timeInput.*` labels or the `labels` prop.',
+    'With `required` an empty field blocks native submit; a form reset restores the initial value and emits it.',
     'The model is always 24h "HH:mm" or null, even with `hour12`.',
     'Pass `min`/`max` as "HH:mm"; reversed or invalid bounds are ignored.',
     'Always add `aria-label` or wrap in Field with a label.',

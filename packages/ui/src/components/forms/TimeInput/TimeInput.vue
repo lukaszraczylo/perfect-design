@@ -1,13 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText, useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
+import PickerFormInput from '../DatePicker/PickerFormInput.vue'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useAnnouncer, useFieldLabelId } from './announce'
 import { formatTimeInput, minuteOptions, padTime, parseTimeInput, timeToMinutes } from './time'
 import { timeInputVariants } from './variants'
+
+/** Built-in text. Each also reads the ConfigProvider label `timeInput.<key>`. */
+export interface TimeInputLabels {
+  hours: string
+  minutes: string
+  period: string
+  adjusted: string
+  /** Spoken value of a segment with nothing in it. */
+  empty: string
+  am: string
+  pm: string
+}
 
 export interface TimeInputProps {
   /** 24h canonical `HH:mm` string, or `null` when empty. Invalid strings render as empty. */
@@ -35,13 +50,15 @@ export interface TimeInputProps {
   status?: FieldStatus
   /** Text of the visually hidden status message. Defaults to the English text. */
   statusLabel?: string
-  /** Form field name; renders a hidden input with the 24h `HH:mm` value (empty when incomplete). */
+  /** Form field name; renders a hidden input with the 24h `HH:mm` value (empty when incomplete). A required, empty field blocks the submit. */
   name?: string
   hourLabel?: string
   minuteLabel?: string
   periodLabel?: string
   /** Spoken (polite live region) when min/max moves the entered time: `Adjusted to 09:00`. */
   adjustedLabel?: string
+  /** Built-in text. The single-string props above win over it. */
+  labels?: Partial<TimeInputLabels>
   class?: HTMLAttributes['class']
 }
 
@@ -53,12 +70,20 @@ const props = withDefaults(defineProps<TimeInputProps>(), {
   size: 'md',
   shape: 'rounded',
   status: 'default',
-  hourLabel: 'Hours',
-  minuteLabel: 'Minutes',
-  periodLabel: 'AM/PM',
-  adjustedLabel: 'Adjusted to',
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
+
+const provided = useConfigLabels('timeInput', { hours: 'Hours', minutes: 'Minutes', period: 'AM/PM', adjusted: 'Adjusted to', empty: 'Empty', am: 'AM', pm: 'PM' })
+const text = computed<TimeInputLabels>(() => {
+  const all = { ...provided.value, ...props.labels }
+  return {
+    ...all,
+    hours: props.hourLabel ?? all.hours,
+    minutes: props.minuteLabel ?? all.minutes,
+    period: props.periodLabel ?? all.period,
+    adjusted: props.adjustedLabel ?? all.adjusted,
+  }
+})
 
 const kind = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || kind.value === 'error', disabled: () => props.disabled, required: () => props.required })
@@ -70,9 +95,9 @@ const labelId = useFieldLabelId(() => control.id.value, root)
 useRequireAccessibleName('TimeInput', () => root.value, 'The segments are named, the group is not. Wrap it in `Field` with a `label`, or set `aria-label` / `aria-labelledby` on it.')
 onMounted(() => {
   const hint = 'It names a segment; leave it unset for the default.'
-  requireText('TimeInput', 'hourLabel', props.hourLabel, hint)
-  requireText('TimeInput', 'minuteLabel', props.minuteLabel, hint)
-  if (props.hour12) requireText('TimeInput', 'periodLabel', props.periodLabel, hint)
+  requireText('TimeInput', 'hourLabel', text.value.hours, hint)
+  requireText('TimeInput', 'minuteLabel', text.value.minutes, hint)
+  if (props.hour12) requireText('TimeInput', 'periodLabel', text.value.period, hint)
 })
 const { message: liveText, announce } = useAnnouncer()
 /** Name the group from the Field label unless the caller named it. */
@@ -82,6 +107,8 @@ const minute = ref<number | null>(null)
 const pm = ref(false)
 let lastEmitted: string | null = null
 let buffer = ''
+/** A typed number that is not yet committed, so min/max do not move half of it. */
+let pending = false
 
 function sync(v: unknown) {
   const p = parseTimeInput(v)
@@ -112,7 +139,26 @@ const segments = computed<Segment[]>(() => (props.hour12 ? ['hour', 'minute', 'p
 const displayHour = computed(() => (hour.value === null ? null : props.hour12 ? hour.value % 12 || 12 : hour.value))
 const current = computed(() => (hour.value !== null && minute.value !== null ? formatTimeInput(hour.value, minute.value) : ''))
 
+const instance = getCurrentInstance()
+function emitValue(next: string | null) {
+  lastEmitted = next
+  emit('update:modelValue', next)
+  // A parent that listens but keeps the old prop rejected the change: show the prop, not our optimistic value.
+  if (!instance?.vnode.props?.['onUpdate:modelValue']) return
+  void nextTick(() => {
+    const value = props.modelValue
+    if (value !== undefined && value !== lastEmitted) sync(value)
+  })
+}
+
+/** Ends digit entry and applies a number that is still waiting. */
+function flush() {
+  buffer = ''
+  if (pending) commit()
+}
+
 function commit() {
+  pending = false
   let next: string | null = null
   let adjusted = false
   if (hour.value !== null && minute.value !== null) {
@@ -126,12 +172,19 @@ function commit() {
     pm.value = hour.value >= 12
     next = formatTimeInput(hour.value, minute.value)
   }
-  if (next !== lastEmitted) {
-    lastEmitted = next
-    emit('update:modelValue', next)
-  }
-  if (adjusted && next) announce(`${props.adjustedLabel} ${next}`)
+  if (next !== lastEmitted) emitValue(next)
+  if (adjusted && next) announce(`${text.value.adjusted} ${next}`)
 }
+
+const initial = parseTimeInput(props.modelValue)
+useFormReset(root, () => {
+  const before = lastEmitted
+  buffer = ''
+  pending = false
+  pm.value = false
+  sync(initial ? formatTimeInput(initial.hour, initial.minute) : null)
+  if (lastEmitted !== before) emitValue(lastEmitted)
+})
 
 function setHour24(h: number) {
   hour.value = h
@@ -186,16 +239,16 @@ function typeDigit(seg: 'hour' | 'minute', d: string) {
     cand = d
     n = Number(d)
   }
-  buffer = cand
+  const complete = cand.length >= 2 || n * 10 > max
+  buffer = complete ? '' : cand
   if (n >= lo) {
     if (seg === 'hour') setHour24(toH24(n))
     else minute.value = n
-    commit()
+    const bounded = bounds.value.lo !== null || bounds.value.hi !== null
+    if (complete || !bounded) commit()
+    else pending = true
   }
-  if (cand.length >= 2 || n * 10 > max) {
-    buffer = ''
-    if (seg === 'hour') focusSegment('minute')
-  }
+  if (complete && seg === 'hour') focusSegment('minute')
 }
 
 function onKeydown(e: KeyboardEvent, seg: Segment) {
@@ -206,7 +259,7 @@ function onKeydown(e: KeyboardEvent, seg: Segment) {
     const next = list[list.indexOf(seg) + (k === 'ArrowRight' ? 1 : -1)]
     if (!next) return
     e.preventDefault()
-    buffer = ''
+    flush()
     return focusSegment(next)
   }
   if (props.readonly) return
@@ -216,11 +269,14 @@ function onKeydown(e: KeyboardEvent, seg: Segment) {
   }
   if (seg === 'period' && /^[aApP]$/.test(k)) {
     e.preventDefault()
+    flush()
     const wantPm = k.toLowerCase() === 'p'
     if (wantPm !== pm.value) togglePeriod()
     return commit()
   }
-  buffer = ''
+  // Shift types digits on some layouts.
+  if (k === 'Shift') return
+  flush()
   if (k === 'ArrowUp' || k === 'ArrowDown') {
     e.preventDefault()
     const dir = k === 'ArrowUp' ? 1 : -1
@@ -284,49 +340,57 @@ const aria = computed(() => ({
       data-segment="hour"
       role="spinbutton"
       :id="control.id.value"
-      :aria-label="hourLabel"
+      :aria-label="text.hours"
       :aria-valuemin="hour12 ? 1 : 0"
       :aria-valuemax="hour12 ? 12 : 23"
       :aria-valuenow="displayHour ?? undefined"
-      :aria-valuetext="displayHour === null ? 'Empty' : padTime(displayHour)"
+      :aria-valuetext="displayHour === null ? text.empty : padTime(displayHour)"
       :class="segClass"
       v-bind="aria"
       @keydown="onKeydown($event, 'hour')"
-      @focus="buffer = ''"
-      @blur="buffer = ''"
+      @focus="flush"
+      @blur="flush"
     >{{ displayHour === null ? '--' : padTime(displayHour) }}</span>
     <span data-slot="time-input-separator" aria-hidden="true" class="text-muted-foreground">:</span>
     <span
       data-slot="time-input-minute"
       data-segment="minute"
       role="spinbutton"
-      :aria-label="minuteLabel"
+      :aria-label="text.minutes"
       aria-valuemin="0"
       aria-valuemax="59"
       :aria-valuenow="minute ?? undefined"
-      :aria-valuetext="minute === null ? 'Empty' : padTime(minute)"
+      :aria-valuetext="minute === null ? text.empty : padTime(minute)"
       :class="segClass"
       v-bind="aria"
       @keydown="onKeydown($event, 'minute')"
-      @focus="buffer = ''"
-      @blur="buffer = ''"
+      @focus="flush"
+      @blur="flush"
     >{{ minute === null ? '--' : padTime(minute) }}</span>
     <span
       v-if="hour12"
       data-slot="time-input-period"
       data-segment="period"
       role="spinbutton"
-      :aria-label="periodLabel"
+      :aria-label="text.period"
       aria-valuemin="0"
       aria-valuemax="1"
       :aria-valuenow="pm ? 1 : 0"
-      :aria-valuetext="pm ? 'PM' : 'AM'"
+      :aria-valuetext="pm ? text.pm : text.am"
       :class="cn(segClass, 'ms-1')"
       v-bind="aria"
       @keydown="onKeydown($event, 'period')"
-    >{{ pm ? 'PM' : 'AM' }}</span>
+    >{{ pm ? text.pm : text.am }}</span>
     <FieldStatusIcon :status="kind" :id="statusId" :label="statusLabel" />
     <span data-slot="time-input-status" role="status" class="sr-only">{{ liveText }}</span>
-    <input v-if="name" type="hidden" :name="name" :value="current" />
+    <PickerFormInput
+      v-if="control.required.value"
+      :name="name"
+      :value="current"
+      required
+      :disabled="control.disabled.value"
+      @invalid="focusSegment('hour')"
+    />
+    <input v-else-if="name" type="hidden" :name="name" :value="current" />
   </div>
 </template>
