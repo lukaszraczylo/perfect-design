@@ -23,7 +23,7 @@ export default defineConfig(({ command }) => ({
   ...(command === 'build'
     ? {
         build: {
-          lib: { entry: 'src/index.ts', formats: ['es'] },
+          lib: { entry: ['src/index.ts', 'src/resolver.ts'], formats: ['es'] },
           outDir: 'dist',
           emptyOutDir: true,
           // One module per source file instead of a single 2 MB index.js: a consumer importing one
