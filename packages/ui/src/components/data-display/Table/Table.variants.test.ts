@@ -21,7 +21,7 @@ import {
 } from './index'
 
 const DEFAULT_TABLE = 'group/table w-full caption-bottom border-collapse text-sm'
-const DEFAULT_HEAD = 'h-10 px-3 align-middle text-sm font-medium whitespace-nowrap text-muted-foreground group-data-[density=compact]/table:h-8 group-data-[density=compact]/table:px-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-10 group-data-[sticky]/table:bg-background text-start'
+const DEFAULT_HEAD = 'h-10 px-3 align-middle text-sm font-medium whitespace-nowrap text-muted-foreground group-data-[density=compact]/table:h-8 group-data-[density=compact]/table:px-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-10 group-data-[sticky]/table:bg-(--pd-surface,var(--background)) text-start'
 const DEFAULT_CELL = 'p-3 align-middle group-data-[density=compact]/table:p-2 text-start'
 
 function build(props: Record<string, unknown> = {}, cellProps: Record<string, unknown> = {}) {
@@ -142,7 +142,7 @@ describe('Table variations', () => {
       const c = w.find('thead th').classes()
       expect(c).toContain('bg-muted')
       expect(c).toContain('group-data-[sticky]/table:bg-muted')
-      expect(c).not.toContain('group-data-[sticky]/table:bg-background')
+      expect(c).not.toContain('group-data-[sticky]/table:bg-(--pd-surface,var(--background))')
       expect(w.find('tbody td').classes()).not.toContain('bg-muted')
     })
     it('default sets no variant attribute and no extra row or header classes', () => {

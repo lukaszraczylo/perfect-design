@@ -78,7 +78,7 @@ describe('Table', () => {
       const w = build({ stickyHeader: true })
       expect(w.find('table').attributes('data-sticky')).toBeDefined()
       expect(w.find('th').classes().join(' ')).toContain('group-data-[sticky]/table:sticky')
-      expect(w.find('th').classes().join(' ')).toContain('group-data-[sticky]/table:bg-background')
+      expect(w.find('th').classes().join(' ')).toContain('group-data-[sticky]/table:bg-(--pd-surface,var(--background))')
     })
 
     it('row selected -> data-state + class', () => {

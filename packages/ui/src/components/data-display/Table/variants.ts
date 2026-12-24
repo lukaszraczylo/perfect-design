@@ -43,7 +43,7 @@ export const tableHeadVariants = cva(
   {
     variants: {
       /** Column headers follow `stickyHeader`; row headers must scroll with their row. */
-      pinned: { true: 'group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-10 group-data-[sticky]/table:bg-background', false: '' },
+      pinned: { true: 'group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-10 group-data-[sticky]/table:bg-(--pd-surface,var(--background))', false: '' },
       align: { left: 'text-start', center: 'text-center', right: 'text-end' },
       density: { default: '', compact: '', comfortable: 'h-12 px-4' },
       size: { sm: 'text-xs', md: '', lg: 'text-base' },
