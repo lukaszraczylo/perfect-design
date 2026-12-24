@@ -533,7 +533,7 @@ const SELECT =
 const DAY =
   'relative inline-flex size-(--calendar-cell) items-center justify-center rounded-md tabular-nums transition-colors hover:bg-accent hover:text-accent-foreground motion-reduce:transition-none ' +
   focusRing +
-  ' aria-disabled:pointer-events-none aria-disabled:opacity-40 data-[today]:font-bold data-[today]:underline data-[today]:underline-offset-4 data-[in-range]:rounded-none data-[in-range]:bg-accent data-[in-range]:text-accent-foreground data-[range-start]:rounded-e-none data-[range-end]:rounded-s-none data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary/90 forced-colors:data-[in-range]:border-y forced-colors:data-[selected]:border-2'
+  ' aria-disabled:pointer-events-none aria-disabled:opacity-40 data-[today]:font-bold data-[today]:underline data-[today]:underline-offset-4 data-[in-range]:rounded-none data-[in-range]:bg-accent data-[in-range]:text-accent-foreground data-[range-start]:rounded-e-none data-[range-end]:rounded-s-none data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary/90 forced-colors:data-[in-range]:border-y forced-colors:data-[selected]:border-2 forced-colors:data-[selected]:forced-color-adjust-none forced-colors:data-[selected]:bg-[Highlight] forced-colors:data-[selected]:text-[HighlightText] forced-colors:data-[selected]:hover:bg-[Highlight] forced-colors:data-[selected]:focus-visible:outline-2 forced-colors:data-[selected]:focus-visible:outline-offset-2 forced-colors:data-[selected]:focus-visible:outline-solid forced-colors:data-[selected]:focus-visible:outline-[Highlight]'
 </script>
 
 <template>

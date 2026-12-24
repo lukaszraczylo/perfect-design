@@ -122,3 +122,13 @@ describe('Calendar: captionLayout="dropdown"', () => {
     expect(w.find('select').exists()).toBe(false)
   })
 })
+
+describe('Calendar: forced colors', () => {
+  it('fills the selected day with the system highlight and keeps a focus outline', () => {
+    const classes = mountCal({ modelValue: d(2024, 2, 10) }).find('[data-date="2024-02-10"]').classes()
+    for (const name of ['forced-color-adjust-none', 'bg-[Highlight]', 'text-[HighlightText]', 'hover:bg-[Highlight]']) {
+      expect(classes).toContain(`forced-colors:data-[selected]:${name}`)
+    }
+    expect(classes).toContain('forced-colors:data-[selected]:focus-visible:outline-[Highlight]')
+  })
+})
