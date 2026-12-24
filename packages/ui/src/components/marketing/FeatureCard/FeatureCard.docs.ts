@@ -1,5 +1,6 @@
 import { faKeyboard, faPalette, faTable } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc, ExampleDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const variantExample = (variant: string, description: string, extra = ''): ExampleDoc => ({
   title: `Variant: ${variant}`,
@@ -63,7 +64,7 @@ const doc: ComponentDoc = {
     { name: 'title', description: 'Replaces the title text.' },
     { name: 'default', description: 'Replaces the description text.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<FeatureCard :icon="faTable" title="Tables that sort and filter" description="Column definitions, sorting and paging are props." />`,
@@ -134,7 +135,7 @@ const doc: ComponentDoc = {
       title: 'Translated link',
       code: `<FeatureCard title="Protokolle" href="/components" external :labels="{ readAbout: 'Mehr zu {title}', externalHint: '(neuer Tab)' }" />`,
     },
-  ],
+  ], { icons: '@fortawesome/free-solid-svg-icons' }),
   a11y: [
     'Icons are decorative (aria-hidden). The title is a heading chosen by `level` (default h3); keep the heading order valid under the section heading.',
     'The DOM order (icon, title, description, link) is the same in every variant. Cards are not interactive; only the link is focusable, with a visible focus ring and a 24px minimum height (44px on coarse pointers).',

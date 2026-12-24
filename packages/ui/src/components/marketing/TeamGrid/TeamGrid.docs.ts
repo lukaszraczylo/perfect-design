@@ -1,5 +1,6 @@
 import { faArrowUpRightFromSquare, faEnvelope } from '../../../lib/icons'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless avatar sample (docs only). */
 const samplePortrait = (bg = '#e4e4e7', fg = '#a1a1aa') =>
@@ -58,7 +59,7 @@ const doc: ComponentDoc = {
     { name: 'default', description: 'TeamGrid: custom cards, replaces `items` rendering. TeamMemberCard: replaces the bio text.' },
     { name: 'avatar', description: 'TeamMemberCard only: replaces the Avatar.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<TeamGrid :items="[{ name: 'Sample person A', role: 'Role title' }, { name: 'Sample person B', role: 'Role title' }]" :columns="2" />`,
@@ -153,7 +154,7 @@ const doc: ComponentDoc = {
       script: `const team = [{ name: 'Sample person A', role: 'Role title', avatar: '/sample-a.png' }, ...]`,
       state: () => ({ team: team.slice(0, 3) }),
     },
-  ],
+  ], { types: { team: 'TeamGridItem[]', mixed: 'TeamGridItem[]', links: 'TeamMemberLink[]' } }),
   a11y: [
     'Blur is visual only: names, roles and the avatar alt text are unchanged; the avatar root gets `data-blurred`.',
     'With `items` the root is a native `<ul>` and each member an `<li>` (role="listitem" is never put on the card: `role` is the job-title prop). With the default slot, or when empty, the root is a plain `<div>`; wrap your cards in `<li>` inside your own `<ul>` for list semantics.',

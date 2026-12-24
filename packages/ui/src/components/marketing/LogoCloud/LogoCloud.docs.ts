@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Real source projects of this library (see DESIGN.md), listed as text: no invented customers or logos. */
 const logos = [{ name: 'Kestrel Freight' }, { name: 'Orchard Mill' }, { name: 'Tallow and Finch' }, { name: 'Brightwater Co' }, { name: 'Quarry Row' }, { name: 'Halden Optics' }]
@@ -34,7 +35,7 @@ const doc: ComponentDoc = {
     { name: 'direction', type: "'left' | 'right'", description: '`marquee` only: scroll direction (Marquee default `left`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
   ],
-  examples: [
+  examples: withScripts([
     { title: 'Minimal (names only)', code: `<LogoCloud title="Sample logos" :columns="4" :logos="[{ name: 'Kestrel Freight' }, { name: 'Orchard Mill' }, { name: 'Tallow and Finch' }, { name: 'Brightwater Co' }]" />` },
     {
       title: 'Realistic: links, colour, large',
@@ -75,7 +76,7 @@ const doc: ComponentDoc = {
       script: `const logos = [...]`,
       state: () => ({ logos }),
     },
-  ],
+  ], { types: { logos: 'LogoItem[]' } }),
   a11y: [
     'grid, inline, with-title, split, centered and card render a native list; images use the name as alt (the text fallback is the name itself); linked logos are focusable with the shared focus ring and reveal colour on focus.',
     'Contrast: only the image is dimmed in the grayscale tone. The text fallback is never faded (no opacity on text), so names keep the 4.5:1 ratio in light and dark mode.',

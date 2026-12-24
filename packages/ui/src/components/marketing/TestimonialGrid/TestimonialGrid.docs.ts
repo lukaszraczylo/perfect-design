@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless avatar sample (docs only). */
 const samplePortrait = (bg = '#e4e4e7', fg = '#a1a1aa') =>
@@ -32,7 +33,7 @@ const doc: ComponentDoc = {
     { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`), passed to every Testimonial. Also read from a ConfigProvider as `testimonial.*`.' },
   ],
   slots: [{ name: 'default', description: 'Replaces `items`; place `Testimonial` components (the grid does not wrap them).' }],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<TestimonialGrid :columns="2" :items="[{ quote: 'First sample.', author: 'Customer name' }, { quote: 'Second sample.', author: 'Second customer' }]" />`,
@@ -63,7 +64,7 @@ const doc: ComponentDoc = {
       title: 'Translated rating name',
       code: `<TestimonialGrid :labels="{ rating: '{rating} von 5' }" :items="[{ quote: 'Sample quote', author: 'Sample name', rating: 4 }]" />`,
     },
-  ],
+  ], { types: { items: 'TestimonialItem[]' } }),
   a11y: [
     'Each generated Testimonial is a `<figure>` with blockquote and figcaption, so every quote stays tied to its author. With `items` the grid is a native `<ul>` of `<li>` (a screen reader announces "list, 4 items"); with the default slot or no items it is a plain `<div>` and adds no ARIA roles (`role` is a Testimonial prop, the job title).',
     'No interactive parts, so there is no keyboard map. One column at 320px, two from `sm`, `columns` from `lg` (`columns` layout stacks below `md`); cards wrap long text.',

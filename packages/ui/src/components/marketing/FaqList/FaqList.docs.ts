@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const items = [
   { q: 'Does the library need FontAwesome at runtime?', a: 'No. Icons are passed as data and rendered as inline SVG.' },
@@ -42,7 +43,7 @@ const doc: ComponentDoc = {
   ],
   slots: [{ name: 'answer', description: 'Replaces the answer text (rich content). `index` is the position in `items`, also when items are grouped.', props: '{ item: FaqItem, index: number }' }],
   emits: [{ name: 'toggle', payload: '[{ index: number, open: boolean }]', description: 'An item was opened or closed. `index` is the position in `items`.' }],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal (bordered, default)',
       code: `<FaqList :items="items" />`,
@@ -90,7 +91,7 @@ const doc: ComponentDoc = {
       code: `<FaqList :items="items" :default-open="[0]" />`,
       state: () => ({ items: [{ id: 'billing', q: 'When is the sample plan billed?', a: 'Sample answer: once a month.' }] }),
     },
-  ],
+  ], { types: { items: 'FaqItem[]', categorised: 'FaqItem[]', last: '{ index: number; open: boolean } | null' } }),
   requires: [
     'Throws a ContractError when an item has an empty `q`, or an empty `a` while the `answer` slot is not used (the first one is named by index).',
   ],

@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const items = [
   { quote: 'Sample quote.', author: 'Customer name', role: 'Role, Company' },
@@ -34,7 +35,7 @@ const doc: ComponentDoc = {
     { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`), passed to every Testimonial; `roleDescription` (`carousel`), `slideRoleDescription` (`slide`) and `slides` (`Slides`) for the slider itself (`testimonialSlider.*`). Also read from a ConfigProvider as `testimonial.*`.' },
   ],
   slots: [{ name: 'default', description: 'Replaces `items`. Each child should be a slide, e.g. `<div class="snap-start shrink-0 basis-full">`.' }],
-  examples: [
+  examples: withScripts([
     { title: 'Minimal', code: `<TestimonialSlider label="Minimal testimonial slider" :items="[{ quote: 'First sample.', author: 'Customer name' }, { quote: 'Second sample.', author: 'Second customer' }]" />` },
     { title: 'Realistic: with-rating cards, 2 per view', code: `<TestimonialSlider variant="with-rating" :per-view="2" label="Sample reviews" :items="items" />`, script: `const items = [...]`, state: () => ({ items }) },
     { title: 'Variant quote without controls', code: `<TestimonialSlider variant="quote" :controls="false" label="Pull quotes without buttons" :items="items" />`, script: `const items = [...]`, state: () => ({ items }) },
@@ -60,7 +61,7 @@ const doc: ComponentDoc = {
       description: '`labels` replaces the words screen readers use for the slider, each slide and the track.',
       code: `<TestimonialSlider label="Beispielstimmen" :labels="{ roleDescription: 'Karussell', slideRoleDescription: 'Folie', slides: 'Folien' }" :items="[{ quote: 'Sample quote', author: 'Sample name' }]" />`,
     },
-  ],
+  ], { types: { items: 'TestimonialItem[]' } }),
   a11y: [
     'The wrapper is role="region" with aria-roledescription="carousel" and an accessible name from `label` (give each carousel on a page a different `label`). The track is a focusable `role="group"` named by `slidesLabel`; generated slides are role="group" aria-roledescription="slide" labelled "n of N".',
     'Keyboard map: Tab reaches the track, then Left/Right arrows scroll one page (visual direction, also in RTL); Tab continues to the Previous and Next buttons (Enter or Space). Arrow keys pressed inside a link or button in a slide are left alone. At the ends the buttons stay focusable (aria-disabled) and do nothing.',

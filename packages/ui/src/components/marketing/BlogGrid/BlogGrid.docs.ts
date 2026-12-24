@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless landscape sample (docs only). */
 const sampleScene = (bg = '#e4e4e7', mid = '#d4d4d8', fg = '#a1a1aa') =>
@@ -39,7 +40,7 @@ const doc: ComponentDoc = {
     { name: 'default', description: 'Custom cards; replaces `items` rendering (and the list role).' },
     { name: 'empty', description: 'Shown when `items` is empty and there is no default slot.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<BlogGrid :columns="2" :items="[{ title: 'Sample post title', excerpt: 'Short summary of the post.', href: '/guides/getting-started' }, { title: 'Second sample post', href: '/guides/customisation' }]" />`,
@@ -105,7 +106,7 @@ const doc: ComponentDoc = {
       code: `<BlogGrid locale="de-DE" :labels="{ readTime: '{count} Min. Lesezeit' }" :items="items" />`,
       state: () => ({ items: [{ title: 'Sample post', readTime: 3 }] }),
     },
-  ],
+  ], { types: { posts: 'BlogGridItem[]', mixed: 'BlogGridItem[]', items: 'BlogGridItem[]' } }),
   a11y: [
     'In `items` mode the root is a real `<ul>` and every card sits in an `<li>`; with the default slot or no posts the root is a plain `<div>` (wrap your own cards in `<li>` inside a `<ul>` if you want list semantics).',
     'Cards are `<article>` elements with a single stretched title link; heading levels come from `level` (set it so the titles sit one level below the section heading).',

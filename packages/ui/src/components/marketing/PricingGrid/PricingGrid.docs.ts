@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const plans = () => [
   { name: 'Sample plan A', price: 'Free', features: ['First sample feature', { label: 'Excluded sample feature', included: false }] },
@@ -37,7 +38,7 @@ const doc: ComponentDoc = {
     { name: 'cta', description: 'Per-plan call to action when using `plans`.', props: "{ plan: PricingPlan, index: number, billing: 'monthly' | 'yearly' }" },
   ],
   emits: [{ name: 'update:billing', payload: "[value: 'monthly' | 'yearly']", description: 'The user picked a different billing period (not emitted when the active option is clicked again).' }],
-  examples: [
+  examples: withScripts([
     {
       title: 'From plans',
       code: `<PricingGrid :plans="plans">
@@ -96,7 +97,7 @@ const doc: ComponentDoc = {
       description: 'Sample prices in a sample currency. `currency` and `locale` format numeric prices.',
       code: `<PricingGrid currency="EUR" locale="de-DE" :columns="2" :plans="[{ name: 'Sample plan A', price: 10 }, { name: 'Sample plan B', price: 1200 }]" />`,
     },
-  ],
+  ], { types: { plans: 'PricingPlan[]', billing: 'PricingBilling' } }),
   requires: [
     'Throws a ContractError when `plans` is empty and no cards are placed in the default slot.',
     'Throws a ContractError when `billing` or `defaultBilling` is not `monthly` or `yearly`.',

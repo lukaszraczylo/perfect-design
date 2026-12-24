@@ -1,4 +1,5 @@
 import type { ComponentDoc, ExampleDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const columns = () => [
   { title: 'Sample plan A', subtitle: 'Price goes here' },
@@ -52,7 +53,7 @@ const doc: ComponentDoc = {
     { name: 'cell', description: 'Replaces the default check/cross/text rendering of a cell.', props: '{ value, row, column, rowIndex, columnIndex }' },
     { name: 'row-label', description: 'Replaces the feature name cell content.', props: '{ row: ComparisonFeature }' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<ComparisonTable caption="Minimal comparison" :columns="columns" :rows="rows" />`,
@@ -100,7 +101,7 @@ const rows = [{ label: 'Projects', values: ['1', '10'] }, { label: 'SSO', values
 </ComparisonTable>`,
       state: () => ({ columns: columns().slice(0, 2), rows: rows().slice(0, 2) }),
     },
-  ],
+  ], { types: { columns: 'ComparisonColumn[]', rows: 'ComparisonRow[]' } }),
   requires: [
     'Throws a ContractError when the table has no name: set `caption` (also the sr-only `<caption>`), `aria-label` or `aria-labelledby`.',
     'Throws a ContractError when a column has an empty `title` and no `column-header` slot replaces the header (the first one is named by index).',

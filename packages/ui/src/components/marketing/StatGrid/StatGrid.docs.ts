@@ -1,5 +1,6 @@
 import { faClock, faDownload, faUsers } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 // Numbers are facts reproducible from this repository, or visibly sample values.
 const items = [
@@ -55,7 +56,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. An item `locale` wins.' },
     { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `up`, `down`, `flat`. Also read from a ConfigProvider as `statGrid.*`.' },
   ],
-  examples: [
+  examples: withScripts([
     { title: 'Plain (default)', code: `<StatGrid :columns="3" :items="short" />`, script: `const short = [{ value: 170, label: 'Components' }, ...]`, state: () => ({ short }) },
     { title: 'With descriptions', code: `<StatGrid :columns="3" :items="items" />`, script: `const items = [{ value: 170, label: 'Components', description: 'Counted from the catalogue' }, ...]`, state: () => ({ items }) },
     { title: 'Variant cards', code: `<StatGrid variant="cards" :columns="3" :items="short" />`, script: `const short = [...]`, state: () => ({ short }) },
@@ -93,7 +94,7 @@ const doc: ComponentDoc = {
       code: `<StatGrid :columns="3" locale="de-DE" :items="items" />`,
       state: () => ({ items: [{ value: 1234.5, label: 'Sample amount', formatOptions: { style: 'currency', currency: 'EUR' } }, { value: 0.25, label: 'Sample share', formatOptions: { style: 'percent' } }, { value: 1500, label: 'Sample calls', formatOptions: { notation: 'compact' } }] }),
     },
-  ],
+  ], { types: { items: 'StatItem[]', short: 'StatItem[]', iconItems: 'StatItem[]', trendItems: 'StatItem[]' } }),
   requires: [
     'Throws a ContractError when an item has an empty `label`, or a `value` that is not a finite number or a non-empty string (the first one is named by index).',
   ],

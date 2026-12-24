@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless landscape sample (docs only). */
 const sampleScene = (bg = '#e4e4e7', mid = '#d4d4d8', fg = '#a1a1aa') =>
@@ -49,7 +50,7 @@ const doc: ComponentDoc = {
     { name: 'image', description: 'Replaces the cover `<img>` (e.g. a responsive `<picture>` or NuxtImg). The image block renders when this slot is used.' },
     { name: 'default', description: 'Replaces the excerpt text.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<div class="max-w-sm"><BlogCard title="Sample post title" excerpt="One or two sentences that summarise the article." href="/guides/getting-started" /></div>`,
@@ -117,7 +118,7 @@ const doc: ComponentDoc = {
       title: 'Translated read time',
       code: `<BlogCard title="Sample post" date="2026-03-05" :read-time="5" locale="de-DE" :labels="{ readTime: '{count} Min. Lesezeit' }" />`,
     },
-  ],
+  ], { types: { post: 'BlogPost' } }),
   a11y: [
     'Root is an `<article>`; the title is a heading (`level`, default 3: set it to fit the page outline) containing the only link, stretched over the card with a pseudo-element so the whole card is one focus target (well above 24px, and the card is one tab stop).',
     'Keyboard: Tab focuses the title link, Enter follows it. The focus ring surrounds the whole card; in forced-colors mode an outline replaces the ring.',

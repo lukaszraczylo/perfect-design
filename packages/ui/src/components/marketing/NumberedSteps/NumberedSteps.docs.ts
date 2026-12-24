@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless landscape sample (docs only). */
 const sampleScene = (bg = '#e4e4e7', mid = '#d4d4d8', fg = '#a1a1aa') =>
@@ -40,7 +41,7 @@ const doc: ComponentDoc = {
     { name: 'step', description: "Replaces a whole step's content (number, text and media) inside the `<li>`; the variant's item styling stays.", props: '{ step: Step, index: number, number: string }' },
     { name: 'media', description: 'Custom media for the `with-media` variant (video, illustration, component). Takes precedence over `step.media`; ignored by other variants.', props: '{ step: Step, index: number }' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Basic: how it works',
       code: `<NumberedSteps :steps="steps" />`,
@@ -145,7 +146,7 @@ const doc: ComponentDoc = {
       code: `<NumberedSteps variant="minimal" size="sm" tone="success" shape="square" pad :steps="steps" />`,
       state: () => ({ steps }),
     },
-  ],
+  ], { types: { steps: 'Step[]', short: 'Step[]' } }),
   requires: [
     'Throws a ContractError when a step has an empty `title` and the `step` slot is not used (the first one is named by index).',
   ],

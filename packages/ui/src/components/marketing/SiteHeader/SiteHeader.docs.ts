@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const links = [
   { label: 'Components', href: '/components' },
@@ -71,7 +72,7 @@ const doc: ComponentDoc = {
     { name: 'update:modelValue', payload: '[open: boolean]', description: 'Mobile menu opened or closed.' },
     { name: 'navigate', payload: '[link: SiteLink]', description: 'A built-in link was clicked.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Default',
       description: 'Each example on this page has its own `nav-label`, so the landmarks stay distinguishable.',
@@ -206,7 +207,7 @@ const doc: ComponentDoc = {
   </template>
 </SiteHeader>`,
     },
-  ],
+  ], { types: { links: 'FooterLink[]', groups: 'FooterColumn[]' } }),
   requires: [
     'Throws a ContractError when a link has an empty `label` or `href`, or a link group has an empty `title` (the first one is named by location).',
     'Throws a ContractError when the navigation is shown and `navLabel` is empty.',

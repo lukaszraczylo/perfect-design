@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless sample scene sized to the tile ratio, so masonry keeps its mixed heights and nothing clips under `object-cover`. */
 const sample = (n: number, w = 4, h = 3) => {
@@ -41,7 +42,7 @@ const doc: ComponentDoc = {
   emits: [
     { name: 'reveal', payload: '[index: number, revealed: boolean]', description: 'An image was revealed or blurred again, from the grid or from the Lightbox.' },
     { name: 'open', payload: '[index: number]', description: 'A thumbnail was activated.' }],
-  examples: [
+  examples: withScripts([
     {
       title: 'Basic: gallery with lightbox',
       code: `<ImageGrid :images="images" :columns="3" />`,
@@ -105,7 +106,7 @@ const doc: ComponentDoc = {
       code: `<ImageGrid :images="images" :labels="{ unavailable: 'Kein Bild' }" blurred revealable />`,
       state: () => ({ images: [{ id: 'first', src: '', alt: '' }] }),
     },
-  ],
+  ], { types: { images: 'GridImage[]', last: '{ i: number; on: boolean } | null' } }),
   a11y: [
     'Blur is visual only: alt text and names are unchanged and nothing is hidden from assistive technology; the root gets `data-blurred`. The reveal button is a real button whose name changes with the action (`revealLabel` while blurred, `hideLabel` once shown); it has no `aria-pressed`, because a toggle must not also change its label. Blur is a CSS filter on the media only, so it needs no colour and survives forced-colors mode; its transition runs only under `motion-safe:`.',
     'The root is a native `<ul>` and each tile an `<li>`. With the lightbox on, a tile is a `<button type="button" aria-haspopup="dialog">` named "View image: <alt>" (the alt text, else the caption, else the position); its image is decorative so the name is not announced twice. Tiles are at least 44px tall (`min-h-11`) even before the image loads, which keeps lazy images above the 24px target size.',

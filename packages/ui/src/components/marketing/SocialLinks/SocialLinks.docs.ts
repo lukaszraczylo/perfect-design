@@ -1,5 +1,6 @@
 import { faEnvelope, faRss, faGlobe } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const demoLinks = () => [
   { label: 'Email', href: 'mailto:name@example.com', icon: faEnvelope },
@@ -24,7 +25,7 @@ const doc: ComponentDoc = {
     { name: 'newTab', type: 'boolean', default: 'true', description: 'target="_blank" with rel="noopener noreferrer".' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root `<ul>`; wins over internal classes.' },
   ],
-  examples: [
+  examples: withScripts([
     { title: 'Basic: icon links', code: `<SocialLinks :links="links" />`, state: () => ({ links: [{ label: 'Email', href: 'mailto:name@example.com', icon: faEnvelope }, { label: 'RSS feed', href: '/rss.xml', icon: faRss }] }) },
     { title: 'Realistic: large, same tab', code: `<SocialLinks size="lg" :new-tab="false" :links="links" />`, state: () => ({ links: [{ label: 'Website', href: '/', icon: faGlobe }] }) },
     {
@@ -60,7 +61,7 @@ const doc: ComponentDoc = {
       code: `<SocialLinks orientation="vertical" align="end" variant="filled" size="sm" class="w-12" :links="links" />`,
       state: () => ({ links: demoLinks() }),
     },
-  ],
+  ], { types: { links: 'SocialLink[]' } }),
   a11y: [
     'A native `ul` of links. Each link is named by its `label` (aria-label) because it is icon-only; icons are aria-hidden. Entries without a label or href are skipped.',
     'Keyboard: Tab / Shift+Tab through the links, Enter to follow. Visible focus ring that also shows as an outline in forced-colors mode.',

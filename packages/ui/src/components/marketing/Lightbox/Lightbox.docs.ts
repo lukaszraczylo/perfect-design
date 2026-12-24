@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless sample scene sized to the tile ratio, so masonry keeps its mixed heights and nothing clips under `object-cover`. */
 const sample = (n: number, w = 4, h = 3) => {
@@ -41,7 +42,7 @@ const doc: ComponentDoc = {
     { name: 'update:index', payload: '[index: number]', description: 'Visible image changed.' },
     { name: 'close', description: 'Closed by Esc, close button or backdrop.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Basic',
       code: `<Button @click="open = true">Open viewer</Button>
@@ -78,7 +79,7 @@ const doc: ComponentDoc = {
       title: 'Translated fallback',
       code: `<Lightbox :open="false" label="Bildansicht" :labels="{ unavailable: 'Kein Bild' }" :images="[]" />`,
     },
-  ],
+  ], { types: { images: 'LightboxImage[]' } }),
   a11y: [
     'Blur is visual only: alt text and names are unchanged and nothing is hidden from assistive technology; the root gets `data-blurred`. The reveal button is a real button whose name changes with the action (`revealLabel` while blurred, `hideLabel` once shown); it has no `aria-pressed`, because a toggle must not also change its label. Blur is a CSS filter on the media only, so it needs no colour and survives forced-colors mode; its transition runs only under `motion-safe:`.',
     'role="dialog" aria-modal="true" with an aria-label (`label`); focus moves to Close on open and is restored to the opener on close.',

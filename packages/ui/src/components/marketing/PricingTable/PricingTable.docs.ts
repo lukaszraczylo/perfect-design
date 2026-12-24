@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const plans = () => [
   { name: 'Sample plan A', price: 'Free', description: 'One line on who the plan is for' },
@@ -56,7 +57,7 @@ const doc: ComponentDoc = {
     { name: 'row-label', description: 'Replaces the feature name cell content.', props: '{ row: ComparisonFeature }' },
   ],
   emits: [{ name: 'update:billing', payload: "[value: 'monthly' | 'yearly']", description: 'The user picked a different billing period.' }],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal',
       code: `<PricingTable caption="Minimal plan comparison" :plans="plans" :rows="rows" />`,
@@ -121,7 +122,7 @@ const rows = [{ label: 'Projects', values: ['1', '10'] }, { label: 'SSO', values
       description: 'Sample prices in a sample currency. `currency` and `locale` format numeric prices.',
       code: `<PricingTable caption="Sample plan comparison" currency="EUR" locale="de-DE" :plans="[{ name: 'Sample plan A', price: 10 }, { name: 'Sample plan B', price: 1200 }]" :rows="[{ label: 'Sample feature', values: [true, true] }]" />`,
     },
-  ],
+  ], { types: { plans: 'PricingTablePlan[]', rows: 'ComparisonRow[]', billing: 'PricingBilling' } }),
   requires: [
     'Throws a ContractError when the table has no name: set `caption`, `aria-label` or `aria-labelledby` (the last two land on the table region, not the wrapper).',
     'Throws a ContractError when a plan has an empty `name` (the first one is named by index).',

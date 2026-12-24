@@ -16,14 +16,16 @@ function demo() {
   return { open, last, onChange, categories }
 }
 
-const script = `const last = ref('No choice yet')
-const categories = [
+const categoriesScript = `const categories: ConsentCategory[] = [
   { id: 'necessary', label: 'Strictly necessary', description: 'Keeps you signed in and remembers this choice.', necessary: true },
   { id: 'analytics', label: 'Analytics', description: 'Counts visits so the site owner can see which pages are read.' },
   { id: 'preferences', label: 'Preferences', description: 'Remembers language and layout settings.' },
-]
-function onChange(choice) {
-  // choice: { action: 'accept-all' | 'reject-all' | 'save', categories: { necessary: true, analytics: false, ... } }
+]`
+
+const script = `const last = ref('No choice yet')
+${categoriesScript}
+function onChange(choice: ConsentChoice) {
+  // choice: { action: 'accept-all' | 'reject-all' | 'save', categories: { necessary: true, analytics: false, preferences: false } }
   last.value = choice.action
 }`
 
@@ -144,7 +146,8 @@ ${script}`,
 <p v-else class="text-sm text-muted-foreground">Saved: {{ Object.keys(stored).join(', ') }}</p>`,
       script: `import { readConsent, writeConsent } from '@perfect-design/ui'
 const stored = ref(readConsent('cookie-consent'))
-function onSave(choice) {
+${categoriesScript}
+function onSave(choice: ConsentChoice) {
   writeConsent('cookie-consent', choice.categories)
   stored.value = choice.categories
 }`,

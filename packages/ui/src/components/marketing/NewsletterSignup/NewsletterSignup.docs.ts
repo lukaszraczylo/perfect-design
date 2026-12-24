@@ -14,9 +14,9 @@ function demo() {
   return { status, email, onSubscribe }
 }
 
-const script = `const status = ref('idle')
+const script = `const status = ref<NewsletterStatus>('idle')
 const email = ref('')
-async function onSubscribe(value) {
+async function onSubscribe(value: string) {
   status.value = 'loading'
   try {
     await fetch('/api/subscribe', { method: 'POST', body: JSON.stringify({ email: value }) })

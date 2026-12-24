@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless avatar sample (docs only). */
 const samplePortrait = (bg = '#e4e4e7', fg = '#a1a1aa') =>
@@ -48,7 +49,7 @@ const doc: ComponentDoc = {
     { name: 'avatar', description: 'Replaces the avatar.' },
     { name: 'author', description: 'Replaces name and role.' },
   ],
-  examples: [
+  examples: withScripts([
     { title: 'Minimal (initials avatar)', code: `<Testimonial quote="Sample quote." author="Customer name" role="Role, Company" />` },
     {
       title: 'Variant card (default), image avatar in a grid',
@@ -120,7 +121,7 @@ const doc: ComponentDoc = {
       title: 'Translated rating name',
       code: `<Testimonial quote="Sample quote" author="Sample name" :rating="4" :labels="{ rating: '{rating} von 5' }" />`,
     },
-  ],
+  ]),
   a11y: [
     'Semantic `<figure>` + `<blockquote>` + `<figcaption>` relate the quote to its author; the initials avatar is aria-hidden and an image avatar is decorative unless you pass `avatarAlt`.',
     'Stars are one role="img" element with aria-label such as "4.5 out of 5"; individual stars are aria-hidden. Filled stars use the foreground colour (not the warning colour) so they stay clearly visible against the empty ones in light and dark mode; the value is never colour-only.',

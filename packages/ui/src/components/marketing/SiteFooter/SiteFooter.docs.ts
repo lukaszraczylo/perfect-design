@@ -1,5 +1,6 @@
 import { faEnvelope, faRss } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const year = new Date().getFullYear()
 const columns = [
@@ -63,7 +64,7 @@ const doc: ComponentDoc = {
     { name: 'legal', description: 'Replaces the legal text.' },
     { name: 'default', description: 'Extra content between the main area and the legal row.' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Columns and legal row',
       code: `<SiteFooter nav-label="Columns footer" :legal="\`© \${year} Perfect Design\`" :columns="columns" :legal-links="legalLinks">
@@ -183,7 +184,7 @@ const doc: ComponentDoc = {
 </SiteFooter>`,
       state: () => ({ columns, legalLinks, year }),
     },
-  ],
+  ], { icons: '@fortawesome/free-solid-svg-icons', types: { columns: 'FooterColumn[]', fourColumns: 'FooterColumn[]', legalLinks: 'FooterLink[]', links: 'FooterLink[]' }, source: { year: 'const year = new Date().getFullYear()' } }),
   requires: [
     'Throws a ContractError when a column has an empty `title`, or a link in `columns`, `links` or `legalLinks` has an empty `label` or `href` (the first one is named by location).',
     'Throws a ContractError when a footer navigation is shown and `navLabel` is empty.',

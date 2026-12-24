@@ -1,5 +1,6 @@
 import { faChartLine, faCircleHalfStroke, faPalette, faPenToSquare, faPuzzlePiece, faUniversalAccess } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 /** Neutral textless landscape sample (docs only). */
 const sampleScene = (bg = '#e4e4e7', mid = '#d4d4d8', fg = '#a1a1aa') =>
@@ -57,7 +58,7 @@ const doc: ComponentDoc = {
     { name: 'heading', description: 'Replaces the built-in SectionHeading and forces the heading wrapper.' },
     { name: 'media', description: '`alternating` layout: media for each row instead of `item.image`.', props: '{ item: FeatureItem, index: number }' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Minimal: from items',
       code: `<FeatureGrid :columns="3" :items="items" />`,
@@ -156,7 +157,7 @@ const doc: ComponentDoc = {
       title: 'Translated cards',
       code: `<FeatureGrid :labels="{ readAbout: 'Mehr zu {title}' }" :items="[{ title: 'Protokolle', href: '/components' }]" />`,
     },
-  ],
+  ], { icons: '@fortawesome/free-solid-svg-icons', types: { items: 'FeatureItem[]', rows: 'FeatureItem[]', tiles: 'FeatureItem[]' } }),
   a11y: [
     'Generated items are a native `ul` with `li` children (cards, or rows in `alternating`), so axe `aria-required-children` and `aria-allowed-role` pass. Slot content is a plain grid `div` with no list role; wrap items in your own list element if you need list semantics.',
     'Alternating images need a meaningful `imageAlt`; an empty alt marks the image decorative. Text comes first in DOM order, so reading order does not change when rows flip.',

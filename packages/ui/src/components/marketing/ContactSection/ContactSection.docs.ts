@@ -9,8 +9,8 @@ const form = `<form class="space-y-4" @submit.prevent="onSubmit">
 
 /** Demo handler: reads the fields and stops there. Replace with your own request. */
 const demo = () => ({ onSubmit: (event: Event) => void new FormData(event.target as HTMLFormElement) })
-const script = `async function onSubmit(event) {
-  await fetch('/api/contact', { method: 'POST', body: new FormData(event.target) })
+const script = `async function onSubmit(event: Event) {
+  await fetch('/api/contact', { method: 'POST', body: new FormData(event.target as HTMLFormElement) })
 }`
 
 const small = `<form class="space-y-3" @submit.prevent="onSubmit">

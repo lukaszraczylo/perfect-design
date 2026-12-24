@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const doc: ComponentDoc = {
   name: 'InstallTabs',
@@ -27,7 +28,7 @@ const doc: ComponentDoc = {
     { name: 'copy', payload: '[text: string]', description: 'Snippet copied to the clipboard.' },
     { name: 'copy-error', payload: '[error: unknown]', description: 'Clipboard unavailable or write rejected. The button and a live region also say "Copy failed".' },
   ],
-  examples: [
+  examples: withScripts([
     {
       title: 'Basic: package managers',
       code: `<InstallTabs :tabs="tabs" />`,
@@ -84,7 +85,7 @@ const doc: ComponentDoc = {
       code: `<InstallTabs storage-key="docs-package-manager" :tabs="tabs" />`,
       state: () => ({ tabs: [{ label: 'pnpm', code: 'pnpm add @perfect-design/ui' }, { label: 'npm', code: 'npm install @perfect-design/ui' }] }),
     },
-  ],
+  ], { types: { tabs: 'InstallTab[]' } }),
   requires: [
     'Throws a ContractError when `tabs` is empty.',
     'Throws a ContractError when a tab has an empty `label` or `code` (the first one is named by index).',

@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { withScripts } from '../shared/exampleScript'
 
 const doc: ComponentDoc = {
   name: 'StatCounter',
@@ -24,7 +25,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Currency, percent, compact and similar. A set `decimals` still fixes the fraction digits unless these set them.' },
   ],
   requires: ['Throws a ContractError when `value` is not a finite number (NaN, Infinity, undefined), unless an explicit `fallback` text is set for the unavailable state.'],
-  examples: [
+  examples: withScripts([
     {
       title: 'Static value',
       code: `<StatCounter :value="170" class="text-4xl font-semibold" />`,
@@ -76,7 +77,7 @@ const doc: ComponentDoc = {
       title: 'Format options',
       code: `<StatCounter :value="0.25" :format-options="{ style: 'percent' }" />`,
     },
-  ],
+  ]),
   a11y: [
     'A plain text node: screen readers read the formatted number once. There is no aria-hidden copy, no live region and no animation to pause or to reduce.',
     '`tabular-nums` keeps digits the same width so numbers do not shift or misalign.',
