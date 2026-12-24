@@ -1,7 +1,9 @@
 /**
  * Data normalisation for NetworkGraph. Pure and tolerant: bad entries are counted and dropped, never thrown on.
  */
+import { fillTemplate, pluralText } from '../../../lib/plural'
 import { isFiniteNumber } from '../_chart/chartMath'
+import { DEFAULT_NETWORK_GRAPH_LABELS } from './labels'
 
 export interface GraphNode {
   /** Unique id; edges refer to it. A repeated id is ignored (the first node wins). */
@@ -158,12 +160,14 @@ export function normalizeGraph(nodes: unknown, edges: unknown, maxNodes: unknown
   return { nodes: out, edges: list, groups, total, capped: total > out.length, duplicates, invalidNodes, skippedEdges }
 }
 
+type Labels = typeof DEFAULT_NETWORK_GRAPH_LABELS & Record<string, string>
+const DEFAULTS = DEFAULT_NETWORK_GRAPH_LABELS as Labels
+
 /** `A to B` for a directed connection, `A and B` otherwise, plus weight and label when present. */
-export function describeEdge(g: NormGraph, e: NormEdge): string {
-  const a = g.nodes[e.from]!.label
-  const b = g.nodes[e.to]!.label
-  const extra = [e.weight !== null ? `weight ${formatPlain(e.weight)}` : '', e.label].filter(Boolean).join(', ')
-  return `${a} ${e.directed ? 'to' : 'and'} ${b}${extra ? ` (${extra})` : ''}`
+export function describeEdge(g: NormGraph, e: NormEdge, labels: Labels = DEFAULTS): string {
+  const pair = fillTemplate(e.directed ? labels.directedPair : labels.undirectedPair, { from: g.nodes[e.from]!.label, to: g.nodes[e.to]!.label })
+  const extra = [e.weight !== null ? fillTemplate(labels.weight, { weight: formatPlain(e.weight) }) : '', e.label].filter(Boolean).join(', ')
+  return `${pair}${extra ? ` (${extra})` : ''}`
 }
 
 export function formatPlain(n: number): string {
@@ -171,11 +175,11 @@ export function formatPlain(n: number): string {
 }
 
 /** Messages shown under the chart when the data was cut or cleaned. */
-export function graphNotes(g: NormGraph): string[] {
+export function graphNotes(g: NormGraph, labels: Labels = DEFAULTS, locale?: string): string[] {
   const out: string[] = []
-  if (g.capped) out.push(`Showing the first ${g.nodes.length} of ${g.total} nodes`)
-  if (g.duplicates) out.push(`${g.duplicates} duplicate node ${g.duplicates === 1 ? 'id' : 'ids'} ignored`)
-  if (g.invalidNodes) out.push(`${g.invalidNodes} ${g.invalidNodes === 1 ? 'entry' : 'entries'} without an id ignored`)
-  if (g.skippedEdges) out.push(`${g.skippedEdges} ${g.skippedEdges === 1 ? 'connection' : 'connections'} skipped: unknown node id`)
+  if (g.capped) out.push(fillTemplate(labels.capped, { shown: String(g.nodes.length), total: String(g.total) }))
+  if (g.duplicates) out.push(pluralText(labels, 'duplicates', g.duplicates, locale))
+  if (g.invalidNodes) out.push(pluralText(labels, 'invalid', g.invalidNodes, locale))
+  if (g.skippedEdges) out.push(pluralText(labels, 'skipped', g.skippedEdges, locale))
   return out
 }

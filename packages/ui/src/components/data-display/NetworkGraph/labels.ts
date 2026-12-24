@@ -1,0 +1,43 @@
+/** Built-in strings of NetworkGraph. `{name}` style placeholders are filled in; `...One` keys are the singular forms. */
+export const DEFAULT_NETWORK_GRAPH_LABELS = {
+  empty: 'No data',
+  title: 'Network graph',
+  summary: 'Network graph: {nodes}, {connections}, {groups}',
+  nodes: '{count} nodes',
+  nodesOne: '{count} node',
+  connections: '{count} connections',
+  connectionsOne: '{count} connection',
+  groups: '{count} groups',
+  groupsOne: '{count} group',
+  node: '{name}, {connections}',
+  nodeInGroup: '{name}, group {group}, {connections}',
+  neighbours: '{node}: {names}',
+  moreNeighbours: '{names} and {count} more',
+  noGroup: 'No group',
+  nodesCaption: '{title}: nodes',
+  connectionsCaption: '{title}: connections',
+  firstRows: '{caption} (first {shown} of {total} rows)',
+  nodeColumn: 'Node',
+  groupColumn: 'Group',
+  connectionsColumn: 'Connections',
+  connectionColumn: 'Connection',
+  weightColumn: 'Weight',
+  labelColumn: 'Label',
+  none: 'none',
+  notAvailable: 'n/a',
+  directedPair: '{from} to {to}',
+  undirectedPair: '{from} and {to}',
+  weight: 'weight {weight}',
+  moreConnections: '{list}; and {count} more',
+  capped: 'Showing the first {shown} of {total} nodes',
+  duplicates: '{count} duplicate node ids ignored',
+  duplicatesOne: '{count} duplicate node id ignored',
+  invalid: '{count} entries without an id ignored',
+  invalidOne: '{count} entry without an id ignored',
+  skipped: '{count} connections skipped: unknown node id',
+  skippedOne: '{count} connection skipped: unknown node id',
+}
+
+export const NETWORK_GRAPH_PLURALS = ['nodes', 'connections', 'groups', 'duplicates', 'invalid', 'skipped'] as const
+
+export type NetworkGraphLabels = Partial<Record<keyof typeof DEFAULT_NETWORK_GRAPH_LABELS | `${(typeof NETWORK_GRAPH_PLURALS)[number]}${'Few' | 'Many'}`, string>>

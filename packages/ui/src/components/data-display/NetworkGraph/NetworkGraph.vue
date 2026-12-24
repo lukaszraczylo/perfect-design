@@ -2,13 +2,16 @@
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
 import type { BaseProps } from '../../../lib/types'
-import { dimension, markerPath, oneOf, plural, seriesMarker, truncateLabel, type MarkerShape } from '../_chart/chartKit'
+import { dimension, markerPath, oneOf, seriesMarker, truncateLabel, type MarkerShape } from '../_chart/chartKit'
 import { r2 } from '../_chart/chartMath'
 import { useChartContract } from '../_chart/chartContract'
 import { toneClasses, seriesTone, type ChartTone } from '../_chart/tones'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { describeEdge, graphNotes, nodeId, normalizeGraph, type GraphEdge, type GraphNode } from './graphData'
+import { DEFAULT_NETWORK_GRAPH_LABELS, NETWORK_GRAPH_PLURALS, type NetworkGraphLabels } from './labels'
 import { edgeShape, edgeWidths, nodeRadii, radiusRange } from './networkGeometry'
 import { NETWORK_LAYOUTS, computeNetworkLayout, convexHull, padPoints, type NetworkLayout } from './networkLayout'
 import {
@@ -47,6 +50,10 @@ export interface NetworkGraphProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides `size`. */
   height?: number
+  /** Nodes become buttons: a click, Enter or Space emits `select`. */
+  selectable?: boolean
+  /** Built-in strings to replace, for example for translation. A `ConfigProvider` sets them as `networkGraph.<key>`. */
+  labels?: NetworkGraphLabels
 }
 
 const props = withDefaults(defineProps<NetworkGraphProps>(), {
@@ -58,11 +65,22 @@ const props = withDefaults(defineProps<NetworkGraphProps>(), {
   directed: false,
   showLegend: 'auto',
   maxNodes: 300,
-  emptyText: 'No data',
   width: 480,
+  selectable: false,
 })
 
 defineOptions({ inheritAttrs: false })
+
+const emit = defineEmits<{
+  /** A node of a `selectable` graph was activated, with its connections, all as passed in. */
+  select: [event: { id: string; node: GraphNode; edges: GraphEdge[] }]
+}>()
+
+const config = useConfig()
+const configured = useConfigLabels('networkGraph', DEFAULT_NETWORK_GRAPH_LABELS, NETWORK_GRAPH_PLURALS)
+const L = computed(() => mergeLabels(configured.value, props.labels, NETWORK_GRAPH_PLURALS))
+const t = (key: keyof typeof DEFAULT_NETWORK_GRAPH_LABELS, values: Record<string, string> = {}) => fillTemplate(L.value[key], values)
+const count = (key: (typeof NETWORK_GRAPH_PLURALS)[number], n: number) => pluralText(L.value, key, n, config.value.locale)
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const { explicitName, labelledby, rootAttrs } = useChartContract(
@@ -171,7 +189,9 @@ const nodeViews = computed(() =>
     const marker = markerOf(n.groupIndex)
     const near = neighbours.value[i]!.map((k) => graph.value.nodes[k]!.label)
     const shown = near.slice(0, 5)
-    const aria = `${n.label}${n.group ? `, group ${n.group}` : ''}, ${plural(n.connections, 'connection')}${shown.length ? `: ${shown.join(', ')}${near.length > shown.length ? ` and ${near.length - shown.length} more` : ''}` : ''}`
+    const own = t(n.group ? 'nodeInGroup' : 'node', { name: n.label, group: n.group ?? '', connections: count('connections', n.connections) })
+    const names = near.length > shown.length ? t('moreNeighbours', { names: shown.join(', '), count: String(near.length - shown.length) }) : shown.join(', ')
+    const aria = shown.length ? t('neighbours', { node: own, names }) : own
     return {
       i,
       slot,
@@ -211,17 +231,17 @@ const hulls = computed(() => {
 
 const legendItems = computed(() => {
   const items = graph.value.groups.map((name, gi) => ({ name, fill: toneClasses[toneOf(gi)].fill, marker: markerOf(gi) }))
-  if (noGroup.value) items.push({ name: 'No group', fill: toneClasses.muted.fill, marker: 'circle' })
+  if (noGroup.value) items.push({ name: L.value.noGroup, fill: toneClasses.muted.fill, marker: 'circle' })
   return items
 })
 const legendVisible = computed(() => props.showLegend !== false && graph.value.groups.length > 0)
 
 const summary = computed(() => {
   const g = graph.value
-  return `Network graph: ${plural(g.nodes.length, 'node')}, ${plural(g.edges.length, 'connection')}, ${plural(g.groups.length, 'group')}`
+  return t('summary', { nodes: count('nodes', g.nodes.length), connections: count('connections', g.edges.length), groups: count('groups', g.groups.length) })
 })
-const notes = computed(() => graphNotes(graph.value))
-const tableCaption = computed(() => explicitName.value || 'Network graph')
+const notes = computed(() => graphNotes(graph.value, L.value, config.value.locale))
+const tableCaption = computed(() => explicitName.value || L.value.title)
 
 /** The hidden tables are cut here: a 10k-row table is no more usable than the drawing. */
 const MAX_ROWS = 200
@@ -230,24 +250,47 @@ const nodeRows = computed(() =>
   layoutResult.value.order.slice(0, MAX_ROWS).map((i) => {
     const n = graph.value.nodes[i]!
     const ks = incident.value[i]!
-    const text = ks.slice(0, MAX_CONNECTIONS_PER_NODE).map((k) => describeEdge(graph.value, graph.value.edges[k]!)).join('; ')
-    return { id: n.id, label: n.label, group: n.group ?? 'none', connections: ks.length === 0 ? 'none' : ks.length > MAX_CONNECTIONS_PER_NODE ? `${text}; and ${ks.length - MAX_CONNECTIONS_PER_NODE} more` : text }
+    const list = ks.slice(0, MAX_CONNECTIONS_PER_NODE).map((k) => describeEdge(graph.value, graph.value.edges[k]!, L.value)).join('; ')
+    const connections = ks.length === 0 ? L.value.none : ks.length > MAX_CONNECTIONS_PER_NODE ? t('moreConnections', { list, count: String(ks.length - MAX_CONNECTIONS_PER_NODE) }) : list
+    return { id: n.id, label: n.label, group: n.group ?? L.value.none, connections }
   }),
 )
 const edgeRows = computed(() =>
   graph.value.edges.slice(0, MAX_ROWS).map((e) => ({
-    pair: `${graph.value.nodes[e.from]!.label} ${e.directed ? 'to' : 'and'} ${graph.value.nodes[e.to]!.label}`,
-    weight: e.weight === null ? 'n/a' : String(e.weight),
-    label: e.label || 'none',
+    pair: t(e.directed ? 'directedPair' : 'undirectedPair', { from: graph.value.nodes[e.from]!.label, to: graph.value.nodes[e.to]!.label }),
+    weight: e.weight === null ? L.value.notAvailable : String(e.weight),
+    label: e.label || L.value.none,
   })),
 )
-const nodeCaption = computed(() => `${tableCaption.value}: nodes${graph.value.nodes.length > MAX_ROWS ? ` (first ${MAX_ROWS} of ${graph.value.nodes.length} rows)` : ''}`)
-const edgeCaption = computed(() => `${tableCaption.value}: connections${graph.value.edges.length > MAX_ROWS ? ` (first ${MAX_ROWS} of ${graph.value.edges.length} rows)` : ''}`)
+function caption(key: 'nodesCaption' | 'connectionsCaption', total: number) {
+  const text = t(key, { title: tableCaption.value })
+  return total > MAX_ROWS ? t('firstRows', { caption: text, shown: String(MAX_ROWS), total: String(total) }) : text
+}
+const nodeCaption = computed(() => caption('nodesCaption', graph.value.nodes.length))
+const edgeCaption = computed(() => caption('connectionsCaption', graph.value.edges.length))
+
+function select(i: number) {
+  if (!props.selectable) return
+  const id = graph.value.nodes[i]!.id
+  const node = props.nodes.find((n) => nodeId(n?.id) === id)!
+  const known = new Set(graph.value.nodes.map((n) => n.id))
+  const edges = (props.edges ?? []).filter((e) => {
+    const from = nodeId(e?.from)
+    const to = nodeId(e?.to)
+    return (from === id || to === id) && known.has(from!) && known.has(to!)
+  })
+  emit('select', { id, node, edges })
+}
 
 function focusNode(i: number) {
   rootEl.value?.querySelector<SVGGElement>(`[data-slot="network-graph-node"][data-index="${i}"]`)?.focus()
 }
 function onKey(e: KeyboardEvent, slot: number) {
+  if (props.selectable && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault()
+    select(layoutResult.value.order[slot]!)
+    return
+  }
   const last = layoutResult.value.order.length - 1
   let next: number
   switch (e.key) {
@@ -285,11 +328,11 @@ const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value 
     v-bind="rootAttrs"
     data-slot="network-graph"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || (emptyText ?? L.empty)"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-32 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="network-graph-empty">{{ emptyText }}</span>
+    <span data-slot="network-graph-empty">{{ emptyText ?? L.empty }}</span>
   </div>
   <div
     v-else
@@ -358,17 +401,19 @@ const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value 
           :key="n.i"
           data-slot="network-graph-node"
           :data-index="n.i"
-          role="img"
+          :role="selectable ? 'button' : 'img'"
           :tabindex="n.i === stop ? 0 : -1"
           :aria-label="n.aria"
-          :class="['outline-hidden motion-safe:transition-opacity', keep && !keep.has(n.i) ? 'opacity-30' : '']"
+          :class="['outline-hidden motion-safe:transition-opacity', selectable ? 'cursor-pointer' : '', keep && !keep.has(n.i) ? 'opacity-30' : '']"
           @focus="onFocus(n.i)"
           @blur="focused = null"
           @mouseenter="hovered = n.i"
           @mouseleave="hovered = null"
           @keydown="onKey($event, n.slot)"
+          @click="select(n.i)"
         >
           <title>{{ n.label }}</title>
+          <circle v-if="selectable" data-slot="network-graph-node-target" :cx="n.x" :cy="n.y" :r="Math.max(n.r, 12)" class="fill-transparent" />
           <circle v-if="n.marker === 'circle'" :cx="n.x" :cy="n.y" :r="n.r" :stroke-width="n.stroke" :class="[n.fill, 'stroke-background forced-colors:stroke-[CanvasText]']" />
           <path v-else :d="n.d" :stroke-width="n.stroke" stroke-linejoin="round" :class="[n.fill, 'stroke-background forced-colors:stroke-[CanvasText]']" />
           <circle v-if="focused === n.i" data-slot="network-graph-focus" :cx="n.x" :cy="n.y" :r="n.r + 4" fill="none" stroke-width="2" class="stroke-ring" />
@@ -400,9 +445,9 @@ const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value 
         <caption>{{ nodeCaption }}</caption>
         <thead>
           <tr>
-            <th scope="col">Node</th>
-            <th scope="col">Group</th>
-            <th scope="col">Connections</th>
+            <th scope="col">{{ L.nodeColumn }}</th>
+            <th scope="col">{{ L.groupColumn }}</th>
+            <th scope="col">{{ L.connectionsColumn }}</th>
           </tr>
         </thead>
         <tbody>
@@ -417,9 +462,9 @@ const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value 
         <caption>{{ edgeCaption }}</caption>
         <thead>
           <tr>
-            <th scope="col">Connection</th>
-            <th scope="col">Weight</th>
-            <th scope="col">Label</th>
+            <th scope="col">{{ L.connectionColumn }}</th>
+            <th scope="col">{{ L.weightColumn }}</th>
+            <th scope="col">{{ L.labelColumn }}</th>
           </tr>
         </thead>
         <tbody>

@@ -1,5 +1,6 @@
 export { default as NetworkGraph } from './NetworkGraph.vue'
 export type { NetworkGraphProps } from './NetworkGraph.vue'
+export type { NetworkGraphLabels } from './labels'
 export { networkGraphVariants, NETWORK_HEIGHTS, NETWORK_SIZES, NETWORK_VARIANTS, NETWORK_EDGE_STYLES } from './variants'
 export type { NetworkGraphVariants, NetworkGraphSize, NetworkGraphVariant, NetworkGraphEdgeStyle, NetworkGraphLayout } from './variants'
 export { computeNetworkLayout, NETWORK_LAYOUTS } from './networkLayout'

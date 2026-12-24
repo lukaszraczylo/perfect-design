@@ -1,4 +1,5 @@
 import type { ComponentDoc } from '../../../docs-types'
+import { ref } from 'vue'
 
 type Site = { id: string; label: string; group?: string }
 type Link = { from: string; to: string; weight?: number; label?: string; directed?: boolean }
@@ -62,11 +63,34 @@ const doc: ComponentDoc = {
     { name: 'description', type: 'string', description: 'Visible description under the title.' },
     { name: 'label', type: 'string', description: 'Accessible name of the graph. Required unless `title`, `aria-label` or `aria-labelledby` is set; an automatic summary ("Network graph: 6 nodes, 7 connections, 3 groups") is only the fallback when strict mode is off.' },
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown (as role="img") when there is nothing to draw.' },
+    { name: 'selectable', type: 'boolean', default: 'false', description: 'Nodes become buttons: a click, Enter or Space emits `select`.' },
+    { name: 'labels', type: 'NetworkGraphLabels', description: 'Built-in strings (accessible names, table, notes, empty text) to replace. Also set by `ConfigProvider` as `networkGraph.<key>`; count keys have plural forms.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The graph then fills its container (1 unit = 1 CSS px), so text keeps its size at 320px.' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
+    {
+      title: 'Selectable nodes',
+      description: 'Sample data. `selectable` turns nodes into buttons and `select` carries the node and its connections.',
+      script: `const picked = ref('No node selected')
+const nodes = [{ id: 'a', label: 'North depot' }, { id: 'b', label: 'South depot' }, { id: 'c', label: 'Sorting hub' }]
+const edges = [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }]`,
+      code: `<div class="flex flex-col gap-2">
+  <NetworkGraph label="Sample depot links" :nodes="nodes" :edges="edges" selectable @select="picked = $event.node.label + ': ' + $event.edges.length + ' connections'" />
+  <p class="text-sm text-muted-foreground">{{ picked }}</p>
+</div>`,
+      state: () => ({
+        picked: ref('No node selected'),
+        nodes: [{ id: 'a', label: 'North depot' }, { id: 'b', label: 'South depot' }, { id: 'c', label: 'Sorting hub' }],
+        edges: [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }],
+      }),
+    },
+    {
+      title: 'Translated labels',
+      description: 'Sample data. `labels` replaces built-in strings; anything left out stays English.',
+      code: `<NetworkGraph label="Beispielnetz" :nodes="[{ id: 'a', label: 'Nord' }, { id: 'b', label: 'Süd' }]" :edges="[{ from: 'a', to: 'b' }]" :labels="{ nodeColumn: 'Knoten', connections: '{count} Verbindungen', connectionsOne: '{count} Verbindung' }" />`,
+    },
     {
       title: 'Minimal',
       description: 'Sample data: six sites and seven connections, force layout.',
@@ -244,8 +268,10 @@ const chain = [...many.slice(1).map((n, i) => ({ from: 'n' + i, to: n.id })), { 
     'Pick `layout="layered"` with `directed` for flows and dependencies, `circular` for small symmetric sets, `grid` for lists, `force` (the default) for general networks.',
     'Use `variant="labelled"` for fewer than about 30 nodes; larger graphs stay `plain` and rely on hover, focus and the legend.',
     'Do not pass random or time-based data to force a different picture: the layout is deterministic by design.',
+    'Set `selectable` and handle `@select` to open details for a node; translate with `labels` or `ConfigProvider` keys `networkGraph.<key>`.',
     'Raise `maxNodes` only when you must; the default of 300 keeps the drawing readable and fast.',
   ],
+  emits: [{ name: 'select', payload: '[{ id: string, node: GraphNode, edges: GraphEdge[] }]', description: 'A node of a `selectable` graph was activated.' }],
   related: ['Sankey', 'Treemap', 'Tree', 'BarChart'],
   replaces: ['hand-rolled SVG node-link diagrams', 'force-graph libraries for small and medium networks'],
 }
