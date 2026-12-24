@@ -2,7 +2,7 @@
 
 Releases and their packed tarballs are on [GitHub](https://github.com/lukaszraczylo/perfect-design/releases).
 
-## Unreleased
+## 0.6.0 (2026-12-24)
 
 ### Upgrade notes
 
@@ -22,6 +22,7 @@ Releases and their packed tarballs are on [GitHub](https://github.com/lukaszracz
 
 - Link, BrandLink, Banner `actionHref` and PageHeader back links drop `javascript:`, `vbscript:` and `data:` URLs. A Link with `download` keeps `data:`.
 - UptimeBar merges neighbours when its failures do not fit the width. Before, the newest failures were cut off.
+- FileDropzone takes every file for `accept="*/*"`, and matches a type such as `text/plain` when the file adds a charset. Before, it refused both.
 - Sticky table headers use the colour of the card or dialog around them. Your own panels can set `--pd-surface`.
 
 ## 0.5.0 (2026-12-24)
