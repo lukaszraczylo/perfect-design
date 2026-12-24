@@ -27,6 +27,7 @@ const doc: ComponentDoc = {
     { name: 'timeLabel', type: 'string', description: 'Visible time text that replaces the formatted time ("Just now"). Shown as plain text when `datetime` is missing or invalid.' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for the formatted time. Falls back to `ConfigProvider`, then `en` (not the runtime locale), so server and client print the same text. A bad value falls back to the runtime default.' },
     { name: 'timeZone', type: 'string', description: 'IANA time zone for the formatted time, for example `UTC`. Set it when the page is server-rendered so both renders print the same text. Falls back to `ConfigProvider`, then `UTC` (not the runtime zone). A bad value falls back to local time.' },
+    { name: 'labels', type: 'Partial<ChatMessageLabels>', description: 'Built-in texts: `youSaid`, `assistantSaid`, `systemMessage`, `toolResult`, `sending`, `sent`, `failed`, `responding`, `image`, `imageHint`. `ConfigProvider` keys: `chatMessage.*`.' },
     { name: 'roleLabel', type: 'string', description: 'Visually hidden speaker phrase read before the content ("Ada said"). A trailing colon is added for you. Defaults to a phrase for the role.' },
     { name: 'status', type: "'sending' | 'sent' | 'error' | 'streaming'", description: 'Delivery or generation state, written as text ("Sending", "Sent", "Failed to send", "Responding"). `sending` and `streaming` set `aria-busy` on the message. Unknown values show nothing.' },
     { name: 'statusLabel', type: 'string', description: 'Status text that replaces the default, for translation or a more specific message ("Could not reach the server").' },
@@ -43,6 +44,11 @@ const doc: ComponentDoc = {
     { name: 'actions', description: 'Copy, retry or other buttons. Every control needs an accessible name.' },
   ],
   examples: [
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the spoken role and status words.',
+      code: `<ChatMessage role="user" status="sent" :labels="{ youSaid: 'Du', sent: 'Gesendet' }">Hallo</ChatMessage>`,
+    },
     {
       title: 'A short exchange',
       description: 'Two messages in the default bubble look. The user message sits at the end.',
@@ -148,6 +154,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a button, link or `role="button"` element in the `actions` slot has no accessible name (give icon-only buttons an `aria-label`).',
   ],
   llmNotes: [
+    'Translate with `labels` or `chatMessage.*` provider keys. Markdown headings in a message get no `id`.',
     'Inline images blur when a surrounding `ConfigProvider` sets `blurMedia` (privacy, not decoration); there is no prop on this component.',
     'Use `role` for who wrote it and keep the default `role-label` unless a name reads better ("Ada said"); never rely on alignment or colour to say who spoke.',
     'Give every icon-only control in the `actions` slot an `aria-label`; use `IconButton` with `label`.',

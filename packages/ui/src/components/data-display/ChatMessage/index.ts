@@ -1,4 +1,5 @@
 export { default as ChatMessage } from './ChatMessage.vue'
+export type { ChatMessageLabels } from './labels'
 export type { ChatMessageProps } from './ChatMessage.vue'
 export {
   chatMessageVariants,

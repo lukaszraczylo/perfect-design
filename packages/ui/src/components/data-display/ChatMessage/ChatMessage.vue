@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, provide, ref } from 'vue'
 import { useDateLocale } from '../_shared/dateLocale'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { accessibleName, violation } from '../../../lib/contract'
 import { faCheck, faCircleExclamation } from '../../../lib/icons'
+import { mergeLabels } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import TypingIndicator from '../../feedback/TypingIndicator/TypingIndicator.vue'
 import Markdown from '../../typography/Markdown/Markdown.vue'
 import { useMountedCheck } from '../_shared/contract'
 import ChatMessageImageLink from './ChatMessageImageLink.vue'
+import { CHAT_IMAGE_LABELS_KEY, DEFAULT_LABELS, type ChatMessageLabels } from './labels'
 import { formatTime, toDate, type ChatDateInput } from './date'
 import {
   CHAT_MESSAGE_ALIGNS,
@@ -57,6 +60,8 @@ export interface ChatMessageProps extends BaseProps {
   /** Render http(s) images from `markdown` inline. Off by default: they become links, so reading a message sends no request. */
   showImages?: boolean
   as?: PrimitiveProps['as']
+  /** Replace any of the built-in texts, for translation. `roleLabel` and `statusLabel` still win. */
+  labels?: Partial<ChatMessageLabels>
 }
 
 const props = withDefaults(defineProps<ChatMessageProps>(), {
@@ -84,25 +89,18 @@ defineSlots<{
   actions(): unknown
 }>()
 
-const ROLE_LABELS: Record<ChatMessageRole, string> = {
-  user: 'You said',
-  assistant: 'Assistant said',
-  system: 'System message',
-  tool: 'Tool result',
-}
-const STATUS_LABELS: Record<ChatMessageStatus, string> = {
-  sending: 'Sending',
-  sent: 'Sent',
-  error: 'Failed to send',
-  streaming: 'Responding',
-}
+const ROLE_KEYS = { user: 'youSaid', assistant: 'assistantSaid', system: 'systemMessage', tool: 'toolResult' } as const
+const STATUS_KEYS = { sending: 'sending', sent: 'sent', error: 'failed', streaming: 'responding' } as const
+const provided = useConfigLabels('chatMessage', DEFAULT_LABELS)
+const text = computed(() => mergeLabels(provided.value, props.labels))
+provide(CHAT_IMAGE_LABELS_KEY, text)
 
 const role = computed<ChatMessageRole>(() => (CHAT_MESSAGE_ROLES.includes(props.role) ? props.role : 'assistant'))
 const variant = computed<ChatMessageVariant>(() => (CHAT_MESSAGE_VARIANTS.includes(props.variant) ? props.variant : 'bubble'))
 const align = computed<ChatMessageAlign>(() => (CHAT_MESSAGE_ALIGNS.includes(props.align as ChatMessageAlign) ? (props.align as ChatMessageAlign) : role.value === 'user' ? 'end' : 'start'))
 const status = computed<ChatMessageStatus | undefined>(() => (props.status && CHAT_MESSAGE_STATUSES.includes(props.status) ? props.status : undefined))
-const statusText = computed(() => (status.value ? (props.statusLabel?.trim() ? props.statusLabel : STATUS_LABELS[status.value]) : ''))
-const roleText = computed(() => (props.roleLabel?.trim() ? props.roleLabel.trim().replace(/[:\s]+$/, '') : ROLE_LABELS[role.value]))
+const statusText = computed(() => (status.value ? (props.statusLabel?.trim() ? props.statusLabel : text.value[STATUS_KEYS[status.value]]) : ''))
+const roleText = computed(() => (props.roleLabel?.trim() ? props.roleLabel.trim().replace(/[:\s]+$/, '') : text.value[ROLE_KEYS[role.value]]))
 
 const date = computed(() => toDate(props.datetime))
 const dateLocale = useDateLocale(props)
@@ -153,7 +151,7 @@ useMountedCheck(() => {
       </div>
       <div data-slot="chat-message-body" :class="bodyClasses">
         <span data-slot="chat-message-role" class="sr-only">{{ roleText }}: </span>
-        <Markdown v-if="markdown !== undefined" size="sm" :tone="role === 'system' ? 'muted' : 'default'" :streaming="status === 'streaming'" external-target="_blank" :components="markdownComponents" class="max-w-none" :source="markdown" />
+        <Markdown v-if="markdown !== undefined" size="sm" :tone="role === 'system' ? 'muted' : 'default'" :streaming="status === 'streaming'" :heading-ids="false" external-target="_blank" :components="markdownComponents" class="max-w-none" :source="markdown" />
         <slot v-else />
       </div>
       <div v-if="status || $slots.actions" data-slot="chat-message-footer" class="flex min-h-6 flex-wrap items-center gap-2 text-xs" :class="align === 'end' ? 'flex-row-reverse' : ''">
