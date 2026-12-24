@@ -21,7 +21,7 @@ const doc: ComponentDoc = {
     { name: 'collapsible', type: 'boolean', default: 'true', description: 'In single mode, allow closing the open item.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disable all items.' },
     { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", description: 'Arrow-key axis.' },
-    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Defaults to the `ConfigProvider` direction, then to `rtl` on a right-to-left page.' },
     { name: 'variant', type: "'flush' | 'bordered' | 'separated' | 'filled'", default: "'flush'", description: '`flush`: items divided by a rule. `bordered`: one rounded frame around all items. `separated`: each item a bordered card with a gap. `filled`: each item on a muted surface. Unknown values fall back to `flush`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size and padding of triggers and content. Unknown values fall back to `md`.' },
     { name: 'iconPosition', type: "'start' | 'end'", default: "'end'", description: 'Where the chevron (or the `icon` slot) sits relative to the title. Unknown values fall back to `end`.' },

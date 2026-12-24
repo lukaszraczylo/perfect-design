@@ -20,7 +20,7 @@ const doc: ComponentDoc = {
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Direction of the items and of the arrow keys. Sets `aria-orientation`.' },
     { name: 'gap', type: "'none' | 'sm' | 'md'", default: "'sm'", description: 'Space between items (0, 4px, 8px). Unknown values fall back to `sm`.' },
     { name: 'overflow', type: "'wrap' | 'scroll'", default: "'wrap'", description: '`wrap` flows items onto more lines; `scroll` keeps one line and scrolls inside the bar. Unknown values fall back to `wrap`.' },
-    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. In `rtl` the horizontal arrow keys swap and the bar mirrors.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. In `rtl` the horizontal arrow keys swap and the bar mirrors. Defaults to the `ConfigProvider` direction, then to `rtl` on a right-to-left page.' },
     { name: 'loop', type: 'boolean', default: 'true', description: 'Wrap keyboard focus from the last item to the first and back.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Element to render.' },
     asChildProp,

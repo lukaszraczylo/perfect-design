@@ -23,7 +23,7 @@ const doc: ComponentDoc = {
     { name: 'disableHoverTrigger', type: 'boolean', default: 'false', description: 'Triggers only open on click.' },
     { name: 'disablePointerLeaveClose', type: 'boolean', default: 'false', description: 'Keep the panel open when the pointer leaves.' },
     { name: 'unmountOnHide', type: 'boolean', default: 'true', description: 'Unmount closed panels. `false` keeps them mounted (hidden).' },
-    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Defaults to the `ConfigProvider` direction, then to `rtl` on a right-to-left page.' },
     { name: 'as', type: 'string | Component', default: "'nav'", description: 'Root element.' },
     classProp,
   ],

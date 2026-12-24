@@ -42,7 +42,7 @@ const doc: ComponentDoc = {
     { name: 'fullWidth', type: 'boolean', default: 'false', description: 'Stretch the group to its container (w-full) and let horizontal items share the width equally.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables every item.' },
     { name: 'loop', type: 'boolean', default: 'true', description: 'Wrap keyboard focus from last to first item.' },
-    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction for keyboard navigation.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction for keyboard navigation. Defaults to the `ConfigProvider` direction, then to `rtl` on a right-to-left page.' },
     { name: 'as', type: 'string | Component', description: 'Root element (default div).' },
     { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the single slot child instead of a wrapper.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last onto the group root.' },
