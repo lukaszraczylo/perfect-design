@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { faServer } from '@fortawesome/free-solid-svg-icons'
 import { trackSurface } from '../../../lib/styles'
 import KpiTile from './KpiTile.vue'
@@ -283,5 +283,37 @@ describe('KpiTile', () => {
       expect(w.find('[data-slot="kpi-tile-label"]').text()).toBe('مرحبا')
       expect(w.find('[data-slot="kpi-tile-value"]').text().length).toBeGreaterThan(5)
     })
+  })
+})
+
+describe('KpiTile trend and texts', () => {
+  const tile = (props: Record<string, unknown>) => mount(KpiTile, { props: { label: 'x', value: 1, ...props } })
+  it.each([
+    [-12, 'down', 'Decrease:-12'],
+    [12, 'up', 'Increase:+12'],
+    [0, 'flat', 'No change:0'],
+  ])('derives the trend from a numeric delta %s', (value, trend, text) => {
+    const d = tile({ delta: value }).find('[data-slot="kpi-tile-delta"]')
+    expect(d.attributes('data-trend')).toBe(trend)
+    expect(d.text().replace(/\s+/g, '')).toBe(text.replace(/\s+/g, ''))
+  })
+  it('an explicit trend wins over the sign', () => {
+    expect(tile({ delta: -1, trend: 'flat' }).find('[data-slot="kpi-tile-delta"]').attributes('data-trend')).toBe('flat')
+  })
+  it('asChild is ignored with a warning, keeping one root', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const w = mount(KpiTile, { props: { label: 'x', value: 1, asChild: true }, slots: { default: '<a href="/z">z</a>' } })
+    expect(w.attributes('data-slot')).toBe('kpi-tile')
+    expect(w.find('[data-slot="kpi-tile-value"]').exists()).toBe(true)
+    await flushPromises()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('asChild'))
+    warn.mockRestore()
+  })
+  it('translates through the labels prop', () => {
+    const w = tile({ delta: 3, progress: 10, sparkline: [1, 2], labels: { increase: 'Mehr', progress: '{label} Fortschritt', trend: '{label} Verlauf' } })
+    expect(w.text()).toContain('Mehr:')
+    expect(w.find('[role="progressbar"]').attributes('aria-label')).toBe('x Fortschritt')
+    expect(w.find('[data-slot="sparkline"]').attributes('aria-label')).toBe('x Verlauf')
+    expect(tile({ loading: true, labels: { loading: 'Lädt' } }).find('[role="status"]').text()).toBe('Lädt')
   })
 })

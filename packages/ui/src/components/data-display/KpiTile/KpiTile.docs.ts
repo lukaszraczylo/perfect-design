@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', required: true, description: 'Metric name.' },
     { name: 'value', type: 'string | number | null', description: 'Headline value; numbers are formatted, null / NaN / Infinity show `–`.' },
     { name: 'delta', type: 'string | number', description: 'Change text; numbers get a sign and formatting.' },
-    { name: 'trend', type: "'up' | 'down' | 'flat'", default: "'flat'", description: 'Direction of the change (arrow icon).' },
+    { name: 'trend', type: "'up' | 'down' | 'flat'", description: 'Direction of the change (arrow icon). Unset follows the sign of a numeric `delta`, else `flat`.' },
     { name: 'goodWhen', type: "'up' | 'down' | 'none'", default: "'up'", description: 'Which direction is good. `none` always uses the neutral colour.' },
     { name: 'hint', type: 'string', description: 'Supporting text, e.g. "vs last 7 days".' },
     { name: 'icon', type: 'IconDefinition', description: 'FontAwesome icon shown top-right.' },
@@ -26,7 +26,8 @@ const doc: ComponentDoc = {
     { name: 'sparkline', type: 'number[]', description: 'Values for a mini area sparkline under the delta (non-finite entries become gaps). Hidden while `loading` or when empty.' },
     { name: 'progress', type: 'number | null', description: 'Percentage 0-100 (clamped) rendered as `role="progressbar"`; null / NaN / Infinity hide it.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Element to render (e.g. `a` for a linking tile).' },
-    { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the single slot child instead of a wrapper.' },
+    { name: 'asChild', type: 'boolean', default: 'false', description: 'Ignored (with a development warning) because the tile renders its own content. Use `as`.' },
+    { name: 'labels', type: 'Partial<KpiTileLabels>', description: 'Built-in texts: `loading`, `increase`, `decrease`, `noChange`, `progress` and `trend` (both with `{label}`). `ConfigProvider` keys: `kpiTile.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [
@@ -37,6 +38,11 @@ const doc: ComponentDoc = {
     { name: 'sparkline', description: 'Replace the built-in sparkline (e.g. a custom chart); rendered below the delta row.' },
   ],
   examples: [
+    {
+      title: 'Translated texts',
+      description: 'The sign of a numeric `delta` sets the arrow; `labels` replaces the spoken words.',
+      code: `<KpiTile label="Sample errors" :value="42" :delta="-3" good-when="down" :labels="{ decrease: 'Weniger' }" />`,
+    },
     {
       title: 'Basic tiles',
       description: 'Sample data.',
@@ -122,6 +128,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `label` is blank.',
   ],
   llmNotes: [
+    'A numeric `delta` needs no `trend`; pass `trend` for text deltas. Translate with `labels` or `kpiTile.*`. Use `as="a"`, not `asChild`, for a linking tile.',
     'Set `good-when="down"` for cost, latency, error rate metrics so decreases are green.',
     'Wrap tiles in StatGroup, not a hand-written grid.',
     'Pass pre-formatted strings for currency/percent; numbers only get generic grouping.',
