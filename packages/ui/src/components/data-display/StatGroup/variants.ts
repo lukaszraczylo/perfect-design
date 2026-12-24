@@ -8,9 +8,9 @@ const base = cva('', {
       grid: 'grid gap-4',
       /** Wrapping flex row; tiles grow from a 10rem minimum. `columns` is ignored. */
       inline: 'flex flex-wrap items-stretch gap-4 [&>*]:min-w-40 [&>*]:flex-1',
-      /** One bordered surface with hairline dividers between the tiles (grid + gap-px over a border-coloured background). */
+      /** One bordered surface with hairline dividers between the tiles (each tile draws a 1px outline into the gap, so an incomplete last row stays blank). */
       divided:
-        'grid gap-px overflow-hidden rounded-xl border bg-border shadow-sm [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-card [&>*]:shadow-none',
+        'grid gap-px overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-card [&>*]:shadow-none [&>*]:outline-1 [&>*]:outline-border',
     },
     /** Space between tiles of `grid` and `inline`. `divided` keeps its hairline gap. `md` is today's `gap-4`. */
     gap: {

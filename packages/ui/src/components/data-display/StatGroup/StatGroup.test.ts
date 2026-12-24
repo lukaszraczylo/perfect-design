@@ -56,7 +56,7 @@ describe('StatGroup', () => {
     it('divided is one bordered surface with hairline gaps and honours columns', () => {
       const w = mount(StatGroup, { props: { layout: 'divided', columns: 3 } })
       expect(w.attributes('data-layout')).toBe('divided')
-      for (const c of ['grid', 'gap-px', 'border', 'rounded-xl', 'bg-border', 'overflow-hidden', '[&>*]:bg-card', '[&>*]:border-0']) expect(w.classes(), c).toContain(c)
+      for (const c of ['grid', 'gap-px', 'border', 'rounded-xl', 'bg-card', 'overflow-hidden', '[&>*]:outline-1', '[&>*]:outline-border', '[&>*]:bg-card', '[&>*]:border-0']) expect(w.classes(), c).toContain(c)
       expect(w.classes()).not.toContain('gap-4')
       expect(w.classes()).toContain('lg:grid-cols-3')
     })
