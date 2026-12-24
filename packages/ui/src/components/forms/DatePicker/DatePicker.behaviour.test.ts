@@ -27,9 +27,11 @@ afterEach(() => {
 })
 
 describe('DatePicker', () => {
-  it('formats the trigger in the same locale as the calendar when none is set', () => {
+  it('formats the trigger and the calendar in the browser locale when none is set', async () => {
     const w = mountPicker({ modelValue: d(2024, 3, 5) })
-    expect(trigger(w).text()).toBe('Mar 5, 2024')
+    expect(trigger(w).text()).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(d(2024, 3, 5)))
+    await open(w)
+    expect(w.findComponent(Calendar).props('locale')).toBe(new Intl.DateTimeFormat().resolvedOptions().locale)
   })
 
   it('shows the prop again when a controlled parent rejects a pick', async () => {
@@ -80,7 +82,7 @@ describe('DatePicker: form reset without a change', () => {
 
 describe('DatePicker: ConfigProvider timeZone', () => {
   const inZone = (timeZone: string, modelValue: Date) =>
-    track(mount(ConfigProvider, { props: { timeZone }, slots: { default: () => h(DatePicker, { ...attrs, name: 'day', modelValue }) }, attachTo: document.body }))
+    track(mount(ConfigProvider, { props: { timeZone, locale: 'en-US' }, slots: { default: () => h(DatePicker, { ...attrs, name: 'day', modelValue }) }, attachTo: document.body }))
   const instant = new Date(Date.UTC(2025, 11, 31, 23, 50))
 
   it.each([

@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
     { name: 'prefix', type: 'string', default: "''", description: 'Text before the number, e.g. "$".' },
     { name: 'suffix', type: 'string', default: "''", description: 'Text after the number, e.g. "%".' },
     { name: 'decimals', type: 'number', default: '0', description: 'Fraction digits, clamped to 0-6.' },
-    { name: 'locale', type: 'string', description: 'Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else `en-US`. Invalid locales fall back to plain digits.' },
+    { name: 'locale', type: 'string', description: 'Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else the browser locale (`en-US` in server render and hydration). Invalid locales fall back to plain digits.' },
     { name: 'fallback', type: 'string', default: "'n/a'", description: 'Shown when `value` is not a finite number.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", description: 'Figure size, semibold: `sm` 24px, `md` 36px, `lg` 60px. Unset inherits the surrounding type size (the original behaviour, and what `StatGrid` relies on). Unknown values are ignored. Reflected as `data-size`.' },
     { name: 'tone', type: "'default' | 'primary' | 'muted' | 'success' | 'info' | 'danger'", default: "'default'", description: 'Figure colour. `default` inherits the surrounding colour; the others use the `text-primary`, `text-muted-foreground`, `text-success`, `text-info` and `text-destructive` tokens. Unknown values fall back to `default`. Reflected as `data-tone`.' },

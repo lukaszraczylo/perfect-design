@@ -8,6 +8,7 @@ import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/C
 import { createDate, formatDateIntl, formatISODate, isSameDay, startOfDay, toSingle, type CalendarValue } from '../Calendar/dateMath'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
+import { useShownLocale } from '../Field/useShownLocale'
 import { wallParts } from '../TimeRangePicker/timeRange'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -96,7 +97,7 @@ const placeholderText = computed(() => props.placeholder ?? labels.value.placeho
 const clearText = computed(() => props.clearLabel ?? labels.value.clear)
 const requiredText = computed(() => props.requiredLabel ?? labels.value.required)
 const dialogText = computed(() => props.dialogLabel ?? labels.value.dialog)
-const localeTag = computed(() => props.locale ?? config.value.locale ?? 'en')
+const localeTag = useShownLocale(() => props.locale ?? config.value.locale)
 const wantedSize = computed<DatePickerSize>(() => props.size ?? (DATE_PICKER_SIZES.includes(config.value.size as DatePickerSize) ? (config.value.size as DatePickerSize) : 'md'))
 
 const control = useFieldControl({ invalid: () => props.invalid || props.status === 'error', disabled: () => props.disabled, required: () => props.required })

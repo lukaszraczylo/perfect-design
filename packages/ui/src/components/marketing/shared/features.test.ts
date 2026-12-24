@@ -103,6 +103,7 @@ describe('StatGrid item formatting', () => {
             { value: 1500, label: 'Calls', formatOptions: { notation: 'compact' } },
             { value: 2, label: 'Fixed', decimals: 2, formatOptions: { useGrouping: false } },
           ],
+          locale: 'en-US',
         },
       }),
     )

@@ -69,7 +69,7 @@ export interface StatGridProps extends BaseProps {
   shape?: StatGridShape
   /** @deprecated Removed with the count-up animation (LLMSlop M3). Accepted and ignored: numbers are always static. */
   animate?: boolean
-  /** BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. */
+  /** BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else the browser locale. */
   locale?: string
   /** Screen-reader words for the trend arrows. Also read from a ConfigProvider as `statGrid.*`. */
   labels?: Partial<StatGridLabels>

@@ -15,7 +15,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'modelValue', type: 'Date | null', description: 'v-model. A local-midnight Date is that calendar day. A Date with a time of day is an instant: its day is read in the ConfigProvider `timeZone`, else the runtime zone. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.' },
     { name: 'placeholder', type: 'string', default: "'Pick a date'", description: 'Text shown while empty.' },
-    { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else `en`. Unknown tags fall back to the runtime default.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else the browser locale (`en` in server render and hydration, then the browser locale after mount). Unknown tags fall back to the runtime default.' },
     { name: 'format', type: 'Intl.DateTimeFormatOptions', default: "{ dateStyle: 'medium' }", description: 'How the value is displayed. Invalid option combinations fall back to a default format.' },
     { name: 'name', type: 'string', description: 'Form field name. Adds a hidden input that submits the day as an ISO date (`2024-05-01`) with a native form. A required, empty picker blocks the submit.' },
     { name: 'min', type: 'Date', description: 'Earliest selectable day.' },
@@ -133,7 +133,7 @@ const due = ref(null)`,
     'Throws a ContractError when `dialogLabel` is blank, or `clearLabel` is blank while `clearable` is set.',
   ],
   llmNotes: [
-    'With SSR, set `locale` and pass date-only values, or set ConfigProvider `timeZone`: server and browser zones differ, so a Date with a time of day can render another day on each.',
+    'With SSR, set `locale` (else the server renders English and the browser locale appears after mount) and pass date-only values, or set ConfigProvider `timeZone`: server and browser zones differ, so a Date with a time of day can render another day on each.',
     'Use `v-model` with `Date | null`; never mutate the Date in place.',
     'For a birth date set `captionLayout="dropdown"` with `max`; `numberOfMonths`, `weekNumbers` and `calendarLabels` configure the calendar.',
     'Inside a native form, a reset restores the initial value and emits it.',

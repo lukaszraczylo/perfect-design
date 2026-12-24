@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { useConfig } from '../../layout/ConfigProvider/config'
 import { oneOf } from '../shared/pick'
+import { useShownLocale } from '../../forms/Field/useShownLocale'
 import {
   STAT_COUNTER_ALIGNS,
   STAT_COUNTER_SIZES,
@@ -24,7 +25,7 @@ export interface StatCounterProps extends BaseProps {
   duration?: number
   /** Fraction digits shown (0-6). */
   decimals?: number
-  /** BCP-47 locale used for number formatting. Defaults to the ConfigProvider locale, else `en-US`. */
+  /** BCP-47 locale used for number formatting. Defaults to the ConfigProvider locale, else the browser locale (`en-US` in server render and hydration). */
   locale?: string
   /** `Intl.NumberFormat` options, such as `{ style: 'percent' }`. A set `decimals` still fixes the fraction digits unless these set them. */
   formatOptions?: Intl.NumberFormatOptions
@@ -66,6 +67,7 @@ onMounted(async () => {
   }
 })
 const config = useConfig()
+const shownLocale = useShownLocale(() => props.locale ?? config.value.locale, 'en-US')
 const digits = computed(() => {
   const d = Number.isFinite(props.decimals) ? Math.trunc(props.decimals!) : 0
   return Math.min(6, Math.max(0, d))
@@ -74,7 +76,7 @@ const digits = computed(() => {
 function format(n: number): string {
   try {
     const fixed = props.formatOptions && props.decimals === undefined ? {} : { minimumFractionDigits: digits.value, maximumFractionDigits: digits.value }
-    return n.toLocaleString(props.locale ?? config.value.locale ?? 'en-US', { ...fixed, signDisplay: 'negative' as Intl.NumberFormatOptions['signDisplay'], ...props.formatOptions })
+    return n.toLocaleString(shownLocale.value, { ...fixed, signDisplay: 'negative' as Intl.NumberFormatOptions['signDisplay'], ...props.formatOptions })
   } catch {
     return n.toFixed(digits.value)
   }
