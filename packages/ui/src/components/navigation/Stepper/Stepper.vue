@@ -143,7 +143,7 @@ function select(step: StepperStep, index: number) {
     :data-orientation="orientation"
     :data-variant="variant"
     :data-size="size"
-    :class="cn('flex w-full', orientation === 'vertical' ? 'flex-col' : 'items-start', barDefault && (orientation === 'vertical' ? 'gap-3' : 'gap-2'), props.class)"
+    :class="cn('flex w-full', orientation === 'vertical' ? 'flex-col' : 'items-start', orientation !== 'vertical' && !barDefault && 'max-sm:flex-wrap max-sm:gap-y-3', barDefault && (orientation === 'vertical' ? 'gap-3' : 'gap-2'), props.class)"
   >
     <li
       v-for="(step, index) in list"
