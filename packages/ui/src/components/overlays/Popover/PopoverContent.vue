@@ -6,14 +6,16 @@ import {
   PopoverPortal as RekaPortal,
   useForwardPropsEmits,
   type PopoverContentEmits,
-  type PopoverContentProps,
+  type PopoverContentProps as RekaPopoverContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { popoverArrowVariants, popoverContentVariants, popoverSizes, popoverVariantNames, type PopoverSize, type PopoverVariant } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<PopoverContentProps & { class?: HTMLAttributes['class']; size?: PopoverSize; variant?: PopoverVariant; showArrow?: boolean }>(), {
+export type PopoverContentProps = RekaPopoverContentProps & { class?: HTMLAttributes['class']; size?: PopoverSize; variant?: PopoverVariant; showArrow?: boolean }
+
+const props = withDefaults(defineProps<PopoverContentProps>(), {
   align: 'center',
   side: 'bottom',
   sideOffset: 6,

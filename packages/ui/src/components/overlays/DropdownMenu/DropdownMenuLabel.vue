@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { DropdownMenuLabel as RekaLabel, useForwardProps, type DropdownMenuLabelProps } from 'reka-ui'
+import { DropdownMenuLabel as RekaLabel, useForwardProps, type DropdownMenuLabelProps as RekaDropdownMenuLabelProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useMenuLook } from '../menuContext'
 import { menuLabelClass } from '../menuStyles'
 
-const props = defineProps<DropdownMenuLabelProps & { class?: HTMLAttributes['class']; inset?: boolean }>()
+export type DropdownMenuLabelProps = RekaDropdownMenuLabelProps & { class?: HTMLAttributes['class']; inset?: boolean }
+
+const props = defineProps<DropdownMenuLabelProps>()
 const delegated = computed(() => {
   const { class: _c, inset: _i, ...rest } = props
   return rest

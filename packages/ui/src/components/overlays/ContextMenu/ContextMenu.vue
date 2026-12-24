@@ -4,7 +4,9 @@ import { ContextMenuRoot, useForwardPropsEmits, type ContextMenuRootEmits, type 
 import { provideMenuLook } from '../menuContext'
 import type { MenuDensity, MenuSize } from '../menuStyles'
 
-const props = defineProps<ContextMenuRootProps & { density?: MenuDensity; size?: MenuSize }>()
+export type ContextMenuProps = ContextMenuRootProps & { density?: MenuDensity; size?: MenuSize }
+
+const props = defineProps<ContextMenuProps>()
 const emits = defineEmits<ContextMenuRootEmits>()
 
 const delegated = computed(() => {

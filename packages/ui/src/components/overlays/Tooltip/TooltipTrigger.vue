@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { inject, nextTick, onMounted, useTemplateRef } from 'vue'
-import { TooltipTrigger as RekaTrigger, type TooltipTriggerProps } from 'reka-ui'
+import { inject, nextTick, onMounted, shallowRef } from 'vue'
+import { TooltipTrigger as RekaTrigger, type TooltipTriggerProps as RekaTooltipTriggerProps } from 'reka-ui'
 import { violation } from '../../../lib/contract'
 import { useCheckedTrigger } from '../triggerCheck'
 import { TOOLTIP_ROOT_KEY } from './context'
 
+export type TooltipTriggerProps = RekaTooltipTriggerProps
+
 const props = defineProps<TooltipTriggerProps>()
 const root = inject(TOOLTIP_ROOT_KEY, null)
-const trigger = useTemplateRef('trigger')
+// A function ref keeps the reka instance type out of the emitted declarations.
+const trigger = shallowRef<unknown>(null)
+const setRef = (el: unknown) => (trigger.value = el)
 onMounted(async () => {
   await nextTick()
   if (!root) violation('TooltipTrigger', 'requires-Tooltip', 'requires a Tooltip around it. Wrap the trigger and its TooltipContent in <Tooltip>.')
@@ -20,7 +24,7 @@ useCheckedTrigger('TooltipTrigger', () => trigger.value, 'Wrap a single focusabl
 </script>
 
 <template>
-  <RekaTrigger v-if="root" ref="trigger" data-slot="tooltip-trigger" v-bind="props">
+  <RekaTrigger v-if="root" :ref="setRef" data-slot="tooltip-trigger" v-bind="props">
     <slot />
   </RekaTrigger>
 </template>

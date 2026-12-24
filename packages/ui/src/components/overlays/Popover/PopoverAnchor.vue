@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { PopoverAnchor as RekaAnchor, type PopoverAnchorProps } from 'reka-ui'
+import { PopoverAnchor as RekaAnchor, type PopoverAnchorProps as RekaPopoverAnchorProps } from 'reka-ui'
+
+export type PopoverAnchorProps = RekaPopoverAnchorProps
 
 const props = defineProps<PopoverAnchorProps>()
 </script>

@@ -5,13 +5,15 @@ import {
   ContextMenuPortal as RekaPortal,
   useForwardPropsEmits,
   type ContextMenuSubContentEmits,
-  type ContextMenuSubContentProps,
+  type ContextMenuSubContentProps as RekaContextMenuSubContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useMenuLook } from '../menuContext'
 import { menuContentClass } from '../menuStyles'
 
-const props = withDefaults(defineProps<ContextMenuSubContentProps & { class?: HTMLAttributes['class'] }>(), { collisionPadding: 8 })
+export type ContextMenuSubContentProps = RekaContextMenuSubContentProps & { class?: HTMLAttributes['class'] }
+
+const props = withDefaults(defineProps<ContextMenuSubContentProps>(), { collisionPadding: 8 })
 defineOptions({ inheritAttrs: false })
 
 const emits = defineEmits<ContextMenuSubContentEmits>()

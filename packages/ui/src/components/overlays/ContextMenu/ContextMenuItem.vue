@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { ContextMenuItem as RekaItem, useForwardPropsEmits, type ContextMenuItemEmits, type ContextMenuItemProps } from 'reka-ui'
+import { ContextMenuItem as RekaItem, useForwardPropsEmits, type ContextMenuItemEmits, type ContextMenuItemProps as RekaContextMenuItemProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useMenuLook } from '../menuContext'
 import { menuItemClass } from '../menuStyles'
 
-const props = defineProps<ContextMenuItemProps & { class?: HTMLAttributes['class']; destructive?: boolean; inset?: boolean }>()
+export type ContextMenuItemProps = RekaContextMenuItemProps & { class?: HTMLAttributes['class']; destructive?: boolean; inset?: boolean }
+
+const props = defineProps<ContextMenuItemProps>()
 const emits = defineEmits<ContextMenuItemEmits>()
 
 const delegated = computed(() => {

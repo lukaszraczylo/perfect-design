@@ -5,15 +5,17 @@ import {
   HoverCardContent as RekaContent,
   HoverCardPortal as RekaPortal,
   useForwardProps,
-  type HoverCardContentProps,
+  type HoverCardContentProps as RekaHoverCardContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { hoverCardArrowVariants, hoverCardContentVariants, hoverCardSizes, hoverCardVariantNames, type HoverCardSize, type HoverCardVariant } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
+export type HoverCardContentProps = RekaHoverCardContentProps & { class?: HTMLAttributes['class']; size?: HoverCardSize; variant?: HoverCardVariant; showArrow?: boolean }
+
 const props = withDefaults(
-  defineProps<HoverCardContentProps & { class?: HTMLAttributes['class']; size?: HoverCardSize; variant?: HoverCardVariant; showArrow?: boolean }>(),
+  defineProps<HoverCardContentProps>(),
   {
     align: 'center',
     side: 'bottom',

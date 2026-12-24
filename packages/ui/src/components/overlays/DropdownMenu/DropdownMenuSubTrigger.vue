@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { DropdownMenuSubTrigger as RekaTrigger, useForwardProps, type DropdownMenuSubTriggerProps } from 'reka-ui'
+import { DropdownMenuSubTrigger as RekaTrigger, useForwardProps, type DropdownMenuSubTriggerProps as RekaDropdownMenuSubTriggerProps } from 'reka-ui'
 import { faChevronRight } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useMenuLook } from '../menuContext'
 import { menuItemClass } from '../menuStyles'
 
-const props = defineProps<DropdownMenuSubTriggerProps & { class?: HTMLAttributes['class']; inset?: boolean }>()
+export type DropdownMenuSubTriggerProps = RekaDropdownMenuSubTriggerProps & { class?: HTMLAttributes['class']; inset?: boolean }
+
+const props = defineProps<DropdownMenuSubTriggerProps>()
 const delegated = computed(() => {
   const { class: _c, inset: _i, ...rest } = props
   return rest

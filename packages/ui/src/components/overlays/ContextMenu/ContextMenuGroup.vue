@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ContextMenuGroup as RekaGroup, type ContextMenuGroupProps } from 'reka-ui'
+import { ContextMenuGroup as RekaGroup, type ContextMenuGroupProps as RekaContextMenuGroupProps } from 'reka-ui'
+
+export type ContextMenuGroupProps = RekaContextMenuGroupProps
 
 const props = defineProps<ContextMenuGroupProps>()
 </script>

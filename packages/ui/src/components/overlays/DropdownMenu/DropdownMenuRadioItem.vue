@@ -5,7 +5,7 @@ import {
   DropdownMenuItemIndicator as RekaIndicator,
   useForwardPropsEmits,
   type DropdownMenuRadioItemEmits,
-  type DropdownMenuRadioItemProps,
+  type DropdownMenuRadioItemProps as RekaDropdownMenuRadioItemProps,
 } from 'reka-ui'
 import { faCircle } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -13,7 +13,9 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { useMenuLook } from '../menuContext'
 import { menuIndicatorItemClass, menuIndicatorSlotClass } from '../menuStyles'
 
-const props = defineProps<DropdownMenuRadioItemProps & { class?: HTMLAttributes['class'] }>()
+export type DropdownMenuRadioItemProps = RekaDropdownMenuRadioItemProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<DropdownMenuRadioItemProps>()
 const emits = defineEmits<DropdownMenuRadioItemEmits>()
 
 const delegated = computed(() => {

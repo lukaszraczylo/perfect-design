@@ -4,7 +4,9 @@ import { DropdownMenuRoot, useForwardPropsEmits, type DropdownMenuRootEmits, typ
 import { provideMenuLook } from '../menuContext'
 import type { MenuDensity, MenuSize } from '../menuStyles'
 
-const props = defineProps<DropdownMenuRootProps & { density?: MenuDensity; size?: MenuSize }>()
+export type DropdownMenuProps = DropdownMenuRootProps & { density?: MenuDensity; size?: MenuSize }
+
+const props = defineProps<DropdownMenuProps>()
 const emits = defineEmits<DropdownMenuRootEmits>()
 
 const delegated = computed(() => {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ContextMenuRadioGroup as RekaGroup, useForwardPropsEmits, type ContextMenuRadioGroupEmits, type ContextMenuRadioGroupProps } from 'reka-ui'
+import { ContextMenuRadioGroup as RekaGroup, useForwardPropsEmits, type ContextMenuRadioGroupEmits, type ContextMenuRadioGroupProps as RekaContextMenuRadioGroupProps } from 'reka-ui'
+
+export type ContextMenuRadioGroupProps = RekaContextMenuRadioGroupProps
 
 const props = defineProps<ContextMenuRadioGroupProps>()
 const emits = defineEmits<ContextMenuRadioGroupEmits>()

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { DropdownMenuGroup as RekaGroup, type DropdownMenuGroupProps } from 'reka-ui'
+import { DropdownMenuGroup as RekaGroup, type DropdownMenuGroupProps as RekaDropdownMenuGroupProps } from 'reka-ui'
+
+export type DropdownMenuGroupProps = RekaDropdownMenuGroupProps
 
 const props = defineProps<DropdownMenuGroupProps>()
 </script>

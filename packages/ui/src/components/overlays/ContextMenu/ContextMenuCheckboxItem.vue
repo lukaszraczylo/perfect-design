@@ -5,7 +5,7 @@ import {
   ContextMenuItemIndicator as RekaIndicator,
   useForwardPropsEmits,
   type ContextMenuCheckboxItemEmits,
-  type ContextMenuCheckboxItemProps,
+  type ContextMenuCheckboxItemProps as RekaContextMenuCheckboxItemProps,
 } from 'reka-ui'
 import { faCheck } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -13,7 +13,9 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { useMenuLook } from '../menuContext'
 import { menuIndicatorItemClass, menuIndicatorSlotClass } from '../menuStyles'
 
-const props = defineProps<ContextMenuCheckboxItemProps & { class?: HTMLAttributes['class'] }>()
+export type ContextMenuCheckboxItemProps = RekaContextMenuCheckboxItemProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<ContextMenuCheckboxItemProps>()
 const emits = defineEmits<ContextMenuCheckboxItemEmits>()
 
 const delegated = computed(() => {

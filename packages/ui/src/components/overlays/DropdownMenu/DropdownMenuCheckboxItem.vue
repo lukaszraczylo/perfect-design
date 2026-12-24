@@ -5,7 +5,7 @@ import {
   DropdownMenuItemIndicator as RekaIndicator,
   useForwardPropsEmits,
   type DropdownMenuCheckboxItemEmits,
-  type DropdownMenuCheckboxItemProps,
+  type DropdownMenuCheckboxItemProps as RekaDropdownMenuCheckboxItemProps,
 } from 'reka-ui'
 import { faCheck } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -13,7 +13,9 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { useMenuLook } from '../menuContext'
 import { menuIndicatorItemClass, menuIndicatorSlotClass } from '../menuStyles'
 
-const props = defineProps<DropdownMenuCheckboxItemProps & { class?: HTMLAttributes['class'] }>()
+export type DropdownMenuCheckboxItemProps = RekaDropdownMenuCheckboxItemProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<DropdownMenuCheckboxItemProps>()
 const emits = defineEmits<DropdownMenuCheckboxItemEmits>()
 
 const delegated = computed(() => {

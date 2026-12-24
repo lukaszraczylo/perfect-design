@@ -4,7 +4,9 @@ import { cn } from '../../../lib/cn'
 import { useMenuLook } from '../menuContext'
 import { menuShortcutClass } from '../menuStyles'
 
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+export type ContextMenuShortcutProps = { class?: HTMLAttributes['class'] }
+
+const props = defineProps<ContextMenuShortcutProps>()
 const look = useMenuLook()
 </script>
 

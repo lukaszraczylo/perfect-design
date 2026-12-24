@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { ContextMenuSubTrigger as RekaTrigger, useForwardProps, type ContextMenuSubTriggerProps } from 'reka-ui'
+import { ContextMenuSubTrigger as RekaTrigger, useForwardProps, type ContextMenuSubTriggerProps as RekaContextMenuSubTriggerProps } from 'reka-ui'
 import { faChevronRight } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useMenuLook } from '../menuContext'
 import { menuItemClass } from '../menuStyles'
 
-const props = defineProps<ContextMenuSubTriggerProps & { class?: HTMLAttributes['class']; inset?: boolean }>()
+export type ContextMenuSubTriggerProps = RekaContextMenuSubTriggerProps & { class?: HTMLAttributes['class']; inset?: boolean }
+
+const props = defineProps<ContextMenuSubTriggerProps>()
 const delegated = computed(() => {
   const { class: _c, inset: _i, ...rest } = props
   return rest

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { DropdownMenuItem as RekaItem, useForwardPropsEmits, type DropdownMenuItemEmits, type DropdownMenuItemProps } from 'reka-ui'
+import { DropdownMenuItem as RekaItem, useForwardPropsEmits, type DropdownMenuItemEmits, type DropdownMenuItemProps as RekaDropdownMenuItemProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useMenuLook } from '../menuContext'
 import { menuItemClass } from '../menuStyles'
 
-const props = defineProps<DropdownMenuItemProps & { class?: HTMLAttributes['class']; destructive?: boolean; inset?: boolean }>()
+export type DropdownMenuItemProps = RekaDropdownMenuItemProps & { class?: HTMLAttributes['class']; destructive?: boolean; inset?: boolean }
+
+const props = defineProps<DropdownMenuItemProps>()
 const emits = defineEmits<DropdownMenuItemEmits>()
 
 const delegated = computed(() => {

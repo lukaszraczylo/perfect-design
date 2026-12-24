@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { PopoverRoot, useForwardPropsEmits, type PopoverRootEmits, type PopoverRootProps } from 'reka-ui'
 
-const props = defineProps<PopoverRootProps>()
+export type PopoverProps = PopoverRootProps
+
+const props = defineProps<PopoverProps>()
 const emits = defineEmits<PopoverRootEmits>()
 const forwarded = useForwardPropsEmits(props, emits)
 </script>

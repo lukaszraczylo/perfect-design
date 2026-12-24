@@ -6,7 +6,7 @@ import {
   TooltipPortal as RekaPortal,
   useForwardPropsEmits,
   type TooltipContentEmits,
-  type TooltipContentProps,
+  type TooltipContentProps as RekaTooltipContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -15,7 +15,9 @@ import { tooltipArrowVariants, tooltipSizes, tooltipVariantNames, tooltipVariant
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<TooltipContentProps & { class?: HTMLAttributes['class']; showArrow?: boolean; variant?: TooltipVariant; size?: TooltipSize }>(), {
+export type TooltipContentProps = RekaTooltipContentProps & { class?: HTMLAttributes['class']; showArrow?: boolean; variant?: TooltipVariant; size?: TooltipSize }
+
+const props = withDefaults(defineProps<TooltipContentProps>(), {
   sideOffset: 6,
   collisionPadding: 8,
   showArrow: true,

@@ -5,13 +5,15 @@ import {
   ContextMenuPortal as RekaPortal,
   useForwardPropsEmits,
   type ContextMenuContentEmits,
-  type ContextMenuContentProps,
+  type ContextMenuContentProps as RekaContextMenuContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { provideMenuLook } from '../menuContext'
 import { menuContentClass, type MenuDensity, type MenuSize } from '../menuStyles'
 
-const props = withDefaults(defineProps<ContextMenuContentProps & { class?: HTMLAttributes['class']; density?: MenuDensity; size?: MenuSize }>(), { collisionPadding: 8 })
+export type ContextMenuContentProps = RekaContextMenuContentProps & { class?: HTMLAttributes['class']; density?: MenuDensity; size?: MenuSize }
+
+const props = withDefaults(defineProps<ContextMenuContentProps>(), { collisionPadding: 8 })
 defineOptions({ inheritAttrs: false })
 
 const emits = defineEmits<ContextMenuContentEmits>()

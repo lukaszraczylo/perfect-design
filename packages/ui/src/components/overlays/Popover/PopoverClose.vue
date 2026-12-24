@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { PopoverClose as RekaClose, type PopoverCloseProps } from 'reka-ui'
+import { PopoverClose as RekaClose, type PopoverCloseProps as RekaPopoverCloseProps } from 'reka-ui'
+
+export type PopoverCloseProps = RekaPopoverCloseProps
 
 const props = defineProps<PopoverCloseProps>()
 </script>

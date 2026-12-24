@@ -5,13 +5,15 @@ import {
   DropdownMenuPortal as RekaPortal,
   useForwardPropsEmits,
   type DropdownMenuContentEmits,
-  type DropdownMenuContentProps,
+  type DropdownMenuContentProps as RekaDropdownMenuContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { provideMenuLook } from '../menuContext'
 import { menuContentClass, type MenuDensity, type MenuSize } from '../menuStyles'
 
-const props = withDefaults(defineProps<DropdownMenuContentProps & { class?: HTMLAttributes['class']; density?: MenuDensity; size?: MenuSize }>(), { sideOffset: 4, align: 'start', collisionPadding: 8 })
+export type DropdownMenuContentProps = RekaDropdownMenuContentProps & { class?: HTMLAttributes['class']; density?: MenuDensity; size?: MenuSize }
+
+const props = withDefaults(defineProps<DropdownMenuContentProps>(), { sideOffset: 4, align: 'start', collisionPadding: 8 })
 defineOptions({ inheritAttrs: false })
 
 const emits = defineEmits<DropdownMenuContentEmits>()

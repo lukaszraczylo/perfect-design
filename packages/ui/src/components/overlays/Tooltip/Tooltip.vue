@@ -4,7 +4,9 @@ import { TooltipProvider as RekaProvider, TooltipRoot, useForwardPropsEmits, typ
 import { violation } from '../../../lib/contract'
 import { TOOLTIP_PROVIDER_KEY, TOOLTIP_ROOT_KEY } from './context'
 
-const props = defineProps<TooltipRootProps>()
+export type TooltipProps = TooltipRootProps
+
+const props = defineProps<TooltipProps>()
 const emits = defineEmits<TooltipRootEmits>()
 const forwarded = useForwardPropsEmits(props, emits)
 
