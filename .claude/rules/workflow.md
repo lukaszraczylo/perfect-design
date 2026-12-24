@@ -23,5 +23,5 @@ Report honestly: tests run and counts, coverage, anything skipped, and what a re
 
 ## Hygiene
 - Delete scratch scripts and temp servers you start (`/tmp` logs are fine); do not leave `_probe*.mjs` files in `scripts/`.
-- No commits, pushes or deploys unless asked. A push to `main` deploys the website (`website.md`). Other public hosting needs the user's approval.
+- No commits, pushes or deploys unless asked. A push to `main` deploys the website after CI passes (`website.md`). Other public hosting needs the user's approval.
 - Keep `AGENTS.md` and these rules in sync when a principle changes; the tests enforce the principles, the rules explain them.
