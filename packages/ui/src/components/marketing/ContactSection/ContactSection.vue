@@ -47,7 +47,7 @@ onMounted(async () => {
   await nextTick()
   let broken = 0
   walkVNodes(instance?.subTree, (v) => {
-    if (v.type === 'form' && !v.props?.onSubmit && !v.props?.action) broken++
+    if (v.type === 'form' && !v.props?.action && !Object.keys(v.props ?? {}).some((key) => /^onSubmit(Once|Capture|Passive)*$/.test(key) && v.props![key])) broken++
   })
   if (broken > 0) {
     violation('ContactSection', 'requires-submit-handler', `requires a submit handler on every form (\`@submit.prevent="..."\`) or an \`action\`; ${broken === 1 ? 'a form submits' : `${broken} forms submit`} nowhere. Add the handler or remove the form.`)

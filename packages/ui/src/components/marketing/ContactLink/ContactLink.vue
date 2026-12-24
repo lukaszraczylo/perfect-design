@@ -56,17 +56,27 @@ onMounted(async () => {
   }
 })
 
+const EXTENSION = /\s*(?:;\s*ext=|\bext(?:ension|\.)?|(?<![a-z])x)\s*(\d+)\s*$/i
+
+/** `undefined` for a number spelled with letters: stripping them would dial another number. */
+function telHref(raw: string): string | undefined {
+  const ext = EXTENSION.exec(raw)
+  let number = ext ? raw.slice(0, ext.index) : raw.replace(/;\s*ext=/i, ';')
+  if (/\p{L}/u.test(number)) return undefined
+  // "(0)" is the domestic trunk prefix; it is not dialled after a country code.
+  if (number.startsWith('+')) number = number.replace(/\(\s*0\s*\)/, '')
+  // Keep what dialers understand: digits, leading +, and * # , ; pause characters.
+  const dial = number.replace(/[^\d+*#,;]/g, '')
+  return dial ? `tel:${dial}${ext ? `;ext=${ext[1]}` : ''}` : undefined
+}
+
 const kind = computed(() => (props.type === 'tel' ? 'tel' : 'email'))
 const value = computed(() => (props.value ?? '').trim())
 const href = computed(() => {
   if (!value.value) return undefined
-  if (kind.value === 'tel') {
-    // Keep what dialers understand: digits, leading +, and * # , ; pause/extension characters.
-    const dial = value.value.replace(/[^\d+*#,;]/g, '')
-    return dial ? `tel:${dial}` : undefined
-  }
+  if (kind.value === 'tel') return telHref(value.value)
   const subject = props.subject ? `?subject=${encodeURIComponent(props.subject)}` : ''
-  return `mailto:${value.value.replace(/\s+/g, '')}${subject}`
+  return `mailto:${value.value.replace(/\s+/g, '').replace(/[#?%&]/g, encodeURIComponent)}${subject}`
 })
 const icon = computed(() => props.icon ?? (kind.value === 'tel' ? faPhone : faEnvelope))
 const variant = computed<ContactLinkVariant>(() => (CONTACT_LINK_VARIANTS.includes(props.variant) ? props.variant : 'inline'))
