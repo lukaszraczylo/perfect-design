@@ -8,6 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
+import { useTextReset } from '../Field/useTextReset'
 import { fieldAddonButton } from '../Field/field-styles'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -67,6 +68,10 @@ const settle = useRejectableModel(() => props.modelValue, model, '')
 
 const inputEl = ref<HTMLInputElement | null>(null)
 useNativeValidation(inputEl)
+useTextReset(inputEl, model, props.modelValue ?? '', (value) => {
+  emit('update:modelValue', value)
+  settle()
+})
 useRequireAccessibleName('SearchInput', () => inputEl.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 onMounted(() => {
   requireText('SearchInput', 'clearLabel', props.clearLabel, 'It names the clear button; leave it unset for the default.')
@@ -102,7 +107,9 @@ function onInput(e: Event) {
   model.value = v
   emit('update:modelValue', v)
   settle()
-  void debouncedSearch(v)
+  // Unfinished IME text is not a query yet; `compositionend` sends it.
+  if ((e as InputEvent).isComposing) debouncedSearch.cancel()
+  else void debouncedSearch(v)
 }
 
 function submit() {
@@ -122,13 +129,15 @@ function clear() {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  // Keys that drive an IME (Escape cancels the candidate) are not field commands.
+  if (e.isComposing || e.keyCode === 229) return
   if (e.key === 'Escape') {
     if (inactive.value || model.value === '') return
     // Clearing consumes Esc so surrounding dialogs/popovers stay open.
     e.preventDefault()
     e.stopPropagation()
     clear()
-  } else if (e.key === 'Enter' && !e.isComposing) {
+  } else if (e.key === 'Enter') {
     submit()
   }
 }
@@ -165,6 +174,7 @@ defineExpose({ el: inputEl, clear, focus: () => inputEl.value?.focus() })
       :class="inputClasses"
       v-bind="inputAttrs()"
       @input="onInput"
+      @compositionend="debouncedSearch(($event.target as HTMLInputElement).value)"
       @keydown="onKeydown"
     />
     <FieldStatusIcon :status="status" :id="statusId" :label="statusLabel" class="end-9 pointer-coarse:end-12" />

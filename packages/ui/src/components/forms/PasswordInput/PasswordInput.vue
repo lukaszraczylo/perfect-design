@@ -8,6 +8,7 @@ import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
+import { useTextReset } from '../Field/useTextReset'
 import { fieldAddonButton } from '../Field/field-styles'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -89,6 +90,10 @@ const warningId = computed(() => `${inputId.value}-reveal-warning`)
 
 const inputEl = ref<HTMLInputElement | null>(null)
 useNativeValidation(inputEl)
+useTextReset(inputEl, model, props.modelValue ?? '', (value) => {
+  emit('update:modelValue', value)
+  settle()
+})
 const toggleEl = ref<HTMLButtonElement | null>(null)
 useRequireAccessibleName('PasswordInput', () => inputEl.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 useRequireAccessibleName('PasswordInput', () => toggleEl.value, 'The show/hide toggle has no name: leave `showLabel` unset for the default or give it a non-empty string.')

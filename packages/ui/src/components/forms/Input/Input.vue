@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useNativeValidation } from '../Field/useNativeValidation'
+import { useTextReset } from '../Field/useTextReset'
 import { usePreserveFocus, useRejectableModel } from '../Field/useControlledValue'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -47,6 +48,11 @@ useRequireAccessibleName('Input', () => el.value, 'Wrap it in `Field` with a `la
 const model = ref<string | number>(props.modelValue ?? '')
 watch(() => props.modelValue, (v) => (model.value = v ?? ''))
 const settle = useRejectableModel(() => props.modelValue, model, '')
+
+useTextReset(el, model, props.modelValue ?? '', (value) => {
+  emit('update:modelValue', value)
+  settle()
+})
 
 // Identifier-like types are not prose: no autocorrect, autocapitalise or spellcheck.
 const identifier = computed(() => ['email', 'url', 'tel'].includes(props.type))

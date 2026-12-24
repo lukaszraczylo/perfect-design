@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -8,6 +8,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import { useInputGroupStatus } from '../InputGroup/context'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
+import { useTextReset } from '../Field/useTextReset'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { textareaVariants } from './variants'
@@ -67,21 +68,46 @@ const group = useInputGroupStatus()
 const ariaInvalid = computed(() => (group.invalid.value ? ('true' as const) : control.ariaInvalid.value))
 const el = ref<HTMLTextAreaElement | null>(null)
 useNativeValidation(el)
+useTextReset(el, model, props.modelValue ?? '', (value) => {
+  emit('update:modelValue', value)
+  settle()
+})
 useRequireAccessibleName('Textarea', () => el.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 
 function resize() {
   const t = el.value
   if (!props.autosize || !t) return
   t.style.height = 'auto'
-  let h = t.scrollHeight
+  // No layout (a hidden container): leave the height to `rows` until the observer sees a width.
+  if (!t.scrollHeight) {
+    t.style.height = ''
+    return
+  }
+  // scrollHeight stops at the padding box; the border-box height needs the border too.
+  const border = t.offsetHeight - t.clientHeight
+  let h = t.scrollHeight + border
   if (props.maxRows) {
     const line = parseFloat(getComputedStyle(t).lineHeight) || 20
     const pad = parseFloat(getComputedStyle(t).paddingTop) + parseFloat(getComputedStyle(t).paddingBottom) || 0
-    h = Math.min(h, line * props.maxRows + pad)
+    h = Math.min(h, line * props.maxRows + pad + border)
   }
   t.style.height = `${h}px`
 }
-onMounted(resize)
+let observer: ResizeObserver | undefined
+let lastWidth = 0
+onMounted(() => {
+  resize()
+  if (typeof ResizeObserver === 'undefined' || !el.value) return
+  // A new width wraps the text differently, and a hidden textarea gains one when it is shown.
+  observer = new ResizeObserver((entries) => {
+    const width = entries[0]?.contentRect.width ?? 0
+    if (width === lastWidth) return
+    lastWidth = width
+    resize()
+  })
+  observer.observe(el.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 watch(model, () => nextTick(resize))
 watch(() => props.autosize, () => nextTick(resize))
 
