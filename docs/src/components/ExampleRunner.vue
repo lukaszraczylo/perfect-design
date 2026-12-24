@@ -66,7 +66,7 @@ const tabs = ['preview', 'code'] as const
         <DocText v-if="example.description" :text="example.description" size="sm" tone="muted" />
       </div>
       <div class="flex shrink-0 rounded-md border bg-background p-0.5 text-xs" role="group" :aria-label="`${example.title} view`">
-        <button v-for="t in tabs" :key="t" type="button" :aria-pressed="tab === t" class="min-h-6 rounded px-2.5 py-1 capitalize focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none pointer-coarse:min-h-11" :class="tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'" @click="tab = t">{{ t }}</button>
+        <button v-for="t in tabs" :key="t" type="button" :aria-pressed="tab === t" class="min-h-6 rounded px-2.5 py-1 capitalize focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-hidden pointer-coarse:min-h-11 forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:-outline-offset-2" :class="tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'" @click="tab = t">{{ t }}</button>
       </div>
     </figcaption>
     <div v-show="tab === 'preview'" ref="host" class="min-h-24 overflow-x-auto bg-background p-4 sm:p-6" data-testid="example-preview" :aria-busy="!live">

@@ -21,6 +21,11 @@ const settle = async () => {
 describe('ExampleRunner', () => {
   const ex: ExampleDoc = { title: 'Basic', code: '<Button>Hi</Button>' }
 
+  it('outlines the pressed view toggle in forced colours, and keeps its focus indicator', () => {
+    for (const button of runner({ example: ex }).findAll('button[aria-pressed]')) {
+      expect(button.classes()).toEqual(expect.arrayContaining(['forced-colors:aria-pressed:outline-2', 'focus-visible:outline-hidden']))
+    }
+  })
   it('defers the live demo until visible (placeholder, aria-busy)', () => {
     const w = runner({ example: ex })
     expect(w.find('[data-testid="example-preview"]').attributes('aria-busy')).toBe('true')
