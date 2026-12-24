@@ -109,6 +109,27 @@ export const bootScript = createThemeBootScript(themeOptions) // entry-server.ts
 ${OPEN}ConfigProvider locale="en-GB" time-zone="Europe/London">
   ${OPEN}RouterView />
 ${OPEN}/ConfigProvider>`,
+  locales: `${OPEN}script setup lang="ts">
+import { ConfigProvider } from '@perfect-design/ui'
+import de from '@perfect-design/ui/locales/de'
+${OPEN}/script>
+
+${OPEN}template>
+  ${OPEN}!-- Later keys win, so an app can correct single texts. -->
+  <ConfigProvider locale="de-DE" :labels="{ ...de, 'appShell.sidebar': 'Navigation' }">
+    <RouterView />
+  </ConfigProvider>
+${OPEN}/template>`,
+  navLink: `// main.ts: one adapter for NavLink, SidebarNav, DocsSidebar, BreadcrumbLink, Pagination and PageHeader.
+import { NAV_LINK_KEY } from '@perfect-design/ui'
+import { RouterLink } from 'vue-router'
+
+app.provide(NAV_LINK_KEY, {
+  as: RouterLink,
+  isActive: (to) => router.resolve(to).path === router.currentRoute.value.path,
+})`,
+  embedded: `// An embedded widget: the theme goes on its own element, and <html> stays as the host page set it.
+useThemeStore().init({ root: document.querySelector<HTMLElement>('#sample-widget'), storageKey: 'sample-widget-theme' })`,
   use: `${OPEN}script setup lang="ts">
 import { Button, Card, CardHeader, CardTitle, CardContent, Input, Field } from '@perfect-design/ui'
 ${OPEN}/script>

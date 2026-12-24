@@ -29,7 +29,7 @@ Accent presets are brand overrides, not options to try out:
 - `violet` is for products whose own brand colour is violet. `cyan` is a sky-blue option, distinct from the petrol default by hue and chroma. Both are opt-in, never the default.
 - `emerald`, `amber`, `rose` are for products that already have that brand colour.
 
-A preset also works on a region: put `data-theme` on any element, and add `class="dark"` there for a dark region. `data-style`, `data-font`, `data-corner`, `data-surface` and `data-palette` work the same way. Content that portals to `<body>` (dialogs, popovers, selects, menus, tooltips, toasts) leaves the region and takes the look of `<html>`, so set an axis on `<html>` when its overlays must match.
+A preset also works on a region: put `data-theme` on any element, and add `class="dark"` there for a dark region. `data-style`, `data-font`, `data-corner`, `data-surface` and `data-palette` work the same way. Content that portals to `<body>` (dialogs, popovers, selects, menus, tooltips, toasts) leaves the region and takes the look of `<html>`, so set an axis on `<html>` when its overlays must match, or use `StyleScope` with `portal`, which gives the region its own overlay container (reka-ui 2.10 or later).
 
 No gradients, glows or coloured shadows. Contrast is enforced by `packages/ui/src/__tests__/contrast.test.ts` for every theme.
 
