@@ -16,6 +16,8 @@ export const menuItem =
   'relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none ' +
   'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[state=open]:bg-accent ' +
   'forced-colors:data-[highlighted]:bg-[Highlight] forced-colors:data-[highlighted]:text-[HighlightText] forced-colors:data-[highlighted]:[&_svg]:text-[HighlightText] ' +
+  // Without the opt-out the browser paints a backplate behind the text; it is inherited, so content needs the colour too.
+  'forced-colors:data-[highlighted]:forced-color-adjust-none forced-colors:data-[highlighted]:[&_*]:text-[HighlightText] ' +
   'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 forced-colors:data-[disabled]:text-[GrayText] pointer-coarse:min-h-11 ' +
   '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4'
 
