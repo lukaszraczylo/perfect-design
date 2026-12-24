@@ -19,6 +19,7 @@ const doc: ComponentDoc = {
     { name: 'readonly', type: 'boolean', default: 'false', description: 'Segments stay focusable (arrow-left/right navigation) but cannot be edited.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'Sets `aria-required` on the segments. Also inherited from a Field.' },
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid` and the destructive ring. Also set by a Field with an error.' },
+    { name: 'touchEntry', type: "'segments' | 'native'", default: "'segments'", description: '`native` shows the platform `type="time"` input on `pointer: coarse` devices after mount. The value, `name`, `required` and limits stay the same; `hour12` and `step` follow the platform, and a time outside `min`/`max` moves inside them on blur.' },
     { name: 'variant', type: "'outline' | 'filled' | 'underline' | 'ghost'", default: "'outline'", description: 'Surface: muted fill (`filled`), bottom border only (`underline`), border on hover and fill while a segment has focus (`ghost`). Unknown values fall back to `outline`.' },
     { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'md'", description: 'Field height: 28, 32, 36 and 44px. Text is 16px below the `md` breakpoint (no iOS focus zoom) and smaller from `md` up. On coarse pointers the field is at least 44px high (except `lg`, already 44px). Unknown values fall back to `md`.' },
     { name: 'shape', type: "'rounded' | 'pill' | 'square'", default: "'rounded'", description: 'Corners. `pill` is fully rounded; `underline` has no corners and ignores it. Unknown values fall back to `rounded`.' },
@@ -111,6 +112,13 @@ const doc: ComponentDoc = {
   <TimeInput model-value="03:15" status="error" aria-label="Time outside opening hours" />
 </div>`,
     },
+    {
+      title: 'Touch entry',
+      description: 'On a touch device this shows the platform time input, which opens a keyboard or wheel. With a mouse it shows the segments.',
+      code: `<div class="flex">
+  <TimeInput touch-entry="native" name="start" aria-label="Start time" />
+</div>`,
+    },
   ],
   a11y: [
     'Inside a `Field`, a failed native submit shows the browser message as the Field error and sets `aria-invalid`.',
@@ -119,7 +127,8 @@ const doc: ComponentDoc = {
     'Root is `role="group"`; each segment is a `role="spinbutton"` with `aria-label`, `aria-valuemin/max/now` and `aria-valuetext` ("Empty" when unset). Segments are at least 24px square and each is a tab stop.',
     'Keyboard: ArrowUp/ArrowDown step, digits type, A/P set AM/PM, Backspace/Delete clear, Home/End jump to bounds, ArrowLeft/ArrowRight move between segments.',
     'A time moved by `min`/`max` is announced through a polite `role="status"` region ("Adjusted to 09:00"). The focused segment shows a filled highlight plus a forced-colors outline.',
-    'Segments are not text inputs, so touch users get no on-screen keyboard: pair the field with presets or a native `type="time"` input where touch entry matters.',
+    'Segments are not text inputs, so touch users get no on-screen keyboard: set `touchEntry="native"` or offer presets where touch entry matters.',
+    'The segments stay in hour, minute, period order in right-to-left pages.',
     'Name the group with `aria-label` or `aria-labelledby` (fall through to the root). Inside `Field` the group is named from the Field label through `aria-labelledby` (a native label cannot name a span). `invalid`, `required`, `disabled` and `readonly` are mirrored on every segment.',
   ],
   related: ['DateInput', 'NumberInput', 'Field', 'InputGroup', 'PinInput'],
@@ -128,6 +137,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `hourLabel` or `minuteLabel` is blank, or `periodLabel` is blank with `hour12`.',
   ],
   llmNotes: [
+    'Set `touchEntry="native"` for forms used on phones.',
     'Translate with ConfigProvider `timeInput.*` labels or the `labels` prop.',
     'With `required` an empty field blocks native submit; a form reset restores the initial value and emits it.',
     'The model is always 24h "HH:mm" or null, even with `hour12`.',

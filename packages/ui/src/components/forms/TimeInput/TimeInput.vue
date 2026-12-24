@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText, useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
 import PickerFormInput from '../DatePicker/PickerFormInput.vue'
+import { useSubmitError } from '../DatePicker/useSubmitError'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -40,6 +41,8 @@ export interface TimeInputProps {
   required?: boolean
   /** Marks the field invalid (aria-invalid on segments, destructive ring). */
   invalid?: boolean
+  /** `native` shows the platform time input on touch (`pointer: coarse`) devices, because the segments open no keyboard. */
+  touchEntry?: 'segments' | 'native'
   /** Surface treatment. */
   variant?: FieldVariant
   /** Height and text size. `xs` is 28px tall. */
@@ -90,6 +93,19 @@ const kind = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || kind.value === 'error', disabled: () => props.disabled, required: () => props.required })
 
 const root = ref<HTMLElement | null>(null)
+const nativeInput = ref<HTMLInputElement | null>(null)
+// Read after mount, so the server and the first client render show the same segments.
+const coarse = ref(false)
+let pointerQuery: MediaQueryList | undefined
+const readPointer = () => (coarse.value = !!pointerQuery?.matches)
+onMounted(() => {
+  pointerQuery = window.matchMedia?.('(pointer: coarse)')
+  readPointer()
+  pointerQuery?.addEventListener?.('change', readPointer)
+})
+onBeforeUnmount(() => pointerQuery?.removeEventListener?.('change', readPointer))
+const native = computed(() => props.touchEntry === 'native' && coarse.value)
+useSubmitError(nativeInput)
 const attrs = useAttrs()
 const labelId = useFieldLabelId(() => control.id.value, root)
 // Registered after `useFieldLabelId`: the Field label id must be set before the name is checked.
@@ -187,6 +203,8 @@ useFormReset(root, (target) => {
   pm.value = false
   sync(start ? formatTimeInput(start.hour, start.minute) : null)
   if (lastEmitted !== before) emitValue(lastEmitted)
+  // The browser has already blanked the field, and an unchanged model does not render again.
+  if (nativeInput.value) nativeInput.value.value = current.value
 }, bound)
 
 function setHour24(h: number) {
@@ -252,6 +270,21 @@ function typeDigit(seg: 'hour' | 'minute', d: string) {
     else pending = true
   }
   if (complete && seg === 'hour') focusSegment('minute')
+}
+
+function onNativeInput(e: Event) {
+  const el = e.target as HTMLInputElement
+  if (locked.value) {
+    el.value = current.value
+    return
+  }
+  const p = parseTimeInput(el.value.slice(0, 5))
+  hour.value = p?.hour ?? null
+  minute.value = p?.minute ?? null
+  if (p) pm.value = p.hour >= 12
+  // With limits, the time moves inside them only when entry ends, so a half typed one does not jump.
+  if (!p || (bounds.value.lo === null && bounds.value.hi === null)) commit()
+  else pending = true
 }
 
 function onKeydown(e: KeyboardEvent, seg: Segment) {
@@ -338,62 +371,86 @@ const aria = computed(() => ({
     :data-disabled="control.disabled.value ? '' : undefined"
     :class="root$"
   >
-    <span
-      data-slot="time-input-hour"
-      data-segment="hour"
-      role="spinbutton"
+    <input
+      v-if="native"
+      ref="nativeInput"
+      type="time"
+      data-slot="time-input-native"
+      class="min-w-0 flex-1 bg-transparent tabular-nums outline-hidden"
       :id="control.id.value"
-      :aria-label="text.hours"
-      :aria-valuemin="hour12 ? 1 : 0"
-      :aria-valuemax="hour12 ? 12 : 23"
-      :aria-valuenow="displayHour ?? undefined"
-      :aria-valuetext="displayHour === null ? text.empty : padTime(displayHour)"
-      :class="segClass"
-      v-bind="aria"
-      @keydown="onKeydown($event, 'hour')"
-      @focus="flush"
+      :name="name"
+      :value="current"
+      :default-value.prop="current"
+      :min="min"
+      :max="max"
+      :disabled="control.disabled.value"
+      :readonly="readonly"
+      :required="control.required.value"
+      :aria-label="(attrs['aria-label'] as string | undefined)"
+      :aria-labelledby="(attrs['aria-labelledby'] as string | undefined) ?? groupLabelledby"
+      :aria-describedby="describedBy"
+      :aria-invalid="control.invalid.value ? 'true' : undefined"
+      @input="onNativeInput"
       @blur="flush"
-    >{{ displayHour === null ? '--' : padTime(displayHour) }}</span>
-    <span data-slot="time-input-separator" aria-hidden="true" class="text-muted-foreground">:</span>
-    <span
-      data-slot="time-input-minute"
-      data-segment="minute"
-      role="spinbutton"
-      :aria-label="text.minutes"
-      aria-valuemin="0"
-      aria-valuemax="59"
-      :aria-valuenow="minute ?? undefined"
-      :aria-valuetext="minute === null ? text.empty : padTime(minute)"
-      :class="segClass"
-      v-bind="aria"
-      @keydown="onKeydown($event, 'minute')"
-      @focus="flush"
-      @blur="flush"
-    >{{ minute === null ? '--' : padTime(minute) }}</span>
-    <span
-      v-if="hour12"
-      data-slot="time-input-period"
-      data-segment="period"
-      role="spinbutton"
-      :aria-label="text.period"
-      aria-valuemin="0"
-      aria-valuemax="1"
-      :aria-valuenow="pm ? 1 : 0"
-      :aria-valuetext="pm ? text.pm : text.am"
-      :class="cn(segClass, 'ms-1')"
-      v-bind="aria"
-      @keydown="onKeydown($event, 'period')"
-    >{{ pm ? text.pm : text.am }}</span>
+    />
+    <span v-else data-slot="time-input-segments" dir="ltr" class="inline-flex items-center gap-0.5">
+      <span
+        data-slot="time-input-hour"
+        data-segment="hour"
+        role="spinbutton"
+        :id="control.id.value"
+        :aria-label="text.hours"
+        :aria-valuemin="hour12 ? 1 : 0"
+        :aria-valuemax="hour12 ? 12 : 23"
+        :aria-valuenow="displayHour ?? undefined"
+        :aria-valuetext="displayHour === null ? text.empty : padTime(displayHour)"
+        :class="segClass"
+        v-bind="aria"
+        @keydown="onKeydown($event, 'hour')"
+        @focus="flush"
+        @blur="flush"
+      >{{ displayHour === null ? '--' : padTime(displayHour) }}</span>
+      <span data-slot="time-input-separator" aria-hidden="true" class="text-muted-foreground">:</span>
+      <span
+        data-slot="time-input-minute"
+        data-segment="minute"
+        role="spinbutton"
+        :aria-label="text.minutes"
+        aria-valuemin="0"
+        aria-valuemax="59"
+        :aria-valuenow="minute ?? undefined"
+        :aria-valuetext="minute === null ? text.empty : padTime(minute)"
+        :class="segClass"
+        v-bind="aria"
+        @keydown="onKeydown($event, 'minute')"
+        @focus="flush"
+        @blur="flush"
+      >{{ minute === null ? '--' : padTime(minute) }}</span>
+      <span
+        v-if="hour12"
+        data-slot="time-input-period"
+        data-segment="period"
+        role="spinbutton"
+        :aria-label="text.period"
+        aria-valuemin="0"
+        aria-valuemax="1"
+        :aria-valuenow="pm ? 1 : 0"
+        :aria-valuetext="pm ? text.pm : text.am"
+        :class="cn(segClass, 'ms-1')"
+        v-bind="aria"
+        @keydown="onKeydown($event, 'period')"
+      >{{ pm ? text.pm : text.am }}</span>
+    </span>
     <FieldStatusIcon :status="kind" :id="statusId" :label="statusLabel" />
     <span data-slot="time-input-status" role="status" class="sr-only">{{ liveText }}</span>
     <PickerFormInput
-      v-if="control.required.value"
+      v-if="!native && control.required.value"
       :name="name"
       :value="current"
       required
       :disabled="control.disabled.value"
       @invalid="focusSegment('hour')"
     />
-    <input v-else-if="name" type="hidden" :name="name" :value="current" :disabled="control.disabled.value" />
+    <input v-else-if="!native && name" type="hidden" :name="name" :value="current" :disabled="control.disabled.value" />
   </div>
 </template>
