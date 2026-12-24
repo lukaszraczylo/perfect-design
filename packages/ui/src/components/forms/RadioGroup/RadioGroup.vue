@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, type HTMLAttributes } from 'vue'
+import { computed, provide, ref, type HTMLAttributes, watch } from 'vue'
 import { RadioGroupRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -48,6 +48,10 @@ const root = ref<{ $el: HTMLElement } | null>(null)
 const inner = ref(props.defaultValue)
 // reka takes `undefined` as "nothing selected", so a `null` model maps to it.
 const current = computed(() => (props.modelValue === undefined ? inner.value : (props.modelValue ?? undefined)))
+watch(
+  () => props.modelValue,
+  (v) => (inner.value = v ?? undefined),
+)
 function onUpdate(v: unknown) {
   inner.value = String(v)
   emit('update:modelValue', String(v))
@@ -71,7 +75,6 @@ const classes = computed(() =>
     data-slot="radio-group"
     :id="control.id.value"
     :model-value="current"
-    :default-value="defaultValue"
     :disabled="control.disabled.value"
     :required="control.required.value || undefined"
     :orientation="orientation"

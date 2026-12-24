@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs, useId, useSlots, type HTMLAttributes } from 'vue'
+import { computed, ref, useAttrs, useId, useSlots, type HTMLAttributes, watch } from 'vue'
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import { faCheck, faMinus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -81,13 +81,19 @@ const classes = computed(() =>
 const wrapperClasses = computed(() => cn('inline-flex max-w-full items-start gap-2', normalizeLabelPosition(props.labelPosition) === 'start' && 'flex-row-reverse'))
 
 const inner = ref<CheckboxValue | undefined>(props.defaultValue)
+// `null` passes through to reka; only `undefined` falls back to the local state.
+const current = computed(() => (props.modelValue === undefined ? inner.value : props.modelValue))
+watch(
+  () => props.modelValue,
+  (v) => (inner.value = v ?? undefined),
+)
 function onUpdate(v: unknown) {
   inner.value = v as CheckboxValue
   emit('update:modelValue', v as CheckboxValue)
 }
 useRequiredProxy(
   () => box.value?.$el,
-  () => control.required.value && (props.modelValue === undefined ? inner.value : props.modelValue) !== true,
+  () => control.required.value && current.value !== true,
   () => control.disabled.value,
 )
 </script>
@@ -98,8 +104,7 @@ useRequiredProxy(
       ref="box"
       data-slot="checkbox"
       :id="boxId"
-      :model-value="modelValue"
-      :default-value="defaultValue"
+      :model-value="current"
       :disabled="control.disabled.value"
       :required="control.required.value || undefined"
       :name="name"
@@ -133,8 +138,7 @@ useRequiredProxy(
     ref="box"
     data-slot="checkbox"
     :id="boxId"
-    :model-value="modelValue"
-    :default-value="defaultValue"
+    :model-value="current"
     :disabled="control.disabled.value"
     :required="control.required.value || undefined"
     :name="name"

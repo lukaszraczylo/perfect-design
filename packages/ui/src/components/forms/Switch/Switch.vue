@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs, useId, useSlots, type HTMLAttributes } from 'vue'
+import { computed, ref, useAttrs, useId, useSlots, type HTMLAttributes, watch } from 'vue'
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 import { faCheck, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -67,13 +67,19 @@ const root = ref<{ $el: HTMLElement } | null>(null)
 useRequireAccessibleName('Switch', () => root.value?.$el, 'Pass `label` (or the `label` slot), wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 
 const inner = ref(props.defaultValue)
+// `null` passes through to reka; only `undefined` falls back to the local state.
+const current = computed(() => (props.modelValue === undefined ? inner.value : props.modelValue))
+watch(
+  () => props.modelValue,
+  (v) => (inner.value = v ?? undefined),
+)
 function onUpdate(v: boolean) {
   inner.value = v
   emit('update:modelValue', v)
 }
 useRequiredProxy(
   () => root.value?.$el,
-  () => control.required.value && !(props.modelValue === undefined ? inner.value : props.modelValue),
+  () => control.required.value && !current.value,
   () => control.disabled.value,
 )
 
@@ -97,8 +103,7 @@ const wrapperClasses = computed(() => cn('inline-flex max-w-full items-start gap
       ref="root"
       data-slot="switch"
       :id="switchId"
-      :model-value="modelValue"
-      :default-value="defaultValue"
+      :model-value="current"
       :disabled="control.disabled.value"
       :required="control.required.value || undefined"
       :name="name"
@@ -136,8 +141,7 @@ const wrapperClasses = computed(() => cn('inline-flex max-w-full items-start gap
     ref="root"
     data-slot="switch"
     :id="switchId"
-    :model-value="modelValue"
-    :default-value="defaultValue"
+    :model-value="current"
     :disabled="control.disabled.value"
     :required="control.required.value || undefined"
     :name="name"

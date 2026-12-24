@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onMounted, ref, type HTMLAttributes, watch } from 'vue'
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { accessibleName, violation } from '../../../lib/contract'
@@ -59,6 +59,10 @@ const root = ref<{ $el: HTMLElement } | null>(null)
 const inner = ref(props.defaultValue)
 // reka takes `undefined` as "nothing selected", so a `null` model maps to it.
 const current = computed(() => (props.modelValue === undefined ? inner.value : (props.modelValue ?? undefined)))
+watch(
+  () => props.modelValue,
+  (v) => (inner.value = v ?? undefined),
+)
 function onUpdate(v: unknown) {
   inner.value = String(v)
   emit('update:modelValue', String(v))
@@ -96,7 +100,6 @@ const itemClasses = computed(() =>
     data-slot="segmented-control"
     :id="control.id.value"
     :model-value="current"
-    :default-value="defaultValue"
     :disabled="control.disabled.value"
     :required="control.required.value || undefined"
     :name="name"

@@ -98,8 +98,7 @@ const model = ref<string[]>([...initial])
 watch(
   () => props.modelValue,
   (v) => {
-    if (v) model.value = [...v]
-    else if (v === null) model.value = []
+    model.value = v ? [...v] : []
   },
   { deep: true },
 )

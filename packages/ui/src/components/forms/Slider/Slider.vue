@@ -146,6 +146,7 @@ watch(
   () => props.modelValue,
   (v) => {
     if (isNumbers(v)) model.value = [...v]
+    else if (v === undefined) model.value = [props.min]
   },
 )
 

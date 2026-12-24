@@ -51,6 +51,7 @@ const model = useControllable<string[]>(
   () => (props.modelValue === undefined ? undefined : clean(props.modelValue)),
   clean(props.defaultValue),
   (v) => emit('update:modelValue', v),
+  [],
 )
 const values = model.value
 const root = ref<HTMLElement | null>(null)

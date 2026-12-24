@@ -90,12 +90,14 @@ const model = useControllable<FilterItem[]>(
   () => (props.modelValue === undefined ? undefined : cleanItems(props.modelValue)),
   cleanItems(props.defaultValue),
   (v) => emit('update:modelValue', v),
+  [],
 )
 const items = model.value
 const openState = useControllable<boolean>(
   () => (props.open === undefined ? undefined : !!props.open),
   false,
   (v) => emit('update:open', v),
+  false,
 )
 const isOpen = computed({ get: () => openState.value.value, set: (v: boolean) => openState.set(v) })
 

@@ -60,6 +60,7 @@ const own = useControllable<boolean>(
   () => (props.modelValue === undefined ? undefined : !!props.modelValue),
   !!props.defaultValue,
   (v) => emit('update:modelValue', v),
+  false,
 )
 
 const checked = computed(() => (grouped.value ? group!.values.value.includes(props.value!) : !!own.value.value))

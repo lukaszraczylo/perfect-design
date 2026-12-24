@@ -126,7 +126,7 @@ function focusPlans() {
 }
 
 const plans = computed<PlanPickerPlan[]>(() => (Array.isArray(props.plans) ? props.plans.filter((p) => !!p && typeof p === 'object') : []))
-const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => emit('update:modelValue', v as string))
+const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => emit('update:modelValue', v as string), undefined)
 const billingModel = useControllable<PlanPickerBilling>(
   () => (props.billing === undefined ? undefined : normalizePlanPickerBilling(props.billing)),
   normalizePlanPickerBilling(props.defaultBilling),

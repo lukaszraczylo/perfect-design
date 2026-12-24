@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SelectRoot } from 'reka-ui'
-import { computed, nextTick, provide, ref } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useFormReset } from '../Field/useFormReset'
@@ -36,6 +36,10 @@ const required = computed(() => control.required.value)
 const inner = ref(props.defaultValue)
 // reka takes `undefined` as "nothing selected", so a `null` model maps to it.
 const current = computed(() => (props.modelValue === undefined ? inner.value : (props.modelValue ?? undefined)))
+watch(
+  () => props.modelValue,
+  (v) => (inner.value = v ?? undefined),
+)
 const initial = props.modelValue === undefined ? props.defaultValue : (props.modelValue ?? undefined)
 function onUpdate(v: unknown) {
   inner.value = String(v)
@@ -69,7 +73,6 @@ useRequiredParts('Select', [
 <template>
   <SelectRoot
     :model-value="current"
-    :default-value="defaultValue"
     :open="open"
     :default-open="defaultOpen"
     :disabled="disabled"

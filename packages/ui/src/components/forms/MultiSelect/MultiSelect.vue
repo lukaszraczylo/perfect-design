@@ -215,6 +215,7 @@ const model = useControllable<string[]>(
   () => (props.modelValue === undefined ? undefined : clean(props.modelValue)),
   clean(props.defaultValue),
   (v) => emit('update:modelValue', v),
+  [],
 )
 const openState = useControllable<boolean>(
   () => (props.open === undefined ? undefined : !!props.open),

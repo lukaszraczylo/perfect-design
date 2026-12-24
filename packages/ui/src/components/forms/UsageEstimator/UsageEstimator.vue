@@ -93,6 +93,7 @@ const model = useControllable<Record<string, number>>(
   () => (isRecord(props.modelValue) ? props.modelValue : undefined),
   isRecord(props.defaultValue) ? { ...props.defaultValue } : {},
   (v) => emit('update:modelValue', v),
+  {},
 )
 
 const size = computed(() => normalizeUsageEstimatorSize(props.size))
