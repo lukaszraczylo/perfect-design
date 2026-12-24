@@ -3,6 +3,7 @@ import * as ui from '@perfect-design/ui'
 import * as lib from '@perfect-design/ui/lib/index'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
+import './entries'
 import './styles.css'
 
 createApp(ui.Button).use(createPinia()).mount('#app')
