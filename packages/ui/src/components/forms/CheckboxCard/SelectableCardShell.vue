@@ -5,6 +5,7 @@ import { useRequireAccessibleName } from '../../../lib/contract'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faCheck } from '../../../lib/icons'
 import { forcedChecked } from '../Field/field-styles'
+import { useNativeValidation } from '../Field/useNativeValidation'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { CARD_ICON_TONE, CARD_INDICATOR_TONE, checkboxCardVariants, normalizeCardLayout, normalizeCardTone, type CardLayout, type CardSize, type CardTone, type CardVariant } from './variants'
 
@@ -38,6 +39,7 @@ const slots = useSlots()
 const uid = useId()
 const input = ref<HTMLInputElement>()
 const titleId = `${uid}-title`
+useNativeValidation(input)
 useRequireAccessibleName(
   props.type === 'radio' ? 'RadioCard' : 'CheckboxCard',
   () => input.value,

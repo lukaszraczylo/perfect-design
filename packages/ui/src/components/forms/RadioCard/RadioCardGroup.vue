@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { useFieldControl } from '../Field/useFieldContext'
 import { createValueRegistry, useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useControllable } from '../CheckboxCard/use-controllable'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import type { CardLayout, CardSize, CardTone, CardVariant } from '../CheckboxCard/variants'
 import { RADIO_CARD_GROUP_KEY } from './context'
 
@@ -53,6 +54,12 @@ const model = useControllable<string | undefined>(() => props.modelValue, props.
 useRequireGroupName('RadioCardGroup', () => root.value, 'Wrap it in `Field` with a `label` or in `Fieldset` with a legend, or set `aria-label` / `aria-labelledby` on the group.')
 const registry = createValueRegistry()
 const groupName = computed(() => props.name ?? `radio-card-${uid}`)
+// Without a `name` the radios sit outside the form, so nothing else would block submission.
+useRequiredProxy(
+  () => root.value,
+  () => !props.name && control.required.value && !model.value.value,
+  () => control.disabled.value,
+)
 
 const COLS = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' } as const
 const classes = computed(() => cn('grid grid-cols-1 gap-3', COLS[props.columns as 1] ?? '', props.class))

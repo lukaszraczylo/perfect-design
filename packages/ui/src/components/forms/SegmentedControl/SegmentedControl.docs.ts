@@ -12,7 +12,7 @@ const doc: ComponentDoc = {
   status: 'stable',
   props: [
     { name: 'options', type: 'Array<{ value: string; label: string; disabled?: boolean; icon?: IconDefinition }>', default: '[]', description: 'Segments. `value` must be a non-empty string; `icon` is a FontAwesome IconDefinition shown before the label.' },
-    { name: 'modelValue', type: 'string', description: 'v-model: the selected option value. Uncontrolled when omitted.' },
+    { name: 'modelValue', type: 'string | null', description: 'v-model: the selected option value. Uncontrolled when omitted.' },
     { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Segment height. Unknown values fall back to `md`.' },
     { name: 'variant', type: "'pill' | 'underline' | 'outline' | 'filled'", default: "'pill'", description: '`pill`: muted tray with a raised selected chip. `underline`: a rule with a marker under (or, vertical, beside) the selected segment. `outline`: bordered tray with a bordered selection. `filled`: muted tray with a solid selection. Unknown values fall back to `pill`.' },
@@ -22,6 +22,7 @@ const doc: ComponentDoc = {
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables every segment. Also inherited from a surrounding Field.' },
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid="true"` on the group. Also set by a Field with an error.' },
     { name: 'name', type: 'string', description: 'Form field name; hidden inputs are rendered when inside a `<form>`.' },
+    { name: 'required', type: 'boolean', default: 'false', description: 'A choice must be made before the surrounding form can be submitted. A required `Field` sets it too.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes.' },
   ],
   slots: [{ name: 'option', props: '{ option: SegmentedControlOption }', description: 'Replaces the content (icon + label) of each segment.' }],
@@ -104,6 +105,15 @@ const doc: ComponentDoc = {
         ],
       }),
     },
+    {
+      title: 'Required choice',
+      code: `<form class="grid max-w-xs gap-3" @submit.prevent>
+  <Field label="Sample billing period" required>
+    <SegmentedControl name="period" :options="[{ value: 'm', label: 'Monthly' }, { value: 'y', label: 'Yearly' }]" />
+  </Field>
+  <Button type="submit">Save period</Button>
+</form>`,
+    },
   ],
   a11y: [
     'Root is `role="radiogroup"` with `role="radio"` segments and `aria-checked`. Name it with `aria-label`, or put it in a Field: the Field label then names it through `aria-labelledby`.',
@@ -120,6 +130,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an option `value` is missing, empty or used twice.',
   ],
   llmNotes: [
+    'Use `required` (or a required `Field`) when the form must not submit without a choice.',
     'Use for 2-5 short options that change presentation; use Tabs when each option owns a content panel.',
     'Always label the control (`aria-label` or Field). Every option needs a text `label`.',
     'Pass `options` as data and bind with `v-model`; never nest your own radio markup.',

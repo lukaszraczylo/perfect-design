@@ -27,7 +27,7 @@ const doc: ComponentDoc = {
     },
   ],
   props: [
-    { name: 'modelValue', type: 'string', description: 'v-model: the selected item value. Uncontrolled when omitted.' },
+    { name: 'modelValue', type: 'string | null', description: 'v-model: the selected item value. Uncontrolled when omitted.' },
     { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled.' },
     { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", description: 'Layout and arrow-key axis. Unknown values fall back to vertical.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Size of every radio and its label text. An item `size` wins. Unknown values fall back to `md`.' },
@@ -133,6 +133,13 @@ const doc: ComponentDoc = {
   </RadioGroupItem>
 </RadioGroup>`,
     },
+    {
+      title: 'Empty model as null',
+      description: '`null` means nothing is selected.',
+      script: 'const plan = ref(null)',
+      code: `<RadioGroup v-model="plan" aria-label="Sample plan"><RadioGroupItem value="a" label="Sample plan A" /><RadioGroupItem value="b" label="Sample plan B" /></RadioGroup>`,
+      state: () => ({ plan: ref(null) }),
+    },
   ],
   a11y: [
     'Group has `role="radiogroup"`, items are `role="radio"` with `aria-checked`. Name the group with `aria-label`, or put it in a Field: the Field label then names it through `aria-labelledby`.',
@@ -150,6 +157,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `RadioGroupItem` has no accessible name: no `label` prop, default slot text, `aria-label` or `aria-labelledby`.',
   ],
   llmNotes: [
+    '`v-model` accepts `null` for no selection.',
     'Always pair RadioGroup with a visible Field label or `aria-label`.',
     'Set `size`, `tone` and `label-position` once on the group; override on an item only when one option must differ. Use `description` on an item for helper text (needs a label).',
     'Item `value` must be a non-empty string; put the label on the item (`label` prop), not outside it.',

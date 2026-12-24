@@ -7,6 +7,7 @@ import { useRequireAccessibleName } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import Label from '../Label/Label.vue'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { normalizeChoiceTone, normalizeLabelPosition, type ChoiceLabelPosition, type ChoiceTone } from './tones'
 import { checkboxVariants, normalizeCheckboxShape, normalizeCheckboxSize, type CheckboxShape } from './variants'
 
@@ -79,9 +80,16 @@ const classes = computed(() =>
 )
 const wrapperClasses = computed(() => cn('inline-flex max-w-full items-start gap-2', normalizeLabelPosition(props.labelPosition) === 'start' && 'flex-row-reverse'))
 
+const inner = ref<CheckboxValue | undefined>(props.defaultValue)
 function onUpdate(v: unknown) {
+  inner.value = v as CheckboxValue
   emit('update:modelValue', v as CheckboxValue)
 }
+useRequiredProxy(
+  () => box.value?.$el,
+  () => control.required.value && (props.modelValue === undefined ? inner.value : props.modelValue) !== true,
+  () => control.disabled.value,
+)
 </script>
 
 <template>

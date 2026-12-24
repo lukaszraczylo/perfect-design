@@ -6,6 +6,7 @@ import { accessibleName, violation } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { checkOptionValues, useRequireGroupName } from '../CheckboxCard/contract-helpers'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { normalizeSegmentedOrientation, normalizeSegmentedSize, segmentedControlItemVariants, segmentedControlVariants, type SegmentedOrientation, type SegmentedSize, type SegmentedTone, type SegmentedVariant } from './variants'
 
 export interface SegmentedControlOption {
@@ -18,7 +19,7 @@ export interface SegmentedControlOption {
 
 export interface SegmentedControlProps {
   /** Selected option value. Omit for uncontrolled use. */
-  modelValue?: string
+  modelValue?: string | null
   /** Initial value when uncontrolled. */
   defaultValue?: string
   options?: SegmentedControlOption[]
@@ -32,6 +33,8 @@ export interface SegmentedControlProps {
   /** Stretch to the container width with equally sized options. */
   fullWidth?: boolean
   disabled?: boolean
+  /** A choice must be made before the surrounding form can be submitted. */
+  required?: boolean
   /** Marks the group invalid (aria-invalid). */
   invalid?: boolean
   /** Form field name (renders hidden inputs inside a `<form>`). */
@@ -50,9 +53,21 @@ const props = withDefaults(defineProps<SegmentedControlProps>(), {
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled })
+const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 
 const root = ref<{ $el: HTMLElement } | null>(null)
+const inner = ref(props.defaultValue)
+// reka takes `undefined` as "nothing selected", so a `null` model maps to it.
+const current = computed(() => (props.modelValue === undefined ? inner.value : (props.modelValue ?? undefined)))
+function onUpdate(v: unknown) {
+  inner.value = String(v)
+  emit('update:modelValue', String(v))
+}
+useRequiredProxy(
+  () => root.value?.$el,
+  () => control.required.value && !current.value,
+  () => control.disabled.value,
+)
 useRequireGroupName('SegmentedControl', () => root.value?.$el, 'Wrap it in `Field` with a `label` or in `Fieldset` with a legend, or set `aria-label` / `aria-labelledby`.')
 onMounted(async () => {
   checkOptionValues('SegmentedControl', 'option', (Array.isArray(props.options) ? props.options : []).map((o) => o?.value))
@@ -80,16 +95,17 @@ const itemClasses = computed(() =>
     ref="root"
     data-slot="segmented-control"
     :id="control.id.value"
-    :model-value="modelValue"
+    :model-value="current"
     :default-value="defaultValue"
     :disabled="control.disabled.value"
+    :required="control.required.value || undefined"
     :name="name"
     :orientation="orientation"
     :aria-labelledby="control.labelledBy()"
     :aria-invalid="control.ariaInvalid.value"
     :aria-describedby="control.describedBy.value"
     :class="rootClasses"
-    @update:model-value="(v) => emit('update:modelValue', String(v))"
+    @update:model-value="onUpdate"
   >
     <RadioGroupItem
       v-for="o in options"

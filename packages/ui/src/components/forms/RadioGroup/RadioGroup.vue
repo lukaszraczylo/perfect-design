@@ -4,13 +4,14 @@ import { RadioGroupRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRequireGroupName } from '../CheckboxCard/contract-helpers'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import type { ChoiceLabelPosition, ChoiceTone } from '../Checkbox/tones'
 import { RADIO_GROUP_KEY } from './context'
 import type { RadioGroupSize } from './variants'
 
 export interface RadioGroupProps {
   /** Selected item value. Omit for uncontrolled use. */
-  modelValue?: string
+  modelValue?: string | null
   /** Initial value when uncontrolled. */
   defaultValue?: string
   disabled?: boolean
@@ -44,6 +45,18 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 const root = ref<{ $el: HTMLElement } | null>(null)
+const inner = ref(props.defaultValue)
+// reka takes `undefined` as "nothing selected", so a `null` model maps to it.
+const current = computed(() => (props.modelValue === undefined ? inner.value : (props.modelValue ?? undefined)))
+function onUpdate(v: unknown) {
+  inner.value = String(v)
+  emit('update:modelValue', String(v))
+}
+useRequiredProxy(
+  () => root.value?.$el,
+  () => control.required.value && !current.value,
+  () => control.disabled.value,
+)
 useRequireGroupName('RadioGroup', () => root.value?.$el, 'Wrap it in `Field` with a `label` or in `Fieldset` with a legend, or set `aria-label` / `aria-labelledby` on the group.')
 const orientation = computed(() => (props.orientation === 'horizontal' ? 'horizontal' : 'vertical'))
 provide(RADIO_GROUP_KEY, { size: computed(() => props.size), tone: computed(() => props.tone), labelPosition: computed(() => props.labelPosition), disabled: computed(() => control.disabled.value) })
@@ -57,7 +70,7 @@ const classes = computed(() =>
     ref="root"
     data-slot="radio-group"
     :id="control.id.value"
-    :model-value="modelValue"
+    :model-value="current"
     :default-value="defaultValue"
     :disabled="control.disabled.value"
     :required="control.required.value || undefined"
@@ -68,7 +81,7 @@ const classes = computed(() =>
     :aria-invalid="control.ariaInvalid.value"
     :aria-describedby="control.describedBy.value"
     :class="classes"
-    @update:model-value="(v) => emit('update:modelValue', String(v))"
+    @update:model-value="onUpdate"
   >
     <slot />
   </RadioGroupRoot>

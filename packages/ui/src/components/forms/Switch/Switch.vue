@@ -8,6 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import Label from '../Label/Label.vue'
 import { normalizeChoiceTone, normalizeLabelPosition, type ChoiceLabelPosition, type ChoiceTone } from '../Checkbox/tones'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
 import { normalizeSwitchSize, switchTextVariants, switchThumbVariants, switchVariants } from './variants'
 
 export interface SwitchProps {
@@ -65,6 +66,17 @@ const describedBy = computed(() => {
 const root = ref<{ $el: HTMLElement } | null>(null)
 useRequireAccessibleName('Switch', () => root.value?.$el, 'Pass `label` (or the `label` slot), wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 
+const inner = ref(props.defaultValue)
+function onUpdate(v: boolean) {
+  inner.value = v
+  emit('update:modelValue', v)
+}
+useRequiredProxy(
+  () => root.value?.$el,
+  () => control.required.value && !(props.modelValue === undefined ? inner.value : props.modelValue),
+  () => control.disabled.value,
+)
+
 const size = computed(() => normalizeSwitchSize(props.size))
 const tone = computed(() => normalizeChoiceTone(props.tone))
 const textSize = computed(() => (size.value === 'lg' ? 'text-base' : 'text-sm'))
@@ -95,7 +107,7 @@ const wrapperClasses = computed(() => cn('inline-flex max-w-full items-start gap
       v-bind="$attrs"
       :aria-describedby="describedBy"
       :class="classes"
-      @update:model-value="(v) => emit('update:modelValue', v)"
+      @update:model-value="onUpdate"
     >
       <template #default="{ modelValue: on }">
         <template v-if="texts">
@@ -134,7 +146,7 @@ const wrapperClasses = computed(() => cn('inline-flex max-w-full items-start gap
     v-bind="$attrs"
     :aria-describedby="describedBy"
     :class="classes"
-    @update:model-value="(v) => emit('update:modelValue', v)"
+    @update:model-value="onUpdate"
   >
     <template #default="{ modelValue: on }">
       <template v-if="texts">
