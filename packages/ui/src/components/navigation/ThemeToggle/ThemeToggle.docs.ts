@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
 
 const doc: ComponentDoc = {
@@ -18,7 +19,7 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeMode', description: 'The chosen mode, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'For a preview or a server-saved preference.', script: "const mode = ref('light')", code: `<ThemeToggle v-model="mode" variant="segmented" label="Preview mode" />`, state: () => ({ mode: 'light' }) },
+    { title: 'Own state with v-model', description: 'For a preview or a server-saved preference.', script: "const mode = ref('light')", code: `<ThemeToggle v-model="mode" variant="segmented" label="Preview mode" />`, state: () => ({ mode: ref('light') }) },
     { title: 'Translated', code: `<ThemeToggle variant="button" :labels="{ light: 'Hell', dark: 'Dunkel', system: 'System', announce: 'Thema: {mode}. Weiter: {nextName}.' }" />` },
     { title: 'Icon', code: `<ThemeToggle />` },
     { title: 'Button with label, in a toolbar', code: `<div class="flex items-center gap-2"><ThemeToggle variant="button" /><ThemeToggle /></div>` },

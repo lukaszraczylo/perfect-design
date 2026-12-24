@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
 import { THEME_ACCENTS } from '../../../stores/theme'
 
@@ -21,8 +22,8 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeAccent', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Preview a preset on a region', description: 'The chosen preset recolours only the panel. Needs the preset CSS files.', script: "const preview = ref('emerald')", code: `<div class="grid gap-3"><AccentPicker v-model="preview" label="Preview accent" /><div :data-theme="preview" class="rounded-lg border p-4"><Button>Sample action</Button></div></div>`, state: () => ({ preview: 'emerald' }) },
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<AccentPicker v-model="chosen" label="Preview accent colour" />`, state: () => ({ chosen: 'default' }) },
+    { title: 'Preview a preset on a region', description: 'The chosen preset recolours only the panel. Needs the preset CSS files.', script: "const preview = ref('emerald')", code: `<div class="grid gap-3"><AccentPicker v-model="preview" label="Preview accent" /><div :data-theme="preview" class="rounded-lg border p-4"><Button>Sample action</Button></div></div>`, state: () => ({ preview: ref('emerald') }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<AccentPicker v-model="chosen" label="Preview accent colour" />`, state: () => ({ chosen: ref('default') }) },
     { title: 'Translated', code: `<AccentPicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All presets', code: `<AccentPicker />` },
     { title: 'Shapes and sizes', description: 'Gallery of `circle`, `rounded` and `square` swatches at `md`, `lg` and `xl`.', code: `<div class="grid gap-3"><AccentPicker shape="circle" label="Circle swatches" /><AccentPicker shape="rounded" size="lg" label="Rounded swatches" /><AccentPicker shape="square" size="xl" label="Square swatches" /></div>` },

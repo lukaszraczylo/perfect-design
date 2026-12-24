@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
 import { THEME_CODE_THEMES } from '../../../stores/theme'
 
@@ -18,7 +19,7 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeCodeTheme', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<CodeThemePicker v-model="chosen" label="Preview code theme" />`, state: () => ({ chosen: 'default' }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<CodeThemePicker v-model="chosen" label="Preview code theme" />`, state: () => ({ chosen: ref('default') }) },
     { title: 'Translated', code: `<CodeThemePicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All code themes', code: `<CodeThemePicker />` },
     { title: 'Subset', description: 'Follow the palette, or pick one of the first three themes.', script: "const subset = ['default', 'midnight', 'dusk', 'orchid']", code: `<CodeThemePicker :themes="subset" label="Syntax colours" />`, state: () => ({ subset: THEME_CODE_THEMES.slice(0, 4) }) },
