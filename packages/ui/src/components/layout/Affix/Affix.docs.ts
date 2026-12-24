@@ -71,6 +71,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `root` is a selector that matches no element (or is not a valid selector), because the Affix would silently watch the viewport.',
   ],
   llmNotes: [
+    'Affix has several root nodes: use `v-if` or wrap it in an element instead of `v-show`, and wrap it when a parent flex or grid `gap` must not count its sentinels.',
     'Use `offset-top` / `offset-bottom` numbers (px), not inline style, for the sticky distance.',
     'Use `z-index` with a CSS variable such as `var(--z-overlay)` rather than magic numbers when layering.',
     'Sticky fails if an ancestor has overflow hidden/auto without a height; point `root` at the real scroll container.',
