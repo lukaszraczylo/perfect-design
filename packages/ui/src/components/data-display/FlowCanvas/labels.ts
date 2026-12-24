@@ -57,6 +57,7 @@ export const DEFAULT_FLOW_CANVAS_LABELS = {
   noTargets: 'There is no other node to connect to.',
   nodeGone: 'That node no longer exists.',
   selfConnection: 'A node cannot connect to itself.',
+  alreadyConnected: '{from} is already connected to {to}.',
   noSourcePort: '{name} has no port that can start a connection.',
   noTargetPort: '{name} has no port that can receive a connection.',
 }

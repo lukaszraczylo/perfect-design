@@ -3,7 +3,7 @@ import { Comment, Fragment, Text, computed, nextTick, onBeforeUnmount, onMounted
 import { requireOneOf, requireText } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
 import { BOARD_CARD_MIME, BoardColumnIdKey, getActiveBoardDrag, parseBoardDragPayload, type BoardDragPayload } from '../BoardCard/boardDrag'
@@ -60,7 +60,8 @@ export interface BoardColumnProps extends BaseProps {
   labels?: Partial<BoardColumnLabels>
 }
 
-const props = withDefaults(defineProps<BoardColumnProps>(), { showCount: true, emptyText: 'No cards', variant: 'default', size: 'md', headingLevel: 3 })
+const props = withDefaults(defineProps<BoardColumnProps>(), { showCount: true, emptyText: undefined, variant: 'default', size: 'md', headingLevel: 3 })
+const builtIn = useConfigText('boardColumn', props, { emptyText: 'No cards' })
 const emit = defineEmits<{
   /** A card was dropped here. */
   move: [event: BoardColumnMoveEvent]
@@ -273,7 +274,7 @@ const classes = computed(() => cn(boardColumnVariants({ variant: props.variant, 
     >
       <slot />
       <div v-if="n === 0" data-slot="board-column-empty" class="flex flex-1 items-center justify-center rounded-md border border-dashed px-2 py-4 text-center text-muted-foreground">
-        <slot name="empty" :over="over">{{ emptyText }}</slot>
+        <slot name="empty" :over="over">{{ builtIn.emptyText }}</slot>
       </div>
     </div>
     <footer v-if="$slots.footer" data-slot="board-column-footer" class="px-1">

@@ -6,13 +6,15 @@ import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useCarouselContext } from './context'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface CarouselNextProps extends BaseProps {
   /** Accessible name. */
   label?: string
 }
 
-const props = withDefaults(defineProps<CarouselNextProps>(), { label: 'Next slide' })
+const props = withDefaults(defineProps<CarouselNextProps>(), { label: undefined })
+const text = useConfigText('carouselNext', props, { label: 'Next slide' })
 const ctx = useCarouselContext('CarouselNext')
 
 const classes = computed(() =>
@@ -29,7 +31,7 @@ const classes = computed(() =>
     data-slot="carousel-next"
     variant="outline"
     size="icon-sm"
-    :aria-label="label"
+    :aria-label="text.label"
     :disabled="!ctx.canNext.value"
     :class="classes"
     @click="ctx.next()"

@@ -2,7 +2,7 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUpdate, provide, ref, useId, useSlots, watch, watchPostEffect } from 'vue'
 import { useDateLocale } from '../_shared/dateLocale'
 import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
@@ -33,7 +33,7 @@ import type { DataTableCellSlotProps, DataTableColumn, DataTableProps, RowId, So
 const props = withDefaults(defineProps<DataTableProps<T>>(), {
   selectable: false,
   loading: false,
-  emptyText: 'No results',
+  emptyText: undefined,
   nullText: '–',
   rowClickable: false,
   density: 'default',
@@ -47,15 +47,16 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
   manualPagination: false,
   cardControls: true,
   cardSortControl: 'select',
-  sortByLabel: 'Sort by',
-  sortDirectionLabel: 'Sort direction',
-  sortDefaultLabel: 'Default order',
-  sortAscendingLabel: 'Ascending',
-  sortDescendingLabel: 'Descending',
-  selectAllLabel: 'Select all',
+  sortByLabel: undefined,
+  sortDirectionLabel: undefined,
+  sortDefaultLabel: undefined,
+  sortAscendingLabel: undefined,
+  sortDescendingLabel: undefined,
+  selectAllLabel: undefined,
   windowAfter: Infinity,
   selectAllMatching: false,
 })
+const builtIn = useConfigText('dataTable', props, { emptyText: 'No results', sortByLabel: 'Sort by', sortDirectionLabel: 'Sort direction', sortDefaultLabel: 'Default order', sortAscendingLabel: 'Ascending', sortDescendingLabel: 'Descending', selectAllLabel: 'Select all' })
 
 const emit = defineEmits<{ 'row-click': [row: T, event: MouseEvent | KeyboardEvent]; 'row-activate': [row: T, key: RowId] }>()
 
@@ -546,12 +547,12 @@ const rowClasses = computed(() =>
       :some-selected="someOnPage"
       :select-disabled="loading || pageIds.length === 0"
       :sort-control="cardSortControl"
-      :sort-by-label="sortByLabel"
-      :sort-direction-label="sortDirectionLabel"
-      :sort-default-label="sortDefaultLabel"
-      :sort-ascending-label="sortAscendingLabel"
-      :sort-descending-label="sortDescendingLabel"
-      :select-all-label="selectAllLabel"
+      :sort-by-label="builtIn.sortByLabel"
+      :sort-direction-label="builtIn.sortDirectionLabel"
+      :sort-default-label="builtIn.sortDefaultLabel"
+      :sort-ascending-label="builtIn.sortAscendingLabel"
+      :sort-descending-label="builtIn.sortDescendingLabel"
+      :select-all-label="builtIn.selectAllLabel"
       :no-matches-label="labels.noMatchingColumns"
       :announce="false"
       @select-all="toggleAll"
@@ -629,7 +630,7 @@ const rowClasses = computed(() =>
           </TableRow>
         </template>
         <TableEmpty v-else-if="showEmpty" :colspan="colCount">
-          <slot name="empty">{{ emptyText }}</slot>
+          <slot name="empty">{{ builtIn.emptyText }}</slot>
         </TableEmpty>
         <template v-else>
           <DataTableRow

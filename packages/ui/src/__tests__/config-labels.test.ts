@@ -17,8 +17,8 @@ describe('ConfigProvider label keys', () => {
     reads = await labelReads()
   })
 
-  it('finds every useConfigLabels call', () => {
-    const calls = Object.entries(sources).reduce((sum, [file, source]) => (file.endsWith('ConfigProvider/config.ts') ? sum : sum + (script(file, source).match(/\buseConfigLabels\(/g)?.length ?? 0)), 0)
+  it('finds every useConfigLabels and useConfigText call', () => {
+    const calls = Object.entries(sources).reduce((sum, [file, source]) => (file.endsWith('ConfigProvider/config.ts') ? sum : sum + (script(file, source).match(/\buseConfig(Labels|Text)\(/g)?.length ?? 0)), 0)
     expect(calls).toBeGreaterThan(80)
     expect(reads).toHaveLength(calls)
   })

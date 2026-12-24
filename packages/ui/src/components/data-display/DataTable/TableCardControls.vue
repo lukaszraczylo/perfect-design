@@ -8,7 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import Combobox from '../../forms/Combobox/Combobox.vue'
 import { nativeSelectVariants } from '../../forms/NativeSelect/variants'
 import { tableCheckboxClasses } from './selectStyles'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { DATA_TABLE_LABELS } from './labels'
 import type { SortState } from './types'
 
@@ -53,14 +53,15 @@ const props = withDefaults(defineProps<TableCardControlsProps>(), {
   someSelected: false,
   selectDisabled: false,
   sortControl: 'select',
-  sortByLabel: 'Sort by',
-  sortDirectionLabel: 'Sort direction',
-  sortDefaultLabel: 'Default order',
-  sortAscendingLabel: 'Ascending',
-  sortDescendingLabel: 'Descending',
-  selectAllLabel: 'Select all',
+  sortByLabel: undefined,
+  sortDirectionLabel: undefined,
+  sortDefaultLabel: undefined,
+  sortAscendingLabel: undefined,
+  sortDescendingLabel: undefined,
+  selectAllLabel: undefined,
   announce: true,
 })
+const text = useConfigText('tableCardControls', props, { sortByLabel: 'Sort by', sortDirectionLabel: 'Sort direction', sortDefaultLabel: 'Default order', sortAscendingLabel: 'Ascending', sortDescendingLabel: 'Descending', selectAllLabel: 'Select all' })
 const emit = defineEmits<{ 'select-all': [event: Event] }>()
 /** Same shape and meaning as `DataTable`'s `v-model:sort`: header buttons and this control write the same value. */
 const configured = useConfigLabels('dataTable', { noMatchingColumns: DATA_TABLE_LABELS.noMatchingColumns })
@@ -72,8 +73,8 @@ const current = computed(() => options.value.find((o) => o.key === sort.value?.k
 // A sort on a column that is not offered (not sortable here) is shown as the default order.
 const activeKey = computed(() => current.value?.key ?? '')
 const direction = computed<'asc' | 'desc'>(() => (sort.value?.direction === 'desc' ? 'desc' : 'asc'))
-const directionText = computed(() => (direction.value === 'asc' ? props.sortAscendingLabel : props.sortDescendingLabel))
-const announcement = computed(() => (current.value ? `${props.sortByLabel} ${current.value.label}, ${directionText.value}` : ''))
+const directionText = computed(() => (direction.value === 'asc' ? text.value.sortAscendingLabel : text.value.sortDescendingLabel))
+const announcement = computed(() => (current.value ? `${text.value.sortByLabel} ${current.value.label}, ${directionText.value}` : ''))
 
 const selectEl = ref<HTMLSelectElement | null>(null)
 async function onSelect(event: Event) {
@@ -122,11 +123,11 @@ const labelClasses = 'inline-flex min-h-6 cursor-pointer items-center gap-2 text
         :disabled="selectDisabled"
         @change="onToggleAll"
       />
-      <span>{{ selectAllLabel }}</span>
+      <span>{{ text.selectAllLabel }}</span>
     </label>
     <div v-if="options.length > 0" data-slot="table-card-controls-sort" class="flex min-w-0 flex-1 items-center gap-2">
       <div v-if="useCombobox" class="flex min-w-0 flex-1 items-center gap-2">
-        <label :for="comboId" class="shrink-0 text-foreground">{{ sortByLabel }}</label>
+        <label :for="comboId" class="shrink-0 text-foreground">{{ text.sortByLabel }}</label>
         <Combobox
           :id="comboId"
           data-slot="table-card-controls-sort-combobox"
@@ -134,17 +135,17 @@ const labelClasses = 'inline-flex min-h-6 cursor-pointer items-center gap-2 text
           clearable
           size="md"
           :empty-text="noMatches"
-          :placeholder="sortDefaultLabel"
+          :placeholder="text.sortDefaultLabel"
           :options="options.map((o) => ({ value: o.key, label: o.label }))"
           :model-value="activeKey"
           @update:model-value="onPick"
         />
       </div>
       <label v-else class="flex min-w-0 flex-1 items-center gap-2 text-foreground">
-        <span class="shrink-0">{{ sortByLabel }}</span>
+        <span class="shrink-0">{{ text.sortByLabel }}</span>
         <span class="relative block min-w-0 flex-1">
           <select ref="selectEl" data-slot="table-card-controls-sort-select" :class="selectClasses" :value="activeKey" @change="onSelect">
-            <option value="">{{ sortDefaultLabel }}</option>
+            <option value="">{{ text.sortDefaultLabel }}</option>
             <option v-for="o in options" :key="o.key" :value="o.key">{{ o.label }}</option>
           </select>
           <Icon :icon="faChevronDown" size="sm" class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -155,7 +156,7 @@ const labelClasses = 'inline-flex min-h-6 cursor-pointer items-center gap-2 text
         data-slot="table-card-controls-direction"
         :icon-start="direction === 'asc' ? faArrowUp : faArrowDown"
         :disabled="!current"
-        :aria-label="`${sortDirectionLabel}: ${directionText}`"
+        :aria-label="`${text.sortDirectionLabel}: ${directionText}`"
         :data-direction="current ? direction : 'none'"
         @click="flip"
       >

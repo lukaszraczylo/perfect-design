@@ -147,7 +147,7 @@ const level = computed(() => {
   }
   return { data, open }
 })
-const tree = computed(() => normalizeTree(level.value.data, normalizeDepth(props.maxDepth)))
+const tree = computed(() => normalizeTree(level.value.data, normalizeDepth(props.maxDepth), (n) => text('itemName', { n })))
 /** The top group of this level that a tile belongs to, when it has something to open. */
 const openable = (node: TreeNode): string | undefined => {
   if (!props.drilldown) return undefined

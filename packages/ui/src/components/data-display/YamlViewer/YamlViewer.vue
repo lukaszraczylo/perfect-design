@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { fillTemplate } from '../../../lib/plural'
 import { computed } from 'vue'
 import { violation } from '../../../lib/contract'
 import CodeViewer from '../CodeViewer/CodeViewer.vue'
 import { useMountedCheck } from '../_shared/contract'
 import type { CodeViewerBaseProps, CodeViewerFoldEvent } from '../CodeViewer/types'
 import { yamlStringify } from './yamlStringify'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 
 export interface YamlViewerProps extends CodeViewerBaseProps {
   /** Raw YAML text. Takes precedence over `value`. */
@@ -30,12 +32,13 @@ useMountedCheck(() => {
   }
 })
 
+const configured = useConfigLabels('yamlViewer', { renderError: 'Cannot render this value as YAML: {message}' })
 const text = computed(() => {
   if (typeof props.source === 'string') return props.source
   try {
     return yamlStringify(props.value, { indent: props.indent })
   } catch (e) {
-    return `# Cannot render this value as YAML: ${e instanceof Error ? e.message : String(e)}`
+    return `# ${fillTemplate(configured.value.renderError, { message: e instanceof Error ? e.message : String(e) })}`
   }
 })
 const forwarded = computed(() => {

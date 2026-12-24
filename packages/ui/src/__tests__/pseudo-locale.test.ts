@@ -32,8 +32,6 @@ const KNOWN: Record<string, readonly string[]> = {
   CookieConsent: ['Choose categories', 'Cookie categories'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   CopyField: ['Warning'],
-  // data-display/DataTable/DataTable.vue:55
-  DataTable: ['Select all'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   DateInput: ['Warning'],
   // marketing/FaqList/FaqList.vue:47
@@ -42,14 +40,10 @@ const KNOWN: Record<string, readonly string[]> = {
   FileDropzone: ['Warning'],
   // forms/FilterBar/FilterChip.vue (removeName reads DEFAULT_LABELS, not the provider)
   FilterBar: ['Remove filter: Insured is Yes', 'Remove filter: Status is Booked'],
-  // typography/FormattedNumber/FormattedNumber.vue:78 (`fallback`)
-  FormattedNumber: ['n/a'],
   // marketing/Hero/Hero.vue:120
   Hero: ['main.ts code', 'zsh code'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   Input: ['Warning'],
-  // data-display/Leaderboard/Leaderboard.vue:138 (formatNumber fallback, format.ts:35)
-  Leaderboard: ['n/a'],
   // render/flowchart.ts:115, render/state.ts:86 and :204, render/gantt.ts:196 (under data-display/MermaidDiagram)
   MermaidDiagram: ['Connections', 'End', 'Gantt chart with 5 tasks in 2 sections, from 2026-03-02 to 2026-04-09'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
@@ -73,8 +67,6 @@ const KNOWN: Record<string, readonly string[]> = {
   SearchInput: ['Warning'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   Select: ['Warning'],
-  // data-display/DataTable/TableCardControls.vue:61
-  Table: ['Select all'],
   // forms/TagsInput/TagsInput.vue:76 (`removeLabel`)
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   TagsInput: ['Remove first', 'Remove second', 'Remove filled', 'Remove ghost', 'Remove lg', 'Remove locked', 'Remove md', 'Remove one', 'Remove ops@example.com', 'Remove outline', 'Remove pill', 'Remove read-only', 'Remove sm', 'Remove square', 'Remove too', 'Remove two', 'Remove typescript', 'Remove underline', 'Remove vue', 'Remove xs', 'Warning'],
@@ -98,6 +90,8 @@ const OWN_TEXT: Record<string, readonly string[]> = {
   Chip: ['Delete Sample tag'],
   // bound aria-label of the example
   Command: ['Search size lg', 'Search size md', 'Search size sm'],
+  // width readout of the example
+  DataGrid: ['Item column: 240px'],
   // bound chart label of the example
   FunnelChart: ['Sample data: bars'],
   // bound title of the example

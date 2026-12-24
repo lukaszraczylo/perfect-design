@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { fillTemplate } from '../../../lib/plural'
 import { computed } from 'vue'
 import { violation } from '../../../lib/contract'
 import CodeViewer from '../CodeViewer/CodeViewer.vue'
 import { useMountedCheck } from '../_shared/contract'
 import type { CodeViewerBaseProps, CodeViewerFoldEvent } from '../CodeViewer/types'
 import { goLiteral, goPackageSource } from './goLiteral'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 
 export interface GoViewerProps extends CodeViewerBaseProps {
   /** Go source text. Takes precedence over `value`. */
@@ -32,12 +34,13 @@ useMountedCheck(() => {
   }
 })
 
+const configured = useConfigLabels('goViewer', { renderError: 'Cannot render this value as a Go literal: {message}' })
 const text = computed(() => {
   if (typeof props.source === 'string') return props.source
   try {
     return props.package ? goPackageSource(props.value, { packageName: props.package, numbers: props.numbers }) : goLiteral(props.value, { numbers: props.numbers })
   } catch (e) {
-    return `// Cannot render this value as a Go literal: ${e instanceof Error ? e.message : String(e)}`
+    return `// ${fillTemplate(configured.value.renderError, { message: e instanceof Error ? e.message : String(e) })}`
   }
 })
 const forwarded = computed(() => {

@@ -776,7 +776,7 @@ function checkLink(from: LinkEnd, to: LinkEnd): string | null {
   if (!a.canSource || (from.portId && (!fp || fp.type === 'target'))) return t('noSourcePort', { name: a.label })
   if (!b.canTarget || (to.portId && (!tp || tp.type === 'source'))) return t('noTargetPort', { name: b.label })
   const dup = edgeList.value.some((e) => e.from === a.id && e.to === b.id && (e.fromPort ?? '') === (from.portId ?? '') && (e.toPort ?? '') === (to.portId ?? ''))
-  return dup ? `${a.label} is already connected to ${b.label}.` : null
+  return dup ? t('alreadyConnected', { from: a.label, to: b.label }) : null
 }
 function newEdgeId(from: string, to: string): string {
   const taken = new Set(edgeList.value.map((e) => e.id))

@@ -5,7 +5,7 @@ import { cn } from '../../../lib/cn'
 import { faCircleExclamation } from '../../../lib/icons'
 import { useClipboard } from '../../../lib/use-helpers'
 import { fillTemplate, pluralText } from '../../../lib/plural'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
 import { innerControl, isTextEntry } from '../_shared/interactive'
@@ -32,11 +32,12 @@ const props = withDefaults(defineProps<DataGridProps<T>>(), {
   variant: 'bordered',
   size: 'md',
   loading: false,
-  emptyText: 'No rows',
+  emptyText: undefined,
   nullText: '',
   dir: 'auto',
   neutralizeFormulas: true,
 })
+const builtIn = useConfigText('dataGrid', props, { emptyText: 'No rows' })
 
 const rows = defineModel<T[]>('rows', { required: true })
 const sort = defineModel<SortState | null>('sort', { default: null })
@@ -733,7 +734,7 @@ defineExpose(exposed)
             class="sticky start-0 flex items-center justify-center p-6 text-center text-muted-foreground"
             :style="{ width: measuredW > 0 ? `${measuredW}px` : undefined, height: `${EMPTY_ROWS * rowH}px` }"
           >
-            <span role="status"><slot name="empty">{{ emptyText }}</slot></span>
+            <span role="status"><slot name="empty">{{ builtIn.emptyText }}</slot></span>
           </div>
         </div>
         <template v-else>

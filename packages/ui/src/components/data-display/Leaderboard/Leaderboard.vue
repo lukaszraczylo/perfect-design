@@ -31,6 +31,7 @@ import {
   type LeaderboardVariant,
 } from './helpers'
 import { leaderboardCellVariants, leaderboardPodiumVariants, leaderboardRowVariants, leaderboardVariants } from './variants'
+import { useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 
 export interface LeaderboardColumnLabels {
   /** Rank column header and the hidden text before each rank. Default `Rank`. */
@@ -84,12 +85,13 @@ const props = withDefaults(defineProps<LeaderboardProps>(), {
   size: 'md',
   density: 'comfortable',
   showRank: true,
-  highlightLabel: 'Selected',
+  highlightLabel: undefined,
   bars: false,
   ties: 'competition',
   sort: 'desc',
-  emptyText: 'No entries yet.',
+  emptyText: undefined,
 })
+const text = useConfigText('leaderboard', props, { highlightLabel: 'Selected', emptyText: 'No entries yet.' })
 defineSlots<{
   entry(props: { entry: LeaderboardEntry; rank: number | null; index: number; highlighted: boolean }): unknown
   value(props: { entry: LeaderboardEntry; rank: number | null; index: number; formatted: string }): unknown
@@ -131,11 +133,12 @@ const top = computed(() => (variant.value === 'podium' ? rows.value.slice(0, 3) 
 const rest = computed(() => (variant.value === 'podium' ? rows.value.slice(3) : rows.value))
 const hasDelta = computed(() => rows.value.some((r) => r.delta !== null))
 
-const labels = computed(() => ({ rank: 'Rank', name: 'Name', value: 'Value', delta: 'Change', ...props.columnLabels }))
+const columnNames = useConfigLabels('leaderboard', { rank: 'Rank', name: 'Name', value: 'Value', delta: 'Change', notAvailable: 'n/a' })
+const labels = computed(() => ({ ...columnNames.value, ...props.columnLabels }))
 const rankPrefix = computed(() => `${labels.value.rank} `)
 const numberProps = computed(() => ({ ...props.valueFormat, locale: props.locale }))
 const deltaProps = computed(() => ({ ...numberProps.value, signDisplay: 'exceptZero' as const }))
-const formatted = (r: LeaderboardRow) => formatNumber(r.entry.value, toFormatOptions(props.valueFormat, props.locale))
+const formatted = (r: LeaderboardRow) => formatNumber(r.entry.value, { fallback: columnNames.value.notAvailable, ...toFormatOptions(props.valueFormat, props.locale) })
 const isHighlighted = (r: LeaderboardRow) => props.highlight !== undefined && props.highlight !== null && r.entry.id === props.highlight
 
 const deltaIcon = (d: number) => (d > 0 ? faArrowUp : d < 0 ? faArrowDown : faMinus)
@@ -157,7 +160,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
 <template>
   <div v-if="rows.length === 0" v-bind="rootAttrs" data-slot="leaderboard" data-empty="" role="group" :data-variant="variant" :class="cn('min-w-0 max-w-full text-foreground', size === 'sm' ? 'text-xs' : size === 'lg' ? 'text-base' : 'text-sm', props.class)">
     <slot name="empty">
-      <p data-slot="leaderboard-empty" class="py-6 text-center text-muted-foreground">{{ emptyText }}</p>
+      <p data-slot="leaderboard-empty" class="py-6 text-center text-muted-foreground">{{ text.emptyText }}</p>
     </slot>
   </div>
 
@@ -182,7 +185,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
                 <slot name="entry" :entry="r.entry" :rank="r.rank" :index="r.index" :highlighted="isHighlighted(r)">
                   <span data-slot="leaderboard-label" class="min-w-0 truncate" :title="r.entry.label">{{ r.entry.label }}</span>
                 </slot>
-                <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
+                <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ text.highlightLabel }}</span>
               </span>
               <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
             </span>
@@ -206,7 +209,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
         <slot name="entry" :entry="r.entry" :rank="r.rank" :index="r.index" :highlighted="isHighlighted(r)">
           <span data-slot="leaderboard-label" class="w-full min-w-0 truncate font-medium" :title="r.entry.label">{{ r.entry.label }}</span>
         </slot>
-        <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
+        <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ text.highlightLabel }}</span>
         <span data-slot="leaderboard-value" class="max-w-full truncate font-medium">
           <slot name="value" :entry="r.entry" :rank="r.rank" :index="r.index" :formatted="formatted(r)"><FormattedNumber v-bind="numberProps" :value="r.entry.value" /></slot>
         </span>
@@ -223,7 +226,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
             <slot name="entry" :entry="r.entry" :rank="r.rank" :index="r.index" :highlighted="isHighlighted(r)">
               <span data-slot="leaderboard-label" class="min-w-0 truncate" :title="r.entry.label">{{ r.entry.label }}</span>
             </slot>
-            <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
+            <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ text.highlightLabel }}</span>
           </span>
           <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
         </span>
@@ -246,7 +249,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
           <slot name="entry" :entry="r.entry" :rank="r.rank" :index="r.index" :highlighted="isHighlighted(r)">
             <span data-slot="leaderboard-label" class="min-w-0 truncate" :title="r.entry.label">{{ r.entry.label }}</span>
           </slot>
-          <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
+          <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ text.highlightLabel }}</span>
         </span>
         <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
       </span>

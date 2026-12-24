@@ -6,6 +6,7 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 /**
  * Internal copy-to-clipboard icon button shared by CodeBlock, DescriptionItem and DetailField.
@@ -23,7 +24,8 @@ export interface CopyButtonProps extends BaseProps {
   failedLabel?: string
 }
 
-const props = withDefaults(defineProps<CopyButtonProps>(), { label: 'Copy', copiedLabel: 'Copied', failedLabel: 'Copy failed' })
+const props = withDefaults(defineProps<CopyButtonProps>(), { label: undefined, copiedLabel: undefined, failedLabel: undefined })
+const builtIn = useConfigText('copyButton', props, { label: 'Copy', copiedLabel: 'Copied', failedLabel: 'Copy failed' })
 const emit = defineEmits<{ copy: [text: string] }>()
 
 const FAILED_MS = 2000
@@ -33,7 +35,7 @@ let failTimer: ReturnType<typeof setTimeout> | undefined
 onScopeDispose(() => clearTimeout(failTimer), true)
 
 const classes = computed(() => cn('text-muted-foreground', props.class))
-const message = computed(() => (copied.value ? props.copiedLabel : failed.value ? props.failedLabel : ''))
+const message = computed(() => (copied.value ? builtIn.value.copiedLabel : failed.value ? builtIn.value.failedLabel : ''))
 
 async function onClick() {
   const text = typeof props.text === 'function' ? props.text() : props.text
@@ -56,7 +58,7 @@ async function onClick() {
       variant="ghost"
       size="icon-xs"
       :class="classes"
-      :aria-label="label"
+      :aria-label="builtIn.label"
       :data-copied="copied ? '' : undefined"
       :data-failed="failed ? '' : undefined"
       @click="onClick"

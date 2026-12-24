@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import { useCarouselContext } from './context'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface CarouselPlayPauseProps extends BaseProps {
   /** Accessible name while autoplay is running. */
@@ -12,7 +13,8 @@ export interface CarouselPlayPauseProps extends BaseProps {
   playLabel?: string
 }
 
-const props = withDefaults(defineProps<CarouselPlayPauseProps>(), { pauseLabel: 'Pause automatic slide show', playLabel: 'Start automatic slide show' })
+const props = withDefaults(defineProps<CarouselPlayPauseProps>(), { pauseLabel: undefined, playLabel: undefined })
+const text = useConfigText('carouselPlayPause', props, { pauseLabel: 'Pause automatic slide show', playLabel: 'Start automatic slide show' })
 const ctx = useCarouselContext('CarouselPlayPause')
 
 const classes = computed(() => cn('absolute top-2 end-2 z-10 rounded-full', props.class))
@@ -24,7 +26,7 @@ const classes = computed(() => cn('absolute top-2 end-2 z-10 rounded-full', prop
     data-slot="carousel-play-pause"
     variant="outline"
     size="icon-sm"
-    :aria-label="ctx.userPaused.value ? playLabel : pauseLabel"
+    :aria-label="ctx.userPaused.value ? text.playLabel : text.pauseLabel"
     :data-state="ctx.userPaused.value ? 'paused' : 'playing'"
     :class="classes"
     @click="ctx.toggleAutoplay()"

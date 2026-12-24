@@ -86,7 +86,7 @@ function sumLeaves(root: Record<string, unknown>, seen: WeakSet<object>, state: 
  * its value (its own `value` is ignored); a node without children needs a positive finite `value`. Levels below `maxDepth`
  * are folded into the node at `maxDepth`. Siblings are sorted by value, largest first (stable).
  */
-export function normalizeTree(data: unknown, maxDepth: number): NormalizedTree {
+export function normalizeTree(data: unknown, maxDepth: number, itemName: (n: number) => string = (n) => `Item ${n}`): NormalizedTree {
   const limit = normalizeDepth(maxDepth)
   const seen = new WeakSet<object>()
   const state = { ignored: 0, visits: 0 }
@@ -99,7 +99,7 @@ export function normalizeTree(data: unknown, maxDepth: number): NormalizedTree {
       return null
     }
     seen.add(raw)
-    const label = typeof raw.label === 'string' && raw.label.trim() !== '' ? raw.label : isFiniteNumber(raw.label) ? String(raw.label) : `Item ${index + 1}`
+    const label = typeof raw.label === 'string' && raw.label.trim() !== '' ? raw.label : isFiniteNumber(raw.label) ? String(raw.label) : itemName(index + 1)
     const key = parentKey === '' ? String(index) : `${parentKey}.${index}`
     const path = [...parentPath, label]
     const hasKids = Array.isArray(raw.children) && raw.children.length > 0

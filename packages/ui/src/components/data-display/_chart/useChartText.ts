@@ -160,6 +160,7 @@ export const CHART_LABELS = {
   groups: '{count} top-level groups',
   groupsOne: '{count} top-level group',
   item: 'Item',
+  itemName: 'Item {n}',
   drillAll: 'All',
   drillLevel: 'Open group',
   drillInto: '{item}. Open {group}',

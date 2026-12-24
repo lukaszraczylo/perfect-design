@@ -6,13 +6,15 @@ import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useCarouselContext } from './context'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface CarouselPreviousProps extends BaseProps {
   /** Accessible name. */
   label?: string
 }
 
-const props = withDefaults(defineProps<CarouselPreviousProps>(), { label: 'Previous slide' })
+const props = withDefaults(defineProps<CarouselPreviousProps>(), { label: undefined })
+const text = useConfigText('carouselPrevious', props, { label: 'Previous slide' })
 const ctx = useCarouselContext('CarouselPrevious')
 
 const classes = computed(() =>
@@ -29,7 +31,7 @@ const classes = computed(() =>
     data-slot="carousel-previous"
     variant="outline"
     size="icon-sm"
-    :aria-label="label"
+    :aria-label="text.label"
     :disabled="!ctx.canPrev.value"
     :class="classes"
     @click="ctx.prev()"

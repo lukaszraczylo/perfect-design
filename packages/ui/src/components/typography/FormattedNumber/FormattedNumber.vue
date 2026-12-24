@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, useAttrs } from 'vue'
 import { Primitive } from 'reka-ui'
 import { cn } from '../../../lib/cn'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText } from '../../layout/ConfigProvider/config'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import {
@@ -75,8 +75,9 @@ const props = withDefaults(defineProps<FormattedNumberProps>(), {
   variant: 'plain',
   size: 'inherit',
   tone: 'default',
-  fallback: 'n/a',
+  fallback: undefined,
 })
+const builtIn = useConfigText('formattedNumber', props, { fallback: 'n/a' })
 const attrs = useAttrs()
 const config = useConfig()
 
@@ -112,7 +113,7 @@ const text = computed(() =>
     maximumFractionDigits: props.maximumFractionDigits,
     signDisplay: props.signDisplay ?? (carriesSign.value ? 'exceptZero' : undefined),
     locale: props.locale ?? config.value.locale,
-    fallback: props.fallback,
+    fallback: builtIn.value.fallback,
   }),
 )
 const invalid = computed(() => parsed.value === null)
