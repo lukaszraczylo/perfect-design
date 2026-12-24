@@ -53,6 +53,7 @@ export const CONFIG_LABEL_KEYS = {
   link: ['externalHint'],
   logViewer: ['controls', 'filter', 'placeholder', 'previous', 'next', 'kept', 'levels', 'debug', 'info', 'warn', 'error', 'clearSelection', 'copyVisible', 'copied', 'copyFailed', 'selectLine', 'empty', 'noMatches', 'jump', 'newCount', 'match', 'noMatch', 'lineCount*', 'copySelected*', 'shown*', 'newLines*'],
   markdown: ['newTab', 'sectionLink', 'copyCode', 'codeCopied', 'copyFailed', 'table', 'task', 'column', 'codeRegion', 'code', 'plainText', 'image'],
+  maskedInput: ['incomplete'],
   mermaidDiagram: ['errorUnsupported', 'errorEmpty', 'errorLimit', 'errorSyntax', 'errorLine', 'scrollable', 'showText', 'hideText', 'showSource', 'hideSource', 'sourceName', 'zoomControls', 'zoomIn', 'zoomOut', 'zoomReset', 'zoomable'],
   modelPicker: ['clearSelection', 'toggleOptions', 'empty', 'loading', 'loadError', 'moreOptions*'],
   multiSelect: ['more', 'clearSelection', 'selectAll', 'clear', 'options', 'selected', 'loading', 'loadError', 'create', 'available*', 'moreOptions*'],
