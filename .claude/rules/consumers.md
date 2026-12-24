@@ -18,9 +18,9 @@ Apps install `@perfect-design/ui` from npm and use its components directly. They
 ## Every visible string can be translated
 - A component renders no fixed English text that an app cannot replace. This includes hint text, empty states, button labels, screen-reader names and `role="status"` announcements.
 - Built-in strings use one pattern. A `DEFAULT_LABELS` object holds the English text. `useConfigLabels('<camelName>', DEFAULT_LABELS)` reads a surrounding `ConfigProvider`. A `labels?: Partial<XLabels>` prop overrides both. The precedence is the prop, then the provider, then the English default. `Pagination` and `UsageEstimator` are the reference implementations.
-- Add every new key to `ConfigLabelKey` in `layout/ConfigProvider/config.ts`, and to the key list in `ConfigProvider.docs.ts`.
+- Add every new key to `ConfigLabelKey` in `layout/ConfigProvider/config.ts`, and to the key list in `ConfigProvider.docs.ts`. Add the text to every pack in `src/locales/`: `locales.test.ts` fails without it.
 - Use `{name}` placeholders for numbers and values (`'{count} included'`). Format the number with the component `locale` before you replace the placeholder.
-- A single-purpose text prop with an English default (`totalLabel`, `retryLabel`) is also acceptable. Developer-facing `ContractError` messages stay in English.
+- A single-purpose text prop (`totalLabel`, `retryLabel`) has no default in `withDefaults`. Read it with `useConfigText('<camelName>', props, { totalLabel: 'Total' })`, so that a provider can translate it. The precedence is the same. Developer-facing `ContractError` messages stay in English.
 - Units and nouns that change with a number need both forms when the component shows both (`unit` and `unitSingular`).
 
 ## reka-ui behaviour to remember
