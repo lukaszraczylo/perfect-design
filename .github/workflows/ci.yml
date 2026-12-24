@@ -13,12 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The workflow name keeps a release that calls these jobs apart from the CI run of the same ref.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +52,10 @@ jobs:
       - run: pnpm --filter @perfect-design/ui build
       - name: A strict app can type-check the packed package
         run: pnpm check:consumer
+      # Installs from the registry, so one leg is enough.
+      - name: The package works with the oldest and the newest peers
+        if: matrix.tz == 'UTC'
+        run: pnpm check:consumer:peers
       - name: Generated files are up to date
         run: |
           pnpm generate:llms
@@ -59,6 +65,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
