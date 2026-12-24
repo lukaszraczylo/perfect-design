@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, getCurrentInstance, nextTick, onBeforeUpdate, provide, ref, useId, useSlots, watch, watchPostEffect } from 'vue'
 import { useDateLocale } from '../_shared/dateLocale'
-import { fillTemplate, pluralText } from '../../../lib/plural'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
@@ -100,8 +100,8 @@ function rowId(row: T, index: number): RowId {
 
 // ---- contract: the table is named, has columns with unique keys, and (when selectable) rows with unique ids
 const slots = useSlots()
-const configured = useConfigLabels('dataTable', DATA_TABLE_LABELS)
-const labels = computed(() => ({ ...configured.value, ...props.labels }))
+const configured = useConfigLabels('dataTable', DATA_TABLE_LABELS, ['pageSelected'])
+const labels = computed(() => mergeLabels(configured.value, props.labels, ['pageSelected']))
 // The inner Table would report the same missing name; this component reports it with its own props.
 provide(tableNamedByOwnerKey, true)
 function checkContract() {
