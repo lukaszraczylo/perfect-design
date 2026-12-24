@@ -376,7 +376,7 @@ const aria = computed(() => ({
       ref="nativeInput"
       type="time"
       data-slot="time-input-native"
-      class="min-w-0 flex-1 bg-transparent tabular-nums outline-hidden"
+      class="min-w-0 flex-1 bg-transparent tabular-nums focus:outline-hidden"
       :id="control.id.value"
       :name="name"
       :value="current"
