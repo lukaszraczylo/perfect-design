@@ -15,6 +15,7 @@ import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { normalizeOverlayTone, type OverlayTone } from '../overlayTone'
+import { useStickyClose } from '../Dialog/useStickyClose'
 import { keepOpenForLayersAbove, useReturnFocus } from '../Dialog/contentEvents'
 import { sheetSides, sheetSizes, sheetVariantNames, sheetVariants, type SheetSide, type SheetSize, type SheetVariant } from './variants'
 import Icon from '../../primitives/Icon/Icon.vue'
@@ -60,6 +61,7 @@ const delegated = computed(() => {
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
 const returnFocus = useReturnFocus()
+const stickyClose = useStickyClose()
 // Precedence: `closeLabel` prop, then a surrounding ConfigProvider (`dialog.close`), then the English default.
 const configured = useConfigLabels('dialog', { close: 'Close' })
 const closeName = computed(() => props.closeLabel?.trim() || configured.value.close)
@@ -92,6 +94,7 @@ const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
       @open-auto-focus="returnFocus.onOpenAutoFocus"
       @close-auto-focus="returnFocus.onCloseAutoFocus"
       @interact-outside="keepOpenForLayersAbove"
+      @scroll="stickyClose.onScroll"
     >
       <RequiredPartsProbe owner="SheetContent" />
       <slot />
@@ -99,7 +102,8 @@ const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
         v-if="showClose"
         data-slot="sheet-close-x"
         :aria-label="closeName"
-        :class="cn('absolute end-4 top-4 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 forced-colors:opacity-100', focusRing)"
+        :class="cn('absolute end-4 top-4 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 forced-colors:opacity-100', focusRing, stickyClose.class.value)"
+        :style="stickyClose.style.value"
       >
         <Icon :icon="faXmark" />
       </RekaClose>
