@@ -14,7 +14,7 @@ import CopyButton from '../_shared/CopyButton.vue'
 import { useMountedCheck } from '../_shared/contract'
 import { useVirtualWindow } from '../_shared/useVirtualWindow'
 import { parseAnsi } from './ansi'
-import { buildRecords, LOG_LEVELS, splitMatches, type LogLevel, type LogLine, type LogRecord } from './logs'
+import { buildRecords, createRecordCache, LOG_LEVELS, splitMatches, type LogLevel, type LogLine, type LogRecord } from './logs'
 import {
   ansiClasses, LOG_CHAR_WIDTH, LOG_ROW_HEIGHT, LOG_ROW_TONE, LOG_VIEWER_DENSITIES, LOG_VIEWER_SIZES, LOG_VIEWER_VARIANTS, logLevelBadgeVariants, logViewerVariants,
   type LogViewerDensity, type LogViewerSize, type LogViewerVariant,
@@ -202,7 +202,8 @@ const configured = useConfigLabels('logViewer', DEFAULT_LABELS, PLURALS)
 const t = computed<Record<string, string>>(() => mergeLabels({ ...configured.value }, props.labels as Record<string, string> | undefined, PLURALS) as Record<string, string>)
 const plural = (name: (typeof PLURALS)[number], n: number, values: Record<string, string | number> = {}) => pluralText(t.value, name, n, dateLocale.locale.value, values)
 const levelText = (level: LogLevel) => t.value[level]!
-const built = computed(() => buildRecords(props.lines, props.maxLines, { locale: dateLocale.locale.value, timeZone: dateLocale.timeZone.value }))
+const recordCache = createRecordCache()
+const built = computed(() => buildRecords(props.lines, props.maxLines, { locale: dateLocale.locale.value, timeZone: dateLocale.timeZone.value }, recordCache))
 const records = computed(() => built.value.records)
 const dropped = computed(() => built.value.dropped)
 const nf = computed(() => {
@@ -315,7 +316,16 @@ const paused = ref(false)
 const pausedAt = ref(0)
 let lastTop = 0
 const sticking = computed(() => props.follow && !paused.value)
-const newSincePause = computed(() => Math.max(0, props.lines.length - pausedAt.value))
+// The last line at the time of pausing. A rolling log keeps its length, so only that line tells how many are new.
+let pausedLine: string | number | LogLine | undefined
+const marker = (line: string | LogLine | undefined) => (typeof line === 'object' && line ? (line.id ?? line) : line)
+const newSincePause = computed(() => {
+  const lines = props.lines ?? []
+  const grown = Math.max(0, lines.length - pausedAt.value)
+  if (pausedLine === undefined || marker(lines[pausedAt.value - 1]) === pausedLine) return grown
+  for (let i = lines.length - 1; i >= 0; i--) if (marker(lines[i]) === pausedLine) return lines.length - 1 - i
+  return grown
+})
 
 function setTop(top: number) {
   const el = viewport.value
@@ -332,6 +342,7 @@ function pause() {
   if (!props.follow || paused.value) return
   paused.value = true
   pausedAt.value = props.lines.length
+  pausedLine = marker(props.lines[props.lines.length - 1])
   emit('pause')
 }
 function resume() {

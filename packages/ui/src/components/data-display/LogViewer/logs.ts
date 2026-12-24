@@ -106,17 +106,45 @@ function fromObject(line: LogLine, index: number, options: FormatOptions): LogRe
   return { index, id, level, time: time.text || undefined, datetime: time.datetime, source, raw, text, ansi, copy }
 }
 
+/** Records of the lines seen before, so an appended line does not parse the whole log again. */
+export interface RecordCache {
+  options?: string
+  objects: WeakMap<LogLine, { fields: unknown[]; record: LogRecord }>
+  strings: Map<string, LogRecord>
+}
+export const createRecordCache = (): RecordCache => ({ objects: new WeakMap(), strings: new Map() })
+const at = (record: LogRecord, index: number): LogRecord => (record.index === index ? record : { ...record, index })
+// Every field is read, so a line changed in place is both noticed and tracked.
+const fieldsOf = (line: LogLine): unknown[] => [line.message, line.time instanceof Date ? line.time.getTime() : line.time, line.level, line.source, line.id]
+
 /** Normalise the input, keeping only the last `maxLines` entries. Returns the records and how many older lines were dropped. */
-export function buildRecords(lines: readonly (string | LogLine)[] | null | undefined, maxLines?: number, options: FormatOptions = {}): { records: LogRecord[]; dropped: number } {
+export function buildRecords(lines: readonly (string | LogLine)[] | null | undefined, maxLines?: number, options: FormatOptions = {}, cache?: RecordCache): { records: LogRecord[]; dropped: number } {
   const input = Array.isArray(lines) ? lines : []
   const cap = typeof maxLines === 'number' && Number.isFinite(maxLines) && maxLines > 0 ? Math.floor(maxLines) : Infinity
   const dropped = Math.max(0, input.length - cap)
   const records: LogRecord[] = new Array(input.length - dropped)
+  const key = `${options.locale}|${options.timeZone}`
+  if (cache && cache.options !== key) Object.assign(cache, createRecordCache(), { options: key })
+  const strings = new Map<string, LogRecord>()
+  const parsed = (text: string, index: number): LogRecord => {
+    const record = at(cache?.strings.get(text) ?? strings.get(text) ?? fromString(text, index), index)
+    if (cache) strings.set(text, record)
+    return record
+  }
+  const formatted = (line: LogLine, index: number): LogRecord => {
+    if (!cache) return fromObject(line, index, options)
+    const fields = fieldsOf(line)
+    const known = cache.objects.get(line)
+    const record = known && known.fields.every((value, i) => Object.is(value, fields[i])) ? at(known.record, index) : fromObject(line, index, options)
+    cache.objects.set(line, { fields, record })
+    return record
+  }
   for (let i = dropped; i < input.length; i++) {
     const line = input[i]
     records[i - dropped] =
-      typeof line === 'string' ? fromString(line, i - dropped) : line && typeof line === 'object' ? fromObject(line, i - dropped, options) : fromString(line == null ? '' : String(line), i - dropped)
+      typeof line === 'string' ? parsed(line, i - dropped) : line && typeof line === 'object' ? formatted(line, i - dropped) : fromString(line == null ? '' : String(line), i - dropped)
   }
+  if (cache) cache.strings = strings
   return { records, dropped }
 }
 
