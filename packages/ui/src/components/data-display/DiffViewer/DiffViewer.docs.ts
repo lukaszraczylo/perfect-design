@@ -68,6 +68,7 @@ const doc: ComponentDoc = {
     { name: 'maxHeight', type: 'number | string', description: 'Largest height of the scrolling area. Without `height` or `maxHeight` the area stops at 24rem.' },
     { name: 'maxCost', type: 'number', default: '1000', description: 'Largest edit distance the line diff searches. Beyond it the viewer settles for an approximate result and says so in a visible note.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<DiffViewerLabels>', description: 'Replaces built-in text, including `previous`, `next`, `copy`, `status` (`{index}`, `{total}`), `summary` (`{added}`, `{removed}`), `unchangedLines` and `expandLines` with plural forms, and the file notes such as `binary`. Also read from `ConfigProvider` as `diffViewer.<key>`.' },
   ],
   slots: [{ name: 'empty', description: 'Shown when there is nothing to show (identical texts or an unreadable patch). Defaults to "No differences." or a message about the patch.' }],
   emits: [
@@ -145,6 +146,17 @@ const doc: ComponentDoc = {
       code: `<DiffViewer label="Identical sample texts" :old-text="same" :new-text="same" />`,
       state: () => ({ same: 'name = "sample-service"' }),
     },
+    {
+      title: 'Files without changed lines',
+      description: 'Renames, mode changes and binary files in a patch are listed with a note.',
+      state: () => ({ patch: 'diff --git a/notes.txt b/readme.txt\nrename from notes.txt\nrename to readme.txt\ndiff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\n' }),
+      code: `<DiffViewer label="Sample file changes" :patch="patch" />`,
+    },
+    {
+      title: 'Translated controls',
+      description: 'labels replaces the toolbar names and counts.',
+      code: `<DiffViewer label="Sample change" old-text="port = 80" new-text="port = 8080" :labels="{ previous: 'Vorherige', next: 'Nächste' }" />`,
+    },
   ],
   a11y: [
     'The diff is a `<table>` with a visually hidden caption (the `label`) inside a scroll region (`role="region"`, `tabindex="0"`, named by `label`), so keyboard users reach it with Tab and scroll with the arrow keys, Home, End, Page Up and Page Down. It reflows at 320px: wide lines scroll inside the region, or wrap with `wrap`.',
@@ -165,6 +177,7 @@ const doc: ComponentDoc = {
     'Choose `variant="split"` for wide containers and `unified` for narrow ones; `split` already falls back by itself below `split-min-width`.',
     'Keep `collapse` on for long files. The line diff is approximate beyond `max-cost` and the viewer says so; do not raise the cost for very different 10k-line files.',
     'Never pass HTML: all content is rendered as text. Override layout with `class`, not colours.',
+    'Translate built-in text with `labels` or `ConfigProvider` keys `diffViewer.*`; `oldLabel` and `newLabel` still win for the side names.',
   ],
   replaces: ['hand-rolled diff table markup in app code'],
 }

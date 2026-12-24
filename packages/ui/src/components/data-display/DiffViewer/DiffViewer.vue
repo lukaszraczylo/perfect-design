@@ -5,16 +5,66 @@ import { cn } from '../../../lib/cn'
 import { faChevronDown, faChevronUp } from '../../../lib/icons'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Button from '../../primitives/Button/Button.vue'
 import CopyButton from '../_shared/CopyButton.vue'
 import { hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
 import { useVirtualWindow } from '../_shared/useVirtualWindow'
 import DiffText from './DiffText.vue'
-import { buildModel, buildPatchModel, diffWords, parseUnifiedDiff, toUnifiedText, type DiffBlock, type DiffLine, type Hunk, type WordPart } from './diff'
+import { buildModel, buildPatchModel, diffWords, parseUnifiedDiff, toUnifiedText, type DiffBlock, type DiffLine, type DiffNote, type Hunk, type WordPart } from './diff'
 import {
   DIFF_ROW_PX, DIFF_VIEWER_SIZES, DIFF_VIEWER_VARIANTS, diffCellVariants, diffEdgeVariants, diffMarkerVariants, diffViewerVariants,
   type DiffCellType, type DiffViewerSize, type DiffViewerVariant,
 } from './variants'
+
+export interface DiffViewerLabels {
+  original: string
+  modified: string
+  /** `{old}` and `{new}` are the side headings. */
+  title: string
+  /** `{added}` and `{removed}` are line counts. */
+  summary: string
+  previous: string
+  next: string
+  expandAll: string
+  collapse: string
+  copy: string
+  copied: string
+  copyFailed: string
+  approximate: string
+  invalidPatch: string
+  noDifferences: string
+  /** `{count}` unchanged lines behind a fold. */
+  unchangedLines: string
+  unchangedLinesOne?: string
+  unchangedLinesZero?: string
+  unchangedLinesTwo?: string
+  unchangedLinesFew?: string
+  unchangedLinesMany?: string
+  expandLines: string
+  expandLinesOne?: string
+  expandLinesZero?: string
+  expandLinesTwo?: string
+  expandLinesFew?: string
+  expandLinesMany?: string
+  /** `{index}` and `{total}` are filled in. */
+  status: string
+  unnamed: string
+  diff: string
+  unchanged: string
+  added: string
+  removed: string
+  changed: string
+  /** `{from}` is the old name. */
+  renamedFrom: string
+  copiedFrom: string
+  /** `{from}` and `{to}` are file modes. */
+  modeChanged: string
+  binary: string
+  emptyAdded: string
+  emptyDeleted: string
+}
 
 export interface DiffViewerProps extends BaseProps {
   /** The original text. A missing side counts as empty. */
@@ -51,7 +101,44 @@ export interface DiffViewerProps extends BaseProps {
   maxHeight?: number | string
   /** Largest edit distance the line diff searches before it settles for an approximate result. */
   maxCost?: number
+  /** Replaces built-in text. Keys also come from `ConfigProvider` as `diffViewer.<key>`. */
+  labels?: Partial<DiffViewerLabels>
 }
+
+const DEFAULT_LABELS: DiffViewerLabels = {
+  original: 'Original',
+  modified: 'Modified',
+  title: '{old} to {new}',
+  summary: '{added} added, {removed} removed',
+  previous: 'Previous change',
+  next: 'Next change',
+  expandAll: 'Expand all',
+  collapse: 'Collapse unchanged',
+  copy: 'Copy diff',
+  copied: 'Diff copied',
+  copyFailed: 'Copy failed',
+  approximate: 'Large diff: the result may not be the smallest possible.',
+  invalidPatch: 'No changes could be read from this patch.',
+  noDifferences: 'No differences.',
+  unchangedLines: '{count} unchanged lines',
+  unchangedLinesOne: '{count} unchanged line',
+  expandLines: 'Expand {count} unchanged lines',
+  expandLinesOne: 'Expand {count} unchanged line',
+  status: 'Change {index} of {total}',
+  unnamed: 'Unnamed file',
+  diff: 'Diff',
+  unchanged: 'Unchanged',
+  added: 'Added',
+  removed: 'Removed',
+  changed: 'Changed',
+  renamedFrom: 'Renamed from {from}',
+  copiedFrom: 'Copied from {from}',
+  modeChanged: 'Mode changed from {from} to {to}',
+  binary: 'Binary file differs',
+  emptyAdded: 'Empty file added',
+  emptyDeleted: 'Empty file deleted',
+}
+const PLURALS = ['unchangedLines', 'expandLines'] as const
 
 const props = withDefaults(defineProps<DiffViewerProps>(), {
   variant: 'unified',
@@ -60,8 +147,8 @@ const props = withDefaults(defineProps<DiffViewerProps>(), {
   collapse: true,
   context: 3,
   copy: true,
-  oldLabel: 'Original',
-  newLabel: 'Modified',
+  oldLabel: undefined,
+  newLabel: undefined,
   splitMinWidth: 640,
   maxCost: 1000,
 })
@@ -77,6 +164,18 @@ defineOptions({ inheritAttrs: false })
 const WINDOW_AFTER = 400
 const REVEAL_STEP = 100
 const attrs = useAttrs()
+const config = useConfig()
+const configured = useConfigLabels('diffViewer', DEFAULT_LABELS, PLURALS)
+const t = computed<Record<string, string>>(() => mergeLabels({ ...configured.value }, props.labels as Record<string, string> | undefined, PLURALS) as Record<string, string>)
+const oldName = computed(() => props.oldLabel ?? t.value.original!)
+const newName = computed(() => props.newLabel ?? t.value.modified!)
+const count = (name: (typeof PLURALS)[number], n: number) => pluralText(t.value, name, n, config.value.locale)
+function noteText(note: DiffNote): string {
+  if (note.kind === 'renamed') return fillTemplate(t.value.renamedFrom!, { from: note.from })
+  if (note.kind === 'copied') return fillTemplate(t.value.copiedFrom!, { from: note.from })
+  if (note.kind === 'mode') return fillTemplate(t.value.modeChanged!, { from: note.from, to: note.to })
+  return note.kind === 'binary' ? t.value.binary! : note.kind === 'added' ? t.value.emptyAdded! : t.value.emptyDeleted!
+}
 
 useMountedCheck(() => {
   if (!hasText(props.label) && !hasAriaName(attrs)) {
@@ -95,12 +194,13 @@ const rowPx = computed(() => DIFF_ROW_PX[size.value])
 const patchText = computed(() => (typeof props.patch === 'string' && props.patch.trim() !== '' ? props.patch : ''))
 const model = computed(() =>
   patchText.value
-    ? buildPatchModel(parseUnifiedDiff(patchText.value))
+    ? buildPatchModel(parseUnifiedDiff(patchText.value), t.value.unnamed)
     : buildModel(String(props.oldText ?? ''), String(props.newText ?? ''), { context: props.context, maxCost: props.maxCost }),
 )
 const hunks = computed<Hunk[]>(() => model.value.hunks)
-const invalidPatch = computed(() => patchText.value !== '' && model.value.hunks.length === 0)
-const emptyText = computed(() => (invalidPatch.value ? 'No changes could be read from this patch.' : 'No differences.'))
+const invalidPatch = computed(() => patchText.value !== '' && model.value.blocks.length === 0)
+const emptyText = computed(() => (invalidPatch.value ? t.value.invalidPatch : t.value.noDifferences))
+const isEmpty = computed(() => model.value.blocks.length === 0)
 const gaps = computed(() => model.value.blocks.filter((b): b is Extract<DiffBlock, { kind: 'gap' }> => b.kind === 'gap'))
 
 /* ---- container width: split falls back to unified when the viewer itself is narrow */
@@ -156,6 +256,7 @@ function reveal(id: number) {
 /* ---- rows */
 type Row =
   | { k: 'file'; name: string }
+  | { k: 'note'; note: DiffNote }
   | { k: 'hunk'; hunk: Hunk; index: number }
   | { k: 'fold'; id: number; count: number }
   | { k: 'line'; line: DiffLine }
@@ -196,6 +297,7 @@ const rows = computed<Row[]>(() => {
   const mode = effective.value
   for (const b of model.value.blocks) {
     if (b.kind === 'file') out.push({ k: 'file', name: b.name })
+    else if (b.kind === 'note') out.push({ k: 'note', note: b.note })
     else if (b.kind === 'hunk') {
       out.push({ k: 'hunk', hunk: b.hunk, index: b.index })
       lineRows(b.hunk.lines, mode, out)
@@ -307,15 +409,15 @@ function onKey(e: KeyboardEvent) {
 defineExpose({ next, prev, expandAll, collapseAll })
 
 /* ---- copy and labels */
-const copyText = () => (patchText.value ? patchText.value : toUnifiedText(model.value, props.oldLabel, props.newLabel))
+const copyText = () => (patchText.value ? patchText.value : toUnifiedText(model.value, oldName.value, newName.value))
 const regionName = computed(() => (hasText(props.label) ? props.label : (attrs['aria-label'] as string | undefined)))
 const regionLabelledBy = computed(() => (regionName.value ? undefined : (attrs['aria-labelledby'] as string | undefined)))
 const rootAttrs = computed(() => {
   const { 'aria-label': _l, 'aria-labelledby': _b, ...rest } = attrs
   return rest
 })
-const status = computed(() => (current.value < 0 ? '' : `Change ${current.value + 1} of ${total.value}`))
-const summary = computed(() => `${model.value.added} added, ${model.value.removed} removed`)
+const status = computed(() => (current.value < 0 ? '' : fillTemplate(t.value.status!, { index: String(current.value + 1), total: String(total.value) })))
+const summary = computed(() => fillTemplate(t.value.summary!, { added: String(model.value.added), removed: String(model.value.removed) }))
 const px = (v: number | string | undefined) => (typeof v === 'number' ? (v > 0 ? `${v}px` : undefined) : v || undefined)
 const regionStyle = computed(() => ({ height: px(props.height), maxHeight: props.height ? undefined : px(props.maxHeight) }))
 const classes = computed(() => cn(diffViewerVariants({ variant: variant.value, size: size.value }), props.class))
@@ -324,7 +426,7 @@ const rowStyle = computed(() => (props.wrap ? { minHeight: `${rowPx.value}px`, l
 const codeClass = computed(() => cn('min-w-0 px-2 font-mono [tab-size:4]', props.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:anywhere]'))
 const numClass = 'select-none bg-muted px-2 text-end font-mono tabular-nums text-muted-foreground'
 const MARK: Record<string, string> = { ctx: ' ', add: '+', del: '-', change: '~', empty: '' }
-const WORD: Record<string, string> = { ctx: 'Unchanged', add: 'Added', del: 'Removed', change: 'Changed', empty: '' }
+const WORD = computed<Record<string, string>>(() => ({ ctx: t.value.unchanged!, add: t.value.added!, del: t.value.removed!, change: t.value.changed!, empty: '' }))
 const typeOf = (l: DiffLine | undefined): DiffCellType => (l ? l.type : 'empty')
 const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
 </script>
@@ -340,20 +442,20 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
     :data-wrap="wrap ? '' : undefined"
     :class="classes"
   >
-    <div v-if="total > 0" data-slot="diff-viewer-toolbar" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted py-1 ps-3 pe-1.5 text-xs text-muted-foreground">
-      <span data-slot="diff-viewer-title" class="min-w-0 break-words font-mono">{{ oldLabel }} to {{ newLabel }}</span>
+    <div v-if="!isEmpty" data-slot="diff-viewer-toolbar" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted py-1 ps-3 pe-1.5 text-xs text-muted-foreground">
+      <span data-slot="diff-viewer-title" class="min-w-0 break-words font-mono">{{ fillTemplate(t.title!, { old: oldName, new: newName }) }}</span>
       <span data-slot="diff-viewer-summary" class="tabular-nums">{{ summary }}</span>
       <span data-slot="diff-viewer-status" role="status" class="tabular-nums">{{ status }}</span>
       <span class="ms-auto flex flex-wrap items-center gap-1">
-        <Button data-slot="diff-viewer-previous" variant="ghost" size="xs" class="pointer-coarse:min-h-11" :icon-start="faChevronUp" @click="prev">Previous change</Button>
-        <Button data-slot="diff-viewer-next" variant="ghost" size="xs" class="pointer-coarse:min-h-11" :icon-start="faChevronDown" @click="next">Next change</Button>
-        <Button v-if="gaps.length > 0 && hasHidden" data-slot="diff-viewer-expand-all" variant="ghost" size="xs" class="pointer-coarse:min-h-11" @click="expandAll">Expand all</Button>
-        <Button v-else-if="gaps.length > 0" data-slot="diff-viewer-collapse" variant="ghost" size="xs" class="pointer-coarse:min-h-11" @click="collapseAll">Collapse unchanged</Button>
-        <CopyButton v-if="copy" :text="copyText" label="Copy diff" copied-label="Diff copied" @copy="(t) => emit('copy', t)" />
+        <Button data-slot="diff-viewer-previous" variant="ghost" size="xs" class="pointer-coarse:min-h-11" :icon-start="faChevronUp" @click="prev">{{ t.previous }}</Button>
+        <Button data-slot="diff-viewer-next" variant="ghost" size="xs" class="pointer-coarse:min-h-11" :icon-start="faChevronDown" @click="next">{{ t.next }}</Button>
+        <Button v-if="gaps.length > 0 && hasHidden" data-slot="diff-viewer-expand-all" variant="ghost" size="xs" class="pointer-coarse:min-h-11" @click="expandAll">{{ t.expandAll }}</Button>
+        <Button v-else-if="gaps.length > 0" data-slot="diff-viewer-collapse" variant="ghost" size="xs" class="pointer-coarse:min-h-11" @click="collapseAll">{{ t.collapse }}</Button>
+        <CopyButton v-if="copy" :text="copyText" :label="t.copy" :copied-label="t.copied" :failed-label="t.copyFailed" @copy="(t) => emit('copy', t)" />
       </span>
     </div>
-    <p v-if="model.approximate" data-slot="diff-viewer-note" class="border-b bg-muted px-3 py-1 text-xs text-muted-foreground">Large diff: the result may not be the smallest possible.</p>
-    <div v-if="total === 0" data-slot="diff-viewer-empty" class="p-4 text-center text-sm text-muted-foreground">
+    <p v-if="model.approximate" data-slot="diff-viewer-note" class="border-b bg-muted px-3 py-1 text-xs text-muted-foreground">{{ t.approximate }}</p>
+    <div v-if="isEmpty" data-slot="diff-viewer-empty" class="p-4 text-center text-sm text-muted-foreground">
       <slot name="empty">{{ emptyText }}</slot>
     </div>
     <div
@@ -375,7 +477,7 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
         :aria-rowcount="windowed ? rows.length : undefined"
         :class="cn('border-separate border-spacing-0 text-start', wrap ? 'w-full table-fixed' : 'w-max min-w-full max-sm:w-full')"
       >
-        <caption class="sr-only">{{ regionName || 'Diff' }}</caption>
+        <caption class="sr-only">{{ regionName || t.diff }}</caption>
         <colgroup>
           <template v-if="split">
             <template v-for="side in 2" :key="side">
@@ -392,8 +494,8 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
         </colgroup>
         <thead v-if="split" data-slot="diff-viewer-head">
           <tr>
-            <th scope="col" :colspan="sideCols" class="border-b bg-muted px-2 py-1 text-start text-xs font-medium text-muted-foreground">{{ oldLabel }}</th>
-            <th scope="col" :colspan="sideCols" class="border-b border-s bg-muted px-2 py-1 text-start text-xs font-medium text-muted-foreground">{{ newLabel }}</th>
+            <th scope="col" :colspan="sideCols" class="border-b bg-muted px-2 py-1 text-start text-xs font-medium text-muted-foreground">{{ oldName }}</th>
+            <th scope="col" :colspan="sideCols" class="border-b border-s bg-muted px-2 py-1 text-start text-xs font-medium text-muted-foreground">{{ newName }}</th>
           </tr>
         </thead>
         <tbody>
@@ -401,6 +503,9 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
           <template v-for="{ row, index } in visible" :key="index">
             <tr v-if="row.k === 'file'" data-slot="diff-viewer-file" :data-index="index" :aria-rowindex="ariaRow(index)" class="bg-muted text-foreground">
               <td :colspan="cols" class="px-3 py-1 font-mono text-xs font-medium break-words">{{ row.name }}</td>
+            </tr>
+            <tr v-else-if="row.k === 'note'" data-slot="diff-viewer-file-note" :data-index="index" :aria-rowindex="ariaRow(index)">
+              <td :colspan="cols" class="px-3 py-1 text-xs break-words text-muted-foreground">{{ noteText(row.note) }}</td>
             </tr>
             <tr v-else-if="row.k === 'hunk'" data-slot="diff-viewer-hunk" :data-index="index" :aria-rowindex="ariaRow(index)" :data-current="current === row.index ? '' : undefined">
               <td
@@ -419,11 +524,11 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
                   data-slot="diff-viewer-fold-button"
                   :data-gap="row.id"
                   aria-expanded="false"
-                  :aria-label="`Expand ${row.count} unchanged ${row.count === 1 ? 'line' : 'lines'}`"
+                  :aria-label="count('expandLines', row.count)"
                   :class="cn('flex min-h-6 w-full items-center px-3 text-start text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground pointer-coarse:min-h-11', focusRing)"
                   :style="{ minHeight: `${Math.max(24, rowPx)}px` }"
                   @click="reveal(row.id)"
-                >{{ row.count }} unchanged {{ row.count === 1 ? 'line' : 'lines' }}</button>
+                >{{ count('unchangedLines', row.count) }}</button>
               </td>
             </tr>
             <tr v-else-if="row.k === 'pair'" data-slot="diff-viewer-row" data-layout="split" :data-index="index" :aria-rowindex="ariaRow(index)" :style="rowStyle">
@@ -442,7 +547,7 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
                 <td data-slot="diff-viewer-number" data-side="old" aria-hidden="true" :class="cn(numClass, diffEdgeVariants({ type: 'change' }))">{{ row.del.oldNo }}</td>
                 <td data-slot="diff-viewer-number" data-side="new" aria-hidden="true" :class="numClass">{{ row.add.newNo }}</td>
               </template>
-              <td data-slot="diff-viewer-marker" :class="cn(diffMarkerVariants({ type: 'change' }), 'w-8', !lineNumbers && diffEdgeVariants({ type: 'change' }))"><span aria-hidden="true">~</span><span class="sr-only">Changed</span></td>
+              <td data-slot="diff-viewer-marker" :class="cn(diffMarkerVariants({ type: 'change' }), 'w-8', !lineNumbers && diffEdgeVariants({ type: 'change' }))"><span aria-hidden="true">~</span><span class="sr-only">{{ t.changed }}</span></td>
               <td data-slot="diff-viewer-code" dir="auto" :class="codeClass"><DiffText :text="row.add.text" :parts="wordsOf(row.add)" side="both" /></td>
             </tr>
             <tr v-else-if="row.k === 'line'" data-slot="diff-viewer-row" :data-layout="effective" :data-type="row.line.type" :data-index="index" :aria-rowindex="ariaRow(index)" :style="rowStyle">

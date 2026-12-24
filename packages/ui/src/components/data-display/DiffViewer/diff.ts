@@ -30,11 +30,20 @@ export interface DiffFile {
   /** Display name: the new name, or the old one when the file was deleted. Empty when the patch has no file headers. */
   name: string
   hunks: Hunk[]
+  /** Why a file with no hunks is part of the patch. */
+  note?: DiffNote
 }
+
+/** A change that has no lines to show: a rename, a copy, a mode change, a binary or an empty file. */
+export type DiffNote =
+  | { kind: 'renamed' | 'copied'; from: string }
+  | { kind: 'mode'; from: string; to: string }
+  | { kind: 'binary' | 'added' | 'deleted' }
 
 /** A part of a diff in display order: file heading, change group, or a run of unchanged lines that can be revealed. */
 export type DiffBlock =
   | { kind: 'file'; name: string }
+  | { kind: 'note'; note: DiffNote }
   | { kind: 'hunk'; hunk: Hunk; index: number }
   | { kind: 'gap'; id: number; lines: DiffLine[]; fromEnd: boolean }
 
@@ -353,10 +362,34 @@ export function parseUnifiedDiff(patch: string): DiffFile[] {
   let remNew = 0
   let oldNo = 0
   let newNo = 0
+  /** What the `diff --git` header of the current file says, until its `+++` line or the next file. */
+  let meta: { name: string; note?: DiffNote; oldMode?: string } | null = null
   const ensureFile = (name: string) => {
+    meta = null
     file = { name, hunks: [] }
     files.push(file)
     hunk = null
+  }
+  const flushMeta = () => {
+    if (meta?.note) files.push({ name: meta.name, hunks: [], note: meta.note })
+    meta = null
+  }
+  const readMeta = (line: string): boolean => {
+    if (!meta) return false
+    const value = (prefix: string) => (line.startsWith(prefix) ? fileName(line.slice(prefix.length)) : null)
+    const renamed = value('rename from ')
+    const copied = value('copy from ')
+    const target = value('rename to ') ?? value('copy to ')
+    if (renamed !== null) meta.note = { kind: 'renamed', from: renamed }
+    else if (copied !== null) meta.note = { kind: 'copied', from: copied }
+    else if (target !== null) meta.name = target
+    else if (line.startsWith('old mode ')) meta.oldMode = line.slice(9).trim()
+    else if (line.startsWith('new mode ')) meta.note ??= { kind: 'mode', from: meta.oldMode ?? '', to: line.slice(9).trim() }
+    else if (line.startsWith('new file mode ')) meta.note = { kind: 'added' }
+    else if (line.startsWith('deleted file mode ')) meta.note = { kind: 'deleted' }
+    else if (/^(?:Binary files .* differ$|GIT binary patch$)/.test(line)) meta.note = { kind: 'binary' }
+    else return false
+    return true
   }
   for (let n = 0; n < text.length; n++) {
     const line = text[n]
@@ -402,11 +435,16 @@ export function parseUnifiedDiff(patch: string): DiffFile[] {
       continue
     }
     if (line.startsWith('diff ')) {
+      flushMeta()
+      const git = /^diff --git (.+)$/.exec(line)
+      // `a/x b/x`: the new name is after the last ` b/`, which also holds for names with spaces.
+      if (git) meta = { name: fileName(git[1]!.slice(Math.max(0, git[1]!.lastIndexOf(' b/') + 1))) }
       file = null
       hunk = null
       remOld = remNew = 0
       continue
     }
+    if (readMeta(line)) continue
     if (line.startsWith('--- ')) {
       oldName = fileName(line.slice(4))
       hunk = null
@@ -420,6 +458,11 @@ export function parseUnifiedDiff(patch: string): DiffFile[] {
       remOld = remNew = 0
       continue
     }
+    // `git format-patch` ends with a `-- ` signature line.
+    if (line === '-- ') {
+      hunk = null
+      continue
+    }
     // Tolerance: a header whose counts were too small. Keep accepting +/- lines of the open hunk.
     if (hunk !== null && (line[0] === '+' || line[0] === '-')) {
       const h: Hunk = hunk
@@ -427,18 +470,20 @@ export function parseUnifiedDiff(patch: string): DiffFile[] {
       else h.lines.push({ type: 'del', text: line.slice(1), oldNo: oldNo++, newNo: 0 })
     }
   }
-  return files.filter((f) => f.hunks.length > 0)
+  flushMeta()
+  return files.filter((f) => f.hunks.length > 0 || f.note)
 }
 
 /** Display model for a parsed patch. Unchanged lines between hunks are not in a patch, so there are no gaps to reveal. */
-export function buildPatchModel(files: DiffFile[]): DiffModel {
+export function buildPatchModel(files: DiffFile[], unnamed = 'Unnamed file'): DiffModel {
   const blocks: DiffBlock[] = []
   const hunks: Hunk[] = []
   let added = 0
   let removed = 0
   const named = files.length > 1 || files.some((f) => f.name !== '')
   for (const f of files) {
-    if (named) blocks.push({ kind: 'file', name: f.name || 'Unnamed file' })
+    if (named) blocks.push({ kind: 'file', name: f.name || unnamed })
+    if (f.note && f.hunks.length === 0) blocks.push({ kind: 'note', note: f.note })
     for (const h of f.hunks) {
       pairBlocks(h.lines)
       for (const l of h.lines) {
