@@ -6,7 +6,7 @@ import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { subscribeClock } from '../../typography/RelativeTime/clock'
 import { checkAfterMount } from '../requireContent'
 import { pick } from '../pick'
@@ -20,6 +20,11 @@ import {
   type StaleNoticeTone,
   type StaleNoticeVariant,
 } from './variants'
+
+// A blank `justNow` leaves the wording to the locale.
+const DEFAULT_LABELS = { label: 'Last updated', staleLabel: 'Data may be out of date.', refresh: 'Refresh', justNow: '', unknown: 'unknown' }
+
+export type StaleNoticeLabels = typeof DEFAULT_LABELS
 
 export interface StaleNoticeProps extends BaseProps {
   /** Look: `default` (bordered box), `inline` (icon and text only), `banner` (full-width strip) or `pill` (small chip). */
@@ -45,6 +50,8 @@ export interface StaleNoticeProps extends BaseProps {
   refreshing?: boolean
   /** BCP 47 tag. Defaults to the `ConfigProvider` locale, then `en`. */
   locale?: string
+  /** Built-in strings. Also read from a ConfigProvider as `staleNotice.*`. `label`, `staleLabel` and `refreshLabel` win over them. */
+  labels?: Partial<StaleNoticeLabels>
 }
 
 const props = withDefaults(defineProps<StaleNoticeProps>(), {
@@ -52,10 +59,16 @@ const props = withDefaults(defineProps<StaleNoticeProps>(), {
   tone: 'auto',
   staleAfter: 5 * 60_000,
   interval: 30_000,
-  label: 'Last updated',
-  staleLabel: 'Data may be out of date.',
-  refreshLabel: 'Refresh',
+  label: undefined,
+  staleLabel: undefined,
+  refreshLabel: undefined,
   locale: undefined,
+  labels: undefined,
+})
+const configured = useConfigLabels('staleNotice', DEFAULT_LABELS)
+const text = computed(() => {
+  const all = { ...configured.value, ...props.labels }
+  return { ...all, label: props.label ?? all.label, staleLabel: props.staleLabel ?? all.staleLabel, refresh: props.refreshLabel ?? all.refresh }
 })
 const emit = defineEmits<{ refresh: [] }>()
 
@@ -75,10 +88,23 @@ function start() {
   now.value = Date.now()
   if (Number.isFinite(props.interval) && props.interval > 0) unsubscribe = subscribeClock(props.interval, (t) => (now.value = t))
 }
+/** Says the change from fresh to stale once; the ticking time is never announced. */
+const announcement = ref('')
 onMounted(() => {
   mounted.value = true
   start()
+  watch(stale, async (isStale) => {
+    announcement.value = ''
+    if (!isStale) return
+    await nextTick()
+    announcement.value = text.value.staleLabel
+  })
 })
+// A refresh between two ticks would otherwise read as a time in the future.
+watch(
+  () => props.timestamp,
+  () => mounted.value && (now.value = Date.now()),
+)
 watch(() => props.interval, () => mounted.value && start())
 onBeforeUnmount(stop)
 
@@ -99,7 +125,7 @@ watch(
   },
 )
 const absolute = computed(() => (valid.value ? new Date(ts.value).toLocaleString(locale.value, mounted.value ? undefined : { timeZone: 'UTC' }) : undefined))
-const relative = computed(() => (!valid.value ? '' : mounted.value ? formatRelativeTime(ts.value, now.value, locale.value) : (absolute.value ?? '')))
+const relative = computed(() => (!valid.value ? '' : mounted.value ? formatRelativeTime(ts.value, now.value, locale.value, text.value.justNow) : (absolute.value ?? '')))
 const stale = computed(() => !valid.value || (mounted.value && now.value - ts.value > props.staleAfter))
 const resolvedVariant = computed<StaleNoticeVariant>(() => pick(props.variant, STALE_NOTICE_VARIANTS, 'default'))
 const resolvedTone = computed<StaleNoticeTone>(() => pick(props.tone, STALE_NOTICE_TONES, 'auto'))
@@ -118,21 +144,21 @@ function refresh() {
     v-if="show"
     data-slot="stale-notice"
     :data-stale="stale ? '' : undefined"
-    role="status"
     :data-variant="resolvedVariant === 'default' ? undefined : resolvedVariant"
     :data-tone="resolvedTone === 'auto' ? undefined : resolvedTone"
     :class="cn(staleNoticeVariants({ variant: resolvedVariant, tone: effectiveTone }), props.class)"
   >
     <Icon :icon="faClockRotateLeft" :class="staleNoticeIconVariants({ tone: effectiveTone }) || undefined" />
     <span data-slot="stale-notice-text" class="min-w-0 break-words">
-      <template v-if="stale && valid">{{ staleLabel }} </template>
-      {{ label }}
+      <template v-if="stale && valid">{{ text.staleLabel }} </template>
+      {{ text.label }}
       <time v-if="valid" :datetime="iso" :title="absolute" class="tabular-nums">{{ relative }}</time>
-      <span v-else>unknown</span>
+      <span v-else>{{ text.unknown }}</span>
     </span>
     <Button v-if="refreshable" data-slot="stale-notice-refresh" size="xs" variant="outline" class="ms-auto" :loading="refreshing" @click="refresh">
       <Icon v-if="!refreshing" :icon="faRotateRight" />
-      {{ refreshLabel }}
+      {{ text.refresh }}
     </Button>
+    <span data-slot="stale-notice-status" role="status" class="sr-only">{{ announcement }}</span>
   </div>
 </template>

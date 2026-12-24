@@ -17,11 +17,11 @@ afterEach(() => vi.useRealTimers())
 
 describe('StaleNotice', () => {
   describe('good path', () => {
-    it('shows a fresh relative time with status role', async () => {
+    it('shows a fresh relative time and is not itself a live region', async () => {
       const w = mount(StaleNotice, { props: { timestamp: NOW - 2 * MIN } })
       await nextTick()
       expect(w.attributes('data-slot')).toBe('stale-notice')
-      expect(w.attributes('role')).toBe('status')
+      expect(w.attributes('role')).toBeUndefined()
       expect(w.attributes('data-stale')).toBeUndefined()
       expect(w.text()).toBe('Last updated 2 minutes ago')
     })

@@ -34,17 +34,18 @@ function formatter(locale: string): Intl.RelativeTimeFormat {
 /**
  * Pure relative-time formatter: "just now", "30 seconds ago", "5 minutes ago", "yesterday", "in 2 hours"...
  * Units are floored so a value never rounds up to the next unit early (59.9 s is "59 seconds ago").
- * Anything within 5 s of `now` (either direction) is "just now". Invalid input returns an empty string.
+ * Anything within 5 s of `now` (either direction) is `justNow`, else "just now" in English and the locale's "now"
+ * elsewhere. Invalid input returns an empty string.
  */
-export function formatRelativeTime(input: RelativeTimeInput, now: RelativeTimeInput = Date.now(), locale = 'en'): string {
+export function formatRelativeTime(input: RelativeTimeInput, now: RelativeTimeInput = Date.now(), locale = 'en', justNow?: string): string {
   const ts = toTimestamp(input)
   const base = toTimestamp(now)
   if (Number.isNaN(ts) || Number.isNaN(base)) return ''
   const diff = ts - base
   const abs = Math.abs(diff)
-  if (abs < JUST_NOW_MS) return 'just now'
-  const sign = diff < 0 ? -1 : 1
   const rtf = formatter(locale)
+  if (abs < JUST_NOW_MS) return justNow || (/^en\b/i.test(locale) ? 'just now' : rtf.format(0, 'second'))
+  const sign = diff < 0 ? -1 : 1
   if (abs < MINUTE) return rtf.format(sign * Math.floor(abs / 1000), 'second')
   if (abs < HOUR) return rtf.format(sign * Math.floor(abs / MINUTE), 'minute')
   if (abs < DAY) return rtf.format(sign * Math.floor(abs / HOUR), 'hour')

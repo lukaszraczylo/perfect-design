@@ -21,6 +21,7 @@ const doc: ComponentDoc = {
     { name: 'refreshable', type: 'boolean', default: 'false', description: 'Show a refresh button.' },
     { name: 'refreshLabel', type: 'string', default: "'Refresh'", description: 'Refresh button text.' },
     { name: 'refreshing', type: 'boolean', default: 'false', description: 'Spinner + disabled refresh button.' },
+    { name: 'labels', type: '{ label?: string; staleLabel?: string; refresh?: string; justNow?: string; unknown?: string }', description: 'Built-in strings. Also read from a ConfigProvider as `staleNotice.*`. The `label`, `staleLabel` and `refreshLabel` props win. Without `justNow`, English says "just now" and other locales use their own word for now.' },
     { name: 'locale', type: 'string', default: 'ConfigProvider locale, then `en`', description: 'BCP 47 tag for Intl.RelativeTimeFormat. Invalid tags fall back to `en`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
@@ -54,6 +55,10 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ updated: Date.now() - 20 * 60_000, fresh: Date.now() - 60_000 }),
     },
+    {
+      title: 'Translated strings',
+      code: `<StaleNotice :timestamp="Date.now()" locale="de" refreshable :labels="{ label: 'Stand:', refresh: 'Neu laden' }" @refresh="() => {}" />`,
+    },
   ],
   a11y: [
     'role="status" (polite). The text only changes when the relative time rolls over, not on every tick.',
@@ -65,7 +70,7 @@ const doc: ComponentDoc = {
   requires: [
     'Throws a ContractError when a `StaleNotice` has a missing or unparsable `timestamp`.',
   ],
-  llmNotes: ['Leave `tone` on `auto` unless the product has a reason to force a colour; use `variant="banner"` for a page-level strip and `pill` for a header.', 'Pass the timestamp of the last SUCCESSFUL fetch, not of the last attempt.', 'Handle @refresh and drive `refreshing` from the request state.', 'The interval timer is cleaned up on unmount.'],
+  llmNotes: ['Translate with `labels` or ConfigProvider `staleNotice.*`; only the change from fresh to stale is announced, so add no live region of your own.', 'Leave `tone` on `auto` unless the product has a reason to force a colour; use `variant="banner"` for a page-level strip and `pill` for a header.', 'Pass the timestamp of the last SUCCESSFUL fetch, not of the last attempt.', 'Handle @refresh and drive `refreshing` from the request state.', 'The interval timer is cleaned up on unmount.'],
   replaces: ['hand-rolled StaleNotice markup in app code'],
 }
 export default doc

@@ -112,7 +112,7 @@ describe('StaleNotice tone', () => {
 describe('StaleNotice cross product and accessibility', () => {
   it.each(STALE_NOTICE_VARIANTS.flatMap((v) => STALE_NOTICE_TONES.map((t) => [v, t] as const)))('variant %s + tone %s keeps role, time and icon', async (variant, tone) => {
     const w = (await make({ variant, tone, timestamp: stale, refreshable: true }))
-    expect(w.attributes('role')).toBe('status')
+    expect(w.find('[data-slot="stale-notice-status"]').attributes('role')).toBe('status')
     expect(w.find('time').attributes('datetime')).toBe(new Date(stale).toISOString())
     expect(w.find('svg').exists()).toBe(true)
     expect(w.find('[data-slot="stale-notice-refresh"]').text()).toBe('Refresh')
