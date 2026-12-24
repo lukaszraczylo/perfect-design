@@ -303,9 +303,10 @@ watchPostEffect(() => {
 // ---- editing
 interface EditState {
   id: DataGridRowId
-  /** False when the row has no id of its own, so only the object identifies it. */
+  /** False when the id is missing, repeated or built from the index, so only the object identifies the row. */
   hasId: boolean
   record: unknown
+  src: number
   column: string
   initial: string
   draft: string
@@ -317,13 +318,37 @@ const hasOwnId = (src: number) => {
   const raw = rawRowId(safeRows.value[src], src)
   return typeof raw === 'string' || typeof raw === 'number'
 }
+/** Source index of the only row with this id of its own, else -1. */
+const srcOfOwnId = (id: DataGridRowId) => {
+  let found = -1
+  for (let src = 0; src < count.value; src++) {
+    if (!hasOwnId(src) || rowIdOf(src) !== id) continue
+    if (found >= 0) return -1
+    found = src
+  }
+  return found
+}
+// An id that changes with the index names a place, not a row.
+function isIdentity(src: number) {
+  if (!hasOwnId(src) || srcOfOwnId(rowIdOf(src)) !== src) return false
+  const rk = props.rowKey
+  if (typeof rk !== 'function') return true
+  try {
+    return rk(safeRows.value[src], -1) === rowIdOf(src)
+  } catch {
+    return false
+  }
+}
 /** Source index of the edited row, or -1 once it left the data. */
 const editSrc = computed(() => {
   const e = editing.value
   if (!e) return -1
-  const same = safeRows.value.findIndex((row) => toRaw(row) === e.record)
+  // The deep ref hands `record` back as a proxy.
+  const record = toRaw(e.record)
+  const isRecord = (row: T | undefined) => toRaw(row) === record
+  const same = isRecord(safeRows.value[e.src]) ? e.src : safeRows.value.findIndex(isRecord)
   if (same >= 0 || !e.hasId) return same
-  return safeRows.value.findIndex((_, src) => hasOwnId(src) && rowIdOf(src) === e.id)
+  return srcOfOwnId(e.id)
 })
 const editView = computed(() => (editSrc.value < 0 || !order.value ? editSrc.value : order.value.indexOf(editSrc.value)))
 const editCol = computed(() => (editing.value ? displayCols.value.findIndex((c) => c.kind === 'data' && c.key === editing.value!.column) : -1))
@@ -332,7 +357,7 @@ const isEditing = (v: number, ci: number) => editView.value === v && editCol.val
 watch([editSrc, editCol], ([src, ci]) => {
   if (!editing.value) return
   if (src < 0 || ci < 0) editing.value = null
-  else editing.value.record = toRaw(safeRows.value[src])
+  else Object.assign(editing.value, { record: toRaw(safeRows.value[src]), src })
 })
 watch([editView, editCol], ([v, ci]) => {
   if (v >= 0 && ci >= 0) active.value = { row: v + 1, col: ci }
@@ -344,7 +369,7 @@ function startEdit(v: number, ci: number) {
   const src = srcOf(v)
   const value = rowAt(src)?.[dc.column.key]
   const draft = value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value)
-  editing.value = { id: rowIdOf(src), hasId: hasOwnId(src), record: toRaw(safeRows.value[src]), column: dc.column.key, initial: draft, draft, error: null }
+  editing.value = { id: rowIdOf(src), hasId: isIdentity(src), record: toRaw(safeRows.value[src]), src, column: dc.column.key, initial: draft, draft, error: null }
   active.value = { row: v + 1, col: ci }
 }
 function parseDraft(column: DataGridColumn<T>, draft: string): { value: unknown; error: string | null } {
