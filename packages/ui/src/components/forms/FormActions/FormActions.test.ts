@@ -137,3 +137,15 @@ describe('FormActions', () => {
     })
   })
 })
+
+describe('FormActions focusableWhileLoading', () => {
+  const submit = (props: Record<string, unknown>) => mount(FormActions, { props: { submitLabel: 'Save', loading: true, ...props } }).get('[data-slot=form-actions-submit]')
+  it('disables the loading button by default outside a Form', () => {
+    expect(submit({}).attributes('disabled')).toBeDefined()
+  })
+  it('uses aria-disabled when set, and submitDisabled still disables', () => {
+    expect(submit({ focusableWhileLoading: true }).attributes('disabled')).toBeUndefined()
+    expect(submit({ focusableWhileLoading: true }).attributes('aria-disabled')).toBe('true')
+    expect(submit({ focusableWhileLoading: true, submitDisabled: true }).attributes('disabled')).toBeDefined()
+  })
+})

@@ -1,11 +1,12 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, onErrorCaptured } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, onErrorCaptured } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { configureStrictMode } from '../../../lib/contract'
 import { Button } from '../../primitives/Button'
 import { ErrorSummary } from '../ErrorSummary'
 import { Field } from '../Field'
+import { FormActions } from '../FormActions'
 import { Input } from '../Input'
 import { RadioGroup, RadioGroupItem } from '../RadioGroup'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../Select'
@@ -225,5 +226,32 @@ describe('Form contract', () => {
     const errors = await captured(() => h(Form as never, {}))
     expect(errors[0]).toMatch(/requires the `form` prop/)
     warn.mockRestore()
+  })
+})
+
+describe('Form with the built-in FormActions submit', () => {
+  const submitOf = (w: VueWrapper) => w.get<HTMLButtonElement>('[data-slot=form-actions-submit]')
+  it('keeps focus on the submit button while the submit runs', async () => {
+    let finish = () => {}
+    const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    const Host = defineComponent({
+      setup() {
+        const form = useForm({ initialValues: { name: 'Sample' }, onSubmit: save })
+        return () => h(Form as never, { form } as never, { default: () => h(FormActions, { submitLabel: 'Save changes', loading: form.submitting }) })
+      },
+    })
+    const w = mount(Host, { attachTo: document.body })
+    submitOf(w).element.focus()
+    await w.get('form').trigger('submit')
+    await nextTick()
+    expect(submitOf(w).attributes('aria-disabled')).toBe('true')
+    expect(submitOf(w).element.disabled).toBe(false)
+    expect(document.activeElement).toBe(submitOf(w).element)
+    await submitOf(w).trigger('click')
+    expect(save).toHaveBeenCalledOnce()
+    finish()
+    await flushPromises()
+    expect(document.activeElement).toBe(submitOf(w).element)
+    w.unmount()
   })
 })

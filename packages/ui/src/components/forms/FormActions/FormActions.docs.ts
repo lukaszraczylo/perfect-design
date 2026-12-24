@@ -19,6 +19,7 @@ const doc: ComponentDoc = {
     { name: 'submitLabel', type: 'string', description: 'Renders the primary `type="submit"` Button with this label.' },
     { name: 'cancelLabel', type: 'string', description: 'Renders an outline Button with this label that emits `cancel`.' },
     { name: 'loading', type: 'boolean', default: 'false', description: 'Spinner + aria-busy on the submit button, blocks submit clicks.' },
+    { name: 'focusableWhileLoading', type: 'boolean', description: 'While loading, use `aria-disabled` instead of `disabled` on the submit button, so it keeps focus. On by default inside a `Form`, off elsewhere.' },
     { name: 'submitDisabled', type: 'boolean', default: 'false', description: 'Disables the submit button.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],

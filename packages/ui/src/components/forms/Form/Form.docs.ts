@@ -140,8 +140,8 @@ async function save() {
   ],
   a11y: [
     'A native `<form novalidate>`: Enter submits, and a reset button resets the form.',
-    'A failed submit moves focus to the `ErrorSummary` in the form, else to the first invalid control. It never leaves focus on `<body>`.',
-    'While a submit runs the form has `aria-busy`. Give the submit button `:loading` and `focusable-while-loading`, so it keeps focus.',
+    'A failed submit moves focus to the `ErrorSummary` in the form, else to the first invalid control.',
+    'While a submit runs the form has `aria-busy`. The `submit-label` button of `FormActions` keeps focus. Give your own submit button `:loading` and `focusable-while-loading`: without the second one the browser drops its focus.',
     'Field errors are announced by `Field`. Announce success in your own `role="status"` region.',
   ],
   requires: ['Throws a ContractError when the `form` prop is missing.', 'Throws a ContractError when there is no submit handler: no `@submit` listener and no `onSubmit` option of `useForm`.'],

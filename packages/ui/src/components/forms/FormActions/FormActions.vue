@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useAttrs, type HTMLAttributes } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, useAttrs, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import Button from '../../primitives/Button/Button.vue'
+import { FORM_CONTEXT_KEY } from '../Form/context'
 import {
   FORM_ACTIONS_ALIGNS,
   FORM_ACTIONS_LAYOUTS,
@@ -37,11 +38,14 @@ export interface FormActionsProps {
   cancelLabel?: string
   /** Shows a spinner on the submit button and blocks it. */
   loading?: boolean
+  /** While loading, the submit button uses `aria-disabled` instead of `disabled`, so it keeps focus. On by default inside a `Form`. */
+  focusableWhileLoading?: boolean
   submitDisabled?: boolean
   class?: HTMLAttributes['class']
 }
 
-const props = withDefaults(defineProps<FormActionsProps>(), { align: 'end', stacked: true, layout: 'stacked', size: 'md', variant: 'plain' })
+const props = withDefaults(defineProps<FormActionsProps>(), { align: 'end', stacked: true, layout: 'stacked', size: 'md', variant: 'plain', focusableWhileLoading: undefined })
+const insideForm = inject(FORM_CONTEXT_KEY, null) !== null
 const emit = defineEmits<{
   /** Click on the built-in submit button. The native form submit still happens for `type="submit"`. */
   submit: [event: MouseEvent]
@@ -92,6 +96,7 @@ const classes = computed(() => {
         type="submit"
         :size="size"
         :loading="loading"
+        :focusable-while-loading="focusableWhileLoading ?? insideForm"
         :disabled="submitDisabled"
         @click="emit('submit', $event)"
       >
