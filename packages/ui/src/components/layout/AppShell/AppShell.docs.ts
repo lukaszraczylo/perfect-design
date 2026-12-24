@@ -150,7 +150,7 @@ const doc: ComponentDoc = {
     {
       title: 'Mobile drawer (below lg)',
       description: '`drawer-breakpoint="lg"` keeps the sidebar off-canvas below 1024px. Open it with the header button; Escape or the backdrop closes it. Resize the window to see both modes.',
-      script: `const open = ref(false)`,
+      script: `import { faBars } from '@fortawesome/free-solid-svg-icons'\n\nconst open = ref(false)`,
       code: `<div class="h-72 overflow-hidden rounded-md border">
   <AppShell :main="false" v-model:open="open" drawer-breakpoint="lg" class="min-h-full" sidebar-label="Drawer navigation">
     <template #header="{ toggle, triggerProps }">
@@ -167,7 +167,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Collapsible sidebar with toggle',
-      script: `const collapsed = ref(false)\nconst open = ref(false)`,
+      script: `import { faBars } from '@fortawesome/free-solid-svg-icons'\n\nconst collapsed = ref(false)\nconst open = ref(false)`,
       code: `<div class="h-72 overflow-hidden rounded-md border">
   <AppShell :main="false" v-model:collapsed="collapsed" v-model:open="open" class="min-h-full" sidebar-label="Main navigation">
     <template #header="{ toggle, triggerProps }">

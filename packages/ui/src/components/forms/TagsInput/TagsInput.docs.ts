@@ -60,7 +60,7 @@ const doc: ComponentDoc = {
       description: 'Listen to `reject` to show why a tag was not added. The reason is also spoken by the built-in status region.',
       script: `const tags = ref(['one', 'two'])
 const error = ref('')
-function onReject({ value, reason }) {
+function onReject({ value, reason }: { value: string; reason: string }) {
   error.value = reason === 'max' ? 'At most 3 tags.' : \`"\${value}" is already added.\`
 }`,
       code: `<Field label="Keywords" hint="Press Enter or comma to add" :error="error" class="w-80 max-w-full">
