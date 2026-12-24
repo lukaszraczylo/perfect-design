@@ -82,6 +82,7 @@ export const CONFIG_LABEL_KEYS = {
   timeRangePicker: ['placeholder', 'presets', 'from', 'to', 'date', 'time', 'apply', 'zone', 'clear', 'required', 'dialog', 'incomplete', 'order', 'min', 'max', 'last15Minutes', 'last30Minutes', 'lastHour', 'last6Hours', 'last24Hours', 'last7Days', 'last30Days', 'today', 'yesterday', 'custom'],
   toaster: ['dismiss', 'label', 'actionsAvailable'],
   tree: ['loading'],
+  treeSelect: ['placeholder', 'search', 'empty', 'clearSelection', 'more', 'options', 'loading', 'required', 'results*'],
   trendBadge: ['noData', 'noChange', 'increase', 'decrease', 'increaseOf', 'decreaseOf'],
   usageEstimator: ['included', 'graduated'],
 } as const
