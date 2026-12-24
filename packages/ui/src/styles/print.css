@@ -1,0 +1,85 @@
+/* Opt-in print styles. Import after theme.css and every other theme file. Nothing changes on screen. */
+@media print {
+  /* Paper is white, so a dark page or palette prints with the light core tokens. `print.test.ts` keeps them equal to theme.css. */
+  :root, .dark, [data-theme], [data-palette], [data-style], [data-surface] {
+    color-scheme: light !important;
+    --background: oklch(0.985 0.004 95) !important;
+    --foreground: oklch(0.2 0.01 95) !important;
+    --card: oklch(0.99 0.003 95) !important;
+    --card-foreground: oklch(0.2 0.01 95) !important;
+    --popover: oklch(0.99 0.003 95) !important;
+    --popover-foreground: oklch(0.2 0.01 95) !important;
+    --primary: oklch(0.46 0.09 205) !important;
+    --primary-foreground: oklch(0.99 0 0) !important;
+    --secondary: oklch(0.962 0.004 95) !important;
+    --secondary-foreground: oklch(0.27 0.008 95) !important;
+    --muted: oklch(0.962 0.004 95) !important;
+    --muted-foreground: oklch(0.48 0.01 95) !important;
+    --accent: oklch(0.95 0.02 205) !important;
+    --accent-foreground: oklch(0.3 0.06 205) !important;
+    --destructive: oklch(0.5 0.17 28) !important;
+    --destructive-foreground: oklch(0.99 0 0) !important;
+    --success: oklch(0.47 0.13 150) !important;
+    --success-foreground: oklch(0.99 0 0) !important;
+    --warning: oklch(0.75 0.15 75) !important;
+    --warning-foreground: oklch(0.25 0.06 65) !important;
+    --info: oklch(0.49 0.13 255) !important;
+    --info-foreground: oklch(0.99 0 0) !important;
+    --border: oklch(0.915 0.005 95) !important;
+    --input: oklch(0.65 0.005 95) !important;
+    --ring: oklch(0.46 0.09 205) !important;
+    --scrim: oklch(0.21 0.008 95 / 0.55) !important;
+    --sidebar: oklch(0.966 0.004 95) !important;
+    --sidebar-foreground: oklch(0.4 0.01 95) !important;
+    --sidebar-accent: oklch(0.93 0.006 95) !important;
+    --sidebar-accent-foreground: oklch(0.21 0.008 95) !important;
+    --sidebar-border: oklch(0.915 0.005 95) !important;
+    --chart-1: oklch(0.46 0.09 205) !important;
+    --chart-2: oklch(0.62 0.13 180) !important;
+    --chart-3: oklch(0.7 0.15 75) !important;
+    --chart-4: oklch(0.6 0.18 330) !important;
+    --chart-5: oklch(0.58 0.15 150) !important;
+    --shadow-color: oklch(0.21 0.008 95 / 0.1) !important;
+  }
+
+  /* These float over the page or only work on a screen. */
+  :is(
+    [data-slot="toaster"], [data-slot="tooltip-content"], [data-slot="hover-card-content"], [data-slot="skip-link"],
+    [data-slot="app-shell-sidebar"], [data-slot="mobile-nav"], [data-slot="sheet-overlay"], [data-slot="dialog-overlay"],
+    [data-slot="cookie-consent"], [data-slot="scroll-progress"], [data-slot="tour"], [data-slot="toolbar"],
+    [data-slot="pagination"], [data-slot="site-header-toggle"], [data-print="hide"]
+  ) {
+    display: none !important;
+  }
+
+  /* A sticky element repeats on each page or covers text. */
+  :is(
+    [data-slot="app-shell-header"], [data-slot="app-header"], [data-slot="site-header"], [data-slot="affix"],
+    [data-slot="table-header"], [data-slot="table-head"], [data-slot="table-cell"]
+  ) {
+    position: static !important;
+  }
+
+  /* A scroll region prints in full, not only the part in view. */
+  :is([data-slot="table-container"], [data-slot="scroll-area"], [data-slot="scroll-area-viewport"], [data-slot="code-block"] pre) {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  [data-slot="table-header"] {
+    display: table-header-group;
+  }
+
+  :is([data-slot="table-row"], [data-slot="card"], [data-slot="alert"], [data-slot="kpi-tile"], figure, img, svg) {
+    break-inside: avoid;
+  }
+
+  :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+
+  /* Browsers drop backgrounds, and here the fill is the data. */
+  :is([data-slot="badge"], [data-slot="status-dot"], [data-slot="progress"], [data-slot="heatmap"], [data-slot="uptime-bar"], svg) {
+    print-color-adjust: exact;
+  }
+}

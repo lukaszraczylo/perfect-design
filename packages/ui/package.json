@@ -70,6 +70,7 @@
     "./surfaces.css": "./src/styles/surfaces.css",
     "./palettes.css": "./src/styles/palettes.css",
     "./palettes/*.css": "./src/styles/palettes/*.css",
+    "./print.css": "./src/styles/print.css",
     "./code-themes.css": "./src/styles/code-themes.css",
     "./package.json": "./package.json",
     "./dist/*": "./dist/*"

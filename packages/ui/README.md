@@ -53,6 +53,9 @@ app.mount('#app')
 With server rendering, call `init()` after `app.mount` so the first client render matches the server HTML. See the *Server rendering* guide.
 If you register components globally, add `"types": ["@perfect-design/ui/global"]` to `tsconfig.json`.
 
+To use components in templates without an import, add `PerfectDesignResolver()` from `@perfect-design/ui/resolver`
+to the `resolvers` of `unplugin-vue-components`.
+
 ## Use
 
 ```vue
@@ -78,6 +81,8 @@ override CSS custom properties, or switch the whole surface with a style pack
 ## What is inside
 
 - `theme.css` — tokens (colour, type, radius, spacing) and seven accent presets under `themes/`
+- `print.css`: optional print styles. They print in light colours, without sidebars and toasts, and show tables in full.
+  Set `data-print="hide"` on anything else that must not print.
 - six style packs under `packs/` — workbench, tactile, editorial, raw, contrast, terminal
 - components across primitives, typography, layout, forms, feedback, overlays, navigation,
   data display (including charts) and marketing sections
