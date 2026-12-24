@@ -41,7 +41,7 @@ A control that toggles in jsdom can still render identically in one theme (the d
 - **See each new test fail** on the old code. A fixture can pass because of the defect: a required select looked empty only because the component was wrong.
 - Do not pin a shared class list or a copied constant. Import it, or the next fix breaks an unrelated test.
 - One strict test per folder does not prove each requirement. `requires-rules.test.ts` asserts each rule by its id.
-- Known-defect lists (`KNOWN`, `KNOWN_NOOP`, `UNDECLARED`) only get shorter. Remove an entry in the change that fixes it.
+- Known-defect lists (`KNOWN`, `KNOWN_NOOP`) only get shorter. Remove an entry in the change that fixes it.
 - jsdom has no layout, no forced colours and no Safari observer errors. Prove these in a browser.
 - A reka-ui update can change when content mounts. Wait for the state (`flushPromises`, `vi.waitFor`), not for a fixed number of ticks.
 - Paste and pointer tests dispatch a real event. A mock that is installed only when the API is missing stops working when jsdom adds the API.

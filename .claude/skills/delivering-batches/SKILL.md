@@ -9,7 +9,7 @@ description: Plans and runs a large batch of Perfect Design work with several ag
 
 ## 1. Collect the whole backlog first
 The user wants one complete delivery, not a new list of gaps after each release.
-- Read the newest `reports/component-audit-*.md`, the "left alone" notes of earlier workers, documented limits in `*.docs.ts`, known-defect lists in `src/__tests__` (`KNOWN`, `KNOWN_NOOP`, `UNDECLARED`), open issues, Dependabot alerts and `pnpm outdated -r`.
+- Read the newest `reports/component-audit-*.md`, the "left alone" notes of earlier workers, documented limits in `*.docs.ts`, known-defect lists in `src/__tests__` (`KNOWN`, `KNOWN_NOOP`), open issues, Dependabot alerts and `pnpm outdated -r`.
 - Confirm each item in the code. Reports contain errors: some items are already fixed, some name the wrong component.
 - Give each item a task, or a recorded reason why it is not built. Tell the user about each item that is not built.
 
