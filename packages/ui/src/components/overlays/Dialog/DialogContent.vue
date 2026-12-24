@@ -94,6 +94,7 @@ const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
         :aria-label="closeName"
         :class="cn('absolute end-4 top-4 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 forced-colors:opacity-100', focusRing, stickyClose.class.value)"
         :style="stickyClose.style.value"
+        @vue:mounted="stickyClose.onButtonMounted"
       >
         <Icon :icon="faXmark" />
       </RekaClose>

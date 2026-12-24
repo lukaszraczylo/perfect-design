@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { ConfigProvider } from '../../layout/ConfigProvider'
@@ -15,6 +15,7 @@ import {
   dialogSizes,
   dialogVariantNames,
 } from './index'
+import { Sheet, SheetContent, SheetTitle } from '../Sheet'
 
 let wrapper: VueWrapper | undefined
 afterEach(() => {
@@ -40,6 +41,38 @@ function make(opts: { open?: boolean; contentProps?: Record<string, unknown> } =
   return { open }
 }
 const q = (s: string) => document.body.querySelector(s)
+
+describe.each([
+  ['Dialog', Dialog, DialogContent, DialogTitle, 'dialog'],
+  ['Sheet', Sheet, SheetContent, SheetTitle, 'sheet'],
+])('%s close button after a reopen', (_, Root, Content, Title, slot) => {
+  it('starts at the top again, also when the app prevents openAutoFocus', async () => {
+    const open = ref(true)
+    wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(Root as typeof Dialog, { open: open.value }, () =>
+            h(Content as typeof DialogContent, { onOpenAutoFocus: (e: Event) => e.preventDefault() }, () => h(Title as typeof DialogTitle, null, () => 'Title')),
+          ),
+      ),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const panel = q(`[data-slot="${slot}-content"]`) as HTMLElement
+    panel.scrollTop = 500
+    panel.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    const x = () => q(`[data-slot="${slot}-close-x"]`) as HTMLElement
+    expect(x().style.transform).toBe('translateY(500px)')
+    open.value = false
+    await vi.waitFor(() => expect(x()).toBeNull())
+    open.value = true
+    await vi.waitFor(() => expect(x()).not.toBeNull())
+    await nextTick()
+    expect((q(`[data-slot="${slot}-content"]`) as HTMLElement).scrollTop).toBe(0)
+    expect(x().style.transform).toBe('')
+  })
+})
 
 describe('Dialog', () => {
   it('is closed by default and renders no content', () => {
