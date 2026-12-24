@@ -1,5 +1,6 @@
-import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, onUpdated, ref, watch, type Ref } from 'vue'
 import { useFieldContext } from './useFieldContext'
+import { useFormReset } from './useFormReset'
 
 const EVENTS = ['blur', 'change', 'input', 'invalid'] as const
 
@@ -41,6 +42,12 @@ export function useNativeValidation(el: Ref<HTMLElement | null | undefined>) {
   }
   onMounted(() => bind(el.value))
   watch(el, bind, { flush: 'post' })
+  // A value set by the parent, or a form reset, fires no event on the control.
+  const recheck = () => {
+    if (failing.value) sync()
+  }
+  onUpdated(recheck)
+  useFormReset(el, recheck)
   onBeforeUnmount(() => {
     unbind()
     field?.setNativeError?.('')

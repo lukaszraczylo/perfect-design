@@ -10,7 +10,10 @@ import { Price } from '../../typography/Price'
 import { useConfig } from '../../layout/ConfigProvider/config'
 import { useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useControllable } from '../CheckboxCard/use-controllable'
+import FieldIsolate from '../Field/FieldIsolate'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useNativeValidation } from '../Field/useNativeValidation'
+import PickerFormInput from '../DatePicker/PickerFormInput.vue'
 import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import { radioGroupDotVariants } from '../RadioGroup/variants'
 import {
@@ -114,6 +117,14 @@ const control = useFieldControl({ invalid: () => props.invalid, disabled: () => 
 const root = ref<{ $el: HTMLElement } | null>(null)
 useRequireGroupName('PlanPicker', () => root.value?.$el, 'Wrap it in `Field` with a `label` or in `Fieldset` with a legend, or set `aria-label` / `aria-labelledby` on the picker.')
 
+const formInput = ref<InstanceType<typeof PickerFormInput> | null>(null)
+useNativeValidation(computed(() => formInput.value?.$el as HTMLElement | undefined))
+/** The browser focuses the hidden input when validation fails: pass the focus to the plans. */
+function focusPlans() {
+  const el = root.value?.$el as HTMLElement | undefined
+  el?.querySelector<HTMLElement>('[role=radio]:not([disabled])')?.focus()
+}
+
 const plans = computed<PlanPickerPlan[]>(() => (Array.isArray(props.plans) ? props.plans.filter((p) => !!p && typeof p === 'object') : []))
 const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => emit('update:modelValue', v as string))
 const billingModel = useControllable<PlanPickerBilling>(
@@ -173,17 +184,19 @@ function onBilling(value: unknown) {
 
 <template>
   <div data-slot="plan-picker" :class="cn('flex min-w-0 flex-col gap-3', props.class)">
-    <SegmentedControl
-      v-if="showBillingToggle"
-      data-slot="plan-picker-billing"
-      size="sm"
-      :options="billingOptions"
-      :aria-label="billingName"
-      :disabled="control.disabled.value"
-      :model-value="billingModel.value.value"
-      class="self-start"
-      @update:model-value="onBilling"
-    />
+    <!-- The toggle is not the field's control: the id, label and error stay with the plans. -->
+    <FieldIsolate v-if="showBillingToggle">
+      <SegmentedControl
+        data-slot="plan-picker-billing"
+        size="sm"
+        :options="billingOptions"
+        :aria-label="billingName"
+        :disabled="control.disabled.value"
+        :model-value="billingModel.value.value"
+        class="self-start"
+        @update:model-value="onBilling"
+      />
+    </FieldIsolate>
     <RadioGroupRoot
       ref="root"
       data-slot="plan-picker-group"
@@ -231,6 +244,17 @@ function onBilling(value: unknown) {
         </span>
       </RadioGroupItem>
     </RadioGroupRoot>
-    <input v-if="name && model.value.value" data-slot="plan-picker-input" type="hidden" :name="name" :value="model.value.value" :disabled="control.disabled.value || undefined" />
+    <!-- Only a validatable input can block a native submit while nothing is chosen. -->
+    <PickerFormInput
+      v-if="control.required.value"
+      ref="formInput"
+      data-slot="plan-picker-input"
+      :name="name"
+      :value="model.value.value ?? ''"
+      :disabled="control.disabled.value"
+      required
+      @focus="focusPlans"
+    />
+    <input v-else-if="name && model.value.value" data-slot="plan-picker-input" type="hidden" :name="name" :value="model.value.value" :disabled="control.disabled.value || undefined" />
   </div>
 </template>

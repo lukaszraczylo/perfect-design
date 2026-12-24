@@ -7,6 +7,8 @@ import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { Price, formatPrice, significantFractionDigits } from '../../typography/Price'
 import { formatNumber } from '../../typography/FormattedNumber/format'
 import { useControllable } from '../CheckboxCard/use-controllable'
+import FieldIsolate from '../Field/FieldIsolate'
+import { useFieldControl } from '../Field/useFieldContext'
 import NumberInput from '../NumberInput/NumberInput.vue'
 import Slider from '../Slider/Slider.vue'
 import { clampQuantity, estimateTotal, lineCost, lowerBound, unitsPer, type UsageDimension } from './estimate'
@@ -53,6 +55,10 @@ export interface UsageEstimatorProps {
   labels?: Partial<UsageEstimatorLabels>
   /** Disclaimer under the total, such as "Sample rates. Estimate only." Use the `note` slot for rich content. */
   note?: string
+  /** Locks every slider and number field. Also inherited from a surrounding Field or Fieldset. */
+  disabled?: boolean
+  /** Form field name. Each quantity is posted as `name[dimensionId]`. */
+  name?: string
   size?: UsageEstimatorSize
   variant?: UsageEstimatorVariant
   class?: HTMLAttributes['class']
@@ -77,6 +83,7 @@ const props = withDefaults(defineProps<UsageEstimatorProps>(), {
 const emit = defineEmits<{ 'update:modelValue': [value: Record<string, number>] }>()
 defineSlots<{ note?: () => unknown }>()
 
+const control = useFieldControl({ disabled: () => props.disabled })
 const config = useConfig()
 const locale = computed(() => props.locale ?? config.value.locale)
 const isRecord = (v: unknown): v is Record<string, number> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -151,7 +158,15 @@ const totalClasses = computed(() => usageEstimatorTotalVariants({ size: size.val
 </script>
 
 <template>
-  <div data-slot="usage-estimator" :data-variant="variant !== 'card' ? variant : undefined" :data-size="size !== 'md' ? size : undefined" :class="rootClasses">
+  <div
+    :id="control.id.value"
+    :role="control.field ? 'group' : undefined"
+    :aria-labelledby="control.field ? control.labelledBy() : undefined"
+    :aria-describedby="control.describedBy.value"
+    data-slot="usage-estimator"
+    :data-disabled="control.disabled.value ? '' : undefined"
+    :data-variant="variant !== 'card' ? variant : undefined" :data-size="size !== 'md' ? size : undefined" :class="rootClasses">
+    <FieldIsolate>
     <ul v-if="dimensions.length" data-slot="usage-estimator-rows" role="list" class="grid min-w-0 gap-5">
       <li v-for="(d, i) in dimensions" :key="`${i}-${d.id}`" data-slot="usage-estimator-row" :data-dimension="d.id" :class="rowClasses">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -168,6 +183,7 @@ const totalClasses = computed(() => usageEstimatorTotalVariants({ size: size.val
           <Slider
             v-if="showSlider"
             class="min-w-0 sm:flex-1"
+            :disabled="control.disabled.value"
             :size="size"
             :min="lowerBound(d)"
             :max="maxOf(d)"
@@ -180,6 +196,7 @@ const totalClasses = computed(() => usageEstimatorTotalVariants({ size: size.val
           <NumberInput
             v-if="showNumber"
             class="w-full sm:w-40 sm:shrink-0"
+            :disabled="control.disabled.value"
             :size="size"
             :min="lowerBound(d)"
             :max="maxOf(d)"
@@ -191,6 +208,10 @@ const totalClasses = computed(() => usageEstimatorTotalVariants({ size: size.val
         </div>
       </li>
     </ul>
+    </FieldIsolate>
+    <template v-if="name">
+      <input v-for="(d, i) in dimensions" :key="`${i}-${d.id}`" type="hidden" data-slot="usage-estimator-input" :name="`${name}[${d.id}]`" :value="quantity(d)" :disabled="control.disabled.value || undefined" />
+    </template>
     <div data-slot="usage-estimator-total" :class="totalClasses">
       <span data-slot="usage-estimator-total-label" class="font-medium">{{ totalLabel }}</span>
       <Price :amount="total" :currency="currency" :locale="locale" :period="period" size="lg" />

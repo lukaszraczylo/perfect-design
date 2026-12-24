@@ -91,6 +91,7 @@ const doc: ComponentDoc = {
   requires: [
     'Throws a ContractError when the Field wraps a control that has no accessible name and the Field has no `label` (prop or slot) and no `aria-label` / `aria-labelledby`.',
     'Throws a ContractError when the Field has a label and wraps a native input, textarea or select whose `id` differs from the id the label points at (pass that id to `Field` instead of the control).',
+    'Throws a ContractError when several elements inside the Field take its id, for example two text inputs in one Field.',
   ],
   llmNotes: [
     'Wrap every form control in `Field`; one control per Field.',

@@ -149,7 +149,7 @@ const doc: ComponentDoc = {
   llmNotes: [
     'Always set `aria-label` (or use Field); a placeholder is not a name.',
     'Listen to `@submit` (trimmed text, never empty) and `@stop`; the component renders no messages and no form.',
-    'Set `loading` while a reply streams so Send turns into Stop; wire `@stop` to cancel the request.',
+    'Set `loading` while a reply streams so Send turns into Stop; wire `@stop` to cancel the request. Keyboard focus moves to Stop and back by itself.',
     'Use `max-length` for a limit: it allows typing past it and blocks sending. It is not the native `maxlength`.',
     'Put the attach button in the `attach` slot and give icon-only buttons a label. Do not wrap the component in a form just to catch Enter.',
     'Look props are `variant` and `size`; width goes in `class`, other attributes (`name`, `autofocus`, `autocomplete`) reach the textarea.',

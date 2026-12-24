@@ -24,6 +24,17 @@ export interface FieldContext {
 
 export const FIELD_CONTEXT_KEY: InjectionKey<FieldContext> = Symbol('perfect-design:field')
 
+/** Set by `Fieldset`: the native `disabled` attribute does not reach controls built from non-form elements. */
+export const FIELDSET_DISABLED_KEY: InjectionKey<ComputedRef<boolean>> = Symbol('perfect-design:fieldset-disabled')
+
+export function provideFieldsetDisabled(own: () => boolean): void {
+  const outer = inject(FIELDSET_DISABLED_KEY, null)
+  provide(
+    FIELDSET_DISABLED_KEY,
+    computed(() => own() || !!outer?.value),
+  )
+}
+
 export function provideFieldContext(ctx: FieldContext): void {
   provide(FIELD_CONTEXT_KEY, ctx)
 }
@@ -46,6 +57,7 @@ export interface FieldControlOptions {
  */
 export function useFieldControl(own: FieldControlOptions = {}) {
   const field = useFieldContext()
+  const fieldset = inject(FIELDSET_DISABLED_KEY, null)
   const attrs = useAttrs()
   const invalid = computed(() => !!toValue(own.invalid) || !!field?.invalid.value)
   const required = computed(() => !!toValue(own.required) || !!field?.required.value)
@@ -54,7 +66,7 @@ export function useFieldControl(own: FieldControlOptions = {}) {
     id: computed(() => field?.id.value),
     describedBy: computed(() => field?.describedBy.value),
     invalid,
-    disabled: computed(() => !!toValue(own.disabled) || !!field?.disabled.value),
+    disabled: computed(() => !!toValue(own.disabled) || !!field?.disabled.value || !!fieldset?.value),
     required,
     /**
      * Value for the `aria-invalid` attribute: `'true'` when invalid, `'false'` for a required control that is

@@ -66,6 +66,11 @@ onMounted(async () => {
   await nextTick()
   const controls = controlArea.value ? [...controlArea.value.querySelectorAll(CONTROLS)] : []
   if (!controls.length) return
+  // The label, the description and the error belong to one element: a second one with the id is unreachable.
+  if (Array.from(controlArea.value!.querySelectorAll('[id]')).filter((e) => e.id === controlId.value).length > 1) {
+    violation('Field', 'duplicate-id', `wraps one control, but several elements inside took its id "${controlId.value}". Give each control its own \`Field\`, or group them with \`Fieldset\`.`)
+    return
+  }
   if (!hasLabel.value) {
     // Named some other way (aria-label on the Field, or on every wrapped control): nothing to enforce.
     if (attrs['aria-label'] || attrs['aria-labelledby'] || controls.every((c) => accessibleName(c))) return

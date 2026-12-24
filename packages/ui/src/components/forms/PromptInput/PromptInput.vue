@@ -97,9 +97,23 @@ const trimmed = computed(() => model.value.trim())
 const locked = computed(() => control.disabled.value || !!props.readonly)
 const canSubmit = computed(() => !locked.value && !props.loading && trimmed.value !== '' && !over.value)
 
+const root = ref<HTMLElement | null>(null)
+const part = (name: 'submit' | 'stop') => root.value?.querySelector<HTMLElement>(`[data-slot=prompt-input-${name}]`)
+const focused = (node: HTMLElement | null | undefined) => !!node && document.activeElement === node
+
+// The focused Send or Stop button is removed or disabled by these changes: keep the focus in the component.
+watch(
+  () => props.loading,
+  (loading) => {
+    if (!focused(part(loading ? 'submit' : 'stop'))) return
+    void nextTick(() => (loading ? part('stop') : el.value)?.focus())
+  },
+)
+
 function submit() {
   if (!canSubmit.value) return
   const value = trimmed.value
+  if (focused(part('submit'))) void nextTick(() => !props.loading && el.value?.focus())
   emit('submit', value)
   if (props.clearOnSubmit) {
     model.value = ''
@@ -172,6 +186,7 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
 
 <template>
   <div
+    ref="root"
     data-slot="prompt-input"
     :data-loading="loading ? '' : undefined"
     :aria-busy="loading ? 'true' : undefined"
@@ -190,6 +205,7 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
       :placeholder="placeholder"
       :disabled="control.disabled.value"
       :readonly="readonly"
+      :aria-required="control.required.value || undefined"
       :aria-invalid="control.invalid.value ? 'true' : undefined"
       :aria-describedby="describedBy()"
       class="block w-full min-w-0 resize-none overflow-y-auto bg-transparent px-2 py-1.5 break-words text-inherit outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"

@@ -116,6 +116,7 @@ const doc: ComponentDoc = {
   llmNotes: [
     'Use PlanPicker for choosing a plan inside a form or settings screen; use PricingGrid for the marketing comparison.',
     'Always name the picker: wrap it in Field with a label, or set `aria-label`.',
+    '`required` (or `<Field required>`) blocks a native form submit until a plan is chosen.',
     'Give every plan a unique non-empty `id` and a `name`; the model is the plan `id`.',
     'Pass prices as numbers in major units and set `currency` and `locale`; never pass formatted strings.',
     'Keep `features` to about three short points; put the full comparison on a pricing page.',

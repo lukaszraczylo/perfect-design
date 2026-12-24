@@ -2,6 +2,7 @@
 import { computed, onMounted, useAttrs, useId, useSlots, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { provideFieldsetDisabled } from '../Field/useFieldContext'
 
 export interface FieldsetProps {
   /** Legend text. Use the `legend` slot for rich content. */
@@ -22,6 +23,8 @@ const slots = useSlots()
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
 const describedBy = computed(() => [hasDescription.value ? descriptionId : '', attrs['aria-describedby'] as string | undefined].filter(Boolean).join(' ') || undefined)
+
+provideFieldsetDisabled(() => !!props.disabled)
 
 const uid = useId()
 const descriptionId = `fieldset-${uid}-description`

@@ -14,7 +14,7 @@ const doc: ComponentDoc = {
     { name: 'description', type: 'string', description: 'Helper text under the legend; linked to the fieldset through `aria-describedby`.' },
     { name: 'variant', type: "'plain' | 'card' | 'filled' | 'divided'", default: "'plain'", description: '`card` adds border, radius, padding and card background; `filled` uses the secondary surface without a border; `divided` adds a top rule and padding only. Unknown values fall back to `plain`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Legend and description text size and the gap between fields (12px, 20px, 24px). Unknown values fall back to `md`.' },
-    { name: 'disabled', type: 'boolean', default: 'false', description: 'Native `disabled`: disables every control inside and dims the section.' },
+    { name: 'disabled', type: 'boolean', default: 'false', description: 'Native `disabled`: disables every control inside, including library controls built without form elements (Slider, FileDropzone), and dims the section.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [

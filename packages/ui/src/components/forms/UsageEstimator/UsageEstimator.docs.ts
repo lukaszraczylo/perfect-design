@@ -33,6 +33,8 @@ const doc: ComponentDoc = {
     { name: 'totalLabel', type: 'string', default: "'Estimated total'", description: 'Label of the total line, also used in the spoken update.' },
     { name: 'labels', type: 'Partial<UsageEstimatorLabels>', description: 'Rate hint text for i18n: `included` (default `{count} included`, `{count}` is replaced by the formatted number) and `graduated` (default `Graduated rates`). A surrounding `ConfigProvider` can set them as `usageEstimator.included` and `usageEstimator.graduated`; the prop wins. An empty value keeps the English default.' },
     { name: 'note', type: 'string', description: 'Disclaimer under the total, such as "Sample rates. Estimate only." Use the `note` slot for rich content.' },
+    { name: 'disabled', type: 'boolean', default: 'false', description: 'Locks every slider and number field. Also inherited from a surrounding Field or Fieldset.' },
+    { name: 'name', type: 'string', description: 'Form field name. Each quantity is posted as `name[dimensionId]`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Spacing, text size and control size. Unknown values fall back to `md`.' },
     { name: 'variant', type: "'card' | 'plain'", default: "'card'", description: '`card` is a bordered panel; `plain` has no surface. Unknown values fall back to `card`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element; wins over internal classes.' },
@@ -67,6 +69,13 @@ const doc: ComponentDoc = {
       state: () => ({ dimensions }),
     },
     {
+      title: 'In a form, locked while saving',
+      description: 'Quantities post as `usage[seats]`; `disabled` locks the controls.',
+      code: `<form class="max-w-md" @submit.prevent>
+  <UsageEstimator name="usage" disabled :dimensions="[{ id: 'seats', label: 'Seats', unit: 'seats', unitSingular: 'seat', max: 20, rate: 1 }]" note="Sample rate. Estimate only." />
+</form>`,
+    },
+    {
       title: 'Variant and sizes',
       description: '`plain` drops the panel. `sm` and `lg` change spacing, text and control size.',
       script: DIMENSIONS_SCRIPT,
@@ -96,6 +105,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a dimension `rate` (or a tier `rate`) is not a finite number of at least 0.',
   ],
   llmNotes: [
+    'Set `name` to post quantities with a native form and `disabled` while a plan change saves.',
     'Use UsageEstimator for usage-based pricing; use PlanPicker to choose a plan and RateCard or TieredPricing to list the rates.',
     'Give every dimension a unique `id`, a `label`, a `unit`, a `rate` and a `max`; set `step` so the slider moves in useful jumps.',
     'Set `unitSingular` ("seat") when `unit` is plural, so a per-unit rate reads "$5 / seat".',
