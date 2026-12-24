@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
+import { waitMounted } from './browser/lib.mjs'
 
 const args = process.argv.slice(2)
 const base = args.find((a) => a.startsWith('http')) ?? 'http://localhost:4311'
@@ -186,8 +187,8 @@ async function worker() {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: colorScheme }])
       const init = await page.evaluateOnNewDocument((s, co, su) => { if (location.protocol.startsWith('http')) localStorage.setItem('pd-theme', JSON.stringify({ mode: s, accent: 'default', corner: co, surface: su })) }, colorScheme, corner, surface)
       initIds.push(init.identifier)
-      await page.goto(`${base}${route}?eager`, { waitUntil: 'networkidle0', timeout: 30000 })
-      await page.waitForSelector('[data-testid=example-preview] *', { timeout: 10000 }).catch(() => {})
+      await page.goto(`${base}${route}?eager`, { waitUntil: 'load', timeout: 30000 })
+      await waitMounted(page)
       await page.addStyleTag({ content: STILL + inject })
       await page.evaluate(`window.__snap = (${snapshotFn.toString()})(); window.__state = ${stateOf.toString()}`)
       if (scheme === 'forced') {

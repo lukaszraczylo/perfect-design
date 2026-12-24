@@ -6,6 +6,7 @@
  * --sabotage adds an element with an unknown class to every page; the check must then fail (used by browser-tests.mjs).
  */
 import puppeteer from 'puppeteer-core'
+import { waitMounted } from './browser/lib.mjs'
 
 const args = process.argv.slice(2)
 const base = args.find((a) => a.startsWith('http')) ?? 'http://localhost:4311'
@@ -30,8 +31,8 @@ async function worker() {
   await page.setViewport({ width: 1280, height: 900 })
   while (queue.length) {
     const route = queue.shift()
-    await page.goto(`${base}${route}?eager`, { waitUntil: 'networkidle0', timeout: 45000 })
-    await page.waitForSelector('[data-testid=example-preview] *', { timeout: 8000 }).catch(() => {})
+    await page.goto(`${base}${route}?eager`, { waitUntil: 'load', timeout: 45000 })
+    await waitMounted(page)
     if (sabotage) await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div class="pd-sabotage-unstyled"></div>'))
     const found = await page.evaluate((hooks) => {
       const hook = new RegExp(hooks)

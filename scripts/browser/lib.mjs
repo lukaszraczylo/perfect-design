@@ -19,7 +19,12 @@ export function check(cond, message, selector = '') {
   if (!cond) throw new TestFailure(message, selector)
 }
 
-export const launch = () => puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] })
+/** Chrome through puppeteer, or `webkit` and `firefox` through Playwright behind the same calls. */
+export async function launch(engine = 'chrome') {
+  if (engine === 'chrome') return puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] })
+  const { launchEngine } = await import('./engines.mjs')
+  return launchEngine(engine)
+}
 
 /**
  * Opens a docs route in a fresh browser context (own localStorage) and waits until every live example is mounted.
@@ -31,7 +36,7 @@ export async function openRoute(browser, base, route, o = {}) {
   const page = await context.newPage()
   page.setDefaultTimeout(10000)
   // Parallel pages in a headless browser are not "focused" windows: without this, focus events never fire.
-  await (await page.createCDPSession()).send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  if (page.createCDPSession) await (await page.createCDPSession()).send('Emulation.setFocusEmulationEnabled', { enabled: true })
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => { if (['error', 'warn', 'warning'].includes(m.type())) errors.push(m.text()) })
@@ -49,6 +54,19 @@ export async function openRoute(browser, base, route, o = {}) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' })
   if (rtl) await page.evaluate(() => { document.documentElement.dir = 'rtl' })
   return { page, context, errors, close: () => context.close() }
+}
+
+/**
+ * Waits until the app has hydrated and every live example of the page is mounted. Pages without examples need no more than that.
+ * It replaces a wait for a quiet network, which costs half a second on every page.
+ */
+export async function waitMounted(page) {
+  await page.waitForSelector('h1', { timeout: 10000 })
+  await page.waitForFunction(() => {
+    const app = document.querySelector('#app')
+    const previews = [...document.querySelectorAll('[data-testid=example-preview]')]
+    return !!app?.__vue_app__ && document.fonts.status === 'loaded' && previews.every((e) => e.getAttribute('aria-busy') === 'false' && e.childElementCount > 0)
+  }, { timeout: 20000 })
 }
 
 /** Waits until at least one example is live and none is still loading. */

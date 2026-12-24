@@ -9,6 +9,9 @@ paths:
 
 # Documentation site and LLM files
 
+## Copied code must compile
+The Code tab, the Markdown version of a component page and `pnpm check:examples` use `docs/src/lib/example-source.ts`, which adds the imports that an example needs. Write the display `script` without imports from `@perfect-design/ui`, Vue or FontAwesome. Declare everything the template uses, never shorten data with `…`, and annotate types where TypeScript needs them. `pnpm check:examples --match DataTable` type-checks the examples of one component.
+
 ## Component docs (`<Name>.docs.ts`, default export `ComponentDoc` from `src/docs-types.ts`)
 - `name`, `group` (equals the folder), `subgroup`, `summary` (one sentence), `description` (when to use / not use; Markdown allowed), `props` (complete and accurate: `docs-contract.test.ts` compares with the runtime props), `slots`, `emits`, `parts` (compound sub-components), `a11y` (real keyboard map, roles, responsive behaviour), `requires` (enforced requirements, one sentence each), `llmNotes` (terse imperative rules), `related`, `replaces`.
 - **At least two examples**: a minimal one and a realistic one, plus one per variation. An example is a Vue template string (no `<template>` wrapper) mounted with every library component registered; use `state()` (and a display-only `script`) for reactive demos. Examples must mount warning-free, pass axe, satisfy the strict-mode contracts, and use only generic sample content, real routes (never `href="#"`), no remote images, and the right heading levels for a page that already has an `h1`/`h2`/`h3`.

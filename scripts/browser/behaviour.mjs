@@ -1,6 +1,6 @@
 /**
  * Real-browser behaviour tests: what jsdom cannot see (real layout, real pointers, real focus, real storage).
- *   node scripts/browser/behaviour.mjs <baseUrl> [--match substr] [--concurrency N] [--no-self-check]
+ *   node scripts/browser/behaviour.mjs <baseUrl> [--engine webkit|firefox] [--match substr] [--concurrency N] [--no-self-check]
  *
  * Every test drives the docs site, asserts real DOM or computed state, and carries a `sabotage`: a deliberate break of
  * the behaviour under test. The runner executes the test a second time with the sabotage applied and requires it to
@@ -15,6 +15,7 @@ const args = process.argv.slice(2)
 const base = (args.find((a) => a.startsWith('http')) ?? 'http://localhost:4399').replace(/\/$/, '')
 const flag = (name, d) => (args.includes(name) ? args[args.indexOf(name) + 1] : d)
 const match = flag('--match', '')
+const engine = flag('--engine', 'chrome')
 const concurrency = Number(flag('--concurrency', 5))
 const selfCheck = !args.includes('--no-self-check')
 
@@ -121,6 +122,8 @@ const EDGES = {
 async function collisionRun({ page, hook }, { trigger, content, open }) {
   const { w, h } = await inViewport(page)
   for (const [edge, pos] of Object.entries(EDGES)) {
+    // WebKit sends no pointerleave when the trigger moves away from a pointer that rests.
+    if (open === 'hover') await page.mouse.move(w / 2, h / 2)
     await page.evaluate((t, p) => { document.querySelector(t).style.cssText = `position:fixed;margin:0;z-index:2147483000;${p}` }, trigger, pos)
     await sleep(60)
     if (open === 'hover') await page.hover(trigger)
@@ -284,14 +287,18 @@ test({
     await hook('afterOpen')
     const seen = new Set()
     const inside = () => page.evaluate((s) => document.querySelector(s).contains(document.activeElement), content)
+    const comeBack = async () => { if (page.passesBrowserControls && !(await inside())) await page.keyboard.press('Tab') }
     for (let i = 0; i < 9; i++) {
       await page.keyboard.press('Tab')
+      await comeBack()
       check(await inside(), `Tab #${i + 1} moved focus out of the dialog to <${(await activeInfo(page)).tag.toLowerCase()}>`, content)
       seen.add(await page.evaluate(() => { const a = document.activeElement; return (a.dataset.slot ?? '') + '|' + (a.textContent ?? '').trim() + '|' + a.tagName }))
     }
     check(seen.size >= 3, `focus only visited ${seen.size} element(s) inside the dialog`, content)
     for (let i = 0; i < 9; i++) {
-      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift')
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab')
+      await comeBack()
+      await page.keyboard.up('Shift')
       check(await inside(), `Shift+Tab #${i + 1} moved focus out of the dialog`, content)
     }
   },
@@ -452,8 +459,10 @@ for (const rtl of [false, true]) {
       await until(page, 'dragging towards the end side widens the first panel', handle, (w) => document.querySelector('[data-slot=resizable-panel]').getBoundingClientRect().width > w + 20, startWidth)
       const afterDrag = await valueNow(page, handle)
       check(afterDrag > startValue, `aria-valuenow did not grow after the drag (${startValue} to ${afterDrag})`, handle)
+      // The drag left pointer focus, which Safari and Firefox show without a ring: leave and return with the keyboard.
       await page.focus(handle)
-      await page.keyboard.press('Shift')
+      await page.keyboard.press('Tab')
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift')
       await expectFocusRing(page, handle)
       await page.keyboard.press(rtl ? 'ArrowLeft' : 'ArrowRight')
       await until(page, 'the arrow towards the end side grows the first panel', handle, (v) => Number(document.querySelector('[data-slot=resizable-handle]').getAttribute('aria-valuenow')) > v, afterDrag)
@@ -676,7 +685,7 @@ if (missing.length) {
   process.exit(1)
 }
 
-const browser = await launch()
+const browser = await launch(engine)
 async function execute(t, sabotaged) {
   let o
   try {
@@ -730,5 +739,5 @@ for (const r of results.sort((a, b) => a.t.route.localeCompare(b.t.route))) {
   console.log(`${tag.padEnd(5)} ${r.t.route} :: ${r.label}${r.selfChecked && !bad ? '  (negative self-check ok)' : ''}  ${(r.ms / 1000).toFixed(1)}s`)
   if (bad) console.log(`        selector: ${bad.selector || '-'}\n        ${bad.message}`)
 }
-console.log(`\n${results.length - failed}/${results.length} behaviour tests passed${selfCheck ? ' (each proven able to fail)' : ''}.`)
+console.log(`\n${results.length - failed}/${results.length} behaviour tests passed in ${engine}${selfCheck ? ' (each proven able to fail)' : ''}.`)
 process.exit(failed ? 1 : 0)

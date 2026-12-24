@@ -12,6 +12,7 @@
     "test:coverage": "pnpm --filter @perfect-design/ui test:coverage",
     "typecheck": "pnpm --filter @perfect-design/ui typecheck && pnpm --filter docs typecheck",
     "check:consumer": "node scripts/check-consumer.mjs",
+    "check:examples": "tsx scripts/check-examples.ts",
     "check:consumer:peers": "node scripts/check-consumer.mjs --peers min && node scripts/check-consumer.mjs --peers latest",
     "generate:llms": "tsx scripts/generate-llms.ts",
     "test:browser": "node scripts/browser-tests.mjs",
@@ -21,6 +22,7 @@
     "axe-core": "^4.14.0",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "13.6.0",
+    "playwright": "^1.66.1",
     "puppeteer-core": "^25.17.0",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3"

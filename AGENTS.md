@@ -22,6 +22,7 @@ Library: `packages/ui` (`@perfect-design/ui`). Docs website: `docs/`. Machine-re
 @import "@perfect-design/ui/fonts.css"; /* optional font families: <html data-font="serif"> */
 @import "@perfect-design/ui/corners.css"; /* optional corner shape: <html data-corner="squircle"> */
 @import "@perfect-design/ui/surfaces.css"; /* optional glass for floating layers: <html data-surface="glass"> */
+@import "@perfect-design/ui/print.css"; /* optional print styles; data-print="hide" keeps an element off paper */
 @source "../node_modules/@perfect-design/ui/dist"; /* REQUIRED so Tailwind sees the component classes */
 ```
 ```ts
@@ -100,6 +101,8 @@ The standard is WCAG 2.2 AA, a responsive layout that reflows at 320px, Lighthou
 | Lighthouse | `node scripts/lighthouse.mjs <url> [paths...]` | Performance, accessibility, best practices, SEO and Agentic Browsing (llms.txt, ARD manifest) on mobile and desktop |
 | Agent discovery files | `pnpm generate:llms` then `pnpm --filter docs test` | `llms.txt` (H1, links, every component) and `/.well-known/ard.json` validated with Lighthouse's own ARD conformance code |
 | Browser behaviour tests | `node scripts/browser/behaviour.mjs <url> [--match substr]` (also run by `pnpm test:browser`) | Real pointers, focus and layout: Tooltip opens on hover/focus and closes on leave/Escape; Popover, HoverCard and DropdownMenu stay inside the viewport at 320 and 1280px near every edge; Accordion, FAQ and Tabs focus order, roving and focus ring; Dialog focus trap, Escape and focus return; Sheet and Select scroll lock; Slider and ResizablePanels pointer, keyboard and RTL; Combobox typeahead and keyboard selection; Toast close button, Escape and focus return; ThemeToggle, StylePicker and AccentPicker set `<html>` attributes and persist across a reload; Button targets are at least 24px in every style pack. Every test also runs against a sabotaged page and must fail there |
+| Safari and Firefox engines | `pnpm test:browser --only behaviour --engine webkit` or `firefox` | The browser behaviour tests, through Playwright |
+| Examples compile | `pnpm check:examples [--match DataTable]` | Type-checks every docs example as the complete component that the Code tab shows |
 | Browser state check | `node scripts/state-check.mjs <url>` | Controls toggle, the state is visible, and focus is visible, in light and dark |
 | Slop guard | `pnpm test` (`src/__tests__/slop.test.ts`) | The mechanical rules of `LLMSlop.md` |
 | Static docs build | `pnpm --filter docs build` then `pnpm --filter docs preview` | Server-renders every route to HTML (hydrated in the browser), serves like a static host |

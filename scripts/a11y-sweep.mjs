@@ -1,9 +1,10 @@
 /**
  * Accessibility + responsiveness sweep of the built docs site.
- *   node scripts/a11y-sweep.mjs [baseUrl] [--limit N] [--match substr | --routes /a,/b] [--style workbench] [--corner squircle] [--surface glass] [--rtl] [--out file]
+ *   node scripts/a11y-sweep.mjs [baseUrl] [--limit N] [--match substr | --routes /a,/b] [--style workbench] [--corner squircle] [--surface glass] [--rtl] [--shard 1/3] [--out file]
  *   --style applies a style pack (data-style) to every page, to audit a pack across the whole site.
  *   --corner and --surface do the same for data-corner and data-surface.
  * For every route × viewport × colour scheme: axe-core (WCAG 2.0/2.1/2.2 A+AA + best-practice) and a horizontal-overflow check.
+ * --shard checks one part of the pages, so that several runners can share the work.
  * --rtl mirrors every page (dir=rtl) and also checks that SVG labels are not cut off and that the Left arrow moves
  * forward in horizontal tab lists.
  * Examples are forced live with ?eager so the live demos are audited, not just the page shell.
@@ -13,6 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import puppeteer from 'puppeteer-core'
+import { waitMounted } from './browser/lib.mjs'
 
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
@@ -25,11 +27,16 @@ const surface = args.includes('--surface') ? args[args.indexOf('--surface') + 1]
 const rtl = args.includes('--rtl')
 const match = args.includes('--match') ? args[args.indexOf('--match') + 1] : ''
 const only = args.includes('--routes') ? args[args.indexOf('--routes') + 1].split(',') : null
+const [shard, shards] = (args.includes('--shard') ? args[args.indexOf('--shard') + 1] : '1/1').split('/').map(Number)
+if (!(shard >= 1 && shard <= shards)) {
+  console.error('--shard must look like 2/3')
+  process.exit(2)
+}
 const reportFile = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'reports/a11y-sweep.json'
 // The prerender writes sitemap.xml from the router's own lists, so the sweep audits exactly the pages that ship.
 const sitemap = await fetch(new URL('/sitemap.xml', base)).then((r) => (r.ok ? r.text() : ''))
 const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
-  .filter((r) => (only ? only.includes(r) : r.includes(match))).slice(0, limit)
+  .filter((r) => (only ? only.includes(r) : r.includes(match))).slice(0, limit).filter((_, i) => i % shards === shard - 1)
 
 const VIEWPORTS = [{ name: 'phone-320', width: 320, height: 640, isMobile: true, hasTouch: true }, { name: 'tablet-768', width: 768, height: 1024 }, { name: 'desktop-1280', width: 1280, height: 800 }]
 const SCHEMES = ['light', 'dark']
@@ -88,8 +95,8 @@ async function worker() {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }])
       const init = await page.evaluateOnNewDocument((s, st, co, su) => { if (location.protocol.startsWith('http')) localStorage.setItem('pd-theme', JSON.stringify({ mode: s, accent: 'default', style: st, corner: co, surface: su })) }, scheme, stylePack, corner, surface)
       initIds.push(init.identifier)
-      await page.goto(`${base}${route}${route.includes('?') ? '&' : '?'}eager`, { waitUntil: 'networkidle0', timeout: 30000 })
-      await page.waitForSelector('h1', { timeout: 10000 })
+      await page.goto(`${base}${route}${route.includes('?') ? '&' : '?'}eager`, { waitUntil: 'load', timeout: 30000 })
+      await waitMounted(page)
       await new Promise((r) => setTimeout(r, 250))
       // Colour transitions (150ms) must not run while axe samples colours, or it measures half-way values.
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' })
