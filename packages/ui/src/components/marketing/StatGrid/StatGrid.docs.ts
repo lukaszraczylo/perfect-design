@@ -85,6 +85,11 @@ const doc: ComponentDoc = {
     {
       title: 'Currency, percent and compact values',
       description: 'Each item takes `Intl.NumberFormat` options.',
+      script: `const items = [
+  { value: 1234.5, label: 'Sample amount', formatOptions: { style: 'currency', currency: 'EUR' } },
+  { value: 0.25, label: 'Sample share', formatOptions: { style: 'percent' } },
+  { value: 1500, label: 'Sample calls', formatOptions: { notation: 'compact' } },
+]`,
       code: `<StatGrid :columns="3" locale="de-DE" :items="items" />`,
       state: () => ({ items: [{ value: 1234.5, label: 'Sample amount', formatOptions: { style: 'currency', currency: 'EUR' } }, { value: 0.25, label: 'Sample share', formatOptions: { style: 'percent' } }, { value: 1500, label: 'Sample calls', formatOptions: { notation: 'compact' } }] }),
     },

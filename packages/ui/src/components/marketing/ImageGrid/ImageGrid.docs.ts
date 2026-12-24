@@ -101,6 +101,7 @@ const doc: ComponentDoc = {
     {
       title: 'Ids and a translated fallback',
       description: 'An `id` keeps a reveal on its image when two images share a `src`.',
+      script: `const images = [{ id: 'first', src: '', alt: '' }]`,
       code: `<ImageGrid :images="images" :labels="{ unavailable: 'Kein Bild' }" blurred revealable />`,
       state: () => ({ images: [{ id: 'first', src: '', alt: '' }] }),
     },

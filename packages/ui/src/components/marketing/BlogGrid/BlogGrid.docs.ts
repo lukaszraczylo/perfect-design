@@ -101,6 +101,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Translated cards',
+      script: `const items = [{ title: 'Sample post', readTime: 3 }]`,
       code: `<BlogGrid locale="de-DE" :labels="{ readTime: '{count} Min. Lesezeit' }" :items="items" />`,
       state: () => ({ items: [{ title: 'Sample post', readTime: 3 }] }),
     },

@@ -80,6 +80,7 @@ const doc: ComponentDoc = {
     {
       title: 'Remembered package manager',
       description: 'Pick a tab once and every block with the same key shows it.',
+      script: `const tabs = [{ label: 'pnpm', code: 'pnpm add @perfect-design/ui' }, { label: 'npm', code: 'npm install @perfect-design/ui' }]`,
       code: `<InstallTabs storage-key="docs-package-manager" :tabs="tabs" />`,
       state: () => ({ tabs: [{ label: 'pnpm', code: 'pnpm add @perfect-design/ui' }, { label: 'npm', code: 'npm install @perfect-design/ui' }] }),
     },

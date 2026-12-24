@@ -86,6 +86,7 @@ const doc: ComponentDoc = {
     {
       title: 'Stable ids',
       description: 'With an `id` the open state survives a change of the question text.',
+      script: `const items = [{ id: 'billing', q: 'When is the sample plan billed?', a: 'Sample answer: once a month.' }]`,
       code: `<FaqList :items="items" :default-open="[0]" />`,
       state: () => ({ items: [{ id: 'billing', q: 'When is the sample plan billed?', a: 'Sample answer: once a month.' }] }),
     },
