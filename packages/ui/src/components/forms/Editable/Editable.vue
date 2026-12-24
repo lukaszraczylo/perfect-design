@@ -1,10 +1,24 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type HTMLAttributes, type InputHTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
 import { useAnnouncer, useFieldLabelId } from '../TimeInput/announce'
 import { EDITABLE_SIZES, EDITABLE_VARIANTS, editableVariants, type EditableSize, type EditableVariant } from './variants'
+
+export interface EditableLabels {
+  /** Announced and shown while `save` is running. */
+  saving: string
+  /** Shown when `save` fails without an `Error` message. */
+  saveFailed: string
+  /** Shown when `validate` returns `false`. */
+  invalid: string
+}
+
+const DEFAULT_LABELS: EditableLabels = { saving: 'Saving', saveFailed: 'Could not save', invalid: 'Not a valid value' }
 
 export interface EditableProps {
   modelValue?: string | null
@@ -34,6 +48,20 @@ export interface EditableProps {
   savedLabel?: string
   /** Spoken after the draft is discarded. */
   cancelledLabel?: string
+  /** Longest text the editor accepts. */
+  maxlength?: number
+  /** Keyboard hint of the editor, for example `email` or `numeric`. */
+  inputmode?: InputHTMLAttributes['inputmode']
+  /** Native autocomplete token of the editor. */
+  autocomplete?: string
+  /** Form field name. A hidden input submits the committed value. */
+  name?: string
+  /** Checks a changed draft before it is committed. A string or `false` rejects it and keeps the editor open. */
+  validate?: (value: string) => string | boolean | null | undefined
+  /** Persists a changed draft. While its promise is pending the editor is read-only; a rejection keeps it open with the error. */
+  save?: (value: string) => unknown
+  /** Text of the pending and error states. */
+  labels?: Partial<EditableLabels>
   class?: HTMLAttributes['class']
 }
 
@@ -45,6 +73,7 @@ const props = withDefaults(defineProps<EditableProps>(), {
   variant: 'plain',
   savedLabel: 'Saved',
   cancelledLabel: 'Changes discarded',
+  autocomplete: 'off',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -54,15 +83,35 @@ const emit = defineEmits<{
   cancel: [value: string]
   /** Edit mode entered. */
   edit: []
+  /** `save` failed; payload is what it threw. */
+  'save-error': [error: unknown]
 }>()
 
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 
-const value = ref(props.modelValue ?? '')
+const initial = props.modelValue ?? ''
+const value = ref(initial)
 watch(() => props.modelValue, (v) => (value.value = v ?? ''))
 
+const settle = useRejectableModel(() => props.modelValue, value, '')
+const root = ref<HTMLElement | null>(null)
+useFormReset(root, () => {
+  if (value.value === initial) return
+  value.value = initial
+  emit('update:modelValue', initial)
+  settle()
+})
+
+const configured = useConfigLabels('editable', DEFAULT_LABELS)
+const label = (key: keyof EditableLabels) => props.labels?.[key] || configured.value[key]
+
 const editing = ref(false)
+const pending = ref(false)
+const error = ref('')
+const errorId = `editable-error-${useId()}`
 const draft = ref('')
+/** The value the editor opened with: an untouched draft must not overwrite a newer one. */
+let base = ''
 const field = ref<HTMLInputElement | HTMLTextAreaElement | null>(null)
 const preview = ref<HTMLElement | null>(null)
 const labelId = useFieldLabelId(() => control.id.value, preview)
@@ -82,7 +131,8 @@ onBeforeUnmount(() => (alive = false))
 
 function edit() {
   if (locked.value || editing.value) return
-  draft.value = value.value
+  draft.value = base = value.value
+  error.value = ''
   editing.value = true
   emit('edit')
   void nextTick(() => {
@@ -106,33 +156,85 @@ function onPreviewFocus() {
   if (props.activationMode === 'focus' && !suppressFocusEdit) edit()
 }
 
-function submit(refocus = false) {
-  if (!editing.value) return
+function finish(next: string, refocus: boolean) {
   editing.value = false
-  const next = draft.value
   if (next !== value.value) {
     value.value = next
     emit('update:modelValue', next)
+    settle()
   }
   emit('submit', next)
   announce(`${props.savedLabel}${next ? `: ${next}` : ''}`)
   if (refocus) restoreFocus()
 }
 
+function fail(reason: unknown) {
+  error.value = (reason instanceof Error && reason.message) || label('saveFailed')
+  emit('save-error', reason)
+}
+
+async function settleSave(result: PromiseLike<unknown>, next: string) {
+  pending.value = true
+  announce(label('saving'))
+  try {
+    await result
+  } catch (reason) {
+    pending.value = false
+    fail(reason)
+    return
+  }
+  pending.value = false
+  // Focus moves back to the preview only if the user has not left the editor in the meantime.
+  if (alive) finish(next, document.activeElement === field.value)
+}
+
+function submit(refocus = false) {
+  if (!editing.value || pending.value) return
+  const next = draft.value === base ? value.value : draft.value
+  if (next !== value.value) {
+    const verdict = props.validate?.(next)
+    if (verdict === false || (typeof verdict === 'string' && verdict)) {
+      error.value = verdict || label('invalid')
+      return
+    }
+    if (props.save) {
+      let result: unknown
+      try {
+        result = props.save(next)
+      } catch (reason) {
+        fail(reason)
+        return
+      }
+      if (typeof (result as PromiseLike<unknown> | undefined)?.then === 'function') {
+        void settleSave(result as PromiseLike<unknown>, next)
+        return
+      }
+    }
+  }
+  finish(next, refocus)
+}
+
 function cancel(refocus = false) {
-  if (!editing.value) return
+  if (!editing.value || pending.value) return
   editing.value = false
   emit('cancel', value.value)
   announce(props.cancelledLabel)
   if (refocus) restoreFocus()
 }
 
+function onFieldInput(e: Event) {
+  draft.value = (e.target as HTMLInputElement | HTMLTextAreaElement).value
+  error.value = ''
+}
+
 function onFieldKeydown(e: KeyboardEvent) {
+  // Keys that drive an IME (Escape cancels the candidate) are not editor commands.
+  if (e.isComposing || e.keyCode === 229) return
   if (e.key === 'Escape') {
     e.preventDefault()
     return cancel(true)
   }
-  if (e.key !== 'Enter' || e.isComposing || props.submitMode === 'blur') return
+  if (e.key !== 'Enter' || props.submitMode === 'blur') return
   if (props.multiline && !(e.shiftKey || e.ctrlKey || e.metaKey)) return
   e.preventDefault()
   submit(true)
@@ -156,9 +258,13 @@ const fieldAttrs = computed(() => ({
   id: control.id.value,
   placeholder: props.placeholder,
   'aria-label': props.ariaLabel,
-  autocomplete: 'off',
-  'aria-describedby': control.describedBy.value,
-  'aria-invalid': control.invalid.value ? ('true' as const) : undefined,
+  autocomplete: props.autocomplete,
+  maxlength: props.maxlength,
+  inputmode: props.inputmode,
+  readonly: pending.value || undefined,
+  'aria-busy': pending.value ? ('true' as const) : undefined,
+  'aria-describedby': [control.describedBy.value, error.value ? errorId : ''].filter(Boolean).join(' ') || undefined,
+  'aria-invalid': control.invalid.value || error.value ? ('true' as const) : undefined,
   required: control.required.value || undefined,
 }))
 const isEmpty = computed(() => value.value === '')
@@ -177,7 +283,7 @@ const rootClasses = computed(() => cn('block w-full min-w-0', props.class))
 </script>
 
 <template>
-  <div data-slot="editable" :data-editing="editing ? '' : undefined" :data-disabled="control.disabled.value ? '' : undefined" :class="rootClasses">
+  <div ref="root" data-slot="editable" :data-editing="editing ? '' : undefined" :data-pending="pending ? '' : undefined" :data-invalid="error ? '' : undefined" :data-disabled="control.disabled.value ? '' : undefined" :class="rootClasses">
     <textarea
       v-if="editing && multiline"
       ref="field"
@@ -186,7 +292,7 @@ const rootClasses = computed(() => cn('block w-full min-w-0', props.class))
       :value="draft"
       :rows="rows"
       :class="cn(editableVariants({ ...look, state: 'editing' }), 'resize-y')"
-      @input="draft = ($event.target as HTMLTextAreaElement).value"
+      @input="onFieldInput"
       @keydown="onFieldKeydown"
       @blur="onBlur"
     />
@@ -199,7 +305,7 @@ const rootClasses = computed(() => cn('block w-full min-w-0', props.class))
       v-bind="fieldAttrs"
       :value="draft"
       :class="editableVariants({ ...look, state: 'editing' })"
-      @input="draft = ($event.target as HTMLInputElement).value"
+      @input="onFieldInput"
       @keydown="onFieldKeydown"
       @blur="onBlur"
     />
@@ -222,6 +328,9 @@ const rootClasses = computed(() => cn('block w-full min-w-0', props.class))
       @focus="onPreviewFocus"
       @keydown="onPreviewKeydown"
     >{{ isEmpty ? placeholder : value }}</span>
+    <span v-if="pending" data-slot="editable-pending" aria-hidden="true" class="mt-1 block text-xs text-muted-foreground">{{ label('saving') }}</span>
+    <span v-if="editing && error" :id="errorId" data-slot="editable-error" role="alert" class="mt-1 block text-xs text-destructive">{{ error }}</span>
+    <input v-if="name" data-slot="editable-form-input" type="hidden" :name="name" :value="value" :disabled="control.disabled.value || undefined" />
     <span data-slot="editable-status" role="status" class="sr-only">{{ status }}</span>
   </div>
 </template>

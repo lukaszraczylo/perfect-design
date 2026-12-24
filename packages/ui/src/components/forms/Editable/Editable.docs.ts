@@ -26,6 +26,13 @@ const doc: ComponentDoc = {
     { name: 'savedLabel', type: 'string', default: "'Saved'", description: 'Spoken after a commit through a polite live region (`Saved: <text>`).' },
     { name: 'cancelledLabel', type: 'string', default: "'Changes discarded'", description: 'Spoken after the draft is discarded.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root; wins over internal classes.' },
+    { name: 'maxlength', type: 'number', description: 'Native maxlength of the editor.' },
+    { name: 'inputmode', type: 'string', description: 'Native inputmode of the editor, for example `email` or `numeric`.' },
+    { name: 'autocomplete', type: 'string', default: "'off'", description: 'Native autocomplete token of the editor.' },
+    { name: 'name', type: 'string', description: 'A hidden input submits the committed value under this name. A form reset restores the initial value and emits it.' },
+    { name: 'validate', type: '(value: string) => string | boolean | null | undefined', description: 'Runs on a changed draft. A string (the message) or `false` rejects it and keeps the editor open.' },
+    { name: 'save', type: '(value: string) => unknown', description: 'Persists a changed draft. While its promise is pending the editor is read-only and `update:modelValue` waits. A rejection keeps the editor open, shows the `Error` message and emits `save-error`.' },
+    { name: 'labels', type: 'Partial<{ saving, saveFailed, invalid }>', default: "'Saving', 'Could not save', 'Not a valid value'", description: 'Pending and error text. A ConfigProvider can set `editable.saving`, `editable.saveFailed` and `editable.invalid`.' },
   ],
   emits: [
     { name: 'update:modelValue', payload: '[value: string]', description: 'Emitted on commit when the text changed.' },
@@ -42,6 +49,21 @@ const doc: ComponentDoc = {
   <p class="text-sm text-muted-foreground">Saved: {{ title }}</p>
 </div>`,
       state: () => ({ title: ref('Quarterly report') }),
+    },
+    {
+      title: 'Validate and save',
+      description: 'A changed draft is checked, then saved. The editor stays open while saving and after an error.',
+      script: `const slug = ref('sample-project')
+const check = (v: string) => (v.includes(' ') ? 'Use hyphens, not spaces' : true)
+const save = (v: string) => new Promise<void>((done, fail) => setTimeout(() => (v === 'taken' ? fail(new Error('That name is taken')) : done()), 800))`,
+      code: `<div class="w-64">
+  <Editable v-model="slug" aria-label="Project slug" variant="outline" :validate="check" :save="save" />
+</div>`,
+      state: () => ({
+        slug: ref('sample-project'),
+        check: (v: string) => (v.includes(' ') ? 'Use hyphens, not spaces' : true),
+        save: (v: string) => new Promise<void>((done, fail) => setTimeout(() => (v === 'taken' ? fail(new Error('That name is taken')) : done()), 800)),
+      }),
     },
     {
       title: 'Multiline',
@@ -112,7 +134,8 @@ const doc: ComponentDoc = {
   llmNotes: [
     'Use Editable for inline rename/caption patterns, not for regular form fields (use Input/Textarea).',
     'Always provide `aria-label` or a Field label (an `aria-labelledby` on the root does not reach the control); add `placeholder` so empty values stay clickable.',
-    'Use `v-model`; listen to `submit`/`cancel` for side effects like API calls.',
+    'Use `v-model`; pass server writes to `save` so the editor shows pending and error states, and input checks to `validate`.',
+    'Set `maxlength`, `inputmode` and `name` as props; they reach the editor or a hidden form input.',
     'Use `variant="plain"` for titles that should read as text, `outline` or `filled` when the value must look editable at rest, `underline` inside dense forms. `size` also takes `xs`.',
     'Use `multiline` for long text: plain Enter inserts a newline, Shift/Ctrl+Enter saves.',
   ],

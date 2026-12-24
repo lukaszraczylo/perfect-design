@@ -48,7 +48,7 @@ describe('Editable', () => {
   })
 
   it('Enter submits: emits update:modelValue and submit, returns to preview and refocuses it', async () => {
-    const w = mountAttached({ modelValue: 'a' })
+    const w: W = mountAttached({ modelValue: 'a', 'onUpdate:modelValue': (v: string) => w.setProps({ modelValue: v }) })
     await start(w)
     await typeIn(w, 'b')
     await field(w).trigger('keydown', { key: 'Enter' })
@@ -120,7 +120,7 @@ describe('Editable', () => {
   })
 
   it('can submit an empty string (clears the value)', async () => {
-    const w = mount(Editable, { props: { modelValue: 'a', placeholder: 'empty' } })
+    const w: W = mount(Editable, { props: { modelValue: 'a', placeholder: 'empty', 'onUpdate:modelValue': (v: string) => w.setProps({ modelValue: v }) } })
     await start(w)
     await typeIn(w, '')
     await field(w).trigger('keydown', { key: 'Enter' })

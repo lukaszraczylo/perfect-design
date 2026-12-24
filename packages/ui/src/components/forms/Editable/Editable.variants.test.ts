@@ -177,7 +177,7 @@ describe('Editable variations', () => {
 
   describe('behaviour does not change', () => {
     it.each(EDITABLE_VARIANTS)('%s: click edits, Enter saves, Escape cancels', async (variant) => {
-      const w = make({ variant })
+      const w: W = make({ variant, 'onUpdate:modelValue': (v: string) => w.setProps({ modelValue: v }) })
       await edit(w)
       await field(w).setValue('New title')
       await field(w).trigger('keydown', { key: 'Enter' })
