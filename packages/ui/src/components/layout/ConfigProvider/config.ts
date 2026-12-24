@@ -1,6 +1,7 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { mergeLabels, pluralKeys } from '../../../lib/plural'
+import { mergeLabels, pluralKeys, type PluralSuffix } from '../../../lib/plural'
 import type { Size } from '../../../lib/types'
+import type { CONFIG_LABEL_KEYS } from './labelKeys'
 
 /** Text direction: `auto` lets the browser pick from the first strong character of the content. */
 export type ConfigDir = 'ltr' | 'rtl' | 'auto'
@@ -13,32 +14,10 @@ export const CONFIG_REDUCED_MOTION: readonly ConfigReducedMotion[] = ['user', 'r
 export const CONFIG_SIZES: readonly Size[] = ['xs', 'sm', 'md', 'lg', 'xl']
 export const CONFIG_DENSITIES: readonly ConfigDensity[] = ['default', 'compact', 'comfortable']
 
+type LabelName<N extends string> = N extends `${infer Name}*` ? Name | `${Name}${PluralSuffix}` : N
+
 /** Built-in strings a provider can translate. Keys are `<component>.<string>`. */
-export type ConfigLabelKey =
-  | 'pagination.nav'
-  | 'pagination.first'
-  | 'pagination.previous'
-  | 'pagination.next'
-  | 'pagination.last'
-  | 'pagination.page'
-  | 'pagination.summary'
-  | 'datePicker.placeholder'
-  | 'datePicker.clear'
-  | 'datePicker.required'
-  | 'datePicker.dialog'
-  | 'confirmDialog.confirm'
-  | 'confirmDialog.cancel'
-  | 'confirmDialog.defaultTitle'
-  | 'confirmDialog.error'
-  | 'link.externalHint'
-  | 'heatmap.less'
-  | 'heatmap.more'
-  | 'usageEstimator.included'
-  | 'dialog.close'
-  | 'command.noResults'
-  | 'command.results'
-  | 'command.resultsOne'
-  | 'usageEstimator.graduated'
+export type ConfigLabelKey = { [P in keyof typeof CONFIG_LABEL_KEYS]: `${P}.${LabelName<(typeof CONFIG_LABEL_KEYS)[P][number]>}` }[keyof typeof CONFIG_LABEL_KEYS]
 
 export type ConfigLabels = Partial<Record<ConfigLabelKey, string>> & { [key: string]: string | undefined }
 
