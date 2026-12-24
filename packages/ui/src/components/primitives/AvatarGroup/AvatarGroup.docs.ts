@@ -18,10 +18,16 @@ const doc: ComponentDoc = {
     { name: 'density', type: "'compact' | 'default' | 'loose'", default: "'default'", description: 'Stacked: overlap amount (compact overlaps more, loose less). Spaced: gap of 4px, 8px or 12px. Unknown values fall back to default.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Element to render.' },
     { name: 'blurred', type: 'boolean', description: 'Privacy blur on every avatar (image and initials). The `+N` count is not blurred. Wins over `ConfigProvider blurMedia`; an Avatar with its own `blurred` keeps it, true or false.' },
+    { name: 'labels', type: 'Partial<AvatarGroupLabels>', description: 'Name of the `+N` bubble: `more` with `{count}`, plus plural forms such as `moreOne`. ConfigProvider key: avatarGroup.more.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'default', description: '`Avatar` children. Fragments from v-for are flattened and v-if=false nodes ignored when counting for `max`.' }],
   examples: [
+    {
+      title: 'Translated overflow',
+      description: 'The labels prop names the +N bubble.',
+      code: `<AvatarGroup :max="1" aria-label="Sample authors" :labels="{ more: '{count} others' }" :items="[{ name: 'Author One' }, { name: 'Author Two' }]" />`,
+    },
     {
       title: 'Items with overflow',
       code: `<AvatarGroup
@@ -96,6 +102,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an item (or a slotted Avatar) has neither `name` nor `alt`, because every avatar must say who it is.',
   ],
   llmNotes: [
+    'Translate the `+N` bubble with `labels.more` or a ConfigProvider.',
     'Use `blurred` for privacy (screen sharing, demos). The `+N` bubble stays readable.',
     'Prefer `items` for data-driven lists, slot children when avatars need extra props.', 'Set `max` so long lists do not overflow the layout.', 'Give the group an aria-label.', 'Use layout="spaced" when avatars carry status dots or rings, or in narrow containers; keep the default stacked layout for compact "who is here" rows.'],
   replaces: ['ad-hoc overlapping avatar stacks'],

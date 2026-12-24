@@ -6,6 +6,8 @@ import { useMediaBlur } from '../../../lib/media-blur'
 import type { BaseProps } from '../../../lib/types'
 import Avatar from '../Avatar/Avatar.vue'
 import { avatarGroupKey } from '../Avatar/context'
+import { mergeLabels, pluralText, type PluralLabel } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { avatarVariants, type AvatarShape, type AvatarSize, type AvatarStatus } from '../Avatar/variants'
 import { flattenVNodes } from './flatten'
 import { avatarGroupVariants, type AvatarGroupDensity, type AvatarGroupLayout } from './variants'
@@ -17,6 +19,8 @@ export interface AvatarGroupItem {
   fallback?: string
   status?: AvatarStatus
 }
+
+export type AvatarGroupLabels = PluralLabel<'more'>
 
 export interface AvatarGroupProps extends BaseProps {
   /** Avatars as data. Rendered before any slotted Avatar children. */
@@ -31,6 +35,8 @@ export interface AvatarGroupProps extends BaseProps {
   layout?: AvatarGroupLayout
   /** Stacked: how far the avatars overlap. Spaced: the gap between them. `compact`, `default` or `loose`. */
   density?: AvatarGroupDensity
+  /** Name of the `+N` bubble: `more` with `{count}`, plus optional plural forms (`moreOne`). */
+  labels?: Partial<AvatarGroupLabels>
   as?: PrimitiveProps['as']
 }
 
@@ -39,6 +45,9 @@ const slots = useSlots()
 
 provide(avatarGroupKey, { size: () => props.size, shape: () => props.shape, blurred: () => props.blurred })
 const blurred = useMediaBlur(() => props.blurred)
+const config = useConfig()
+const DEFAULT_LABELS: AvatarGroupLabels = { more: '{count} more' }
+const configLabels = useConfigLabels('avatarGroup', DEFAULT_LABELS, ['more'])
 
 const SIZES: readonly AvatarSize[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl']
 const SHAPES: readonly AvatarShape[] = ['circle', 'rounded', 'square']
@@ -64,7 +73,7 @@ const Content = () => {
         {
           'data-slot': 'avatar-group-overflow',
           role: 'img',
-          'aria-label': `${hidden} more`,
+          'aria-label': pluralText(mergeLabels(configLabels.value, props.labels, ['more']), 'more', hidden, config.value.locale ?? 'en'),
           class: cn(avatarVariants({ size: size.value, shape: shape.value }), 'tabular-nums'),
         },
         `+${hidden}`,
