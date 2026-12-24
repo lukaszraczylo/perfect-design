@@ -34,6 +34,9 @@ const doc: ComponentDoc = {
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown when there are no measures.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The chart then fills its container (1 unit = 1 CSS px).' },
     { name: 'height', type: 'number', description: 'Total viewBox height. Overrides the height that follows `size` and the number of measures: bands thicken (up to twice the size) and rows spread to fill it.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -132,6 +135,17 @@ const doc: ComponentDoc = {
       title: 'Empty',
       code: `<BulletChart label="Sample data: no measures" :bullets="[]" empty-text="No measures yet" />`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<BulletChart
+  label="Sample targets"
+  :bullets="[{ label: 'Revenue', value: 750, target: 900, ranges: [500, 800, 1000] }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'The chart is one `role="img"` SVG named by `label`, `title`, `aria-label` or `aria-labelledby`; an automatic summary ("Bullet chart: 3 measures") is only the fallback when strict mode is off.',
@@ -154,6 +168,7 @@ const doc: ComponentDoc = {
     'Use `variant="vertical"` for a few measures side by side, `horizontal` for a list.',
     'Use `max` on a measure to fix its scale end; a larger value is clamped and marked.',
     'Do not use a BulletChart for a time series (LineChart) or a share of a whole (DonutChart).',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['hand-rolled progress bars with target lines', 'custom SVG bullet graphs'],
 }

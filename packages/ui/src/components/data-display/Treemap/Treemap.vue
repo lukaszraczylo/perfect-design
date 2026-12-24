@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, getCurrentInstance, ref, useId } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
-import { formatNumber, r2 } from '../_chart/chartMath'
-import { dimension, estimateTextWidth, oneOf, plural, truncateLabel } from '../_chart/chartKit'
+import { r2 } from '../_chart/chartMath'
+import { dimension, estimateTextWidth, oneOf, truncateLabel } from '../_chart/chartKit'
 import { seriesTone, toneClasses, type ChartTone } from '../_chart/tones'
 import { useChartContract } from '../_chart/chartContract'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartLegend from '../_chart/ChartLegend.vue'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
+import { isolate } from '../_chart/chartText'
 import { headerFor, inset, layoutTree, normalizeDepth, normalizeTree, type Box, type TreeNode } from './treemapLayout'
 import { TREEMAP_TONES } from './treemapTones'
 import {
@@ -22,6 +24,14 @@ export interface TreemapDatum {
   /** Value of a leaf. A node with `children` takes the sum of them instead. */
   value?: number
   children?: TreemapDatum[]
+}
+
+/** The tile chosen, the payload of `select`. */
+export interface TreemapSelection {
+  label: string
+  /** Labels from the top-level node down to this one. */
+  path: string[]
+  value: number
 }
 
 export interface TreemapProps extends BaseProps {
@@ -59,6 +69,12 @@ export interface TreemapProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides `size`. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  chartLabels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<TreemapProps>(), {
@@ -71,11 +87,14 @@ const props = withDefaults(defineProps<TreemapProps>(), {
   showValues: true,
   showLegend: 'auto',
   maxDepth: 4,
-  emptyText: 'No data',
   width: 480,
 })
 
 defineOptions({ inheritAttrs: false })
+const emit = defineEmits<{
+  /** A tile was clicked or activated with Enter or Space. Listening makes the tiles buttons. */
+  select: [selection: TreemapSelection]
+}>()
 const { explicitName, labelledby, rootAttrs } = useChartContract(
   'Treemap',
   {
@@ -103,7 +122,9 @@ const colorBy = computed<TreemapColorBy>(() => oneOf(props.colorBy, TREEMAP_COLO
 const labelMode = computed<TreemapLabels>(() => oneOf(props.labels, TREEMAP_LABELS, 'auto'))
 const baseTone = computed(() => oneOf(props.tone, Object.keys(TREEMAP_TONES) as ChartTone[], 'chart-1'))
 const H = computed(() => dimension(props.height, TREEMAP_HEIGHTS[size.value]))
-const fmt = (n: number) => (props.valueFormatter ?? formatNumber)(n)
+const { label: builtin, text, plural, number, percent } = useChartText(props, () => props.chartLabels)
+const emptyLabel = computed(() => props.emptyText ?? builtin('noData'))
+const fmt = (n: number) => (props.valueFormatter ?? number)(n)
 
 const tree = computed(() => normalizeTree(props.data, normalizeDepth(props.maxDepth)))
 const empty = computed(() => tree.value.roots.length === 0)
@@ -114,7 +135,7 @@ const placed = computed(() => layoutTree(tree.value.roots, { x: 0, y: 0, w: W.va
 
 const toneOf = (node: TreeNode): ChartTone => (colorBy.value === 'series' ? seriesTone(node.branch) : baseTone.value)
 const pct = (node: TreeNode) => (tree.value.total > 0 ? Math.round((node.value / tree.value.total) * 1000) / 10 : 0)
-const describe = (node: TreeNode) => `${node.path.join(' / ')}: ${fmt(node.value)} (${formatNumber(pct(node))}% of total)`
+const describe = (node: TreeNode) => text('shareTitle', { path: node.path.join(' / '), value: fmt(node.value), percent: percent(pct(node)) })
 
 /** Smallest tile side that is still drawn. */
 const MIN_SIDE = 2
@@ -125,6 +146,7 @@ interface LeafCell {
   box: Box
   cls: string
   text: string
+  pick: TreemapSelection
   lines: { x: number; y: number; text: string; strong: boolean }[]
 }
 
@@ -168,6 +190,7 @@ const drawn = computed(() => {
         box: b,
         cls: `${treemapCellVariants({ variant: variant.value })} ${fill}`,
         text: describe(p.node),
+        pick: { label: p.node.label, path: [...p.node.path], value: p.node.value },
         lines: leafLines(p.node, b),
       })
     } else if (nested.value && b.w >= MIN_SIDE && b.h >= MIN_SIDE) {
@@ -189,6 +212,18 @@ const rover = computed(() => Math.min(current.value, Math.max(0, drawn.value.lea
 const active = ref<string | null>(null)
 const readout = computed(() => drawn.value.leaves.find((l) => l.key === active.value)?.text ?? '')
 
+const instance = getCurrentInstance()
+/** Listeners are not reactive, so this is read on each render. */
+const selectable = () => !!(instance?.vnode.props?.onSelect || instance?.vnode.props?.onSelectOnce)
+function choose(selection: TreemapSelection) {
+  if (selectable()) emit('select', selection)
+}
+function onActivate(e: KeyboardEvent, selection: TreemapSelection) {
+  if (!selectable() || (e.key !== 'Enter' && e.key !== ' ')) return
+  e.preventDefault()
+  choose(selection)
+}
+
 function onKeydown(e: KeyboardEvent) {
   const root = svgEl.value
   if (!root) return
@@ -204,7 +239,7 @@ function onKeydown(e: KeyboardEvent) {
 
 const summary = computed(() => {
   const t = tree.value
-  return `Treemap: ${plural(t.leaves, 'item')}, ${plural(t.roots.length, 'top-level group')}, total ${fmt(t.total)}`
+  return text('treemapSummary', { chart: builtin('treemap'), items: plural('items', t.leaves), groups: plural('groups', t.roots.length), total: fmt(t.total) })
 })
 
 const rows = computed(() => {
@@ -218,9 +253,9 @@ const rows = computed(() => {
   walk(tree.value.roots)
   return out
 })
-const tableSeries = computed(() => [{ name: 'Value', data: rows.value.map((r) => r.value) }])
+const tableSeries = computed(() => [{ name: builtin('value'), data: rows.value.map((r) => r.value) }])
 const tableCategories = computed(() => rows.value.map((r) => r.path))
-const tableCaption = computed(() => `${explicitName.value || 'Treemap'}: data`)
+const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || builtin('treemap') }))
 
 const legendItems = computed(() => {
   const seen = new Map<number, { name: string; bg: string }>()
@@ -231,8 +266,8 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? colorBy.valu
 
 const message = computed(() => {
   const parts: string[] = []
-  if (tree.value.ignored > 0) parts.push(`${plural(tree.value.ignored, 'entry', 'entries')} left out: a value must be a number above zero.`)
-  if (drawn.value.hidden > 0) parts.push(`${plural(drawn.value.hidden, 'item')} too small to draw.`)
+  if (tree.value.ignored > 0) parts.push(plural('entriesIgnored', tree.value.ignored))
+  if (drawn.value.hidden > 0) parts.push(plural('itemsHidden', drawn.value.hidden))
   return parts.join(' ')
 })
 const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, size: size.value }), props.class))
@@ -244,11 +279,11 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
     v-bind="rootAttrs"
     data-slot="treemap"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || emptyLabel"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-32 w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed px-3 text-center text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="treemap-empty">{{ emptyText }}</span>
+    <span data-slot="treemap-empty">{{ emptyLabel }}</span>
     <span v-if="message" data-slot="treemap-message" class="text-xs">{{ message }}</span>
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="treemap" :data-variant="variant" :data-size="size" :class="rootClass">
@@ -262,13 +297,13 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
       :aria-labelledby="labelledby"
       :aria-describedby="`${uid}-summary`"
       :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full"
+      class="h-auto w-full [direction:ltr]"
       @keydown="onKeydown"
     >
       <g data-slot="treemap-groups" aria-hidden="true">
         <g v-for="grp in drawn.groups" :key="grp.key" data-slot="treemap-group">
           <rect :x="grp.box.x" :y="grp.box.y" :width="grp.box.w" :height="grp.box.h" rx="3" class="fill-muted stroke-border" stroke-width="1" />
-          <text v-if="grp.title" :x="grp.title.x" :y="grp.title.y" dominant-baseline="middle" class="fill-foreground text-xs font-medium">{{ grp.title.text }}</text>
+          <text v-if="grp.title" :x="grp.title.x" :y="grp.title.y" dominant-baseline="middle" class="fill-foreground text-xs font-medium">{{ isolate(grp.title.text) }}</text>
         </g>
       </g>
       <g data-slot="treemap-cells">
@@ -277,10 +312,12 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
           :key="c.key"
           data-slot="treemap-cell"
           :data-key="c.key"
-          role="img"
+          :role="selectable() ? 'button' : 'img'"
           :aria-label="c.text"
           :tabindex="c.index === rover ? 0 : -1"
-          class="group outline-hidden"
+          :class="['group outline-hidden', selectable() && 'cursor-pointer']"
+          @click="choose(c.pick)"
+          @keydown="onActivate($event, c.pick)"
           @focus="((current = c.index), (active = c.key))"
           @blur="active = null"
           @mouseenter="active = c.key"
@@ -299,7 +336,7 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
             :x="l.x" :y="l.y"
             dominant-baseline="middle"
             :class="['fill-foreground text-xs tabular-nums', l.strong ? 'font-medium' : '']"
-          >{{ l.text }}</text>
+          >{{ isolate(l.text) }}</text>
           <title>{{ c.text }}</title>
         </g>
       </g>
@@ -308,6 +345,6 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
     <ChartLegend v-if="legendVisible" :items="legendItems" data-slot="treemap-legend" />
     <p v-if="message" data-slot="treemap-message" class="text-xs text-muted-foreground">{{ message }}</p>
     <p :id="`${uid}-summary`" data-slot="treemap-summary" class="sr-only">{{ summary }}</p>
-    <ChartDataTable :caption="tableCaption" category-header="Item" :categories="tableCategories" :series="tableSeries" :format="fmt" />
+    <ChartDataTable :caption="tableCaption" :category-header="builtin('item')" :labels="chartLabels" :categories="tableCategories" :series="tableSeries" :format="fmt" />
   </div>
 </template>

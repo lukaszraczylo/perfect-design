@@ -2,6 +2,7 @@
  * Pure helpers of ScatterChart: point normalisation, linear regression and the bubble radius scale.
  * No Vue, no DOM; unit-tested in scatterMath.test.ts.
  */
+import { fillTemplate } from '../../../lib/plural'
 import { clamp, isFiniteNumber, niceTicks } from '../_chart/chartMath'
 import { seriesTone, type ChartTone } from '../_chart/tones'
 
@@ -43,7 +44,7 @@ export interface NormScatter {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Tolerant normalisation: bad entries and non-finite coordinates are skipped (and counted), series keep first-seen order. */
-export function normalizePoints(points: unknown, tones?: Record<string, ChartTone | undefined>): NormScatter {
+export function normalizePoints(points: unknown, tones?: Record<string, ChartTone | undefined>, fallbackName = 'Points'): NormScatter {
   const list = Array.isArray(points) ? points : []
   const byName = new Map<string, NormSeries>()
   let skipped = 0
@@ -54,10 +55,11 @@ export function normalizePoints(points: unknown, tones?: Record<string, ChartTon
       skipped++
       return
     }
-    const name = typeof raw.series === 'string' && raw.series.trim() ? raw.series : 'Points'
+    const own = typeof raw.series === 'string' && raw.series.trim() ? raw.series : null
+    const name = own ?? fallbackName
     let s = byName.get(name)
     if (!s) {
-      s = { name, tone: seriesTone(byName.size, tones?.[name]), points: [] }
+      s = { name, tone: seriesTone(byName.size, tones?.[name] ?? (own ? undefined : tones?.Points)), points: [] }
       byName.set(name, s)
     }
     const size = isFiniteNumber(raw.size) && raw.size >= 0 ? raw.size : null
@@ -123,9 +125,9 @@ export function trendSegment(reg: Regression, xa: number, xb: number, ylo: numbe
 }
 
 /** `y = 0.5x + 2` with at most 3 significant digits; used in the text summary of a trend. */
-export function describeRegression(reg: Regression, fmt: (n: number) => string): string {
-  const sign = reg.intercept < 0 ? '-' : '+'
-  return `y = ${fmt(reg.slope)}x ${sign} ${fmt(Math.abs(reg.intercept))} (R squared ${Math.round(reg.r2 * 100) / 100})`
+export function describeRegression(reg: Regression, fmt: (n: number) => string, template = 'y = {slope}x {sign} {intercept} (R squared {fit})'): string {
+  const fit = Math.round(reg.r2 * 100) / 100
+  return fillTemplate(template, { slope: fmt(reg.slope), sign: reg.intercept < 0 ? '-' : '+', intercept: fmt(Math.abs(reg.intercept)), fit: String(fit) })
 }
 
 /** Area-proportional radius: a point with the largest size gets `rMax`; smaller ones shrink with the square root, never below `rMin`. */

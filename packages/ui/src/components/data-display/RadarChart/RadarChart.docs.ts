@@ -32,6 +32,9 @@ const doc: ComponentDoc = {
     { name: 'loadingText', type: 'string', default: "'Loading chart'", description: 'Message of the loading placeholder.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The chart then fills its container (1 unit = 1 CSS px).' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size` (default height 300).' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -117,6 +120,18 @@ const doc: ComponentDoc = {
   <RadarChart size="sm" label="Sample data: one missing value" :axes="['A', 'B', 'C', 'D']" :series="[{ name: 'Series', data: [5, Number.NaN, 7, 4] }]" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<RadarChart
+  label="Sample scores"
+  :axes="['Speed', 'Range', 'Power']"
+  :series="[{ name: 'Sample model', data: [3.5, 4, 2.5] }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'The chart is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (axis and series counts, value range and scale).',
@@ -137,6 +152,7 @@ const doc: ComponentDoc = {
     'Use `shape="circle"` for a softer look and `levels` for the number of rings; neither changes the data.',
     'Do not use a radar chart to read exact values; show `showValues` or use `BarChart`.',
     'Size with `class` and `size`, not `width` / `height`.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['Chart.js radar charts', 'recharts RadarChart usage in dashboards'],
 }

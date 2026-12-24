@@ -56,6 +56,10 @@ const doc: ComponentDoc = {
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown (as role="img") when there is nothing to plot.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The chart then fills its container (1 unit = 1 CSS px), so axis text keeps its real size at 320px.' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size` (default height 240).' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'maxPoints', type: 'number', description: 'Draw at most this many points per series, keeping the ends, the extremes of each stretch and the gaps. The summary and the data table use all data.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -190,6 +194,28 @@ const doc: ComponentDoc = {
       title: 'Empty state',
       code: `<LineChart label="Collected metrics" :labels="[]" :series="[]" empty-text="No metrics collected" class="max-w-md" />`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<LineChart
+  label="Sample cost trend"
+  :labels="['Jan', 'Feb', 'Mar']"
+  :series="[{ name: 'Sample cost', data: [1200.5, 1800, 1500] }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :chartLabels="{ noData: 'Keine Daten' }"
+/>`,
+    },
+    {
+      title: 'Downsampling',
+      description: 'Six sample values drawn with at most four points.',
+      code: `<LineChart
+  label="Sample dense series"
+  :labels="['1', '2', '3', '4', '5', '6']"
+  :series="[{ name: 'Sample', data: [3, 9, 4, 1, 8, 5] }]"
+  :max-points="4"
+/>`,
+    },
   ],
   a11y: [
     'The chart is `<svg role="img">` with an automatic `aria-label` (points, series, value range); override with `label`.',
@@ -216,6 +242,8 @@ const doc: ComponentDoc = {
     'Use Sparkline, not LineChart, for tiny inline trends.',
     'Use `curve="step"` for values that hold between readings and `curve="smooth"` only for continuous measurements; never smooth counts that jump.',
     'Prefer `variant="area"` over the `area` boolean in new code. Use `markerShape="series"` when several series share a chart and must be told apart without colour.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `chartLabels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
+    'Set `maxPoints` for long series (more than about 1000 points); the data table still lists the first rows of the full data.',
   ],
   replaces: ['Chart.js line charts', 'recharts/vue-chartjs line usage in dashboards'],
 }

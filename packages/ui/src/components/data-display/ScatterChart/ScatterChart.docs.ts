@@ -39,6 +39,10 @@ const doc: ComponentDoc = {
     { name: 'loadingText', type: 'string', default: "'Loading chart'", description: 'Message of the loading placeholder.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The chart then fills its container (1 unit = 1 CSS px).' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size` (default height 280).' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'maxPoints', type: 'number', description: 'Draw at most about this many points, split over the series by size (two at least each), keeping the extremes. The summary, trend and data table use all points.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -144,6 +148,26 @@ const doc: ComponentDoc = {
   <ScatterChart size="sm" label="Sample data: skipped points" :points="[{ x: 1, y: 2 }, { x: Number.NaN, y: 4 }, { x: 3, y: Number.POSITIVE_INFINITY }, { x: 4, y: 5 }]" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<ScatterChart
+  label="Sample measurements"
+  :points="[{ x: 1, y: 2.5 }, { x: 2, y: 4 }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
+    {
+      title: 'Downsampling',
+      description: 'Six sample points drawn with at most four.',
+      code: `<ScatterChart
+  label="Sample dense cloud"
+  :points="[{ x: 1, y: 3 }, { x: 2, y: 9 }, { x: 3, y: 4 }, { x: 4, y: 1 }, { x: 5, y: 8 }, { x: 6, y: 5 }]"
+  :max-points="4"
+/>`,
+    },
   ],
   a11y: [
     'The plot is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (point and series counts, x and y ranges, trend equations, skipped points).',
@@ -165,6 +189,8 @@ const doc: ComponentDoc = {
     'Leave `markerShape` on `series` when there is more than one series, so series do not differ by colour alone.',
     'Use `trend` for a straight-line relation; it needs at least two different x values per series.',
     'Provide `valueFormatter` and `xFormatter` for units and currency. Size with `class` and `size`, not `width` / `height`.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
+    'Set `maxPoints` for large clouds instead of trimming the data yourself, so the summary and trend stay correct.',
   ],
   replaces: ['Chart.js scatter and bubble charts', 'recharts ScatterChart usage in dashboards'],
 }

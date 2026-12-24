@@ -22,7 +22,7 @@ describe('BulletChart variants: defaults are unchanged', () => {
     expect(w.attributes('data-size')).toBe('md')
     expect(box(w)).toEqual([0, 0, 480, 94])
     expect(slot(w, 'bullet-chart-measure')[0]!.classes()).toContain('fill-chart-1')
-    expect(w.find('svg').classes()).toEqual(['h-auto', 'w-full'])
+    expect(w.find('svg').classes()).toEqual(['h-auto', 'w-full', '[direction:ltr]'])
   })
   it('explicit default values render exactly like omitted ones', () => {
     expect(m({ ...base, variant: 'horizontal', size: 'md', tone: 'chart-1', showTarget: true, showValues: true, showAxis: true, showRangeLabels: false, showLegend: false, sharedScale: true, width: 480 }).html()).toBe(m(base).html())

@@ -41,7 +41,7 @@ export const MAX_RANGES = 5
 const bound = (v: unknown): number | null => (isFiniteNumber(v) ? Math.max(-MAX_ABS, Math.min(MAX_ABS, v)) : null)
 
 /** Valid entries only (objects), finite numbers only, ranges sorted ascending without duplicates. Never throws. */
-export function normalizeBullets(raw: unknown): Bullet[] {
+export function normalizeBullets(raw: unknown, measureName: (n: number) => string = (n) => `Measure ${n}`): Bullet[] {
   const list = Array.isArray(raw) ? raw : []
   const out: Bullet[] = []
   for (const item of list) {
@@ -50,7 +50,7 @@ export function normalizeBullets(raw: unknown): Bullet[] {
     const ranges = Array.isArray(b.ranges)
       ? [...new Set(b.ranges.map(bound).filter((n): n is number => n !== null))].sort((a, c) => a - c).slice(0, MAX_RANGES)
       : []
-    const label = typeof b.label === 'string' && b.label.trim() !== '' ? b.label : `Measure ${out.length + 1}`
+    const label = typeof b.label === 'string' && b.label.trim() !== '' ? b.label : measureName(out.length + 1)
     out.push({
       label,
       value: bound(b.value),

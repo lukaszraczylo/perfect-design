@@ -101,12 +101,12 @@ describe('DonutChart: bad path and edge cases', () => {
     expect(w.classes()).toContain('h-48')
     expect(m({ data: [] , emptyText: 'Nothing' }).attributes('aria-label')).toBe('Nothing')
   })
-  it('negative / NaN / Infinity values are treated as 0', () => {
+  it('negative / NaN / Infinity values draw no arc; the legend keeps a real negative', () => {
     const w = m({ data: [{ label: 'a', value: 10 }, { label: 'b', value: -5 }, { label: 'c', value: NaN }, { label: 'd', value: Infinity }, { label: 'e', value: 'x' }] })
     expect(segs(w)).toHaveLength(1)
     expect(items(w)).toHaveLength(5)
     expect(items(w)[1]!.find('[data-slot="donut-chart-legend-percent"]').text()).toBe('0%')
-    expect(items(w)[1]!.find('[data-slot="donut-chart-legend-value"]').text()).toBe('0')
+    expect(items(w)[1]!.find('[data-slot="donut-chart-legend-value"]').text()).toBe('-5')
     expect(w.find('[data-slot="donut-chart-total"]').text()).toBe('10')
   })
   it('single non-zero segment is a full ring', () => {

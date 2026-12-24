@@ -50,6 +50,9 @@ const doc: ComponentDoc = {
     { name: 'title', type: 'string', description: 'Visible heading text above the chart. Also names the chart when `label` is not set.' },
     { name: 'description', type: 'string', description: 'Visible supporting text under the title.' },
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown when there is nothing to draw: no valid data and no `start` or `end`.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -178,6 +181,17 @@ const doc: ComponentDoc = {
       title: 'Empty',
       code: `<CalendarHeatmap label="Sample data: no activity" :data="[]" empty-text="No activity yet" />`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<CalendarHeatmap
+  label="Sample activity"
+  :data="[{ date: '2025-03-05', value: 1.5 }, { date: '2025-03-20', value: 4 }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'The grid is one `role="img"` SVG named by `label`, `title`, `aria-label` or `aria-labelledby` (an automatic summary with the range and the total is the fallback when strict mode is off). It sits in a focusable `role="region"` with the same name, so a keyboard user can scroll a wide calendar.',
@@ -201,6 +215,7 @@ const doc: ComponentDoc = {
     'Use `fit` when the calendar sits in a wide card or a fluid layout; keep the fixed `size` for a compact widget.',
     'Translate the legend with `legendLabels` or the `ConfigProvider` labels `heatmap.less` / `heatmap.more`.',
     'Do not use it for a rows-by-columns matrix of unrelated labels (use Heatmap).',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['GitHub-style contribution graph components', 'custom div-grid activity calendars'],
 }

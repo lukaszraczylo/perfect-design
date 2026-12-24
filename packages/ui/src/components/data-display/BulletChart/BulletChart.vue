@@ -4,11 +4,13 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import { clamp, formatCompact, formatNumber, isFiniteNumber, r2 } from '../_chart/chartMath'
-import { dimension, estimateTextWidth, markerPath, oneOf, plural, scaleSafe, truncateLabel } from '../_chart/chartKit'
+import { clamp, isFiniteNumber, r2 } from '../_chart/chartMath'
+import { dimension, estimateTextWidth, markerPath, oneOf, scaleSafe, truncateLabel } from '../_chart/chartKit'
 import { toneClasses, type ChartTone } from '../_chart/tones'
 import { useChartContract } from '../_chart/chartContract'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import ChartLegend from '../_chart/ChartLegend.vue'
+import { isolate } from '../_chart/chartText'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { hasText } from '../_shared/contract'
 import { BULLET_METRICS, BULLET_SIZES, BULLET_VARIANTS, bulletChartVariants, type BulletChartSize, type BulletChartVariant } from './variants'
@@ -49,6 +51,12 @@ export interface BulletChartProps extends BaseProps {
   width?: number
   /** Total viewBox height. Without it the height follows `size` and the number of measures. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<BulletChartProps>(), {
@@ -61,7 +69,6 @@ const props = withDefaults(defineProps<BulletChartProps>(), {
   showRangeLabels: false,
   showLegend: false,
   sharedScale: true,
-  emptyText: 'No data',
   width: 480,
 })
 
@@ -97,14 +104,16 @@ const vertical = computed(() => variantKey.value === 'vertical')
 const metrics = computed(() => BULLET_METRICS[sizeKey.value])
 const fallbackTone = computed<ChartTone>(() => (props.tone && props.tone in toneClasses ? props.tone : 'chart-1'))
 
-const all = computed(() => normalizeBullets(props.bullets))
+const { label: builtin, text, plural, count, number, compact, axis } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? builtin('noData'))
+const all = computed(() => normalizeBullets(props.bullets, (n) => text('measureName', { n })))
 const bullets = computed(() => all.value.slice(0, MAX_BULLETS))
 const empty = computed(() => bullets.value.length === 0)
 const axisOn = computed(() => props.showAxis && props.sharedScale)
 
-const fmtAxis = (n: number) => (props.valueFormatter ?? formatCompact)(n)
-const fmtValue = (n: number) => (props.valueFormatter ?? formatNumber)(n)
-const withUnit = (n: number | null, unit: string) => (n === null ? 'n/a' : `${fmtValue(n)}${unit ? ` ${unit}` : ''}`)
+const fmtAxis = (n: number) => (props.valueFormatter ?? compact)(n)
+const fmtValue = (n: number) => (props.valueFormatter ?? number)(n)
+const withUnit = (n: number | null, unit: string) => (n === null ? builtin('notAvailable') : `${fmtValue(n)}${unit ? ` ${unit}` : ''}`)
 
 interface RangeBand {
   key: string
@@ -140,6 +149,7 @@ const geometry = computed(() => {
   const shared = bulletDomain(list)
   const domainOf = (b: Bullet): BulletDomain => (props.sharedScale ? shared : bulletDomain([b]))
   const tag = (b: Bullet) => withUnit(b.value, b.unit)
+  const tickFormat = props.valueFormatter ?? axis(shared.ticks)
   const valueTexts = list.map(tag)
   const extra = props.showRangeLabels ? 1 : 0
   const gapMain = (m.pitch - m.band) + extra * 14
@@ -176,7 +186,7 @@ const geometry = computed(() => {
     }
     H = Math.round(rowsEnd + axisH)
   } else {
-    const tickW = axisOn.value ? Math.max(...shared.ticks.map((t) => estimateTextWidth(fmtAxis(t), FONT))) + 12 : 4
+    const tickW = axisOn.value ? Math.max(...shared.ticks.map((t) => estimateTextWidth(tickFormat(t), FONT))) + 12 : 4
     left = Math.round(tickW)
     right = 14
     top = props.showValues ? 22 : props.showTarget ? 10 : 6
@@ -210,24 +220,24 @@ const geometry = computed(() => {
     const bands: RangeBand[] = []
     const rangeTexts: RangeText[] = []
     if (b.ranges.length === 0) {
-      bands.push({ key: 'track', slot: 'bullet-chart-track', index: -1, ...box(dom.lo, dom.hi, c0, band), cls: TRACK_FILL, hatch: null, title: `${b.label}: scale from ${fmtValue(dom.lo)} to ${fmtValue(dom.hi)}` })
+      bands.push({ key: 'track', slot: 'bullet-chart-track', index: -1, ...box(dom.lo, dom.hi, c0, band), cls: TRACK_FILL, hatch: null, title: text('scaleTitle', { label: b.label, min: fmtValue(dom.lo), max: fmtValue(dom.hi) }) })
     } else {
       let prev = dom.lo
       let lastLabel = -Infinity
       b.ranges.forEach((r, k) => {
         const upper = clamp(r, dom.lo, dom.hi)
         if (upper <= prev) return
-        bands.push({ key: `r${k}`, slot: 'bullet-chart-range', index: k, ...box(prev, upper, c0, band), cls: bandFill(k, b.ranges.length), hatch: bandHatch(k, b.ranges.length), title: `${b.label}: range ${k + 1} of ${b.ranges.length}, up to ${fmtValue(r)}` })
+        bands.push({ key: `r${k}`, slot: 'bullet-chart-range', index: k, ...box(prev, upper, c0, band), cls: bandFill(k, b.ranges.length), hatch: bandHatch(k, b.ranges.length), title: text('rangeTitle', { label: b.label, n: k + 1, total: b.ranges.length, value: fmtValue(r) }) })
         if (props.showRangeLabels) {
-          const text = fmtAxis(r)
+          const bound = fmtAxis(r)
           const p = at(r)
-          const room = horiz ? estimateTextWidth(text, FONT) + 4 : 12
+          const room = horiz ? estimateTextWidth(bound, FONT) + 4 : 12
           if (Math.abs(p - lastLabel) >= room) {
             lastLabel = p
             rangeTexts.push(
               horiz
-                ? { key: `t${k}`, x: r2(p), y: r2(c0 + band + 10), anchor: 'end', text }
-                : { key: `t${k}`, x: r2(cc + band / 2 + 4), y: r2(p), anchor: 'start', text },
+                ? { key: `t${k}`, x: r2(p), y: r2(c0 + band + 10), anchor: 'end', text: bound }
+                : { key: `t${k}`, x: r2(cc + band / 2 + 4), y: r2(p), anchor: 'start', text: bound },
             )
           }
         }
@@ -254,8 +264,8 @@ const geometry = computed(() => {
       const half = band * 0.4
       const capAt = cc - half - 3
       target = horiz
-        ? { x1: p, x2: p, y1: r2(cc - half), y2: r2(cc + half), cap: markerPath('diamond', p, capAt, 3), title: `${b.label} target: ${fmtValue(b.target)}` }
-        : { x1: r2(cc - half), x2: r2(cc + half), y1: p, y2: p, cap: markerPath('diamond', capAt, p, 3), title: `${b.label} target: ${fmtValue(b.target)}` }
+        ? { x1: p, x2: p, y1: r2(cc - half), y2: r2(cc + half), cap: markerPath('diamond', p, capAt, 3), title: text('targetTitle', { label: b.label, value: fmtValue(b.target) }) }
+        : { x1: r2(cc - half), x2: r2(cc + half), y1: p, y2: p, cap: markerPath('diamond', capAt, p, 3), title: text('targetTitle', { label: b.label, value: fmtValue(b.target) }) }
     }
     // Text: measure name and value.
     const maxChars = horiz ? labelMax : Math.max(3, Math.floor((pitch - 4) / (FONT * 0.58)))
@@ -276,28 +286,28 @@ const geometry = computed(() => {
         const sc = horiz ? scaleSafe(shared.lo, shared.hi, plotStart, plotEnd) : scaleSafe(shared.lo, shared.hi, plotEnd, plotStart)
         const p = r2(sc(clamp(t, shared.lo, shared.hi)))
         return horiz
-          ? { key: t, line: { x1: p, x2: p, y1: top, y2: r2(rowsEnd) }, text: { x: p, y: r2(rowsEnd + 14 + axisGap), anchor: 'middle' }, label: fmtAxis(t) }
-          : { key: t, line: { x1: left, x2: r2(left + n * pitch), y1: p, y2: p }, text: { x: r2(left - 6), y: p, anchor: 'end' }, label: fmtAxis(t) }
+          ? { key: t, line: { x1: p, x2: p, y1: top, y2: r2(rowsEnd) }, text: { x: p, y: r2(rowsEnd + 14 + axisGap), anchor: 'middle' }, label: tickFormat(t) }
+          : { key: t, line: { x1: left, x2: r2(left + n * pitch), y1: p, y2: p }, text: { x: r2(left - 6), y: p, anchor: 'end' }, label: tickFormat(t) }
       })
     : []
   return { W: contentW, H: Math.round(H), rows, ticks, scroll: contentW > W, band }
 })
 
-const summary = computed(() => `Bullet chart: ${plural(bullets.value.length, 'measure')}`)
+const summary = computed(() => text('bulletSummary', { chart: builtin('bulletChart'), measures: plural('measures', bullets.value.length) }))
 const name = computed(() => explicitName.value || summary.value)
 const legendItems = computed(() => [
-  { name: 'Measure', bg: toneClasses[bullets.value[0]?.tone ?? fallbackTone.value].bg },
-  ...(props.showTarget && bullets.value.some((b) => b.target !== null) ? [{ name: 'Target', bg: 'bg-foreground', stroke: 'stroke-foreground', dash: '', marker: 'diamond' as const, fill: 'fill-foreground' }] : []),
-  ...(bullets.value.some((b) => b.ranges.length > 0) ? [{ name: 'Ranges, darker is lower', bg: 'bg-muted-foreground/30' }] : []),
+  { name: builtin('measure'), bg: toneClasses[bullets.value[0]?.tone ?? fallbackTone.value].bg },
+  ...(props.showTarget && bullets.value.some((b) => b.target !== null) ? [{ name: builtin('target'), bg: 'bg-foreground', stroke: 'stroke-foreground', dash: '', marker: 'diamond' as const, fill: 'fill-foreground' }] : []),
+  ...(bullets.value.some((b) => b.ranges.length > 0) ? [{ name: builtin('rangesLegend'), bg: 'bg-muted-foreground/30' }] : []),
 ])
 const messages = computed(() => {
   const out: string[] = []
-  if (all.value.length > MAX_BULLETS) out.push(`Showing the first ${MAX_BULLETS} of ${all.value.length} measures.`)
+  if (all.value.length > MAX_BULLETS) out.push(text('measuresCut', { shown: count(MAX_BULLETS), total: count(all.value.length) }))
   const bad = bullets.value.filter((b) => b.value === null).length
-  if (bad > 0) out.push(`${plural(bad, 'measure')} without a valid value ${bad === 1 ? 'is' : 'are'} drawn without a bar.`)
+  if (bad > 0) out.push(plural('measuresWithoutValue', bad))
   return out
 })
-const rangeText = (b: Bullet) => (b.ranges.length ? b.ranges.map((r) => `up to ${fmtValue(r)}`).join(', ') : 'none')
+const rangeText = (b: Bullet) => (b.ranges.length ? b.ranges.map((r) => text('upTo', { value: fmtValue(r) })).join(', ') : builtin('none'))
 const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, variant: variantKey.value }))
 </script>
 
@@ -307,11 +317,11 @@ const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, vari
     v-bind="rootAttrs"
     data-slot="bullet-chart"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || emptyLabel"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-24 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="bullet-chart-empty">{{ emptyText }}</span>
+    <span data-slot="bullet-chart-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="bullet-chart" :data-variant="variantKey" :data-size="sizeKey" :class="cn(rootClass, $props.class)">
     <div v-if="title || description" data-slot="bullet-chart-header" class="flex min-w-0 flex-col gap-0.5">
@@ -323,7 +333,7 @@ const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, vari
       :class="geometry.scroll ? ['overflow-x-auto', focusRing] : 'min-w-0'"
       :role="geometry.scroll ? 'region' : undefined"
       :tabindex="geometry.scroll ? 0 : undefined"
-      :aria-label="geometry.scroll ? `${name}, scrollable` : undefined"
+      :aria-label="geometry.scroll ? text('scrollable', { name }) : undefined"
     >
       <svg
         data-slot="bullet-chart-svg"
@@ -332,7 +342,7 @@ const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, vari
         :aria-labelledby="labelledby"
         :viewBox="`0 0 ${geometry.W} ${geometry.H}`"
         :width="geometry.scroll ? geometry.W : undefined"
-        :class="geometry.scroll ? 'h-auto max-w-none' : 'h-auto w-full'"
+        :class="geometry.scroll ? 'h-auto max-w-none [direction:ltr]' : 'h-auto w-full [direction:ltr]'"
       >
         <defs>
           <pattern :id="`${patternId}-dense`" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -362,13 +372,13 @@ const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, vari
             :class="[row.measure.cls, 'stroke-background forced-colors:stroke-foreground']"
             stroke-width="1"
           ><title>{{ row.measure.title }}</title></rect>
-          <path v-if="row.overflow" data-slot="bullet-chart-overflow" :d="row.overflow" :class="row.measure?.cls"><title>Value is beyond the end of the scale</title></path>
+          <path v-if="row.overflow" data-slot="bullet-chart-overflow" :d="row.overflow" :class="row.measure?.cls"><title>{{ builtin('beyondScale') }}</title></path>
           <g v-if="row.target" data-slot="bullet-chart-target">
             <line :x1="row.target.x1" :x2="row.target.x2" :y1="row.target.y1" :y2="row.target.y2" class="stroke-foreground" stroke-width="2" stroke-linecap="butt" />
             <path data-slot="bullet-chart-target-cap" :d="row.target.cap" class="fill-foreground stroke-background" stroke-width="1" />
             <title>{{ row.target.title }}</title>
           </g>
-          <text data-slot="bullet-chart-label" :x="row.labelPos.x" :y="row.labelPos.y" :text-anchor="row.labelPos.anchor" dominant-baseline="middle" class="fill-foreground text-xs">{{ row.label }}<title v-if="row.full">{{ row.full }}</title></text>
+          <text data-slot="bullet-chart-label" :x="row.labelPos.x" :y="row.labelPos.y" :text-anchor="row.labelPos.anchor" dominant-baseline="middle" class="fill-foreground text-xs">{{ isolate(row.label) }}<title v-if="row.full">{{ row.full }}</title></text>
           <text v-if="row.value" data-slot="bullet-chart-value" :x="row.value.x" :y="row.value.y" :text-anchor="row.value.anchor" dominant-baseline="middle" class="fill-foreground text-xs tabular-nums">{{ row.value.text }}</text>
         </g>
         <g v-if="geometry.ticks.length" data-slot="bullet-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
@@ -380,20 +390,20 @@ const rootClass = computed(() => bulletChartVariants({ size: sizeKey.value, vari
     <p v-for="(msg, i) in messages" :key="i" data-slot="bullet-chart-message" class="text-xs text-muted-foreground">{{ msg }}</p>
     <div data-slot="bullet-chart-table" class="sr-only">
       <table>
-        <caption>{{ `${explicitName || 'Bullet chart'}: data` }}</caption>
+        <caption>{{ text('dataCaption', { name: explicitName || builtin('bulletChart') }) }}</caption>
         <thead>
           <tr>
-            <th scope="col">Measure</th>
-            <th scope="col">Value</th>
-            <th scope="col">Target</th>
-            <th scope="col">Ranges</th>
+            <th scope="col">{{ builtin('measure') }}</th>
+            <th scope="col">{{ builtin('value') }}</th>
+            <th scope="col">{{ builtin('target') }}</th>
+            <th scope="col">{{ builtin('ranges') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(b, i) in bullets" :key="i">
             <th scope="row">{{ b.label }}</th>
             <td>{{ withUnit(b.value, b.unit) }}</td>
-            <td>{{ b.target === null ? 'none' : withUnit(b.target, b.unit) }}</td>
+            <td>{{ b.target === null ? builtin('none') : withUnit(b.target, b.unit) }}</td>
             <td>{{ rangeText(b) }}</td>
           </tr>
         </tbody>

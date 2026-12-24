@@ -30,6 +30,9 @@ const doc: ComponentDoc = {
     { name: 'loadingText', type: 'string', default: "'Loading chart'", description: 'Message of the loading placeholder.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The chart then fills its container (1 unit = 1 CSS px).' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides the height derived from `size` and the number of stages.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -110,6 +113,17 @@ const doc: ComponentDoc = {
   <FunnelChart size="sm" variant="bars" label="Sample data: bad values" :stages="[{ label: 'First', value: 40 }, { label: 'Missing', value: Number.NaN }, { label: 'Negative', value: -5 }, { label: 'Last', value: 10 }]" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<FunnelChart
+  label="Sample order funnel"
+  :stages="[{ label: 'Visits', value: 1200 }, { label: 'Orders', value: 300 }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'The chart is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (stage count, first and last stage).',
@@ -130,6 +144,7 @@ const doc: ComponentDoc = {
     'Use `orientation="horizontal"` for few stages (up to about 6) in wide containers; vertical for long lists and narrow screens.',
     'Use `labelPlacement="inside"` for wide shapes; narrow stages move their text beside them automatically.',
     'Size with `class`, `size` and `gap`, not `width` / `height`. At most 50 stages are drawn.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['Chart.js and ECharts funnel charts', 'hand-built CSS funnel diagrams'],
 }

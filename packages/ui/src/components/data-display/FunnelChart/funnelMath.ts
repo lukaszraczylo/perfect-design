@@ -27,10 +27,10 @@ export const FUNNEL_MAX_STAGES = 50
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Tolerant normalisation: entries that are not objects are skipped, missing labels become `Stage n`. */
-export function normalizeStages(stages: unknown): { stages: NormStage[]; total: number } {
+export function normalizeStages(stages: unknown, stageName: (n: number) => string = (n) => `Stage ${n}`): { stages: NormStage[]; total: number } {
   const list = Array.isArray(stages) ? stages.filter(isRecord) : []
   const all = list.map((s, index): NormStage => ({
-    label: typeof s.label === 'string' && s.label.trim() ? s.label : `Stage ${index + 1}`,
+    label: typeof s.label === 'string' && s.label.trim() ? s.label : stageName(index + 1),
     value: isFiniteNumber(s.value) ? s.value : null,
     tone: typeof s.tone === 'string' && s.tone in toneClasses ? (s.tone as ChartTone) : undefined,
     index,
@@ -65,10 +65,12 @@ export function conversions(values: readonly (number | null)[]): Conversions {
   }
 }
 
-/** `62.5%`, or `n/a` for a missing rate. Huge rates are compacted (`1200%`). */
-export function formatPercent(p: number | null): string {
-  if (p === null) return 'n/a'
-  return `${Math.abs(p) >= 10000 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(p) : String(p)}%`
+/** `62.5%`, or `missing` for no rate. Huge rates are compacted (`1200%`). */
+export function formatPercent(p: number | null, locale?: string, missing = 'n/a'): string {
+  if (p === null) return missing
+  const compact = Math.abs(p) >= 10000
+  if (locale) return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, ...(compact ? { notation: 'compact' as const } : {}) }).format(p / 100)
+  return `${compact ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(p) : String(p)}%`
 }
 
 export type FunnelVariant = 'funnel' | 'pyramid' | 'bars' | 'steps'

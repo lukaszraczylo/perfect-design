@@ -2,14 +2,15 @@
 import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
-import { focusRing } from '../../../lib/styles'
+import { focusRing, forcedMark } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import { extent, formatNumber, isFiniteNumber } from '../_chart/chartMath'
-import { estimateTextWidth, labelStep, oneOf, plural } from '../_chart/chartKit'
+import { extent, isFiniteNumber } from '../_chart/chartMath'
+import { estimateTextWidth, labelStep, oneOf } from '../_chart/chartKit'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { useMountedCheck } from '../_shared/contract'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { ChartTone } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { heatClass, heatLevel, normalizeLevels } from './heatLevel'
 import { heatmapCellVariants, heatmapFitGapClass, heatmapFitShapeClass, heatmapTableVariants, HEATMAP_FIT_MAX_CELL_PX, type HeatmapGap, type HeatmapShape, type HeatmapSize } from './variants'
 
@@ -49,6 +50,12 @@ export interface HeatmapProps extends BaseProps {
   formatValue?: (value: number) => string
   /** Custom tooltip text per cell. */
   cellTitle?: (value: number | null, rowLabel: string, colLabel: string) => string
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<HeatmapProps>(), {
@@ -61,10 +68,13 @@ const props = withDefaults(defineProps<HeatmapProps>(), {
   colLabelStep: 1,
   fit: false,
   fill: false,
-  emptyText: 'No data',
 })
 
 const attrs = useAttrs()
+const { label: builtin, text, plural, number } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? builtin('noData'))
+/** Swatches are background only, so forced colours need their own fill and an outline. */
+const FORCED_SWATCH = `${forcedMark} forced-colors:border forced-colors:border-[CanvasText]`
 useMountedCheck(
   () => {
     requireOneOf('Heatmap', { label: props.label, 'aria-label': attrs['aria-label'], 'aria-labelledby': attrs['aria-labelledby'] }, 'The heatmap is a table region and needs a name, e.g. `label="Commits per weekday"`.')
@@ -166,7 +176,7 @@ const domain = computed(() => {
   }
 })
 
-const fmt = (v: number): string => (props.formatValue ? props.formatValue(v) : formatNumber(v))
+const fmt = (v: number): string => (props.formatValue ? props.formatValue(v) : number(v))
 
 const grid = computed(() =>
   rows.value.map((row, r) => ({
@@ -175,13 +185,14 @@ const grid = computed(() =>
       const raw = row[c]
       const value = isFiniteNumber(raw) ? raw : null
       const level = heatLevel(value, domain.value.lo, domain.value.hi, levels.value)
-      const rl = rowName(r) || `Row ${r + 1}`
-      const cl = colName(c) || `Column ${c + 1}`
+      const rl = rowName(r) || text('rowName', { n: r + 1 })
+      const cl = colName(c) || text('columnName', { n: c + 1 })
+      const shown = value === null ? builtin('noValue') : fmt(value)
       return {
         value,
-        text: value === null ? 'no data' : fmt(value),
+        text: shown,
         cls: heatClass(props.tone, level, levels.value),
-        title: props.cellTitle ? props.cellTitle(value, rowName(r), colName(c)) : `${rl}, ${cl}: ${value === null ? 'no data' : fmt(value)}`,
+        title: props.cellTitle ? props.cellTitle(value, rowName(r), colName(c)) : `${rl}, ${cl}: ${shown}`,
       }
     }),
   })),
@@ -191,8 +202,8 @@ const legend = computed(() => [heatClass(props.tone, 0, levels.value), ...Array.
 
 const summary = computed(() => {
   const ext = extent(rows.value.flat())
-  const base = `Heatmap: ${plural(rows.value.length, 'row')} by ${plural(cols.value, 'column')}`
-  return ext ? `${base}, values from ${fmt(ext[0])} to ${fmt(ext[1])}` : `${base}, no values`
+  const base = text('heatmapSummary', { rows: plural('rows', rows.value.length), columns: plural('columns', cols.value) })
+  return ext ? text('heatmapRange', { summary: base, min: fmt(ext[0]), max: fmt(ext[1]) }) : text('heatmapNoValues', { summary: base })
 })
 </script>
 
@@ -201,10 +212,10 @@ const summary = computed(() => {
     v-if="empty"
     data-slot="heatmap"
     role="img"
-    :aria-label="label || emptyText"
+    :aria-label="label || emptyLabel"
     :class="cn('flex min-h-24 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="heatmap-empty">{{ emptyText }}</span>
+    <span data-slot="heatmap-empty">{{ emptyLabel }}</span>
   </div>
   <div
     v-else
@@ -245,14 +256,14 @@ const summary = computed(() => {
           <th v-if="hasRowLabels" data-slot="heatmap-row-label" scope="row" :role="fit ? 'rowheader' : undefined" :class="fit ? 'flex items-center justify-end pe-1 font-normal whitespace-nowrap' : 'whitespace-nowrap pe-1 text-end font-normal'">{{ row.label }}</th>
           <td v-for="(cell, c) in row.cells" :key="c" data-slot="heatmap-cell" :role="fit ? 'cell' : undefined" :data-empty="cell.value === null ? 'true' : undefined" class="p-0">
             <span class="sr-only">{{ cell.text }}</span>
-            <span data-slot="heatmap-swatch" :title="cell.title" aria-hidden="true" :class="[fit ? fitCellClass : cellClass, cell.cls]" />
+            <span data-slot="heatmap-swatch" :title="cell.title" aria-hidden="true" :class="[fit ? fitCellClass : cellClass, cell.cls, FORCED_SWATCH]" />
           </td>
         </tr>
       </tbody>
     </table>
     <div v-if="showLegend" data-slot="heatmap-legend" class="flex items-center gap-1 text-xs text-muted-foreground tabular-nums" :style="legendInset > 0 ? { paddingInlineStart: `${legendInset}px` } : undefined" aria-hidden="true">
       <span>{{ legendText.less }}</span>
-      <span v-for="(c, i) in legend" :key="i" data-slot="heatmap-legend-swatch" :class="[legendCellClass, c]" />
+      <span v-for="(c, i) in legend" :key="i" data-slot="heatmap-legend-swatch" :class="[legendCellClass, c, FORCED_SWATCH]" />
       <span>{{ legendText.more }}</span>
     </div>
   </div>

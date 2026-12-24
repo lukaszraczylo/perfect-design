@@ -3,16 +3,17 @@ import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
-import { allIntegers, extent, formatCompact, formatNumber, niceTicks, r2 } from '../_chart/chartMath'
-import { barFill, dimension, estimateTextWidth, labelStep, oneOf, plural, scaleSafe, truncateLabel } from '../_chart/chartKit'
-import { wrapLabel } from '../_chart/chartText'
+import { allIntegers, extent, niceTicks, r2 } from '../_chart/chartMath'
+import { barFill, dimension, estimateTextWidth, labelStep, oneOf, scaleSafe, truncateLabel } from '../_chart/chartKit'
+import { isolate, wrapLabel } from '../_chart/chartText'
 import { toneClasses, type ChartTone } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { FORCED_FILL, FORCED_STROKE, useChartFrame } from '../_chart/chartFrame'
 import ChartCaption from '../_chart/ChartCaption.vue'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartPlaceholder from '../_chart/ChartPlaceholder.vue'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
-import { KIND_LABEL, WATERFALL_TYPES, barWord, computeBars, signed, type WaterfallItemInput, type WaterfallKind } from './waterfallMath'
+import { WATERFALL_TYPES, barWord, computeBars, signed, type WaterfallBar, type WaterfallItemInput, type WaterfallKind } from './waterfallMath'
 import {
   WATERFALL_GAPS, WATERFALL_ORIENTATIONS, WATERFALL_ROW_HEIGHT, WATERFALL_SIZES, WATERFALL_VARIANTS, waterfallChartVariants,
   type WaterfallChartGap, type WaterfallChartOrientation, type WaterfallChartSize, type WaterfallChartVariant,
@@ -66,6 +67,12 @@ export interface WaterfallChartProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides `size`. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<WaterfallChartProps>(), {
@@ -82,9 +89,7 @@ const props = withDefaults(defineProps<WaterfallChartProps>(), {
   positiveTone: 'success',
   negativeTone: 'danger',
   totalTone: 'primary',
-  emptyText: 'No data',
   loading: false,
-  loadingText: 'Loading chart',
   width: 480,
 })
 
@@ -129,10 +134,15 @@ const tones = computed<Record<WaterfallKind, (typeof toneClasses)[ChartTone]>>((
   total: tone(props.totalTone, 'primary'),
 }))
 
+const { label, text, plural, number, compact, axis } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? label('noData'))
+const loadingLabel = computed(() => props.loadingText ?? label('loading'))
+const WORD_KEYS = { increase: 'increaseWord', decrease: 'decreaseWord', change: 'changeWord', start: 'startWord', subtotal: 'subtotalWord', total: 'totalWord' } as const
+const wordOf = (b: WaterfallBar) => label(WORD_KEYS[barWord(b) as keyof typeof WORD_KEYS])
 const bars = computed(() => computeBars(props.items))
 const empty = computed(() => bars.value.length === 0)
-const fmtTip = (n: number) => (props.valueFormatter ?? formatNumber)(n)
-const fmtAxis = (n: number) => (props.valueFormatter ?? formatCompact)(n)
+const fmtTip = (n: number) => (props.valueFormatter ?? number)(n)
+const fmtAxis = (n: number) => (props.valueFormatter ?? compact)(n)
 const MAX_HORIZONTAL = 960
 const H = computed(() => {
   const explicit = dimension(props.height, 0)
@@ -147,6 +157,8 @@ const ticks = computed(() => {
   return niceTicks(Math.min(0, ext ? ext[0] : 0), Math.max(0, ext ? ext[1] : 0), horizontal.value ? 5 : 6, whole)
 })
 
+const tickFormat = computed(() => props.valueFormatter ?? axis(ticks.value))
+
 const MAX_CAT_CHARS = 14
 const ROTATE_DEG = 45
 const ROTATE_SIN = Math.sin((ROTATE_DEG * Math.PI) / 180)
@@ -159,10 +171,10 @@ const extentX = computed(() => {
   if (axis) {
     left = horizontal.value
       ? Math.min(Math.max(0, ...bars.value.map((b) => estimateTextWidth(truncateLabel(b.label, MAX_CAT_CHARS), FONT))), w * 0.4) + 8
-      : Math.max(...ticks.value.map((t) => estimateTextWidth(fmtAxis(t), FONT))) + 8
+      : Math.max(...ticks.value.map((t) => estimateTextWidth(tickFormat.value(t), FONT))) + 8
   }
   // The last tick label of a horizontal chart is centred on the end of the plot, so it needs half its width there.
-  const right = axis ? (horizontal.value ? Math.max(8, estimateTextWidth(fmtAxis(ticks.value[ticks.value.length - 1]!), FONT) / 2 + 2) : 8) : 4
+  const right = axis ? (horizontal.value ? Math.max(8, estimateTextWidth(tickFormat.value(ticks.value[ticks.value.length - 1]!), FONT) / 2 + 2) : 8) : 4
   const x0 = Math.min(left, w * 0.6)
   return { x0, x1: Math.max(x0 + 1, w - right) }
 })
@@ -191,7 +203,7 @@ const layout = computed(() => {
 })
 
 /** Which ends of the value axis carry a value label, and how much room they need. */
-const valueText = (b: (typeof bars.value)[number]) => (b.missing ? 'n/a' : b.type === 'delta' ? signed(b.delta!, fmtAxis) : fmtAxis(b.to))
+const valueText = (b: (typeof bars.value)[number]) => (b.missing ? label('notAvailable') : b.type === 'delta' ? signed(b.delta!, fmtAxis) : fmtAxis(b.to))
 const sidesUp = (b: (typeof bars.value)[number]) => (b.type === 'delta' ? b.to >= b.from : b.to >= 0)
 const valuePad = computed(() => {
   if (!props.showValues) return { lo: 0, hi: 0 }
@@ -246,11 +258,11 @@ const drawn = computed<Drawn[]>(() => {
     const [r0x, r0y] = pt(c0, b.from)
     const [hx, hy] = pt(cm, b.to)
     const [s0x, s0y] = pt(cm, b.from)
-    const word = barWord(b)
-    const what = b.missing ? 'n/a' : b.type === 'delta' ? signed(b.delta!, fmtTip) : fmtTip(b.to)
+    const what = b.missing ? label('notAvailable') : b.type === 'delta' ? signed(b.delta!, fmtTip) : fmtTip(b.to)
+    const title = `${b.label}, ${wordOf(b)}: ${what}`
     return {
       index: b.index, kind: b.kind, type: b.type, missing: b.missing,
-      title: `${b.label}, ${word}: ${what}${b.type === 'delta' ? ` (total ${fmtTip(b.to)})` : ''}`,
+      title: b.type === 'delta' ? text('runningTitle', { title, value: fmtTip(b.to) }) : title,
       c0, c1, cm, rect,
       tread: `M${t0x},${t0y} L${t1x},${t1y}`,
       riser: `M${r0x},${r0y} L${t0x},${t0y}`,
@@ -284,8 +296,8 @@ const gridLines = computed(() => {
   return ticks.value.map((t) => {
     const p = r2(sc.value(t))
     return horizontal.value
-      ? { t, line: { x1: p, x2: p, y1: y0, y2: y1 }, text: { x: p, y: r2(y1 + 14), anchor: 'middle' }, label: fmtAxis(t) }
-      : { t, line: { x1: x0, x2: x1, y1: p, y2: p }, text: { x: r2(x0 - 6), y: p, anchor: 'end' }, label: fmtAxis(t) }
+      ? { t, line: { x1: p, x2: p, y1: y0, y2: y1 }, text: { x: p, y: r2(y1 + 14), anchor: 'middle' }, label: tickFormat.value(t) }
+      : { t, line: { x1: x0, x2: x1, y1: p, y2: p }, text: { x: r2(x0 - 6), y: p, anchor: 'end' }, label: tickFormat.value(t) }
   })
 })
 const zero = computed(() => {
@@ -342,41 +354,42 @@ const summary = computed(() => {
   const first = list[0]!
   const last = list[list.length - 1]!
   const c = counts.value
-  const kinds = [c.increase ? plural(c.increase, 'increase') : '', c.decrease ? plural(c.decrease, 'decrease') : ''].filter(Boolean).join(', ')
-  return `Waterfall chart: ${plural(list.length, 'bar')}, from ${fmtTip(first.type === 'delta' ? first.from : first.to)} to ${fmtTip(last.to)}${kinds ? `, ${kinds}` : ''}`
+  const kinds = [c.increase ? plural('increases', c.increase) : '', c.decrease ? plural('decreases', c.decrease) : ''].filter(Boolean).join(', ')
+  const out = text('waterfallSummary', { chart: label('waterfallChart'), bars: plural('bars', list.length), from: fmtTip(first.type === 'delta' ? first.from : first.to), to: fmtTip(last.to) })
+  return kinds ? `${out}, ${kinds}` : out
 })
 const legendItems = computed(() => {
   const c = counts.value
   const out: { kind: WaterfallKind; name: string }[] = []
-  if (c.increase) out.push({ kind: 'increase', name: KIND_LABEL.increase })
-  if (c.decrease) out.push({ kind: 'decrease', name: KIND_LABEL.decrease })
-  if (c.total) out.push({ kind: 'total', name: KIND_LABEL.total })
+  if (c.increase) out.push({ kind: 'increase', name: label('increase') })
+  if (c.decrease) out.push({ kind: 'decrease', name: label('decrease') })
+  if (c.total) out.push({ kind: 'total', name: label('total') })
   return out
 })
 const legendVisible = computed(() => (props.showLegend === 'auto' ? legendItems.value.length > 1 : !!props.showLegend))
 
 const table = computed(() => ({
-  categories: bars.value.map((b) => `${b.label} (${barWord(b)})`),
+  categories: bars.value.map((b) => `${b.label} (${wordOf(b)})`),
   series: [
-    { name: 'Change', data: bars.value.map((b) => b.delta) },
-    { name: 'Running total', data: bars.value.map((b) => (b.missing ? null : b.to)) },
+    { name: label('change'), data: bars.value.map((b) => b.delta) },
+    { name: label('runningTotal'), data: bars.value.map((b) => (b.missing ? null : b.to)) },
   ],
   formats: [(n: number) => signed(n, fmtTip), fmtTip],
 }))
-const tableCaption = computed(() => `${explicitName.value || 'Waterfall chart'}: data`)
+const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('waterfallChart') }))
 const imageName = computed(() => explicitName.value || summary.value)
 const rootClass = computed(() => cn(waterfallChartVariants({ size: sizeKey.value }), props.class))
 const patternFill = computed(() => `url(#${ids.pattern})`)
 </script>
 
 <template>
-  <ChartPlaceholder v-if="loading" v-bind="rootAttrs" data-slot="waterfall-chart" kind="loading" :text="loadingText" :user-class="$props.class" />
+  <ChartPlaceholder v-if="loading" v-bind="rootAttrs" data-slot="waterfall-chart" kind="loading" :text="loadingLabel" :user-class="$props.class" />
   <ChartPlaceholder
     v-else-if="empty"
     v-bind="rootAttrs"
     data-slot="waterfall-chart"
     kind="empty"
-    :text="emptyText"
+    :text="emptyLabel"
     :name="explicitName"
     :labelledby="labelledby"
     :user-class="$props.class"
@@ -398,7 +411,7 @@ const patternFill = computed(() => `url(#${ids.pattern})`)
       :aria-labelledby="labelledby"
       :aria-describedby="describedby"
       :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full"
+      class="h-auto w-full [direction:ltr]"
     >
       <defs v-if="variant === 'bars' && counts.decrease">
         <pattern :id="ids.pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -427,7 +440,7 @@ const patternFill = computed(() => `url(#${ids.pattern})`)
           :key="`c${l.i}`"
           data-slot="waterfall-chart-category"
           :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle" :transform="l.rotate"
-        ><tspan v-for="(line, k) in l.lines" :key="k" :x="l.x" :y="line.y">{{ line.text }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
+        ><tspan v-for="(line, k) in l.lines" :key="k" :x="l.x" :y="line.y">{{ isolate(line.text) }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
       </g>
       <g v-if="connectors.length" data-slot="waterfall-chart-connectors" class="stroke-muted-foreground" stroke-width="1" stroke-dasharray="2 2" fill="none">
         <path v-for="c in connectors" :key="c.i" data-slot="waterfall-chart-connector" :d="c.d" />
@@ -519,6 +532,6 @@ const patternFill = computed(() => `url(#${ids.pattern})`)
       </li>
     </ul>
     <span :id="ids.summary" data-slot="waterfall-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable category-header="Bar" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
+    <ChartDataTable :category-header="label('bar')" :labels="labels" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
   </figure>
 </template>

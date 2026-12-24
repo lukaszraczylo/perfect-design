@@ -33,8 +33,12 @@ const doc: ComponentDoc = {
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown when there is no flow to draw.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width until the container is measured. The diagram then fills its container (1 unit = 1 CSS pixel).' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size`.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
+  emits: [{ name: 'select', payload: '[selection: SankeySelection]', description: '{ type: "node", id, label, value } or { type: "link", source, target, value }. Listening makes the parts focusable buttons.' }],
   examples: [
     {
       title: 'Minimal',
@@ -169,6 +173,26 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ flows }),
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<Sankey
+  label="Sample flows"
+  :links="[{ source: 'Orders', target: 'Shipped', value: 80.5 }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
+    {
+      title: 'Selecting a part',
+      description: 'With a `select` listener the parts become buttons: click, Enter or Space.',
+      code: `<Sankey
+  label="Sample order flows"
+  :links="[{ source: 'Orders', target: 'Shipped', value: 80 }, { source: 'Orders', target: 'Returned', value: 20 }]"
+  @select="(picked) => console.info(picked.type)"
+/>`,
+    },
   ],
   a11y: [
     'The drawing is one SVG `role="img"` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by an automatic summary (nodes, flows, layers).',
@@ -188,6 +212,8 @@ const doc: ComponentDoc = {
     'Always set `label` or `title`; use `valueFormatter` for units.',
     'Use `variant="outline"` for dense pages, `tone` for one-colour diagrams, `linkOpacity` to tune ribbon weight. Never add gradients.',
     'Do not use a Sankey for categories without stages, or for more than a few dozen nodes. Use BarChart, DonutChart or Treemap.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
+    'Listen to `select` to drill down; without a listener the chart stays a static image. Do not add click handlers to its internals.',
   ],
   replaces: ['d3-sankey wrappers', 'hand-rolled SVG flow diagrams'],
 }

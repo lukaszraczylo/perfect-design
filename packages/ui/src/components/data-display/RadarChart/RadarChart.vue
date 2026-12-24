@@ -3,9 +3,10 @@ import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
-import { clamp, extent, formatCompact, formatNumber, isFiniteNumber, r2 } from '../_chart/chartMath'
-import { dimension, estimateTextWidth, markerPath, normalizeSeries, oneOf, plural, seriesMarker, type ChartSeries } from '../_chart/chartKit'
+import { clamp, extent, isFiniteNumber, r2 } from '../_chart/chartMath'
+import { dimension, estimateTextWidth, markerPath, normalizeSeries, oneOf, seriesMarker, type ChartSeries } from '../_chart/chartKit'
 import { toneClasses } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { FORCED_CANVAS_STROKE, FORCED_FILL, FORCED_STROKE, overlaps, textBox, useChartFrame, type LabelBox } from '../_chart/chartFrame'
 import ChartCaption from '../_chart/ChartCaption.vue'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
@@ -13,7 +14,7 @@ import ChartMarkerLegend from '../_chart/ChartMarkerLegend.vue'
 import ChartPlaceholder from '../_chart/ChartPlaceholder.vue'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { axisDirection, labelAnchor, polygonPath, radarFraction, radarRadius, radarScale } from './radarMath'
-import { wrapLabel } from '../_chart/chartText'
+import { isolate, wrapLabel } from '../_chart/chartText'
 import {
   RADAR_HEIGHTS, RADAR_SHAPES, RADAR_SIZES, RADAR_VARIANTS, radarChartVariants,
   type RadarChartShape, type RadarChartSize, type RadarChartVariant, type RadarLevels,
@@ -62,6 +63,12 @@ export interface RadarChartProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides `size`. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<RadarChartProps>(), {
@@ -72,9 +79,7 @@ const props = withDefaults(defineProps<RadarChartProps>(), {
   showValues: false,
   showScale: true,
   showLegend: 'auto',
-  emptyText: 'No data',
   loading: false,
-  loadingText: 'Loading chart',
   width: 480,
 })
 
@@ -107,11 +112,14 @@ const levels = computed(() => (isFiniteNumber(props.levels) ? clamp(Math.round(p
 
 const axes = computed(() => (Array.isArray(props.axes) ? props.axes.map((a) => (a === null || a === undefined ? '' : String(a))) : []))
 const n = computed(() => axes.value.length)
-const series = computed(() => normalizeSeries(axes.value, props.series).series.map((s) => ({ ...s, data: s.data.slice(0, n.value) })))
+const { label, text, plural, number, compact, axis } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? label('noData'))
+const loadingLabel = computed(() => props.loadingText ?? label('loading'))
+const series = computed(() => normalizeSeries(axes.value, props.series, (i) => text('seriesName', { n: i })).series.map((s) => ({ ...s, data: s.data.slice(0, n.value) })))
 const allValues = computed(() => series.value.flatMap((s) => s.data))
 const empty = computed(() => n.value < 3 || series.value.length === 0 || extent(allValues.value) === null)
-const fmtTip = (v: number) => (props.valueFormatter ?? formatNumber)(v)
-const fmtRing = (v: number) => (props.valueFormatter ?? formatCompact)(v)
+const fmtTip = (v: number) => (props.valueFormatter ?? number)(v)
+const fmtRing = (v: number) => (props.valueFormatter ?? compact)(v)
 
 const scale = computed(() => radarScale(allValues.value, levels.value, props.min, props.max))
 
@@ -154,13 +162,14 @@ const axisLabels = computed(() =>
     full: labelTexts.value[i]!.cut ? labelTexts.value[i]!.full : null,
   })),
 )
+const tickFormat = computed(() => props.valueFormatter ?? axis(rings.value.map((r) => r.value)))
 /** Ring labels are thinned when the rings are closer together than a line of text. */
 const ringLabels = computed(() => {
   if (!props.showScale) return []
   const every = Math.max(1, Math.ceil(14 / (R.value / levels.value)))
   return rings.value
     .filter((r) => (levels.value - r.k - 1) % every === 0)
-    .map((r) => ({ k: r.k, x: r2(cx.value + 4), y: r2(cy.value - r.r + RING_LABEL_DROP), text: fmtRing(r.value) }))
+    .map((r) => ({ k: r.k, x: r2(cx.value + 4), y: r2(cy.value - r.r + RING_LABEL_DROP), text: tickFormat.value(r.value) }))
 })
 
 const dotsOnly = computed(() => variant.value === 'dots')
@@ -218,7 +227,7 @@ const valueLabels = computed(() => {
 
 const summary = computed(() => {
   const ext = extent(allValues.value)!
-  return `Radar chart: ${plural(n.value, 'axis', 'axes')}, ${plural(series.value.length, 'series', 'series')}, values from ${fmtTip(ext[0])} to ${fmtTip(ext[1])}, scale ${fmtTip(scale.value.min)} to ${fmtTip(scale.value.max)}`
+  return text('radarSummary', { chart: label('radarChart'), axes: plural('axes', n.value), series: plural('series', series.value.length), min: fmtTip(ext[0]), max: fmtTip(ext[1]), low: fmtTip(scale.value.min), high: fmtTip(scale.value.max) })
 })
 const legendVisible = computed(() => (props.showLegend === 'auto' ? series.value.length > 1 : !!props.showLegend))
 const legendItems = computed(() =>
@@ -229,19 +238,19 @@ const legendItems = computed(() =>
     ...(dotsOnly.value ? {} : { stroke: toneClasses[s.tone].stroke, dash: DASHES[si % DASHES.length]! }),
   })),
 )
-const tableCaption = computed(() => `${explicitName.value || 'Radar chart'}: data`)
+const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('radarChart') }))
 const imageName = computed(() => explicitName.value || summary.value)
 const rootClass = computed(() => cn(radarChartVariants({ size: sizeKey.value }), props.class))
 </script>
 
 <template>
-  <ChartPlaceholder v-if="loading" v-bind="rootAttrs" data-slot="radar-chart" kind="loading" :text="loadingText" :user-class="$props.class" />
+  <ChartPlaceholder v-if="loading" v-bind="rootAttrs" data-slot="radar-chart" kind="loading" :text="loadingLabel" :user-class="$props.class" />
   <ChartPlaceholder
     v-else-if="empty"
     v-bind="rootAttrs"
     data-slot="radar-chart"
     kind="empty"
-    :text="emptyText"
+    :text="emptyLabel"
     :name="explicitName"
     :labelledby="labelledby"
     :user-class="$props.class"
@@ -255,7 +264,7 @@ const rootClass = computed(() => cn(radarChartVariants({ size: sizeKey.value }),
       :aria-labelledby="labelledby"
       :aria-describedby="describedby"
       :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full"
+      class="h-auto w-full [direction:ltr]"
     >
       <g data-slot="radar-chart-grid" fill="none" stroke-width="1" class="stroke-border">
         <template v-for="ring in rings" :key="ring.k">
@@ -275,7 +284,7 @@ const rootClass = computed(() => cn(radarChartVariants({ size: sizeKey.value }),
           :key="k"
           :x="l.x"
           :y="r2(l.y + (k - (l.lines.length - 1) / 2) * LINE)"
-        >{{ line }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
+        >{{ isolate(line) }}</tspan><title v-if="l.full">{{ l.full }}</title></text>
       </g>
       <g
         v-if="ringLabels.length"
@@ -335,6 +344,6 @@ const rootClass = computed(() => cn(radarChartVariants({ size: sizeKey.value }),
     </svg>
     <ChartMarkerLegend v-if="legendVisible" data-slot="radar-chart-legend" :items="legendItems" />
     <span :id="ids.summary" data-slot="radar-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable category-header="Axis" :caption="tableCaption" :categories="axes" :series="series" :format="fmtTip" />
+    <ChartDataTable :category-header="label('axis')" :labels="labels" :caption="tableCaption" :categories="axes" :series="series" :format="fmtTip" />
   </figure>
 </template>

@@ -21,6 +21,9 @@ const doc: ComponentDoc = {
     { name: 'height', type: 'number', default: '32', description: 'ViewBox height.' },
     { name: 'label', type: 'string', description: 'Accessible label of the image. Required (or pass `aria-label` / `aria-labelledby`); an auto-generated summary of the numbers is only the fallback when strict mode is off.' },
     { name: 'showLast', type: 'boolean', default: 'false', description: 'Emphasise the last value with a dot (`line` and `area` only).' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; use it to set the rendered size (`w-32`).' },
   ],
   examples: [
@@ -76,6 +79,17 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({}),
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<Sparkline
+  label="Sample trend"
+  :data="[1.5, 2, 3.5]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'Renders `<svg role="img">` with an automatic `aria-label` summary (point count, first/last value, min and max); override with `label`.',
@@ -94,6 +108,7 @@ const doc: ComponentDoc = {
     'Always pair it with the actual number; pass a descriptive `label` when the trend matters.',
     'Use `variant="winloss"` for outcomes per period (pass/fail, up/down), `bar` for discrete counts and `line` or `area` for continuous trends.',
     'Choose `tone` semantically (success for good, danger for bad) rather than decoratively.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['inline SVG polyline sparklines in dashboards', 'chart.js mini line charts used in KPI cards'],
 }

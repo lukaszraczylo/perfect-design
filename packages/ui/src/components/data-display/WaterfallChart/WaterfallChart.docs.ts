@@ -35,6 +35,9 @@ const doc: ComponentDoc = {
     { name: 'loadingText', type: 'string', default: "'Loading chart'", description: 'Message of the loading placeholder.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The chart then fills its container (1 unit = 1 CSS px).' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size`.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -126,6 +129,17 @@ const doc: ComponentDoc = {
   <WaterfallChart size="sm" label="Sample data: missing value" :items="[{ label: 'Start', value: 50 }, { label: 'Unknown', value: Number.NaN }, { label: 'Gain', value: 20 }, { label: 'End', type: 'total' }]" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<WaterfallChart
+  label="Sample balance"
+  :items="[{ label: 'Opening', value: 1000, type: 'total' }, { label: 'Costs', value: -250.5 }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'The chart is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (bar count, start and end level, number of increases and decreases).',
@@ -146,6 +160,7 @@ const doc: ComponentDoc = {
     'Use `variant="steps"` or `"lollipop"` for many items, `orientation="horizontal"` for long labels.',
     'Keep the default tones (increase `success`, decrease `danger`, total `primary`) unless the data has a different meaning; the hatch, dash and hollow head carry the sign regardless of tone.',
     'Size with `class`, `size` and `gap`, not `width` / `height`.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['Chart.js and ECharts waterfall charts', 'spreadsheet bridge charts rebuilt by hand'],
 }

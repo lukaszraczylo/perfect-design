@@ -21,6 +21,9 @@ const doc: ComponentDoc = {
     { name: 'valueFormatter', type: '(n: number) => string', description: 'Formats the total, legend values and tooltips.' },
     { name: 'label', type: 'string', description: 'Accessible name of the chart image. Required (or pass `aria-label` / `aria-labelledby`); an auto-generated summary ("Donut chart: 3 segments, total 100") is only the fallback when strict mode is off.' },
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown when `data` is empty (and as the centre caption when the total is 0).' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   slots: [{ name: 'center', description: 'Replaces the default centre content (total + caption).', props: '{ total: number }' }],
@@ -91,6 +94,17 @@ const doc: ComponentDoc = {
   <DonutChart size="sm" label="Budget with nothing spent" :data="[{ label: 'Spent', value: 0 }, { label: 'Left', value: 0 }]" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<DonutChart
+  label="Sample spend"
+  :data="[{ label: 'Compute', value: 1200.5 }, { label: 'Storage', value: 300 }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'The ring is `<svg role="img">` with an automatic `aria-label` (segment count and total); override with `label`.',
@@ -111,6 +125,7 @@ const doc: ComponentDoc = {
     'Use `variant="half"` for a single split or a progress-like total; keep full rings for three or more parts.',
     'Use `layout="stacked"` in narrow cards and `layout="inline"` only with short labels.',
     'Keep the legend on (default) so values are available as text, not only as arcs.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['Chart.js doughnut charts', 'custom CSS donut components'],
 }

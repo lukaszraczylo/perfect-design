@@ -3,10 +3,12 @@ import { computed } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
-import { clamp, formatCompact, formatNumber, isFiniteNumber } from '../_chart/chartMath'
-import { oneOf, plural } from '../_chart/chartKit'
+import { clamp, isFiniteNumber } from '../_chart/chartMath'
+import { oneOf } from '../_chart/chartKit'
 import { useChartContract } from '../_chart/chartContract'
+import ChartDataTable from '../_chart/ChartDataTable.vue'
 import { seriesTone, toneClasses, type ChartTone } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { donutChartVariants, donutFigureVariants, donutLegendVariants, type DonutLayout, type DonutSize, type DonutVariant } from './variants'
 
 export interface DonutDatum {
@@ -33,6 +35,12 @@ export interface DonutChartProps extends BaseProps {
   label?: string
   /** Shown when `data` is empty. */
   emptyText?: string
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<DonutChartProps>(), {
@@ -41,7 +49,6 @@ const props = withDefaults(defineProps<DonutChartProps>(), {
   layout: 'auto',
   thickness: 14,
   showLegend: true,
-  emptyText: 'No data',
 })
 
 defineSlots<{
@@ -79,8 +86,10 @@ const legendClass = computed(() => donutLegendVariants({ layout: oneOf<DonutLayo
 const halfArc = computed(() => `M ${50 - R.value} 50 A ${R.value} ${R.value} 0 0 1 ${50 + R.value} 50`)
 
 const items = computed(() => (Array.isArray(props.data) ? props.data : []).filter((d) => typeof d === 'object' && d !== null))
-const fmt = (n: number) => (props.valueFormatter ?? formatNumber)(n)
-const fmtCenter = (n: number) => (props.valueFormatter ?? formatCompact)(n)
+const { label, text, plural, number, compact, percent: formatShare } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? label('noData'))
+const fmt = (n: number) => (props.valueFormatter ?? number)(n)
+const fmtCenter = (n: number) => (props.valueFormatter ?? compact)(n)
 
 const R = computed(() => 50 - clamp(isFiniteNumber(props.thickness) ? props.thickness : 14, 2, 40) / 2)
 const stroke = computed(() => clamp(isFiniteNumber(props.thickness) ? props.thickness : 14, 2, 40))
@@ -114,13 +123,15 @@ const segments = computed(() => {
     const seg = {
       label: String(d.label ?? ''),
       value,
+      /** The value as given: a negative one draws no arc but is still what the row reads. */
+      given: isFiniteNumber(d.value) ? d.value : 0,
       tone: toneClasses[seriesTone(i, d.tone)],
       len: Math.round(share * C * 1000) / 1000,
       offset: Math.round(acc * 1000) / 1000,
       arcLen: Math.round(share * 100000) / 1000,
       arcOffset: Math.round((acc / C) * 100000) / 1000,
       percent,
-      title: `${d.label ?? ''}: ${fmt(value)} (${percent}%)`,
+      title: `${d.label ?? ''}: ${fmt(isFiniteNumber(d.value) ? d.value : 0)} (${formatShare(percent)})`,
     }
     acc += share * C
     return seg
@@ -128,8 +139,8 @@ const segments = computed(() => {
 })
 
 const drawn = computed(() => segments.value.filter((s) => s.len > 0))
-const centerCaption = computed(() => props.centerText ?? (total.value > 0 ? '' : props.emptyText))
-const summary = computed(() => `Donut chart: ${plural(items.value.length, 'segment')}, total ${fmt(total.value)}`)
+const centerCaption = computed(() => props.centerText ?? (total.value > 0 ? '' : emptyLabel.value))
+const summary = computed(() => text('donutSummary', { chart: label('donutChart'), segments: plural('segments', items.value.length), total: fmt(total.value) }))
 </script>
 
 <template>
@@ -138,11 +149,11 @@ const summary = computed(() => `Donut chart: ${plural(items.value.length, 'segme
     v-bind="rootAttrs"
     data-slot="donut-chart"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || emptyLabel"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-32 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="donut-chart-empty">{{ emptyText }}</span>
+    <span data-slot="donut-chart-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else v-bind="rootAttrs" data-slot="donut-chart" :class="cn(rootClass, $props.class)">
     <div data-slot="donut-chart-figure" :class="figureClass">
@@ -191,9 +202,17 @@ const summary = computed(() => `Donut chart: ${plural(items.value.length, 'segme
       <li v-for="(s, i) in segments" :key="i" data-slot="donut-chart-legend-item" class="flex items-center gap-2">
         <span :class="['size-2.5 shrink-0 rounded-full', s.tone.bg]" aria-hidden="true" />
         <span data-slot="donut-chart-legend-label" class="min-w-0 flex-1 truncate">{{ s.label }}</span>
-        <span data-slot="donut-chart-legend-value" class="tabular-nums">{{ fmt(s.value) }}</span>
-        <span data-slot="donut-chart-legend-percent" class="w-12 text-end tabular-nums text-muted-foreground">{{ s.percent }}%</span>
+        <span data-slot="donut-chart-legend-value" class="tabular-nums">{{ fmt(s.given) }}</span>
+        <span data-slot="donut-chart-legend-percent" class="w-12 text-end tabular-nums text-muted-foreground">{{ formatShare(s.percent) }}</span>
       </li>
     </ul>
+    <ChartDataTable
+      v-else
+      :caption="text('dataCaption', { name: explicitName || label('donutChart') })"
+      :categories="segments.map((s) => s.label)"
+      :series="[{ name: label('value'), data: segments.map((s) => s.given) }]"
+      :format="fmt"
+      :labels="labels"
+    />
   </div>
 </template>

@@ -30,6 +30,9 @@ const doc: ComponentDoc = {
     { name: 'emptyText', type: 'string', default: "'No data'", description: 'Shown when there are no cells.' },
     { name: 'formatValue', type: '(value: number) => string', description: 'Formats numbers in the visually hidden table cells, the default cell tooltip and the summary range, e.g. as a percentage. Empty cells stay "no data". Unset keeps plain number formatting.' },
     { name: 'cellTitle', type: '(value: number | null, rowLabel: string, colLabel: string) => string', description: 'Custom native tooltip per cell (default "Row, Col: value").' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -102,6 +105,19 @@ const grid = days.map((_, r) => weeks.map((_, c) => ((r * 7 + c * 13) % 11 < 3 ?
       title: 'Empty',
       code: `<Heatmap label="Activity by weekday" :values="[]" empty-text="No activity yet" />`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<Heatmap
+  label="Sample load"
+  :values="[[1.5, 2], [3, 4.5]]"
+  :row-labels="['Mon', 'Tue']"
+  :col-labels="['AM', 'PM']"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'Native table semantics: row and column labels are `<th scope>`, cells are `<td>`; a visually hidden `<caption>` carries `label` or an automatic summary.',
@@ -124,6 +140,7 @@ const grid = days.map((_, r) => weeks.map((_, c) => ((r * 7 + c * 13) % 11 < 3 ?
     'Use `fit` to fill a container up to 40px cells and `fit fill` when the grid must reach the container edge; `fill` alone does nothing.',
     'Translate the legend with `legendLabels` or the `ConfigProvider` labels `heatmap.less` / `heatmap.more`; never leave English legend text in a localised app.',
     'Pick one `tone`; do not mix colours. Use `min`/`max` to compare several heatmaps on one scale.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
   replaces: ['GitHub-style contribution calendar components', 'custom div-grid heatmaps'],
 }

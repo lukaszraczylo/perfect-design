@@ -4,14 +4,15 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import { formatNumber, isFiniteNumber, r2 } from '../_chart/chartMath'
-import { estimateTextWidth, oneOf, plural } from '../_chart/chartKit'
+import { isFiniteNumber, r2 } from '../_chart/chartMath'
+import { estimateTextWidth, oneOf } from '../_chart/chartKit'
 import { toneClasses, type ChartTone } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { useChartContract } from '../_chart/chartContract'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
-import { WEEKDAYS, formatDay, longDay, parseDay, weekdayRow, type WeekStart } from './calendarDates'
+import { MONTHS, WEEKDAYS, formatDay, longDay, parseDay, weekdayRow, type WeekStart } from './calendarDates'
 import {
   MAX_DAYS, NO_DATA_CLASS, aggregate, buildGrid, calendarLevel, levelFill, monthLabels, monthTotals, normalizeLevels, resolveRange,
   type CalendarEntry,
@@ -64,6 +65,12 @@ export interface CalendarHeatmapProps extends BaseProps {
   description?: string
   /** Shown when there is nothing to draw (no data and no `start` / `end`). */
   emptyText?: string
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<CalendarHeatmapProps>(), {
@@ -77,7 +84,6 @@ const props = withDefaults(defineProps<CalendarHeatmapProps>(), {
   showLegend: true,
   showMonthLabels: true,
   showWeekdayLabels: true,
-  emptyText: 'No data',
 })
 
 defineOptions({ inheritAttrs: false })
@@ -119,8 +125,23 @@ const domain = computed(() => {
   return { lo: isFiniteNumber(props.min) ? props.min : 0, hi: isFiniteNumber(props.max) ? props.max : top }
 })
 
-const fmt = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
-const num = (n: number) => (isFiniteNumber(n) ? fmt.format(n === 0 ? 0 : n) : formatNumber(n))
+const { label: builtin, text, plural, locale, count, number: num } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? builtin('noData'))
+const DAY_MS = 86_400_000
+const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale.value, { ...options, timeZone: 'UTC' })
+const dayText = computed(() => {
+  if (!locale.value) return longDay
+  const format = utc({ weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+  return (day: number) => format.format(day * DAY_MS)
+})
+/** English month abbreviation from `calendarMath` in the locale. */
+const monthName = (name: string) => (locale.value ? utc({ month: 'short' }).format(Date.UTC(2001, MONTHS.indexOf(name as (typeof MONTHS)[number]), 1)) : name)
+const monthYear = (short: string) => {
+  const [name, year] = short.split(' ') as [string, string]
+  return locale.value ? utc({ month: 'short', year: 'numeric' }).format(Date.UTC(Number(year), MONTHS.indexOf(name as (typeof MONTHS)[number]), 1)) : short
+}
+// 2001-01-07 was a Sunday.
+const weekdayName = (weekday: number) => (locale.value ? utc({ weekday: 'short' }).format(Date.UTC(2001, 0, 7 + weekday)) : WEEKDAYS[weekday]!)
 
 const scrollEl = ref<HTMLElement | null>(null)
 const measured = useMeasuredWidth(scrollEl)
@@ -132,7 +153,7 @@ const legendText = computed(() => ({
 
 const base = computed(() => {
   const gap = CELL_GAP[gapKey.value]
-  const left = props.showWeekdayLabels ? 30 : 0
+  const left = props.showWeekdayLabels ? Math.max(30, ...(locale.value ? [1, 3, 5].map((wd) => Math.ceil(estimateTextWidth(weekdayName(wd), FONT)) + 8) : [])) : 0
   let cell = CELL_SIZE[sizeKey.value]
   const columns = grid.value?.columns ?? 0
   if (props.fit && measured.value > 0 && columns > 0) {
@@ -152,7 +173,8 @@ const monthTexts = computed(() => {
     const x = left + m.col * step
     const room = i + 1 < labels.length ? left + labels[i + 1]!.col * step - x : Infinity
     // The year is added when the label has room for it before the next month's label.
-    const text = (yearWanted: boolean) => (yearWanted && room >= estimateTextWidth(`${m.name} ${m.year}`, FONT) + 4 ? `${m.name} ${m.year}` : m.name)
+    const name = monthName(m.name)
+    const text = (yearWanted: boolean) => (yearWanted && room >= estimateTextWidth(`${name} ${m.year}`, FONT) + 4 ? `${name} ${m.year}` : name)
     const prev = kept[kept.length - 1]
     if (prev && x - prev.x < prev.width + 4) {
       // A cut-off first month gives way to the next one; any other clash drops the later label.
@@ -203,7 +225,7 @@ const days = computed<DayShape[]>(() => {
       x: left + c.col * step,
       y: top + c.row * step,
       cls: c.value === null ? NO_DATA_CLASS : fills.value[level]!,
-      title: props.cellTitle ? props.cellTitle(date, c.value) : `${longDay(c.day)}: ${c.value === null ? 'no data' : num(c.value)}`,
+      title: props.cellTitle ? props.cellTitle(date, c.value) : `${dayText.value(c.day)}: ${c.value === null ? builtin('noValue') : num(c.value)}`,
     }
   })
 })
@@ -211,7 +233,7 @@ const days = computed<DayShape[]>(() => {
 const weekdayTexts = computed(() => {
   if (!props.showWeekdayLabels) return []
   const { left, top, step, cell } = layout.value
-  return [1, 3, 5].map((wd) => ({ text: WEEKDAYS[wd]!, x: left - 6, y: r2(top + weekdayRow(wd, weekStart.value) * step + cell / 2) }))
+  return [1, 3, 5].map((wd) => ({ day: wd, text: weekdayName(wd), x: left - 6, y: r2(top + weekdayRow(wd, weekStart.value) * step + cell / 2) }))
 })
 
 const legendCells = computed(() => {
@@ -223,14 +245,15 @@ const months = computed(() => (grid.value ? monthTotals(grid.value.cells) : []))
 const totals = computed(() => months.value.reduce((a, m) => ({ total: a.total + m.total, active: a.active + m.active }), { total: 0, active: 0 }))
 const summary = computed(() => {
   const r = range.value
-  if (!r) return 'Calendar heatmap'
-  return `Calendar heatmap: ${plural(r.end - r.start + 1, 'day')} from ${formatDay(r.start)} to ${formatDay(r.end)}, ${num(totals.value.total)} in total on ${plural(totals.value.active, 'active day')}`
+  if (!r) return builtin('calendar')
+  const date = (day: number) => (locale.value ? dayText.value(day) : formatDay(day))
+  return text('calendarSummary', { chart: builtin('calendar'), days: plural('days', r.end - r.start + 1), start: date(r.start), end: date(r.end), total: num(totals.value.total), active: plural('activeDays', totals.value.active) })
 })
 const name = computed(() => explicitName.value || summary.value)
 const messages = computed(() => {
   const out: string[] = []
-  if (agg.value.invalid > 0) out.push(`${plural(agg.value.invalid, 'entry', 'entries')} with an invalid date or value ${agg.value.invalid === 1 ? 'was' : 'were'} skipped.`)
-  if (range.value?.capped) out.push(`Showing the last ${MAX_DAYS} days of the range.`)
+  if (agg.value.invalid > 0) out.push(plural('entriesSkipped', agg.value.invalid))
+  if (range.value?.capped) out.push(text('rangeCapped', { days: count(MAX_DAYS) }))
   return out
 })
 const rootClass = computed(() => calendarHeatmapVariants({ size: sizeKey.value, shape: shapeKey.value, gap: gapKey.value }))
@@ -243,11 +266,11 @@ const radius = computed(() => (sizeKey.value === 'sm' ? 1.5 : 2))
     v-bind="rootAttrs"
     data-slot="calendar-heatmap"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || emptyLabel"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-24 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="calendar-heatmap-empty">{{ emptyText }}</span>
+    <span data-slot="calendar-heatmap-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else v-bind="rootAttrs" data-slot="calendar-heatmap" :data-shape="shapeKey" :data-gap="gapKey" :data-week-start="weekStart" :data-fit="fit ? '' : undefined" :class="cn(rootClass, $props.class)">
     <div v-if="title || description" data-slot="calendar-heatmap-header" class="flex min-w-0 flex-col gap-0.5">
@@ -270,13 +293,13 @@ const radius = computed(() => (sizeKey.value === 'sm' ? 1.5 : 2))
         :viewBox="`0 0 ${layout.W} ${layout.H}`"
         :width="layout.W"
         :height="layout.H"
-        class="max-w-none shrink-0"
+        class="max-w-none shrink-0 [direction:ltr]"
       >
         <g v-if="monthTexts.length" data-slot="calendar-heatmap-months" class="fill-muted-foreground text-xs">
           <text v-for="(m, i) in monthTexts" :key="i" data-slot="calendar-heatmap-month" :x="m.x" y="8" dominant-baseline="middle">{{ m.text }}</text>
         </g>
         <g v-if="weekdayTexts.length" data-slot="calendar-heatmap-weekdays" class="fill-muted-foreground text-xs">
-          <text v-for="d in weekdayTexts" :key="d.text" data-slot="calendar-heatmap-weekday" :x="d.x" :y="d.y" text-anchor="end" dominant-baseline="middle">{{ d.text }}</text>
+          <text v-for="d in weekdayTexts" :key="d.day" data-slot="calendar-heatmap-weekday" :x="d.x" :y="d.y" text-anchor="end" dominant-baseline="middle">{{ d.text }}</text>
         </g>
         <g data-slot="calendar-heatmap-days" stroke-width="1">
           <template v-for="d in days" :key="d.key">
@@ -296,16 +319,17 @@ const radius = computed(() => (sizeKey.value === 'sm' ? 1.5 : 2))
     </div>
     <p v-for="(msg, i) in messages" :key="i" data-slot="calendar-heatmap-message" class="text-xs text-muted-foreground">{{ msg }}</p>
     <ChartDataTable
-      :caption="`${explicitName || 'Calendar heatmap'}: data by month`"
-      category-header="Month"
-      :categories="months.map((m) => m.label)"
+      :caption="text('monthCaption', { name: explicitName || builtin('calendar') })"
+      :category-header="builtin('month')"
+      :categories="months.map((m) => monthYear(m.label))"
       :series="[
-        { name: 'Total', data: months.map((m) => m.total) },
-        { name: 'Active days', data: months.map((m) => m.active) },
-        { name: 'Busiest day', data: months.map((m) => m.busiest) },
-        { name: 'Days without data', data: months.map((m) => m.noData) },
+        { name: builtin('total'), data: months.map((m) => m.total) },
+        { name: builtin('activeDaysColumn'), data: months.map((m) => m.active) },
+        { name: builtin('busiestDay'), data: months.map((m) => m.busiest) },
+        { name: builtin('emptyDays'), data: months.map((m) => m.noData) },
       ]"
       :format="num"
+      :labels="labels"
     />
   </div>
 </template>

@@ -306,7 +306,7 @@ describe('LineChart: stacked area', () => {
   it('unstacked area markup unchanged', () => {
     const w = m({ variant: 'area', label: 'Pin', labels: ['a', 'b', 'c'], series: [{ name: 'x', data: [1, 4, 2] }, { name: 'y', data: [3, null, 5], tone: 'danger' }] })
     expect(w.html()).toMatchInlineSnapshot(`
-      "<div data-slot="line-chart" class="flex w-full flex-col gap-2"><svg data-slot="line-chart-svg" role="img" aria-label="Pin" viewBox="0 0 480 240" class="h-auto w-full">
+      "<div data-slot="line-chart" class="flex w-full flex-col gap-2"><svg data-slot="line-chart-svg" role="img" aria-label="Pin" viewBox="0 0 480 240" class="h-auto w-full [direction:ltr]">
           <g data-slot="line-chart-grid">
             <line x1="15.2" x2="468" y1="218" y2="218" class="stroke-border" stroke-width="1"></line>
             <line x1="15.2" x2="468" y1="166" y2="166" class="stroke-border" stroke-width="1"></line>

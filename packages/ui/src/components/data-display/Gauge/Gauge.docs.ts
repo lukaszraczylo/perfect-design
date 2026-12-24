@@ -19,6 +19,9 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', description: 'Caption under the value; also the accessible name. Required (or pass `aria-label` / `aria-labelledby`).' },
     { name: 'valueText', type: 'string', description: 'Replaces the formatted value inside the gauge and `aria-valuetext` (e.g. "3.2 of 4 GB").' },
     { name: 'animated', type: 'boolean', default: 'true', description: 'Animate the arc; always off under prefers-reduced-motion.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; use it to set the size (`w-64`).' },
   ],
   slots: [
@@ -86,6 +89,17 @@ const doc: ComponentDoc = {
   <Gauge variant="linear" :value="null" label="Throughput" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format with two replaced strings. All data is sample data.',
+      code: `<Gauge
+  label="Sample budget used"
+  :value="72.5"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+  :labels="{ noData: 'Keine Daten' }"
+/>`,
+    },
   ],
   a11y: [
     'Root has `role="meter"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax`; the label becomes `aria-label` (falls back to "Gauge"; pass `aria-label` / `aria-labelledby` when there is no visible label).',
@@ -105,6 +119,7 @@ const doc: ComponentDoc = {
     'Use `variant="linear"` where a row or card needs a gauge to line up with text (give it `class="w-full"`); use `arc` when the value is the focus and `semicircle` for the compact dial.',
     'Use `valueText` for units; the default text is just the rounded number.',
     'Use the tone `danger` (not `destructive`) for the red state.',
+    'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
   ],
 }
 export default doc

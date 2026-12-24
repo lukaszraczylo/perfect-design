@@ -13,9 +13,9 @@ describe('Heatmap variants: defaults are unchanged', () => {
   it('keeps today\'s class strings', () => {
     const w = m()
     expect(table(w).attributes('class')).toBe('border-separate border-spacing-0.5 text-xs text-muted-foreground')
-    expect(swatches(w)[0]!.attributes('class')).toBe('block rounded-xs size-4 bg-muted')
-    expect(swatches(w)[5]!.attributes('class')).toBe('block rounded-xs size-4 bg-chart-1')
-    expect(legend(w)[0]!.attributes('class')).toBe('block rounded-xs size-4 bg-muted')
+    expect(swatches(w)[0]!.attributes('class')).toBe('block rounded-xs size-4 bg-muted forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText]')
+    expect(swatches(w)[5]!.attributes('class')).toBe('block rounded-xs size-4 bg-chart-1 forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText]')
+    expect(legend(w)[0]!.attributes('class')).toBe('block rounded-xs size-4 bg-muted forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText]')
   })
   it('explicit default values render exactly like omitted ones', () => {
     expect(m({ shape: 'square', gap: 'md', size: 'md' }).html()).toBe(m().html())

@@ -6,6 +6,7 @@ import { trackStroke } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
 import { oneOf } from '../_chart/chartKit'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { GAUGE_SIZES, GAUGE_VARIANTS, gaugeDialFontClass, gaugeLinearValueSize, gaugeToneStroke, gaugeVariants, type GaugeSize, type GaugeTone, type GaugeVariant } from './variants'
 
 export interface GaugeThreshold {
@@ -31,6 +32,12 @@ export interface GaugeProps extends BaseProps {
   valueText?: string
   /** Animate the arc (sweep on mount and on change). Never animates under prefers-reduced-motion. */
   animated?: boolean
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<GaugeProps>(), { min: 0, max: 100, tone: 'primary', size: 'md', variant: 'semicircle', animated: true })
@@ -67,9 +74,13 @@ const activeTone = computed<GaugeTone>(() => {
   return gaugeToneStroke[picked] ? picked : props.tone
 })
 
+const { label: builtin, text: fill, locale, number } = useChartText(props, () => props.labels)
+/** A locale or format options were asked for, so the plain number is not enough. */
+const formatted = computed(() => !!locale.value || !!props.formatOptions)
 const text = computed(() => {
   if (props.valueText) return props.valueText
-  return valid.value ? String(Math.round(clamped.value * 100) / 100) : '–'
+  if (!valid.value) return '–'
+  return formatted.value ? number(clamped.value) : String(Math.round(clamped.value * 100) / 100)
 })
 
 // Arc sweep: starts empty on mount (when animating), then transitions to the real value.
@@ -114,8 +125,8 @@ const trackPath = computed(() => (shape.value === 'linear' ? 'M 0 4 H 100' : sha
 /** `role="meter"` requires aria-valuenow, so a gauge without a value is exposed as a labelled image instead. */
 const role = computed(() => (valid.value ? 'meter' : 'img'))
 const name = computed(() => {
-  const base = props.label || 'Gauge'
-  return valid.value ? base : `${base}: No data`
+  const base = props.label || builtin('gauge')
+  return valid.value ? base : fill('gaugeEmpty', { name: base })
 })
 </script>
 
@@ -127,7 +138,7 @@ const name = computed(() => {
     :aria-valuenow="valid ? clamped : undefined"
     :aria-valuemin="valid ? lo : undefined"
     :aria-valuemax="valid ? hi : undefined"
-    :aria-valuetext="valid ? (valueText ?? undefined) : undefined"
+    :aria-valuetext="valid ? (valueText ?? (formatted ? text : undefined)) : undefined"
     :data-tone="activeTone"
     :data-state="valid ? 'value' : 'empty'"
     :data-variant="shape === 'semicircle' ? undefined : shape"

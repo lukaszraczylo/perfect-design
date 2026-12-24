@@ -3,13 +3,15 @@ import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
-import { clamp, formatCompact, formatNumber, r2 } from '../_chart/chartMath'
+import { clamp, r2 } from '../_chart/chartMath'
 import { dimension, estimateTextWidth, fitText, labelStep, oneOf, truncateLabel } from '../_chart/chartKit'
 import { toneClasses, type ChartTone } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { FORCED_FILL, useChartFrame } from '../_chart/chartFrame'
 import ChartCaption from '../_chart/ChartCaption.vue'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartPlaceholder from '../_chart/ChartPlaceholder.vue'
+import { isolate } from '../_chart/chartText'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { conversions, formatPercent, funnelGeometry, normalizeStages, stageFractions, type FunnelStageInput } from './funnelMath'
 import {
@@ -56,6 +58,12 @@ export interface FunnelChartProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides the height derived from `size` and the number of stages. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<FunnelChartProps>(), {
@@ -67,9 +75,7 @@ const props = withDefaults(defineProps<FunnelChartProps>(), {
   size: 'md',
   gap: 'md',
   tone: 'chart-1',
-  emptyText: 'No data',
   loading: false,
-  loadingText: 'Loading chart',
   width: 480,
 })
 
@@ -101,16 +107,20 @@ const placement = computed(() => oneOf<FunnelLabelPlacement>(props.labelPlacemen
 const gapKey = computed(() => oneOf<FunnelChartGap>(props.gap, FUNNEL_GAPS, 'md'))
 const vertical = computed(() => orientation.value === 'vertical')
 
-const norm = computed(() => normalizeStages(props.stages))
+const { label, text, plural, locale, count, number, compact } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? label('noData'))
+const loadingLabel = computed(() => props.loadingText ?? label('loading'))
+const rateText = (p: number | null) => formatPercent(p, locale.value, label('notAvailable'))
+const norm = computed(() => normalizeStages(props.stages, (n) => text('stageName', { n })))
 const stages = computed(() => norm.value.stages)
 const empty = computed(() => stages.value.length === 0)
 const values = computed(() => stages.value.map((s) => s.value))
 const fractions = computed(() => stageFractions(values.value))
 const rates = computed(() => conversions(values.value))
-const fmtTip = (n: number) => (props.valueFormatter ?? formatNumber)(n)
-const fmtShort = (n: number) => (props.valueFormatter ?? formatCompact)(n)
-const valueText = (i: number) => (values.value[i] === null ? 'n/a' : fmtShort(values.value[i]!))
-const convText = (i: number) => formatPercent(rates.value.previous[i]!)
+const fmtTip = (n: number) => (props.valueFormatter ?? number)(n)
+const fmtShort = (n: number) => (props.valueFormatter ?? compact)(n)
+const valueText = (i: number) => (values.value[i] === null ? label('notAvailable') : fmtShort(values.value[i]!))
+const convText = (i: number) => rateText(rates.value.previous[i]!)
 
 /** Text lines of stage `i`: label, then value and conversion. */
 const lineTexts = computed(() =>
@@ -235,6 +245,8 @@ const texts = computed<Txt[]>(() => {
   return out
 })
 
+const stageTitle = (s: { label: string; value: number | null }) => `${s.label}: ${s.value === null ? label('notAvailable') : fmtTip(s.value)}`
+
 const shapes = computed(() =>
   geometry.value.map((g, i) => {
     const s = stages.value[i]!
@@ -243,7 +255,7 @@ const shapes = computed(() =>
       i,
       d: g.d,
       tone: toneClasses[s.tone ?? (props.tone in toneClasses ? props.tone : 'chart-1')].fill,
-      title: `${s.label}: ${s.value === null ? 'n/a' : fmtTip(s.value)}${i > 0 ? ` (${formatPercent(rate)} of previous stage)` : ''}`,
+      title: i > 0 ? text('ofPrevious', { title: stageTitle(s), rate: rateText(rate) }) : stageTitle(s),
       empty: !g.d,
     }
   }),
@@ -253,37 +265,37 @@ const summary = computed(() => {
   const n = stages.value.length
   const first = stages.value[0]!
   const last = stages.value[n - 1]!
-  const fv = (s: typeof first) => (s.value === null ? 'n/a' : fmtTip(s.value))
-  const kind = variant.value === 'pyramid' ? 'Pyramid chart' : variant.value === 'bars' ? 'Funnel bar chart' : variant.value === 'steps' ? 'Funnel step chart' : 'Funnel chart'
-  const cut = norm.value.total > n ? `, first ${n} of ${norm.value.total} stages drawn` : ''
-  return `${kind}: ${n} ${n === 1 ? 'stage' : 'stages'}, from ${first.label} (${fv(first)}) to ${last.label} (${fv(last)})${cut}`
+  const fv = (s: typeof first) => (s.value === null ? label('notAvailable') : fmtTip(s.value))
+  const kind = label(variant.value === 'pyramid' ? 'pyramidChart' : variant.value === 'bars' ? 'funnelBarChart' : variant.value === 'steps' ? 'funnelStepChart' : 'funnelChart')
+  const out = text('funnelSummary', { chart: kind, stages: plural('stages', n), first: first.label, firstValue: fv(first), last: last.label, lastValue: fv(last) })
+  return norm.value.total > n ? text('funnelCut', { summary: out, shown: count(n), total: count(norm.value.total) }) : out
 })
 
 const table = computed(() => {
-  const pct = (v: number) => `${v}%`
+  const pct = (v: number) => rateText(v)
   return {
     categories: stages.value.map((s) => s.label),
     series: [
-      { name: 'Value', data: values.value },
-      { name: 'Percent of previous stage', data: rates.value.previous },
-      { name: 'Percent of first stage', data: rates.value.first },
+      { name: label('value'), data: values.value },
+      { name: label('percentPrevious'), data: rates.value.previous },
+      { name: label('percentFirst'), data: rates.value.first },
     ],
     formats: [fmtTip, pct, pct],
   }
 })
-const tableCaption = computed(() => `${explicitName.value || 'Funnel chart'}: data`)
+const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('funnelChart') }))
 const imageName = computed(() => explicitName.value || summary.value)
 const rootClass = computed(() => cn(funnelChartVariants({ size: sizeKey.value }), props.class))
 </script>
 
 <template>
-  <ChartPlaceholder v-if="loading" v-bind="rootAttrs" data-slot="funnel-chart" kind="loading" :text="loadingText" :user-class="$props.class" />
+  <ChartPlaceholder v-if="loading" v-bind="rootAttrs" data-slot="funnel-chart" kind="loading" :text="loadingLabel" :user-class="$props.class" />
   <ChartPlaceholder
     v-else-if="empty"
     v-bind="rootAttrs"
     data-slot="funnel-chart"
     kind="empty"
-    :text="emptyText"
+    :text="emptyLabel"
     :name="explicitName"
     :labelledby="labelledby"
     :user-class="$props.class"
@@ -305,7 +317,7 @@ const rootClass = computed(() => cn(funnelChartVariants({ size: sizeKey.value })
       :aria-labelledby="labelledby"
       :aria-describedby="describedby"
       :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full"
+      class="h-auto w-full [direction:ltr]"
     >
       <g data-slot="funnel-chart-stages">
         <template v-for="s in shapes" :key="s.i">
@@ -332,11 +344,11 @@ const rootClass = computed(() => cn(funnelChartVariants({ size: sizeKey.value })
             :data-slot="`funnel-chart-${t.kind === 'chip' ? 'label' : t.kind}`"
             :x="t.x" :y="t.y" :text-anchor="t.anchor" dominant-baseline="middle"
             :class="t.kind === 'conv' ? 'fill-muted-foreground' : 'fill-foreground'"
-          >{{ t.text }}<title v-if="t.full">{{ t.full }}</title></text>
+          >{{ isolate(t.text) }}<title v-if="t.full">{{ t.full }}</title></text>
         </template>
       </g>
     </svg>
     <span :id="ids.summary" data-slot="funnel-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable category-header="Stage" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
+    <ChartDataTable :category-header="label('stage')" :labels="labels" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
   </figure>
 </template>

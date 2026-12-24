@@ -2,15 +2,17 @@
 import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import { allIntegers, extent, formatCompact, formatNumber, niceTicks, r2 } from '../_chart/chartMath'
+import { allIntegers, extent, niceTicks, r2 } from '../_chart/chartMath'
 import {
-  barFill, barRadius, chartHeight, dimension, dropOverlappingLabels, edgeAnchor, estimateTextWidth, fitText, hasValues, labelGutter, labelStep, LABEL_GAP, LABEL_SAFETY, normalizeSeries, plural, scaleSafe, truncateLabel,
+  barFill, barRadius, chartHeight, dimension, dropOverlappingLabels, edgeAnchor, estimateTextWidth, fitText, hasValues, labelGutter, labelStep, LABEL_GAP, LABEL_SAFETY, maxOf, normalizeSeries, scaleSafe, truncateLabel,
   type BarGap, type BarRounded, type ChartSeries, type ChartSize,
 } from '../_chart/chartKit'
 import { toneClasses } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { checkCategorySeries, useChartContract } from '../_chart/chartContract'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartLegend from '../_chart/ChartLegend.vue'
+import { isolate } from '../_chart/chartText'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 
 export type BarChartSeries = ChartSeries
@@ -50,6 +52,12 @@ export interface BarChartProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides `size`. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  chartLabels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<BarChartProps>(), {
@@ -63,7 +71,6 @@ const props = withDefaults(defineProps<BarChartProps>(), {
   showAxis: true,
   integerTicks: 'auto',
   showLegend: 'auto',
-  emptyText: 'No data',
   width: 480,
 })
 
@@ -82,10 +89,13 @@ const gridMode = computed<'none' | 'value' | 'dashed' | 'full'>(() => {
   return props.showGrid ? 'value' : 'none'
 })
 const horizontal = computed(() => props.orientation === 'horizontal')
-const norm = computed(() => normalizeSeries(props.labels, props.series))
+const { label, text, plural, number, compact, axis } = useChartText(props, () => props.chartLabels)
+const emptyLabel = computed(() => props.emptyText ?? label('noData'))
+const norm = computed(() => normalizeSeries(props.labels, props.series, (n) => text('seriesName', { n })))
 const empty = computed(() => norm.value.count === 0 || !hasValues(norm.value))
-const fmtTip = (n: number) => (props.valueFormatter ?? formatNumber)(n)
-const fmtAxis = (n: number) => (props.valueFormatter ?? formatCompact)(n)
+const fmtTip = (n: number) => (props.valueFormatter ?? number)(n)
+const fmtAxis = (n: number) => (props.valueFormatter ?? compact)(n)
+const tickFormat = computed(() => props.valueFormatter ?? axis(ticks.value))
 
 interface Cell {
   si: number
@@ -144,13 +154,13 @@ const layout = computed(() => {
   let bottom = 4
   const top = props.showAxis ? 8 : 4
   // Horizontal bars centre the last value tick on the right end of the plot, so its label needs half its width of room there.
-  const right = props.showAxis ? (horizontal.value ? Math.max(8, Math.ceil(estimateTextWidth(fmtAxis(ticks.value[ticks.value.length - 1]!), FONT) / 2) + LABEL_SAFETY) : 8) : 4
+  const right = props.showAxis ? (horizontal.value ? Math.max(8, Math.ceil(estimateTextWidth(tickFormat.value(ticks.value[ticks.value.length - 1]!), FONT) / 2) + LABEL_SAFETY) : 8) : 4
   if (props.showAxis) {
     if (horizontal.value) {
-      left = labelGutter(Math.max(0, ...rowLabels.value.map((t) => estimateTextWidth(t, FONT))))
+      left = labelGutter(maxOf(rowLabels.value.map((t) => estimateTextWidth(t, FONT))))
       bottom = 20
     } else {
-      left = Math.max(...ticks.value.map((t) => estimateTextWidth(fmtAxis(t), FONT))) + pad
+      left = maxOf(ticks.value.map((t) => estimateTextWidth(tickFormat.value(t), FONT))) + pad
       bottom = 22
     }
   }
@@ -193,7 +203,7 @@ const valueTags = computed<ValueTag[]>(() => {
 const valuePad = computed(() => {
   const tags = valueTags.value
   if (tags.length === 0) return { lo: 0, hi: 0 }
-  const room = horizontal.value ? Math.max(...tags.map((t) => estimateTextWidth(t.text, FONT))) + 8 : 16
+  const room = horizontal.value ? maxOf(tags.map((t) => estimateTextWidth(t.text, FONT))) + 8 : 16
   return { lo: tags.some((t) => t.dir < 0) ? room : 0, hi: tags.some((t) => t.dir > 0) ? room : 0 }
 })
 
@@ -243,7 +253,7 @@ const rects = computed<Rect[]>(() => {
     let x: number, y: number, w: number, h: number
     if (horizontal.value) [x, y, w, h] = na ? [x0, start, x1 - x0, size] : [lo, start, len, size]
     else [x, y, w, h] = na ? [start, y0, size, y1 - y0] : [start, lo, size, len]
-    const value = na ? 'n/a' : fmtTip(c.v!)
+    const value = na ? label('notAvailable') : fmtTip(c.v!)
     return {
       key: `${c.si}-${c.ci}`, si: c.si, ci: c.ci, na, x: r2(x), y: r2(y), w: r2(w), h: r2(h), rx: r2(barRadius(props.rounded, isStacked.value, w, h)),
       tone: toneClasses[s.tone].fill,
@@ -258,8 +268,8 @@ const gridLines = computed(() => {
   return ticks.value.map((t) => {
     const p = r2(sc(t))
     return horizontal.value
-      ? { t, line: { x1: p, x2: p, y1: y0, y2: y1 }, text: { x: p, y: r2(y1 + 14), anchor: 'middle' }, label: fmtAxis(t) }
-      : { t, line: { x1: x0, x2: x1, y1: p, y2: p }, text: { x: r2(x0 - 6), y: p, anchor: 'end' }, label: fmtAxis(t) }
+      ? { t, line: { x1: p, x2: p, y1: y0, y2: y1 }, text: { x: p, y: r2(y1 + 14), anchor: 'middle' }, label: tickFormat.value(t) }
+      : { t, line: { x1: x0, x2: x1, y1: p, y2: p }, text: { x: r2(x0 - 6), y: p, anchor: 'end' }, label: tickFormat.value(t) }
   })
 })
 
@@ -309,7 +319,7 @@ const catLabels = computed(() => {
   const { x0, y0, y1 } = layout.value
   const step = horizontal.value
     ? labelStep(band.value, FONT)
-    : labelStep(band.value, Math.min(80, Math.max(0, ...categories.map((c) => estimateTextWidth(c, FONT)))) + 4)
+    : labelStep(band.value, Math.min(80, maxOf(categories.map((c) => estimateTextWidth(c, FONT)))) + 4)
   const maxChars = horizontal.value ? maxCatChars : Math.max(3, Math.floor((band.value * step) / (FONT * 0.58)))
   const out: { ci: number; x: number; y: number; anchor: string; text: string; full: string | null }[] = []
   for (let ci = 0; ci < count; ci += step) {
@@ -331,10 +341,10 @@ const catLabels = computed(() => {
 const summary = computed(() => {
   const { count, series } = norm.value
   const ext = extent(series.flatMap((s) => s.data))!
-  return `Bar chart: ${plural(count, 'category', 'categories')}, ${plural(series.length, 'series', 'series')}, values from ${fmtTip(ext[0])} to ${fmtTip(ext[1])}`
+  return text('barSummary', { chart: label('barChart'), categories: plural('categories', count), series: plural('series', series.length), min: fmtTip(ext[0]), max: fmtTip(ext[1]) })
 })
 const legendItems = computed(() => norm.value.series.map((s) => ({ name: s.name, bg: toneClasses[s.tone].bg })))
-const tableCaption = computed(() => `${explicitName.value || 'Bar chart'}: data`)
+const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('barChart') }))
 const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.series.length > 1 : !!props.showLegend))
 </script>
 
@@ -344,11 +354,11 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
     v-bind="rootAttrs"
     data-slot="bar-chart"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || emptyLabel"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-32 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="bar-chart-empty">{{ emptyText }}</span>
+    <span data-slot="bar-chart-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="bar-chart" :class="cn('flex w-full flex-col gap-2', $props.class)">
     <svg
@@ -389,7 +399,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
           :key="`c${l.ci}`"
           data-slot="bar-chart-category"
           :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ l.text }}<title v-if="l.full">{{ l.full }}</title></text>
+        >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
       </g>
       <g data-slot="bar-chart-bars">
         <rect
@@ -420,6 +430,6 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
       />
     </svg>
     <ChartLegend v-if="legendVisible" :items="legendItems" data-slot="bar-chart-legend" />
-    <ChartDataTable :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" />
+    <ChartDataTable :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
   </div>
 </template>

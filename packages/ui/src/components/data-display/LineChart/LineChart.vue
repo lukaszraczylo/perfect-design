@@ -3,15 +3,18 @@ import { computed, ref, watchEffect } from 'vue'
 import { cn } from '../../../lib/cn'
 import { isDev } from '../../../lib/dev'
 import type { BaseProps } from '../../../lib/types'
-import { allIntegers, bandPath, isFiniteNumber, curveAreaPath, curvePath, extent, formatCompact, formatNumber, isolatedPoints, niceTicks, normalizeCurve, r2, runs, stackSeries, type Curve, type Point } from '../_chart/chartMath'
+import { allIntegers, bandPath, isFiniteNumber, curveAreaPath, curvePath, extent, isolatedPoints, niceTicks, normalizeCurve, r2, runs, stackSeries, type Curve, type Point } from '../_chart/chartMath'
 import {
-  chartHeight, dimension, dropOverlappingLabels, edgeAnchor, estimateTextWidth, hasValues, labelStep, markerPath, normalizeSeries, plural, scaleSafe, seriesMarker, truncateLabel,
+  chartHeight, dimension, dropOverlappingLabels, edgeAnchor, estimateTextWidth, hasValues, labelStep, markerPath, normalizeSeries, scaleSafe, seriesMarker, truncateLabel,
   MARKER_SHAPES, type ChartSeries, type ChartSize, type MarkerShape,
 } from '../_chart/chartKit'
 import { toneClasses, type ToneClasses } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { checkCategorySeries, useChartContract } from '../_chart/chartContract'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartLegend from '../_chart/ChartLegend.vue'
+import { isolate } from '../_chart/chartText'
+import { sampleIndices } from '../_chart/downsample'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 
 export type LineChartSeries = ChartSeries & {
@@ -33,7 +36,9 @@ export interface LineChartProps extends BaseProps {
   curve?: Curve
   /** Chart height when `height` is not set: 160 / 240 / 320. */
   size?: ChartSize
-  /** `'auto'` shows dots when there are at most 60 points. */
+  /** Draws at most this many points per series, keeping the ends, the extremes of each stretch and the gaps. The summary and the data table still use all data. */
+  maxPoints?: number
+  /** `'auto'` shows dots when at most 60 points are drawn. */
   showDots?: boolean | 'auto'
   /** Marker shape. `series` gives each series its own shape (circle, square, diamond, triangle), a cue besides colour and dashes. */
   markerShape?: MarkerShape | 'series'
@@ -59,6 +64,12 @@ export interface LineChartProps extends BaseProps {
   width?: number
   /** ViewBox height. Overrides `size`. */
   height?: number
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  chartLabels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<LineChartProps>(), {
@@ -72,7 +83,6 @@ const props = withDefaults(defineProps<LineChartProps>(), {
   showAxis: true,
   integerTicks: 'auto',
   showLegend: 'auto',
-  emptyText: 'No data',
   width: 480,
 })
 
@@ -104,11 +114,12 @@ const gridMode = computed<'none' | 'horizontal' | 'dashed' | 'full'>(() => {
 const perSeriesMarkers = computed(() => props.markerShape === 'series')
 const markerFor = (si: number): MarkerShape =>
   perSeriesMarkers.value ? seriesMarker(si) : (MARKER_SHAPES as readonly string[]).includes(props.markerShape) ? (props.markerShape as MarkerShape) : 'circle'
-const norm = computed(() => normalizeSeries(props.labels, props.series))
+const { label, text, plural, number, axis } = useChartText(props, () => props.chartLabels)
+const emptyLabel = computed(() => props.emptyText ?? label('noData'))
+const norm = computed(() => normalizeSeries(props.labels, props.series, (n) => text('seriesName', { n })))
 const empty = computed(() => norm.value.count === 0 || !hasValues(norm.value))
-const fmtTip = (n: number) => (props.valueFormatter ?? formatNumber)(n)
-const fmtAxis = (n: number) => (props.valueFormatter ?? formatCompact)(n)
-const dotsOn = computed(() => (props.showDots === 'auto' ? norm.value.count <= AUTO_DOT_LIMIT : !!props.showDots))
+const fmtTip = (n: number) => (props.valueFormatter ?? number)(n)
+const dotsOn = computed(() => (props.showDots === 'auto' ? Math.min(norm.value.count, props.maxPoints ?? Infinity) <= AUTO_DOT_LIMIT : !!props.showDots))
 
 /** Series that join the stack, aligned with `norm.series` (normalizeSeries keeps every object entry in order). */
 const stackFlags = computed(() => (Array.isArray(props.series) ? props.series : []).filter((s) => typeof s === 'object' && s !== null).map((s) => s.stack !== false))
@@ -132,11 +143,13 @@ const ticks = computed(() => {
   return niceTicks(lo, hi, 5, whole)
 })
 
+const fmtAxis = computed(() => props.valueFormatter ?? axis(ticks.value))
+
 const layout = computed(() => {
   const w = W.value
   const h = H.value
   const axis = props.showAxis
-  const left = axis ? Math.min(Math.max(...ticks.value.map((t) => estimateTextWidth(fmtAxis(t), FONT))) + 8, w * 0.4) : 6
+  const left = axis ? Math.min(Math.max(...ticks.value.map((t) => estimateTextWidth(fmtAxis.value(t), FONT))) + 8, w * 0.4) : 6
   const x0 = left
   const x1 = Math.max(x0 + 1, w - (axis ? 12 : 6))
   const y0 = axis ? 10 : 6
@@ -172,15 +185,21 @@ const lines = computed<Line[]>(() => {
   const { categories } = norm.value
   const { y1 } = layout.value
   const baseY = Math.min(y1, Math.max(layout.value.y0, sy.value(0)))
+  // Stacked bands share their points, taken from the top of the stack, so they stay aligned.
+  const top0 = [...bands.value].reverse().find((b) => b)
+  const shared = top0 ? sampleIndices(top0.upper, props.maxPoints) : null
   return norm.value.series.map((s, si) => {
+    const keep = shared ?? sampleIndices(s.data, props.maxPoints)
     const band = bands.value[si]
     const top: (Point | null)[] | null = band ? band.upper.map((v, i) => ({ x: sx.value(i), y: sy.value(v) })) : null
-    const pts: (Point | null)[] = top ?? s.data.map((v, i) => (v === null ? null : { x: sx.value(i), y: sy.value(v) }))
+    const all: (Point | null)[] = top ?? s.data.map((v, i) => (v === null ? null : { x: sx.value(i), y: sy.value(v) }))
+    const pts = keep.map((i) => all[i]!)
     const hasSegment = runs(pts).some((r) => r.length > 1)
     const iso = new Set(isolatedPoints(pts))
     const marker = markerFor(si)
     const dots: Line['dots'] = []
-    pts.forEach((p, i) => {
+    pts.forEach((p, k) => {
+      const i = keep[k]!
       if (p && s.data[i] !== null && (dotsOn.value || iso.has(p))) {
         dots.push({ x: r2(p.x), y: r2(p.y), d: marker === 'circle' ? '' : markerPath(marker, r2(p.x), r2(p.y), 3), title: `${categories[i]}, ${s.name}: ${fmtTip(s.data[i]!)}` })
       }
@@ -190,7 +209,7 @@ const lines = computed<Line[]>(() => {
       dash: DASHES[si % DASHES.length]!,
       tone: toneClasses[s.tone],
       d: hasSegment ? curvePath(pts, curve.value) : '',
-      area: band ? bandPath(top as Point[], band.lower.map((v, i) => ({ x: sx.value(i), y: sy.value(v) })), curve.value) : stackedOn.value ? '' : areaOn.value ? curveAreaPath(pts, baseY, curve.value) : '',
+      area: band ? bandPath(pts as Point[], keep.map((i) => ({ x: sx.value(i), y: sy.value(band.lower[i]!) })), curve.value) : stackedOn.value ? '' : areaOn.value ? curveAreaPath(pts, baseY, curve.value) : '',
       marker,
       dots,
     }
@@ -199,14 +218,14 @@ const lines = computed<Line[]>(() => {
 
 const gridLines = computed(() => {
   const { x0, x1 } = layout.value
-  return ticks.value.map((t) => ({ t, y: r2(sy.value(t)), x1: x0, x2: x1, label: fmtAxis(t) }))
+  return ticks.value.map((t) => ({ t, y: r2(sy.value(t)), x1: x0, x2: x1, label: fmtAxis.value(t) }))
 })
 
 const xLabels = computed(() => {
   const { categories, count } = norm.value
   const { x0, x1, y1 } = layout.value
   const slot = count > 1 ? (x1 - x0) / (count - 1) : x1 - x0
-  const longest = Math.min(80, Math.max(0, ...categories.map((c) => estimateTextWidth(c, FONT)))) + 6
+  const longest = Math.min(80, categories.reduce((m, c) => Math.max(m, estimateTextWidth(c, FONT)), 0)) + 6
   const step = labelStep(slot, longest)
   const maxChars = Math.max(3, Math.floor((slot * step) / (FONT * 0.58)))
   const out: { i: number; x: number; y: number; anchor: string; text: string; full: string | null }[] = []
@@ -229,7 +248,7 @@ const verticalLines = computed(() => {
 const summary = computed(() => {
   const { count, series } = norm.value
   const ext = extent(series.flatMap((s) => s.data))!
-  return `Line chart: ${plural(count, 'point')} per series, ${plural(series.length, 'series', 'series')}, values from ${fmtTip(ext[0])} to ${fmtTip(ext[1])}`
+  return text('lineSummary', { chart: label('lineChart'), points: plural('points', count), series: plural('series', series.length), min: fmtTip(ext[0]), max: fmtTip(ext[1]) })
 })
 const legendItems = computed(() =>
   norm.value.series.map((s, i) => ({
@@ -240,7 +259,7 @@ const legendItems = computed(() =>
     ...(perSeriesMarkers.value && dotsOn.value ? { marker: markerFor(i), fill: toneClasses[s.tone].fill } : {}),
   })),
 )
-const tableCaption = computed(() => `${explicitName.value || 'Line chart'}: data`)
+const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('lineChart') }))
 const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.series.length > 1 : !!props.showLegend))
 </script>
 
@@ -250,11 +269,11 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
     v-bind="rootAttrs"
     data-slot="line-chart"
     role="img"
-    :aria-label="explicitName || emptyText"
+    :aria-label="explicitName || emptyLabel"
     :aria-labelledby="labelledby"
     :class="cn('flex min-h-32 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="line-chart-empty">{{ emptyText }}</span>
+    <span data-slot="line-chart-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="line-chart" :class="cn('flex w-full flex-col gap-2', $props.class)">
     <svg
@@ -263,7 +282,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
       :aria-label="explicitName || summary"
       :aria-labelledby="labelledby"
       :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full"
+      class="h-auto w-full [direction:ltr]"
     >
       <g v-if="gridMode !== 'none'" data-slot="line-chart-grid" :data-grid="gridMode === 'horizontal' ? undefined : gridMode">
         <line
@@ -295,7 +314,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
           :key="`x${l.i}`"
           data-slot="line-chart-category"
           :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ l.text }}<title v-if="l.full">{{ l.full }}</title></text>
+        >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
       </g>
       <g v-for="(ln, si) in lines" :key="si" data-slot="line-chart-series" :data-series="si">
         <path v-if="ln.area" data-slot="line-chart-area" :d="ln.area" :class="[ln.tone.fillSoft, 'stroke-none']" />
@@ -331,6 +350,6 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
       </g>
     </svg>
     <ChartLegend v-if="legendVisible" data-slot="line-chart-legend" :items="legendItems" />
-    <ChartDataTable :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" />
+    <ChartDataTable :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
   </div>
 </template>

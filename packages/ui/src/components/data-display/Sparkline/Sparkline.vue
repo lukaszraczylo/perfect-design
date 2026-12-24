@@ -3,10 +3,11 @@ import { computed, useAttrs } from 'vue'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import { curveAreaPath, curvePath, extent, formatNumber, isFiniteNumber, isolatedPoints, normalizeCurve, r2, runs, type Curve, type Point } from '../_chart/chartMath'
+import { curveAreaPath, curvePath, extent, isFiniteNumber, isolatedPoints, normalizeCurve, r2, runs, type Curve, type Point } from '../_chart/chartMath'
 import { dimension, oneOf, scaleSafe } from '../_chart/chartKit'
 import { useMountedCheck } from '../_shared/contract'
 import { toneClasses, type ChartTone } from '../_chart/tones'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { sparklineVariants, type SparklineSize, type SparklineVariant } from './variants'
 
 export interface SparklineProps extends BaseProps {
@@ -35,6 +36,12 @@ export interface SparklineProps extends BaseProps {
   label?: string
   /** Emphasise the last value with a dot. */
   showLast?: boolean
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
 const props = withDefaults(defineProps<SparklineProps>(), {
@@ -156,17 +163,18 @@ const bars = computed(() => {
   return { up: up.join(' '), down: down.join(' '), zero: zero.join(' '), baseline: winloss || negative ? r2(base) : null }
 })
 
+const { label: builtin, text, plural, count, number } = useChartText(props, () => props.labels)
 const summary = computed(() => {
   const r = range.value
-  if (!r) return 'No data'
+  if (!r) return builtin('noData')
   if (mode.value === 'winloss') {
     const nums = values.value.filter(isFiniteNumber)
     const wins = nums.filter((v) => v > 0).length
     const losses = nums.filter((v) => v < 0).length
-    return `Wins and losses: ${wins} ${wins === 1 ? 'win' : 'wins'}, ${losses} ${losses === 1 ? 'loss' : 'losses'}, ${nums.length - wins - losses} even`
+    return text('winLossSummary', { wins: plural('wins', wins), losses: plural('losses', losses), even: count(nums.length - wins - losses) })
   }
-  const count = values.value.filter(isFiniteNumber).length
-  return `Trend: ${count} ${count === 1 ? 'point' : 'points'}, from ${formatNumber(model.value.first!)} to ${formatNumber(model.value.last!)}, min ${formatNumber(r[0])}, max ${formatNumber(r[1])}`
+  const points = plural('points', values.value.filter(isFiniteNumber).length)
+  return text('trendPoints', { points, first: number(model.value.first!), last: number(model.value.last!), min: number(r[0]), max: number(r[1]) })
 })
 const sizeClass = computed(() => sparklineVariants({ size: oneOf<SparklineSize>(props.size, ['sm', 'md', 'lg'], 'md') }))
 const dotR = computed(() => r2(Math.max(sw.value * 1.4, 2)))
