@@ -65,6 +65,19 @@ describe('useInheritedDirection', () => {
     second.unmount()
   })
 
+  it('reads a change on a wrapper again when focus enters', async () => {
+    const wrapper = document.body.appendChild(document.createElement('div'))
+    const host = wrapper.appendChild(document.createElement('div'))
+    const w = mount(() => h(Probe, null), { attachTo: host })
+    await nextTick()
+    wrapper.setAttribute('dir', 'rtl')
+    wrapper.style.direction = 'rtl'
+    host.querySelector('i')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    await nextTick()
+    expect(host.querySelector('i')!.getAttribute('data-dir')).toBe('rtl')
+    w.unmount()
+  })
+
   it('lets the prop win over the provider, and the provider over the page', async () => {
     document.documentElement.dir = 'rtl'
     const w = mount(() => h(ConfigProvider, { dir: 'ltr' }, () => [h(Probe), h(Probe, { dir: 'rtl' }), h(Probe, { dir: 'sideways' })]), { attachTo: document.body })

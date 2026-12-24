@@ -4,20 +4,27 @@ import { isRtl } from './direction'
 
 export type Direction = 'ltr' | 'rtl'
 
-const readers = new Set<() => void>()
+/** Reads the direction again; with a target, only when the target is inside the reader's wrapper. */
+type Reader = (entered?: Node) => void
+const readers = new Set<Reader>()
 let observer: MutationObserver | undefined
 
-function track(read: () => void) {
+// A `dir` on any other wrapper is not observed: it is read again when focus enters, before a key can arrive.
+const onFocusin = (event: FocusEvent) => readers.forEach((r) => r(event.target as Node))
+
+function track(read: Reader) {
   readers.add(read)
   if (observer) return
   observer = new MutationObserver(() => readers.forEach((r) => r()))
   for (const el of [document.documentElement, document.body]) observer.observe(el, { attributes: true, attributeFilter: ['dir'] })
+  document.addEventListener('focusin', onFocusin, true)
 }
-function untrack(read: () => void) {
+function untrack(read: Reader) {
   readers.delete(read)
   if (readers.size) return
   observer?.disconnect()
   observer = undefined
+  document.removeEventListener('focusin', onFocusin, true)
 }
 
 /**
@@ -28,8 +35,10 @@ export function useInheritedDirection(own: () => string | undefined = () => unde
   const config = useConfig()
   const instance = getCurrentInstance()
   const pageRtl = ref(false)
-  const read = () => {
-    pageRtl.value = isRtl((instance?.proxy?.$el as Node | undefined)?.parentElement)
+  const read: Reader = (entered) => {
+    const wrapper = (instance?.proxy?.$el as Node | undefined)?.parentElement
+    if (entered && !wrapper?.contains(entered)) return
+    pageRtl.value = isRtl(wrapper)
   }
   // After mount, so that the first client render equals the server render.
   onMounted(() => {
