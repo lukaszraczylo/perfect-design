@@ -77,3 +77,24 @@ describe('DatePicker: form reset without a change', () => {
     expect(new FormData(form).get('day')).toBe('2024-02-10')
   })
 })
+
+describe('DatePicker: ConfigProvider timeZone', () => {
+  const inZone = (timeZone: string, modelValue: Date) =>
+    track(mount(ConfigProvider, { props: { timeZone }, slots: { default: () => h(DatePicker, { ...attrs, name: 'day', modelValue }) }, attachTo: document.body }))
+  const instant = new Date(Date.UTC(2025, 11, 31, 23, 50))
+
+  it.each([
+    ['Pacific/Auckland', 'Jan 1, 2026', '2026-01-01'],
+    ['UTC', 'Dec 31, 2025', '2025-12-31'],
+  ])('takes the day of an instant in %s', async (zone, shown, iso) => {
+    const w = inZone(zone, instant)
+    expect(trigger(w).text()).toBe(shown)
+    expect(w.find<HTMLInputElement>('input[name=day]').element.value).toBe(iso)
+    await open(w)
+    expect(w.find(`[data-date="${iso}"]`).attributes('data-selected')).toBe('true')
+  })
+
+  it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])('keeps a local-midnight day as it is in %s', (zone) => {
+    expect(trigger(inZone(zone, d(2024, 5, 1))).text()).toBe('May 1, 2024')
+  })
+})

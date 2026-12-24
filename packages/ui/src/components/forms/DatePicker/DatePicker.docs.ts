@@ -9,10 +9,11 @@ const doc: ComponentDoc = {
   description:
     'Use `DatePicker` for one date in a form (birthday, due date, start date) when a polished, localised calendar is wanted. Use `DateRangePicker` for a start/end pair, `Calendar` for an always-visible calendar, and `DateInput` for a plain native date field. ' +
     'v-model is `Date | null` (local midnight). The trigger shows the value formatted with `Intl.DateTimeFormat` (`locale` + `format`) or the placeholder. The dropdown is absolutely positioned under the trigger (no portal): it closes on outside pointer-down, Escape (focus returns to the trigger), focus leaving, and after a day is picked. Clearing is opt-in with `clearable`. ' +
+    'With server rendering, the server and the browser can be in different zones. Set ConfigProvider `timeZone` when the value carries a time of day, and remember that a local-midnight Date built on the server is another instant than one built in the browser: send dates as `YYYY-MM-DD` and build the Date on each side. ' +
     'Inside a `Field` the trigger receives the label id, description and invalid state automatically. `class` and extra attributes go to the trigger button.',
   status: 'stable',
   props: [
-    { name: 'modelValue', type: 'Date | null', description: 'v-model. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.' },
+    { name: 'modelValue', type: 'Date | null', description: 'v-model. A local-midnight Date is that calendar day. A Date with a time of day is an instant: its day is read in the ConfigProvider `timeZone`, else the runtime zone. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.' },
     { name: 'placeholder', type: 'string', default: "'Pick a date'", description: 'Text shown while empty.' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else `en`. Unknown tags fall back to the runtime default.' },
     { name: 'format', type: 'Intl.DateTimeFormatOptions', default: "{ dateStyle: 'medium' }", description: 'How the value is displayed. Invalid option combinations fall back to a default format.' },
@@ -132,6 +133,7 @@ const due = ref(null)`,
     'Throws a ContractError when `dialogLabel` is blank, or `clearLabel` is blank while `clearable` is set.',
   ],
   llmNotes: [
+    'With SSR, set `locale` and pass date-only values, or set ConfigProvider `timeZone`: server and browser zones differ, so a Date with a time of day can render another day on each.',
     'Use `v-model` with `Date | null`; never mutate the Date in place.',
     'For a birth date set `captionLayout="dropdown"` with `max`; `numberOfMonths`, `weekNumbers` and `calendarLabels` configure the calendar.',
     'Inside a native form, a reset restores the initial value and emits it.',

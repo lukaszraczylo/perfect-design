@@ -5,9 +5,10 @@ import { faXmark } from '../../../lib/icons'
 import { floatingSurface, focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
 import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
-import { formatDateIntl, formatISODate, isSameDay, toSingle, type CalendarValue } from '../Calendar/dateMath'
+import { createDate, formatDateIntl, formatISODate, isSameDay, startOfDay, toSingle, type CalendarValue } from '../Calendar/dateMath'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { useFormReset } from '../Field/useFormReset'
+import { wallParts } from '../TimeRangePicker/timeRange'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -112,7 +113,15 @@ watch(
   () => props.modelValue,
   (v) => (inner.value = v),
 )
-const value = computed(() => toSingle(inner.value))
+// A value at local midnight is a calendar day already. One with a time of day is an instant, whose day depends on the zone.
+function dayOf(v: unknown): Date | null {
+  const day = toSingle(v)
+  const zone = config.value.timeZone
+  if (!day || !zone || (v as Date).getTime() === startOfDay(v as Date).getTime()) return day
+  const p = wallParts((v as Date).getTime(), zone)
+  return createDate(p.year, p.month - 1, p.day)
+}
+const value = computed(() => dayOf(inner.value))
 const text = computed(() => (value.value ? formatDateIntl(value.value, localeTag.value, props.format) : ''))
 
 const { rootRef, triggerRef, calendarRef, isOpen, setOpen, toggle, onKeydown, onFocusout } = usePickerDropdown({
@@ -131,7 +140,7 @@ function commit(next: Date | null) {
   if ('modelValue' in vnodeProps || 'model-value' in vnodeProps) void nextTick(() => (inner.value = props.modelValue))
 }
 
-const initial = toSingle(props.modelValue)
+const initial = dayOf(props.modelValue)
 useFormReset(rootRef, () => {
   if (isSameDay(initial, value.value) || (!initial && !value.value)) return
   commit(initial)
