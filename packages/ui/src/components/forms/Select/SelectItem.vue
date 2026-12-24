@@ -4,13 +4,14 @@ import { SelectItem, SelectItemIndicator, SelectItemText } from 'reka-ui'
 import { faCheck } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { forcedHighlighted } from '../Combobox/forced'
+import { isOptionValue } from '../Combobox/options'
 import { requireText } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { normalizeSelectItemSize, SELECT_ITEM_SIZE_CLASSES, SELECT_ITEM_SIZE_KEY, type SelectItemSize } from './select-size'
 
 export interface SelectItemProps {
-  /** Value this item represents. Must be a non-empty string. */
-  value: string
+  /** Value this item represents: a non-empty string or a number. */
+  value: string | number
   disabled?: boolean
   /** Text used for typeahead and the trigger display; defaults to the item's text content. */
   textValue?: string
@@ -24,8 +25,8 @@ const inherited = inject(SELECT_ITEM_SIZE_KEY, null)
 const size = computed(() => normalizeSelectItemSize(props.size ?? inherited?.()))
 
 // reka throws while rendering an item with an empty value; a blank item is skipped and reported here instead.
-const valid = computed(() => typeof props.value === 'string' && props.value !== '')
-onMounted(() => requireText('SelectItem', 'value', props.value, 'An empty value is reserved for "nothing selected": give the item a real value, or use the `placeholder` on SelectValue for the empty state.'))
+const valid = computed(() => isOptionValue(props.value) && props.value !== '')
+onMounted(() => requireText('SelectItem', 'value', Number.isFinite(props.value) ? String(props.value) : props.value, 'An empty value is reserved for "nothing selected": give the item a real value, or use the `placeholder` on SelectValue for the empty state.'))
 </script>
 
 <template>

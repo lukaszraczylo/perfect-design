@@ -7,7 +7,7 @@ const doc: ComponentDoc = {
   subgroup: 'Selection',
   summary: 'Custom single-select dropdown with groups, labels, keyboard typeahead and Field wiring.',
   description:
-    'Use `Select` (compound: `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`) when you need a styled, accessible dropdown for 4+ options, with grouping or rich item content. Use `NativeSelect` for the best mobile UX and simple option lists, `Combobox` when the user needs to filter a long list by typing, `RadioGroup`/`SegmentedControl` for 2-5 visible options. The model is the selected item value (string). Item values must be NON-EMPTY strings (use a `Placeholder` on `SelectValue` for the empty state, not an item with value `""`). The content is portalled, so style it through `SelectContent`\'s `class`, not through the parent. Wrap in `Field` for label, hint and error; the trigger receives `id`, `aria-describedby`, `aria-invalid` and disabled state.',
+    'Use `Select` (compound: `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`) when you need a styled, accessible dropdown for 4+ options, with grouping or rich item content. Use `NativeSelect` for the best mobile UX and simple option lists, `Combobox` when the user needs to filter a long list by typing, `RadioGroup`/`SegmentedControl` for 2-5 visible options. The model is the selected item value, a string or a number. Item values must be NON-EMPTY (use a `Placeholder` on `SelectValue` for the empty state, not an item with value `""`). The content is portalled, so style it through `SelectContent`\'s `class`, not through the parent. Wrap in `Field` for label, hint and error; the trigger receives `id`, `aria-describedby`, `aria-invalid` and disabled state.',
   status: 'stable',
   parts: [
     {
@@ -49,7 +49,7 @@ const doc: ComponentDoc = {
       name: 'SelectItem',
       description: 'One option with a check indicator when selected.',
       props: [
-        { name: 'value', type: 'string', required: true, description: 'Item value. Must be a non-empty string.' },
+        { name: 'value', type: 'string | number', required: true, description: 'Item value: a non-empty string or a number.' },
         { name: 'disabled', type: 'boolean', default: 'false', description: 'Prevents selecting this item.' },
         { name: 'textValue', type: 'string', description: 'Text for typeahead and the trigger display when the slot content is not plain text.' },
         { name: 'size', type: "'sm' | 'md' | 'lg'", description: 'Row density. Defaults to the `size` of the surrounding `SelectContent`, then `md`.' },
@@ -61,17 +61,18 @@ const doc: ComponentDoc = {
     { name: 'SelectSeparator', description: 'Thin divider between groups.', props: [{ name: 'class', type: 'string | object | array', description: 'Merged last.' }] },
   ],
   props: [
-    { name: 'modelValue', type: 'string | null', description: 'v-model: the selected item value. Uncontrolled when omitted.' },
-    { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled.' },
+    { name: 'modelValue', type: 'string | number | null', description: 'v-model: the selected item value. Uncontrolled when omitted.' },
+    { name: 'defaultValue', type: 'string | number', description: 'Initial value when uncontrolled.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (`v-model:open`).' },
     { name: 'defaultOpen', type: 'boolean', description: 'Initial open state when uncontrolled.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables the trigger.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'Marks the select required for forms and `aria-required`.' },
     { name: 'name', type: 'string', description: 'Form field name; a hidden native select is rendered inside a `<form>`.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the trigger and the list. Defaults to the `ConfigProvider`, then the page.' },
   ],
   slots: [{ name: 'default', description: 'SelectTrigger and SelectContent.' }],
   emits: [
-    { name: 'update:modelValue', payload: '[value: string]', description: 'Emitted when an item is selected.' },
+    { name: 'update:modelValue', payload: '[value: string | number | null]', description: 'Emitted when an item is selected, with the type of its `value`. A form reset that empties it emits `""`, or `null` for numbers.' },
     { name: 'update:open', payload: '[value: boolean]', description: 'Emitted when the list opens or closes.' },
   ],
   examples: [
@@ -92,6 +93,22 @@ const doc: ComponentDoc = {
   <p class="text-sm text-muted-foreground">Selected: {{ fruit || 'nothing' }}</p>
 </div>`,
       state: () => ({ fruit: ref('') }),
+    },
+    {
+      title: 'Number values',
+      description: 'Bind item values with `:value` to keep numeric ids as numbers.',
+      script: "const record = ref(7)",
+      code: `<div class="grid max-w-xs gap-2">
+  <Select v-model="record">
+    <SelectTrigger aria-label="Sample record"><SelectValue /></SelectTrigger>
+    <SelectContent>
+      <SelectItem :value="7">Sample record A</SelectItem>
+      <SelectItem :value="8">Sample record B</SelectItem>
+    </SelectContent>
+  </Select>
+  <p class="text-sm text-muted-foreground">Selected id: {{ record }}</p>
+</div>`,
+      state: () => ({ record: ref(7) }),
     },
     {
       title: 'Groups in a Field with an error',
@@ -202,7 +219,7 @@ const doc: ComponentDoc = {
   llmNotes: [
     '`v-model` accepts `null` for no selection. A form reset restores the initial value.',
     'Always compose Select > SelectTrigger(SelectValue) + SelectContent(SelectItem...). Put `placeholder` on SelectValue.',
-    'SelectItem `value` must be a non-empty string (an empty one raises a ContractError and the item is not rendered); never use "" for "none" - use a placeholder or a "none" sentinel value.',
+    'SelectItem `value` is a non-empty string or a number (bind numbers with `:value`); (an empty one raises a ContractError and the item is not rendered); never use "" for "none" - use a placeholder or a "none" sentinel value.',
     'Wrap in Field for label/error; otherwise give SelectTrigger an `aria-label`.',
     'Style the dropdown via SelectContent `class` (it is portalled out of the parent).',
     'Look props go on SelectTrigger (`variant`, `shape`, `status`, `size`), not on Select. `status="error"` already sets aria-invalid; still show a visible error message in a Field.',

@@ -49,7 +49,7 @@ function make(opts: Opts = {}) {
       Select,
       {
         modelValue: model.value,
-        'onUpdate:modelValue': (v: string) => (model.value = v),
+        'onUpdate:modelValue': (v: string | number | null) => (model.value = v as string),
         ...opts.selectProps,
       },
       () => [
@@ -147,7 +147,7 @@ describe('Select', () => {
       const seen: string[] = []
       const Host = defineComponent({
         setup: () => () =>
-          h(Select, { 'onUpdate:modelValue': (v: string) => seen.push(v) }, () => [
+          h(Select, { 'onUpdate:modelValue': (v: string | number | null) => seen.push(v as string) }, () => [
             h(SelectTrigger, null, () => h(SelectValue, { placeholder: 'x' })),
             h(SelectContent, null, () => [h(SelectItem, { value: 'apple' }, () => 'Apple')]),
           ]),
