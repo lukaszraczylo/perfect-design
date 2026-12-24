@@ -1,12 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { PinInputInput, PinInputRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireText, useRequireAccessibleName } from '../../../lib/contract'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { formatLabel } from '../Field/format-label'
+import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
+import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { pinInputCellVariants } from './variants'
+
+export interface PinInputLabels {
+  /** Name of one cell; `{label}`, `{index}` and `{count}` are replaced. */
+  cell: string
+  /** `{label}` of a number cell. */
+  digit: string
+  /** `{label}` of a text cell. */
+  character: string
+}
+
+const DEFAULT_LABELS: PinInputLabels = { cell: '{label} {index} of {count}', digit: 'Digit', character: 'Character' }
 
 export interface PinInputProps {
   /** The code as ONE string, e.g. `'123'` while typing a 6-digit code. */
@@ -29,6 +45,8 @@ export interface PinInputProps {
   name?: string
   /** Accessible name prefix of each cell: `Digit 1 of 6`. Defaults to `Digit` (number) or `Character` (text). */
   cellLabel?: string
+  /** Translatable parts of the cell names. */
+  labels?: Partial<PinInputLabels>
   /** Cell size: `xs`, `sm`, `md` (default, 40px) or `lg`. */
   size?: FieldSize
   /** Surface of every cell: `outline` (default), `filled`, `underline` or `ghost`. */
@@ -88,7 +106,8 @@ const join = (cells: Cell[]) => cells.map((c) => c ?? '').join('')
 
 // Cells are kept as an array internally so a gap (an empty cell in the middle) keeps its position;
 // the public v-model is the joined string.
-const cells = ref<Cell[]>(toCells(props.modelValue))
+const initial = props.modelValue
+const cells = ref<Cell[]>(toCells(initial))
 watch(
   () => props.modelValue,
   (v) => {
@@ -103,10 +122,64 @@ function onUpdate(v: unknown) {
   cells.value = next
   const joined = join(next)
   emit('update:modelValue', joined)
+  settle()
   if (Array.from({ length: count.value }, (_, i) => next[i]).every(filled)) emit('complete', joined)
 }
 
-const label = computed(() => props.cellLabel ?? (props.type === 'number' ? 'Digit' : 'Character'))
+const settle = useRejectableModel(
+  () => (props.modelValue === undefined ? undefined : toCells(props.modelValue)),
+  cells,
+  [],
+  (a, b) => join(a) === join(b),
+)
+
+const configured = useConfigLabels('pinInput', DEFAULT_LABELS)
+const text = (key: keyof PinInputLabels) => props.labels?.[key] || configured.value[key]
+const noun = computed(() => props.cellLabel ?? text(props.type === 'number' ? 'digit' : 'character'))
+const cellName = (i: number) => formatLabel(text('cell'), { label: noun.value, index: i + 1, count: count.value })
+
+const rootEl = computed(() => rootRef.value?.$el as HTMLElement | undefined)
+const cellEls = () => Array.from(rootEl.value?.querySelectorAll<HTMLInputElement>('[data-slot=pin-input-cell]') ?? [])
+
+/**
+ * Autofill and password managers can write the whole code into one cell with an `input` event without `data`;
+ * reka would keep only its last character.
+ */
+function onInputCapture(e: Event) {
+  const { data, isComposing } = e as InputEvent
+  const target = e.target as HTMLInputElement
+  const index = cellEls().indexOf(target)
+  if (index < 0 || data || isComposing || target.value.length < 2) return
+  e.stopPropagation()
+  const chars = Array.from(target.value).filter((c) => props.type !== 'number' || /^\d$/.test(c))
+  const start = chars.length >= count.value ? 0 : index
+  const next: Cell[] = Array.from({ length: count.value }, (_, i) => cells.value[i])
+  chars.slice(0, count.value - start).forEach((c, i) => (next[start + i] = props.type === 'number' ? Number(c) : c))
+  while (next.length && !filled(next.at(-1))) next.pop()
+  target.value = String(next[index] ?? '')
+  cellEls()[Math.min(start + chars.length, count.value - 1)]?.focus()
+  onUpdate(next)
+}
+
+// A native listener: a Vue listener on an ancestor makes reka's own one skip events of the mounting millisecond.
+onMounted(() => rootEl.value?.addEventListener('input', onInputCapture, true))
+onBeforeUnmount(() => rootEl.value?.removeEventListener('input', onInputCapture, true))
+
+// reka's hidden input is the one that takes part in constraint validation.
+const formInput = ref<HTMLInputElement | null>(null)
+onMounted(() => (formInput.value = rootEl.value?.querySelector<HTMLInputElement>('input:not([data-slot])') ?? null))
+useNativeValidation(formInput)
+
+useFormReset(rootEl, () => {
+  const next = toCells(initial)
+  if (join(next) !== join(cells.value)) {
+    cells.value = next
+    emit('update:modelValue', join(next))
+    settle()
+  }
+  // The browser empties the cells, which have no value attribute to fall back to.
+  void nextTick(() => cellEls().forEach((el, i) => (el.value = String(cells.value[i] ?? ''))))
+})
 
 const cellClasses = computed(() =>
   cn(
@@ -150,7 +223,7 @@ const describedBy = computed(
       :key="i"
       :index="i"
       data-slot="pin-input-cell"
-      :aria-label="`${label} ${i + 1} of ${count}`"
+      :aria-label="cellName(i)"
       :autocomplete="otp && i === 0 ? 'one-time-code' : 'off'"
       :aria-invalid="control.invalid.value ? 'true' : undefined"
       :class="cellClasses"

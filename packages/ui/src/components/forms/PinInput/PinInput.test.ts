@@ -141,7 +141,7 @@ describe('PinInput', () => {
     })
 
     it('Delete clears the current cell', async () => {
-      const w = await make({ modelValue: '12', length: 3 })
+      const w: Awaited<ReturnType<typeof make>> = await make({ modelValue: '12', length: 3, 'onUpdate:modelValue': (v: string) => w.setProps({ modelValue: v }) })
       await key(w, 0, 'Delete')
       expect(lastModel(w)).toBe('2')
       expect(values(w)).toEqual(['', '2', ''])

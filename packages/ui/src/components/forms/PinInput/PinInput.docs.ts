@@ -27,6 +27,7 @@ const doc: ComponentDoc = {
     { name: 'status', type: "'default' | 'success' | 'warning' | 'error'", default: "'default'", description: 'Validation status of the whole code. Colours every cell border and adds ONE icon after the last cell; `success` and `warning` also add hidden text that the group\'s `aria-describedby` points at. `error` also sets `aria-invalid="true"` on every cell. Unknown values fall back to `default`.' },
     { name: 'cellClass', type: 'string | object | array', description: 'Extra classes for every cell, merged last (e.g. `size-14 text-2xl`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root group; wins over internal classes. Other attributes go to the root.' },
+    { name: 'labels', type: 'Partial<{ cell, digit, character }>', default: "'{label} {index} of {count}', 'Digit', 'Character'", description: 'Translatable parts of the cell names. A ConfigProvider can set `pinInput.cell`, `pinInput.digit` and `pinInput.character`.' },
   ],
   emits: [
     { name: 'update:modelValue', payload: '[value: string]', description: 'Fires on every change with the joined string (may be shorter than `length`).' },
@@ -50,6 +51,10 @@ const verified = ref('')`,
   <PinInput v-model="pin" :length="4" type="number" mask />
 </Field>`,
       state: () => ({ pin: ref('1234') }),
+    },
+    {
+      title: 'Translated cell names',
+      code: `<PinInput :length="4" type="number" :labels="{ cell: '{label} {index} von {count}', digit: 'Ziffer' }" aria-label="Bestätigungscode" />`,
     },
     {
       title: 'Variants',
@@ -106,6 +111,7 @@ const verified = ref('')`,
   llmNotes: [
     'v-model is ONE string, not an array. Do not pass arrays.',
     'Submit on `@complete`, not on every update.',
+    'Translate cell names with `labels` (or ConfigProvider `pinInput.*`); a form reset restores the initial code.',
     'Use `type="number"` for numeric codes and `otp` for SMS codes.',
     'Always provide `aria-label` or a Field label for the group.',
     'Look props apply per cell: `variant`, `shape`, `size`; `status` colours all cells and adds one icon. `status="error"` already sets aria-invalid; still show a visible error message in a Field.',
