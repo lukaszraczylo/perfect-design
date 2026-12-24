@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch, type ComponentPublicInstance } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch, type ComponentPublicInstance } from 'vue'
 import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import { isSameDay } from '../Calendar/dateMath'
@@ -54,6 +54,8 @@ watch(
   },
   { flush: 'post' },
 )
+
+onBeforeUnmount(() => error.value && field?.setNativeError?.(''))
 
 function reset() {
   draft.value = null
