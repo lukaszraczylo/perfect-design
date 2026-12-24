@@ -34,7 +34,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', description: 'Accessible name of the tree (`aria-label`). Required: set `label`, or pass `aria-label` or `aria-labelledby` as an attribute.' },
     { name: 'lines', type: 'boolean', default: 'false', description: 'Draw connector lines (also set by `variant="lines"`): a vertical rule per ancestor level that ends in an elbow at the last child.' },
     { name: 'labels', type: 'Partial<TreeLabels>', description: 'Built-in text: `loading`, announced with a node whose children are loading. A `ConfigProvider` sets it as `tree.loading`.' },
-    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many visible nodes only the nodes in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. Browser find then sees only the nodes in view. The default renders every node.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many visible nodes only the nodes in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. Browser find then sees only the nodes in view, and a printed page holds only the nodes that are in the document. The default renders every node.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'item', props: '{ item: TreeItem; level: number; expanded: boolean; selected: boolean }', description: 'Replace the icon + label inside a row.' }],
