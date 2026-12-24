@@ -52,6 +52,8 @@ const doc: ComponentDoc = {
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: 'Corners of `cards` and `divided`. Unknown values fall back to `rounded`. Exposed as `data-shape`.' },
     { name: 'animate', type: 'boolean', description: 'Deprecated no-op. The count-up animation was removed; numbers are always static.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. An item `locale` wins.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `up`, `down`, `flat`. Also read from a ConfigProvider as `statGrid.*`.' },
   ],
   examples: [
     { title: 'Plain (default)', code: `<StatGrid :columns="3" :items="short" />`, script: `const short = [{ value: 170, label: 'Components' }, ...]`, state: () => ({ short }) },
@@ -80,6 +82,12 @@ const doc: ComponentDoc = {
     { title: 'Tone primary and a loose gap', code: `<StatGrid tone="primary" gap="lg" :columns="3" :items="short" />`, script: `const short = [...]`, state: () => ({ short }) },
     { title: 'Square corners', code: `<StatGrid variant="divided" shape="square" :columns="3" :items="short" />`, script: `const short = [...]`, state: () => ({ short }) },
     { title: 'Left-aligned with-icons in 2 columns', code: `<StatGrid variant="with-icons" align="left" :columns="2" :items="iconItems.slice(0, 2)" />`, script: `const iconItems = [...]`, state: () => ({ iconItems }) },
+    {
+      title: 'Currency, percent and compact values',
+      description: 'Each item takes `Intl.NumberFormat` options.',
+      code: `<StatGrid :columns="3" locale="de-DE" :items="items" />`,
+      state: () => ({ items: [{ value: 1234.5, label: 'Sample amount', formatOptions: { style: 'currency', currency: 'EUR' } }, { value: 0.25, label: 'Sample share', formatOptions: { style: 'percent' } }, { value: 1500, label: 'Sample calls', formatOptions: { notation: 'compact' } }] }),
+    },
   ],
   requires: [
     'Throws a ContractError when an item has an empty `label`, or a `value` that is not a finite number or a non-empty string (the first one is named by index).',
@@ -91,6 +99,7 @@ const doc: ComponentDoc = {
   ],
   related: ['StatCounter', 'SectionHeading', 'Testimonial'],
   llmNotes: [
+    'Pass numbers with `formatOptions` and `locale` instead of pre-formatted strings.',
     'Only list numbers you can source or reproduce. Do not invent metrics.',
     'Use numbers for formatted values, strings for pre-formatted ones.',
     'Keep 2-4 items and place them next to the claim they support.',

@@ -1,5 +1,5 @@
 export { default as StatGrid } from './StatGrid.vue'
-export type { StatGridProps, StatItem } from './StatGrid.vue'
+export type { StatGridProps, StatItem, StatGridLabels } from './StatGrid.vue'
 export {
   statGridVariants,
   statGridItemVariants,

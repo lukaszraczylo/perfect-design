@@ -4,6 +4,7 @@ import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import StatCounter from '../StatCounter/StatCounter.vue'
 import { pickColumns } from '../shared/motion'
@@ -42,7 +43,13 @@ export interface StatItem {
   trend?: StatTrend
   /** Change text next to the arrow, e.g. "+12%". */
   change?: string
+  /** BCP 47 locale of a numeric `value`; wins over the grid's `locale`. */
+  locale?: string
+  /** `Intl.NumberFormat` options of a numeric `value`, such as `{ style: 'currency', currency: 'EUR' }`. */
+  formatOptions?: Intl.NumberFormatOptions
 }
+
+export type StatGridLabels = Record<StatTrend, string>
 
 export interface StatGridProps extends BaseProps {
   items?: StatItem[]
@@ -62,6 +69,10 @@ export interface StatGridProps extends BaseProps {
   shape?: StatGridShape
   /** @deprecated Removed with the count-up animation (LLMSlop M3). Accepted and ignored: numbers are always static. */
   animate?: boolean
+  /** BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. */
+  locale?: string
+  /** Screen-reader words for the trend arrows. Also read from a ConfigProvider as `statGrid.*`. */
+  labels?: Partial<StatGridLabels>
 }
 
 const props = withDefaults(defineProps<StatGridProps>(), { items: () => [], variant: 'plain', columns: 4, size: 'md', tone: 'default', gap: 'md', shape: 'rounded', animate: undefined })
@@ -79,7 +90,8 @@ onMounted(async () => {
   if (i !== -1) violation('StatGrid', 'requires-item-fields', `requires ${bad(props.items[i])} on every item (items[${i}] has none). A blank figure or label leaves a gap in the list.`)
 })
 
-const TREND_TEXT: Record<StatTrend, string> = { up: 'Up', down: 'Down', flat: 'No change' }
+const configured = useConfigLabels('statGrid', { up: 'Up', down: 'Down', flat: 'No change' })
+const trendText = computed<StatGridLabels>(() => ({ ...configured.value, ...props.labels }))
 const ARROWS: Record<StatTrend, string> = { up: 'M8 13V3M3.5 7.5L8 3l4.5 4.5', down: 'M8 3v10M3.5 8.5L8 13l4.5-4.5', flat: 'M3 8h10' }
 
 const variant = computed(() => resolveStatGridVariant(props.variant))
@@ -111,6 +123,8 @@ const changeOf = (item: StatItem): string => (typeof item.change === 'string' ? 
           :prefix="item.prefix"
           :suffix="item.suffix"
           :decimals="item.decimals"
+          :locale="item.locale ?? locale"
+          :format-options="item.formatOptions"
         />
         <template v-else>{{ item.prefix }}{{ item.value }}{{ item.suffix }}</template>
         <p
@@ -133,7 +147,7 @@ const changeOf = (item: StatItem): string => (typeof item.change === 'string' ? 
           >
             <path :d="ARROWS[trendOf(item)!]" />
           </svg>
-          <span v-if="trendOf(item)" class="sr-only">{{ TREND_TEXT[trendOf(item)!] }}</span>
+          <span v-if="trendOf(item)" class="sr-only">{{ trendText[trendOf(item)!] }}</span>
           <span v-if="changeOf(item)">{{ changeOf(item) }}</span>
         </p>
         <p v-if="item.description" data-slot="stat-grid-description" class="mt-1 text-sm font-normal tracking-normal text-muted-foreground">

@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
     { name: 'prefix', type: 'string', default: "''", description: 'Text before the number, e.g. "$".' },
     { name: 'suffix', type: 'string', default: "''", description: 'Text after the number, e.g. "%".' },
     { name: 'decimals', type: 'number', default: '0', description: 'Fraction digits, clamped to 0-6.' },
-    { name: 'locale', type: 'string', default: "'en-US'", description: 'Locale for grouping/decimal separators. Invalid locales fall back to plain digits.' },
+    { name: 'locale', type: 'string', description: 'Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else `en-US`. Invalid locales fall back to plain digits.' },
     { name: 'fallback', type: 'string', default: "'n/a'", description: 'Shown when `value` is not a finite number.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", description: 'Figure size, semibold: `sm` 24px, `md` 36px, `lg` 60px. Unset inherits the surrounding type size (the original behaviour, and what `StatGrid` relies on). Unknown values are ignored. Reflected as `data-size`.' },
     { name: 'tone', type: "'default' | 'primary' | 'muted' | 'success' | 'info' | 'danger'", default: "'default'", description: 'Figure colour. `default` inherits the surrounding colour; the others use the `text-primary`, `text-muted-foreground`, `text-success`, `text-info` and `text-destructive` tokens. Unknown values fall back to `default`. Reflected as `data-tone`.' },
@@ -21,6 +21,7 @@ const doc: ComponentDoc = {
     { name: 'duration', type: 'number', description: 'Deprecated no-op. The count-up animation was removed.' },
     { name: 'animate', type: 'boolean', description: 'Deprecated no-op. The number is always static.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Currency, percent, compact and similar. A set `decimals` still fixes the fraction digits unless these set them.' },
   ],
   requires: ['Throws a ContractError when `value` is not a finite number (NaN, Infinity, undefined), unless an explicit `fallback` text is set for the unavailable state.'],
   examples: [
@@ -71,6 +72,10 @@ const doc: ComponentDoc = {
   <div class="rounded-lg border p-4"><StatCounter :value="2048" size="md" align="end" /></div>
 </div>`,
     },
+    {
+      title: 'Format options',
+      code: `<StatCounter :value="0.25" :format-options="{ style: 'percent' }" />`,
+    },
   ],
   a11y: [
     'A plain text node: screen readers read the formatted number once. There is no aria-hidden copy, no live region and no animation to pause or to reduce.',
@@ -80,6 +85,7 @@ const doc: ComponentDoc = {
   ],
   related: ['StatGrid'],
   llmNotes: [
+    'Use `formatOptions` for currency or percent; leave `decimals` unset so the currency chooses its digits.',
     'Pass numbers, never user-supplied strings.',
     'Use `suffix` and `prefix` for units instead of concatenating outside.',
     'Only show figures you can source. Do not invent metrics.',

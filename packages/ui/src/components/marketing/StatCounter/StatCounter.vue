@@ -3,6 +3,7 @@ import { computed, getCurrentInstance, inject, nextTick, onMounted } from 'vue'
 import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig } from '../../layout/ConfigProvider/config'
 import { oneOf } from '../shared/pick'
 import {
   STAT_COUNTER_ALIGNS,
@@ -23,8 +24,10 @@ export interface StatCounterProps extends BaseProps {
   duration?: number
   /** Fraction digits shown (0-6). */
   decimals?: number
-  /** BCP-47 locale used for number formatting. */
+  /** BCP-47 locale used for number formatting. Defaults to the ConfigProvider locale, else `en-US`. */
   locale?: string
+  /** `Intl.NumberFormat` options, such as `{ style: 'percent' }`. A set `decimals` still fixes the fraction digits unless these set them. */
+  formatOptions?: Intl.NumberFormatOptions
   /** @deprecated Removed with the count-up animation (LLMSlop M3). Accepted and ignored: the number is always static. */
   animate?: boolean
   /** Text shown when `value` is not a finite number. */
@@ -41,8 +44,9 @@ const props = withDefaults(defineProps<StatCounterProps>(), {
   prefix: '',
   suffix: '',
   duration: undefined,
-  decimals: 0,
-  locale: 'en-US',
+  decimals: undefined,
+  locale: undefined,
+  formatOptions: undefined,
   animate: undefined,
   fallback: 'n/a',
   size: undefined,
@@ -61,14 +65,16 @@ onMounted(async () => {
     violation('StatCounter', 'requires-finite-value', `requires a finite number \`value\` (got ${String(props.value)}), or an explicit \`fallback\` text for a value that is not available. It would render "${props.fallback}" instead of a figure.`)
   }
 })
+const config = useConfig()
 const digits = computed(() => {
-  const d = Number.isFinite(props.decimals) ? Math.trunc(props.decimals) : 0
+  const d = Number.isFinite(props.decimals) ? Math.trunc(props.decimals!) : 0
   return Math.min(6, Math.max(0, d))
 })
 
 function format(n: number): string {
   try {
-    return n.toLocaleString(props.locale, { minimumFractionDigits: digits.value, maximumFractionDigits: digits.value, signDisplay: 'negative' as Intl.NumberFormatOptions['signDisplay'] })
+    const fixed = props.formatOptions && props.decimals === undefined ? {} : { minimumFractionDigits: digits.value, maximumFractionDigits: digits.value }
+    return n.toLocaleString(props.locale ?? config.value.locale ?? 'en-US', { ...fixed, signDisplay: 'negative' as Intl.NumberFormatOptions['signDisplay'], ...props.formatOptions })
   } catch {
     return n.toFixed(digits.value)
   }
