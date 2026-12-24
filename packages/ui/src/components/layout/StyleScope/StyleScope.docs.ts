@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
 
 const doc: ComponentDoc = {
@@ -6,15 +7,30 @@ const doc: ComponentDoc = {
   subgroup: 'Style packs',
   summary: 'Applies one style pack (density, corners, depth, type) to everything inside it.',
   description:
-    'A style pack restyles the whole system by overriding tokens (`--spacing`, `--radius`, shadows, text sizes, fonts, borders), so every component follows without changing its markup. `StyleScope` sets `data-style` on a wrapper, which lets one page mix looks: a dense `workbench` data panel next to the core `quiet` marketing page, or an `editorial` article inside an app. The pack CSS must be imported once (`@perfect-design/ui/packs.css` or a single `@perfect-design/ui/packs/<name>.css`). To switch the whole app, use `useThemeStore().setStyle()` or `StylePicker`, which set `data-style` on `<html>`. The packs are: `quiet` (core), `workbench` (dense, hairlines), `tactile` (raised surfaces), `editorial` (serif, square, reading-first), `raw` (hard shadows, ink borders), `contrast` (7:1 text, bold focus) and `terminal` (mono, dense). Each one is justified in DESIGN.md. The pack applies to descendants only: content that portals to `<body>` (dialogs, popovers, selects, menus, tooltips, toasts) takes the look of `<html>`.',
+    'A style pack restyles the whole system by overriding tokens (`--spacing`, `--radius`, shadows, text sizes, fonts, borders), so every component follows without changing its markup. `StyleScope` sets `data-style` on a wrapper, which lets one page mix looks: a dense `workbench` data panel next to the core `quiet` marketing page, or an `editorial` article inside an app. The pack CSS must be imported once (`@perfect-design/ui/packs.css` or a single `@perfect-design/ui/packs/<name>.css`). To switch the whole app, use `useThemeStore().setStyle()` or `StylePicker`, which set `data-style` on `<html>`. The packs are: `quiet` (core), `workbench` (dense, hairlines), `tactile` (raised surfaces), `editorial` (serif, square, reading-first), `raw` (hard shadows, ink borders), `contrast` (7:1 text, bold focus) and `terminal` (mono, dense). Each one is justified in DESIGN.md. The pack applies to descendants. Content that portals to `<body>` (dialogs, popovers, selects, menus, tooltips) takes the look of `<html>`, unless you set `portal`: the scope then creates a container in `<body>` that carries its `data-style`, `data-theme`, `data-palette`, `data-font`, `data-corner`, `data-surface`, `data-code-theme` and `dark`, and its overlays portal there. Attributes set on other ancestors are not copied, a nested scope needs its own `portal`, and toasts are not affected.',
   status: 'stable',
   props: [
     { name: 'look', type: "'quiet' | 'workbench' | 'tactile' | 'editorial' | 'raw' | 'contrast' | 'terminal'", required: true, description: 'Style pack for the subtree. `quiet` restores the core look inside another pack.' },
+    { name: 'portal', type: 'boolean', default: 'false', description: 'Portal overlays opened inside into a container that carries the look of this region. Needs reka-ui 2.10 or later.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Element to render.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
   ],
   slots: [{ name: 'default', description: 'Content styled by the pack.' }],
   examples: [
+    {
+      title: 'Overlays that keep the look',
+      description: 'With `portal`, a dialog opened inside the region has the same pack, accent and dark mode as the region.',
+      script: `const open = ref(false)`,
+      state: () => ({ open: ref(false) }),
+      code: `<StyleScope look="terminal" portal data-theme="emerald" class="dark rounded-lg border p-4">
+  <Button @click="open = true">Open deploy dialog</Button>
+  <Dialog v-model:open="open">
+    <DialogContent>
+      <DialogHeader><DialogTitle>Deploy to staging</DialogTitle><DialogDescription>Uses the look of the region it was opened from.</DialogDescription></DialogHeader>
+    </DialogContent>
+  </Dialog>
+</StyleScope>`,
+    },
     {
       title: 'Workbench panel',
       description: 'Denser spacing, smaller text and hairline depth for tools used all day.',
@@ -74,7 +90,7 @@ const doc: ComponentDoc = {
     'Pick a pack for the product (workbench for tools, editorial for reading, quiet for most apps), never per component.',
     'Do not restyle with inline colours or shadows to imitate a pack; wrap in `StyleScope` or set the pack on `<html>`.',
     'Import the pack CSS once; without it `StyleScope` has no visible effect.',
-    'Overlays opened inside a scope portal to `<body>` and lose the pack. If they must match, set the pack on `<html>` with `useThemeStore().setStyle()`.',
+    'Add `portal` when overlays opened inside the region must match it (reka-ui 2.10 or later). Without it they take the look of `<html>`.',
   ],
   replaces: ['ad-hoc density and corner overrides repeated on every component'],
 }

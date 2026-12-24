@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FocusScope } from 'reka-ui'
+import { FocusScope, injectConfigProviderContext } from 'reka-ui'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { accessibleName, violation } from '../../../lib/contract'
@@ -342,10 +342,13 @@ function onBackdropClick() {
 }
 
 defineExpose({ start, next, prev, skip, finish })
+
+const reka = injectConfigProviderContext(null)
+const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
 </script>
 
 <template>
-  <Teleport v-if="mounted || !teleport" to="body" :disabled="!teleport">
+  <Teleport v-if="mounted || !teleport" :to="portalTarget" :disabled="!teleport">
     <div v-if="visible" v-bind="$attrs" data-slot="tour" :class="cn('pointer-events-auto fixed inset-0 z-[calc(var(--z-modal)+1)]', props.class)">
       <div data-slot="tour-backdrop" aria-hidden="true" :class="cn('fixed inset-0', !spotlight && 'bg-scrim')" @click="onBackdropClick">
         <template v-if="spotlight">

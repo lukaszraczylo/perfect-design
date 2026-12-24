@@ -4,6 +4,14 @@ import { defineComponent, h, onErrorCaptured } from 'vue'
 import { configureStrictMode } from '../../../lib/contract'
 import { THEME_STYLES } from '../../../stores/theme'
 import StyleScope from './StyleScope.vue'
+import Dialog from '../../overlays/Dialog/Dialog.vue'
+import DialogContent from '../../overlays/Dialog/DialogContent.vue'
+import DialogTitle from '../../overlays/Dialog/DialogTitle.vue'
+import Tour from '../../overlays/Tour/Tour.vue'
+import Lightbox from '../../marketing/Lightbox/Lightbox.vue'
+import MobileNav from '../../navigation/MobileNav/MobileNav.vue'
+import { renderToString } from 'vue/server-renderer'
+import { createSSRApp, nextTick } from 'vue'
 
 const captured = (looks: string[]) => {
   const errors: Error[] = []
@@ -80,5 +88,91 @@ describe('StyleScope', () => {
     it('empty slot renders an empty element', () => {
       expect(mount(StyleScope, { props: { look: 'raw' } }).text()).toBe('')
     })
+  })
+})
+
+const settle = async () => {
+  await new Promise((r) => setTimeout(r))
+  await nextTick()
+}
+const portals = () => [...document.querySelectorAll<HTMLElement>('[data-slot="style-scope-portal"]')]
+const dialog = () => h(Dialog, { open: true }, () => h(DialogContent, { 'aria-describedby': undefined }, () => h(DialogTitle, () => 'Title')))
+const scoped = (attrs: Record<string, unknown>, content: () => unknown) =>
+  mount(defineComponent({ setup: () => () => h(StyleScope, { look: 'raw', ...attrs }, content as never) }), { attachTo: document.body })
+
+describe('StyleScope portal', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('by default sends overlays to body and creates no container', async () => {
+    const w = scoped({}, dialog)
+    await settle()
+    expect(portals()).toHaveLength(0)
+    expect(document.querySelector('[data-slot="dialog-content"]')!.closest('[data-style]')).toBeNull()
+    w.unmount()
+  })
+
+  it('keeps the look of the region on portalled content', async () => {
+    const w = scoped({ portal: true, class: 'dark', 'data-theme': 'emerald', 'data-palette': 'graphite', 'data-font': 'serif', 'data-corner': 'squircle', 'data-surface': 'glass', 'data-code-theme': 'midnight' }, dialog)
+    await settle()
+    const box = document.querySelector('[data-slot="dialog-content"]')!.parentElement!.closest<HTMLElement>('[data-slot="style-scope-portal"]')!
+    expect(box.parentElement).toBe(document.body)
+    expect([...box.classList]).toEqual(['contents', 'text-foreground', 'dark'])
+    expect(box.dataset).toMatchObject({ style: 'raw', theme: 'emerald', palette: 'graphite', font: 'serif', corner: 'squircle', surface: 'glass', codeTheme: 'midnight' })
+    w.unmount()
+    await settle()
+    expect(portals()).toHaveLength(0)
+    expect(document.querySelector('[data-slot="dialog-content"]')).toBeNull()
+  })
+
+  it('follows later changes of the region', async () => {
+    const w = mount(StyleScope, { props: { look: 'raw', portal: true }, attachTo: document.body })
+    await settle()
+    const scope = () => document.querySelector('[data-slot="style-scope"]')!
+    scope().setAttribute('data-theme', 'rose')
+    await w.setProps({ look: 'terminal', class: 'dark' })
+    await settle()
+    expect(portals()[0].dataset.style).toBe('terminal')
+    expect(portals()[0].dataset.theme).toBe('rose')
+    expect(portals()[0].classList.contains('dark')).toBe(true)
+    scope().removeAttribute('data-theme')
+    await settle()
+    expect(portals()[0].hasAttribute('data-theme')).toBe(false)
+    await w.setProps({ portal: false })
+    await settle()
+    expect(portals()).toHaveLength(0)
+    w.unmount()
+  })
+
+  it('nests a scope inside the outer container, so outer attributes still apply', async () => {
+    const w = scoped({ portal: true, 'data-theme': 'emerald' }, () => h(StyleScope, { look: 'editorial', portal: true }, dialog))
+    await settle()
+    const [outer, inner] = portals()
+    expect(inner.parentElement).toBe(outer)
+    expect(document.querySelector('[data-slot="dialog-content"]')!.closest('[data-style]')).toBe(inner)
+    w.unmount()
+    await settle()
+    expect(portals()).toHaveLength(0)
+  })
+
+  it('takes the Tour, Lightbox and MobileNav teleports too', async () => {
+    const w = scoped({ portal: true }, () => [
+      h(Tour, { open: true, steps: [{ target: null, title: 'Step' }] }),
+      h(Lightbox, { open: true, images: [{ src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', alt: 'Sample' }] }),
+      h(MobileNav, { open: true, label: 'Menu', variant: 'sheet', teleport: true }),
+    ])
+    await settle()
+    for (const slot of ['tour', 'lightbox', 'mobile-nav']) {
+      expect(document.querySelector(`[data-slot="${slot}"]`)?.closest('[data-slot="style-scope-portal"]'), slot).toBe(portals()[0])
+    }
+    w.unmount()
+  })
+
+  it('server renders without a container', async () => {
+    const html = await renderToString(createSSRApp({ render: () => h(StyleScope, { look: 'raw', portal: true }, () => 'Inside') }))
+    expect(html).toContain('data-style="raw"')
+    expect(html).not.toContain('style-scope-portal')
+    expect(portals()).toHaveLength(0)
   })
 })

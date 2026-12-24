@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
-import { DialogContent, DialogRoot, DialogTitle } from 'reka-ui'
+import { DialogContent, DialogRoot, DialogTitle, injectConfigProviderContext } from 'reka-ui'
 import { faChevronLeft, faChevronRight, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -207,12 +207,15 @@ const btn = cn(
   'flex size-10 shrink-0 items-center justify-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent aria-disabled:pointer-events-none aria-disabled:opacity-50 pointer-coarse:size-12',
   focusRing,
 )
+
+const reka = injectConfigProviderContext(null)
+const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
 </script>
 
 <template>
   <DialogRoot :open="visible" @update:open="(v: boolean) => v || setOpen(false)">
     <!-- A plain Teleport: reka's portal renders only after mount, one tick late. -->
-    <Teleport v-if="teleportReady && visible" to="body">
+    <Teleport v-if="teleportReady && visible" :to="portalTarget">
       <DialogContent
         force-mount
         v-bind="$attrs"

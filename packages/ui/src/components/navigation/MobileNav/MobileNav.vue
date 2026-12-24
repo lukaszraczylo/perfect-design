@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { injectConfigProviderContext } from 'reka-ui'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
@@ -164,10 +165,13 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   unlockPage()
 })
+
+const reka = injectConfigProviderContext(null)
+const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
 </script>
 
 <template>
-  <Teleport v-if="isOpen" to="body" :disabled="!teleported">
+  <Teleport v-if="isOpen" :to="portalTarget" :disabled="!teleported">
     <div v-if="isSheet" data-slot="mobile-nav-overlay" aria-hidden="true" class="fixed inset-0 z-(--z-overlay) bg-scrim animate-ds-fade-in motion-reduce:animate-none" @click="close" />
     <div
       :id="id"
