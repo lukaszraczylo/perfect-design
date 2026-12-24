@@ -148,6 +148,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Files without changed lines',
+      script: show('patch', 'diff --git a/notes.txt b/readme.txt\nrename from notes.txt\nrename to readme.txt\ndiff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\n'),
       description: 'Renames, mode changes and binary files in a patch are listed with a note.',
       state: () => ({ patch: 'diff --git a/notes.txt b/readme.txt\nrename from notes.txt\nrename to readme.txt\ndiff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\n' }),
       code: `<DiffViewer label="Sample file changes" :patch="patch" />`,

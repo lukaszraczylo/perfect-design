@@ -114,6 +114,7 @@ node.self = node // circular`,
     },
     {
       title: 'Long list',
+      script: 'const items = Array.from({ length: 200 }, (_, i) => i)',
       description: 'Set windowAfter for large values. Above it the tree renders only what is in view and scrolls inside itself, so browser find sees only those rows.',
       state: () => ({ items: Array.from({ length: 200 }, (_, i) => i) }),
       code: `<JsonViewer :value="items" :max-items="1000" :window-after="50" class="max-h-64" />`,

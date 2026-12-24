@@ -88,7 +88,7 @@ const doc: ComponentDoc = {
     {
       title: 'Refusing moves and translated announcements',
       description: '`canMove` also covers keyboard and menu moves, which `acceptFrom` (a drop rule) does not see.',
-      script: `const { move, nudge } = useBoardMoves(columns, { canMove: (m) => m.to !== 'done' || m.from === 'doing' })`,
+      script: boardScript.replace('useBoardMoves(columns)', "useBoardMoves(columns, { canMove: (m) => m.to !== 'done' || m.from === 'doing' })"),
       code: `<div class="grid gap-3 sm:grid-cols-3">
   <BoardColumn v-for="col in columns" :key="col.id" :id="col.id" :title="col.title" :labels="{ moved: '{name} is now in {column} at {position}' }" @move="move">
     <BoardCard v-for="card in col.cards" :key="card.id" :id="card.id" :title="card.title" move-menu @move="nudge" />

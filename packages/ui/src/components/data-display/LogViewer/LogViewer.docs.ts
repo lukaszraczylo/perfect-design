@@ -101,6 +101,8 @@ const query = ref('test')`,
     },
     {
       title: 'Controlled selection',
+      script: `const lines = [{ id: 'a1', message: 'Sample line one' }, { id: 'a2', message: 'Sample line two' }]
+const selected = ref(['a2'])`,
       description: 'Sample data: give lines an id so the selection follows them when the array is trimmed.',
       state: () => ({ lines: [{ id: 'a1', message: 'Sample line one' }, { id: 'a2', message: 'Sample line two' }], selected: ref(['a2']) }),
       code: `<LogViewer label="Sample selected lines" :lines="lines" v-model:selected="selected" :height="160" />

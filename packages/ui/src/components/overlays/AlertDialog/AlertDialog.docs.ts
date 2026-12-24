@@ -148,6 +148,8 @@ function confirm() { status.value = 'archived' }`,
     },
     {
       title: 'Async confirm that can fail',
+      script: `const message = ref('')
+const remove = () => new Promise((_, reject) => setTimeout(() => reject(new Error('sample failure')), 800))`,
       description: 'The dialog stays open while the action runs and when it rejects. Show the reason inside the dialog.',
       code: `<AlertDialog>
   <AlertDialogTrigger as-child><Button variant="outline">Delete sample report</Button></AlertDialogTrigger>

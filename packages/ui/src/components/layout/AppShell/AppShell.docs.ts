@@ -50,6 +50,9 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Close the drawer on navigation',
+      script: `import { faBars } from '@fortawesome/free-solid-svg-icons'
+
+const open = ref(false)`,
       description: 'The close slot prop closes the drawer the slot is in.',
       code: `<div class="h-80 overflow-auto rounded-lg border">
   <AppShell :main="false" v-model:open="open" class="min-h-full" sidebar-label="Closing navigation">

@@ -26,6 +26,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Split button',
+      script: "import { faChevronDown } from '@fortawesome/free-solid-svg-icons'",
       description: 'The main action beside a menu with its variants.',
       code: `<ButtonGroup aria-label="Save options">
   <Button>Save changes</Button>

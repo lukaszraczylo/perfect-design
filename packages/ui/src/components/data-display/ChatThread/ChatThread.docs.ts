@@ -119,6 +119,12 @@ const add = () => { messages.value = [...messages.value, { id: messages.value.le
     },
     {
       title: 'Unread divider',
+      script: `const messages = [
+  { id: 1, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
+  { id: 2, role: 'assistant', text: 'Yes. The file is on the reports page.', at: '2026-03-01T16:21:00Z' },
+  { id: 3, role: 'user', text: 'Please run it again for February.', at: '2026-03-02T09:05:00Z' },
+  { id: 4, role: 'assistant', text: 'Started. It takes about two minutes.', at: '2026-03-02T09:05:30Z' },
+]`,
       description: '`unread-from` marks the first unread message. `unread-divider` does it on its own for messages that arrive while the reader is scrolled up.',
       code: `<ChatThread :messages="messages" item-key="id" label="Unread replies" unread-divider :unread-from="3" class="h-72 rounded-md border">
     ${messageTemplate}

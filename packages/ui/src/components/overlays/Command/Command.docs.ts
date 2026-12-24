@@ -146,6 +146,9 @@ const picked = ref('none')`,
     },
     {
       title: 'Server search with a loading row',
+      script: `const search = ref('')
+const pending = ref(true)
+const results = ref<string[]>([])`,
       description: 'Render CommandLoading while the request runs, so the empty message does not show early.',
       code: `<Command v-model:search="search" :should-filter="false" variant="inline" class="max-w-md">
   <CommandInput placeholder="Search sample records..." />
