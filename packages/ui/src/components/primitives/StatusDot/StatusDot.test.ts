@@ -126,3 +126,9 @@ describe('StatusDot', () => {
     })
   })
 })
+
+describe('StatusDot in forced colours', () => {
+  it.each(['solid', 'ring', 'soft'] as const)('keeps the %s fill', (variant) => {
+    expect(mount(StatusDot, { props: { variant } }).classes()).toContain('forced-colors:forced-color-adjust-none')
+  })
+})

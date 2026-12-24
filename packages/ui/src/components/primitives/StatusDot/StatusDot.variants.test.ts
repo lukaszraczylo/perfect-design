@@ -10,7 +10,7 @@ const COLOUR = { neutral: 'muted-foreground', primary: 'primary', success: 'succ
 
 describe('StatusDot variations', () => {
   describe('default output is frozen', () => {
-    const BASE = 'relative inline-flex shrink-0 rounded-full align-middle'
+    const BASE = 'relative inline-flex shrink-0 rounded-full align-middle forced-colors:forced-color-adjust-none'
     it.each(TONES)('solid %s md emits the original class set', (tone) => {
       const expected = set(`${BASE} ${SOLID_BG[tone]} size-2`)
       expect(set(statusDotVariants({ tone }))).toEqual(expected)

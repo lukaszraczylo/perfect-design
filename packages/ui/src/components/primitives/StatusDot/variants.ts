@@ -1,4 +1,5 @@
 import { cva, type VariantProps } from '../../../lib/cva'
+import { forcedMark } from '../../../lib/styles'
 
 /**
  * Status dot styling.
@@ -9,7 +10,7 @@ import { cva, type VariantProps } from '../../../lib/cva'
  * - `size`: `xs` 4px, `sm` 6px, `md` 8px (default), `lg` 10px, `xl` 12px.
  * - Colours live in compound variants, so the result needs no `cn()` merge for the built-in looks.
  */
-export const statusDotVariants = cva('relative inline-flex shrink-0 rounded-full align-middle', {
+export const statusDotVariants = cva(['relative inline-flex shrink-0 rounded-full align-middle', forcedMark], {
   variants: {
     variant: {
       solid: '',
