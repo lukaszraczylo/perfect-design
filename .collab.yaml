@@ -1,0 +1,30 @@
+base: main
+gates:
+  - "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm typecheck && pnpm test"
+shared:
+  - packages/ui/src/components/layout/ConfigProvider/config.ts
+  - packages/ui/src/components/layout/ConfigProvider/ConfigProvider.docs.ts
+  - packages/ui/src/components/primitives/index.ts
+  - packages/ui/src/components/forms/index.ts
+  - packages/ui/src/components/feedback/index.ts
+  - packages/ui/src/components/overlays/index.ts
+  - packages/ui/src/components/navigation/index.ts
+  - packages/ui/src/components/data-display/index.ts
+  - packages/ui/src/components/layout/index.ts
+  - packages/ui/src/components/marketing/index.ts
+generated:
+  - path: llms.txt
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+  - path: llms-full.txt
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+  - path: components.manifest.json
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+  - path: docs/public/llms.txt
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+  - path: docs/public/llms-full.txt
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+  - path: docs/public/components.manifest.json
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+  - path: docs/src/generated/nav.json
+    regenerate: "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm generate:llms"
+gate_timeout: 20m
