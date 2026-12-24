@@ -3,11 +3,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAtt
 import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { faMinus, faPlus } from '../../../lib/icons'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Button from '../../primitives/Button/Button.vue'
 import { hasText, useMountedCheck } from '../_shared/contract'
-import { DIRECTION_PHRASE } from '../_diagram/graph'
 import { DASH, shapeClass } from '../_diagram/palette'
-import { measureText, plural, truncateToWidth, wrapText } from '../_diagram/text'
+import { measureText, truncateToWidth, wrapText } from '../_diagram/text'
 import type { Point } from '../_diagram/types'
 import FlowCanvasMinimap from './FlowCanvasMinimap.vue'
 import {
@@ -16,6 +17,7 @@ import {
   type Arrow, type NormEdge, type NormNode, type PortPoint,
 } from './flowGeometry'
 import { applyStep, cloneSnapshot, createHistory, historyLimit, type FlowStep } from './flowHistory'
+import { DEFAULT_FLOW_CANVAS_LABELS, FLOW_CANVAS_PLURALS } from './labels'
 import type {
   FlowCanvasProps, FlowChangeEvent, FlowChangeReason, FlowConnectEvent, FlowDisconnectEvent, FlowEdge, FlowNode, FlowNodeMoveEvent, FlowNodeSlotProps, FlowSelection,
   FlowToolbarSlotProps, FlowViewport,
@@ -35,7 +37,6 @@ const props = withDefaults(defineProps<FlowCanvasProps>(), {
   maxZoom: 2,
   historyLimit: 50,
   autoFit: true,
-  emptyText: 'No nodes yet',
 })
 defineOptions({ inheritAttrs: false })
 
@@ -60,6 +61,12 @@ defineSlots<{
   node?: (props: FlowNodeSlotProps) => unknown
   toolbar?: (props: FlowToolbarSlotProps) => unknown
 }>()
+
+const config = useConfig()
+const configured = useConfigLabels('flowCanvas', DEFAULT_FLOW_CANVAS_LABELS, FLOW_CANVAS_PLURALS)
+const L = computed(() => mergeLabels(configured.value, props.labels, FLOW_CANVAS_PLURALS))
+const t = (key: keyof typeof DEFAULT_FLOW_CANVAS_LABELS, values: Record<string, string> = {}) => fillTemplate(L.value[key], values, config.value.locale)
+const count = (key: (typeof FLOW_CANVAS_PLURALS)[number], n: number) => pluralText(L.value, key, n, config.value.locale)
 
 const attrs = useAttrs()
 const uid = useId()
@@ -272,7 +279,7 @@ function clearSelection() {
 }
 function selectAll() {
   setSelection(nodeList.value.map((n) => n.id), edgeList.value.map((e) => e.id))
-  announce(`Selected ${plural(selNodes.value.size, 'node')} and ${plural(selEdges.value.size, 'connection')}.`)
+  announce(t('selectedAll', { nodes: count('nodes', selNodes.value.size), connections: count('connections', selEdges.value.size) }))
 }
 watch([nodeMap, edgeMap], () => {
   const ns = [...selNodes.value].filter((id) => nodeMap.value.has(id))
@@ -359,7 +366,7 @@ const edgeViews = computed<EdgeView[]>(() => {
       id: e.id,
       d: route.d,
       mid: route.mid,
-      name: `Edge ${a.label} to ${b.label}${e.label ? `: ${e.label}` : ''}`,
+      name: t(e.label ? 'edgeLabelled' : 'edge', { from: a.label, to: b.label, label: e.label }),
       line: e.style,
       label,
       plate: { w: Math.ceil(measureText(label, LABEL_FONT)) + 12, h: 20 },
@@ -501,7 +508,7 @@ function onPointerDown(e: PointerEvent) {
   if (link.value && link.value.phase !== 'drag') {
     const to = dropTarget(p, link.value.from)
     if (to) completeLink(link.value.from, to)
-    else cancelLink('Connection cancelled.')
+    else cancelLink(t('cancelled'))
     return
   }
 
@@ -629,7 +636,7 @@ function endPointer(e: PointerEvent, cancelled: boolean) {
     }
     const hit = liveNodes.value.filter((n) => rectsIntersect(nodeRect(n), rect)).map((n) => n.id)
     setSelection(g.additive ? [...selNodes.value, ...hit] : hit, g.additive ? selEdges.value : [])
-    announce(`Selected ${plural(selNodes.value.size, 'node')}.`)
+    announce(t('selectedNodes', { nodes: count('nodes', selNodes.value.size) }))
   } else if (g.kind === 'drag') {
     const d = drag.value
     drag.value = null
@@ -643,11 +650,11 @@ function endPointer(e: PointerEvent, cancelled: boolean) {
     }
     const l = link.value
     if (g.moved && l?.to) completeLink(l.from, l.to)
-    else if (g.moved) cancelLink('Connection cancelled.')
+    else if (g.moved) cancelLink(t('cancelled'))
     else if (l) {
       // a click on a port: keep the connection open and finish it with a second click or the keyboard
       link.value = { ...l, phase: 'pending' }
-      announce(`Connecting from ${nodeMap.value.get(l.from.nodeId)?.label ?? ''}. Click another node to connect, or press Escape to cancel.`)
+      announce(t('connectByClick', { name: nodeMap.value.get(l.from.nodeId)?.label ?? '' }))
     }
   }
 }
@@ -678,7 +685,7 @@ function moveNodes(ids: ReadonlySet<string>, dx: number, dy: number, reason: 'mo
     const n = nodeMap.value.get(id)
     if (n) moves.set(id, { x: r2(n.x + dx), y: r2(n.y + dy) })
   }
-  commitMoves(moves, reason, label ?? (moves.size === 1 ? `Move ${nodeMap.value.get([...moves.keys()][0]!)!.label}` : `Move ${plural(moves.size, 'node')}`), key)
+  commitMoves(moves, reason, label ?? t('moveStep', { name: moves.size === 1 ? nodeMap.value.get([...moves.keys()][0]!)!.label : count('nodes', moves.size) }), key)
 }
 function commitMoves(moves: Map<string, Point>, reason: 'move' | 'layout', label: string, key?: string) {
   if (!moves.size) return
@@ -692,29 +699,31 @@ function moveByKeys(id: string, dx: number, dy: number) {
   const key = `keys:${Array.from(ids).sort().join('|')}`
   moveNodes(ids, dx, dy, 'move', undefined, key)
   const n = nodeMap.value.get(id)
-  announce(ids.size === 1 && n ? `Moved ${n.label} to ${r2(n.x + dx)}, ${r2(n.y + dy)}.` : `Moved ${plural(ids.size, 'node')}.`)
+  announce(ids.size === 1 && n ? t('movedTo', { name: n.label, x: String(r2(n.x + dx)), y: String(r2(n.y + dy)) }) : t('moved', { nodes: count('nodes', ids.size) }))
   reveal(id)
 }
 
+const DIRECTION_LABELS = { TB: 'topToBottom', BT: 'bottomToTop', LR: 'leftToRight', RL: 'rightToLeft' } as const
+
 function autoLayout() {
   const list = nodeList.value
-  if (!list.length) return announce('There are no nodes to arrange.')
+  if (!list.length) return announce(t('nothingToArrange'))
   const at = layoutPositions(list, edgeList.value, directionName.value, step.value)
   const moves = new Map<string, Point>()
   for (const n of list) {
     const p = at.get(n.id)
     if (p && (p.x !== n.x || p.y !== n.y)) moves.set(n.id, { x: r2(p.x), y: r2(p.y) })
   }
-  commitMoves(moves, 'layout', 'Auto layout')
+  commitMoves(moves, 'layout', t('autoLayout'))
   fitView()
-  announce(`Arranged ${plural(list.length, 'node')}, ${DIRECTION_PHRASE[directionName.value]}.`)
+  announce(t('arranged', { nodes: count('nodes', list.length), direction: t(DIRECTION_LABELS[directionName.value]) }))
 }
 
 function deleteSelected() {
   if (locked.value) return
   const ns = selNodes.value
   const es = selEdges.value
-  if (ns.size + es.size === 0) return announce('Nothing is selected to delete.')
+  if (ns.size + es.size === 0) return announce(t('nothingSelected'))
   const removed = (edges.value as FlowEdge[]).filter((e) => isRecord(e) && (es.has(e.id) || ns.has(e.from) || ns.has(e.to)))
   const gone = new Set(removed.map((e) => e.id))
   const nextNodes = (nodes.value as FlowNode[]).filter((n) => !(isRecord(n) && ns.has(n.id)))
@@ -722,23 +731,24 @@ function deleteSelected() {
   const label = ns.size ? nodeMap.value.get([...ns][0]!)?.label : ''
   const nodeCount = ns.size
   const edgeCount = gone.size
-  commit('delete', 'Delete', { nodes: nextNodes, edges: nextEdges })
+  commit('delete', t('delete'), { nodes: nextNodes, edges: nextEdges })
   for (const edge of removed) emit('disconnect', { edge })
   setSelection([], [])
+  const connections = count('connections', edgeCount)
   announce(
-    nodeCount === 1 ? `Deleted ${label} and ${plural(edgeCount, 'connection')}.` : nodeCount > 1 ? `Deleted ${plural(nodeCount, 'node')} and ${plural(edgeCount, 'connection')}.` : `Deleted ${plural(edgeCount, 'connection')}.`,
+    nodeCount === 1 ? t('deletedNode', { name: label ?? '', connections }) : nodeCount > 1 ? t('deletedNodes', { nodes: count('nodes', nodeCount), connections }) : t('deletedConnections', { connections }),
   )
   viewportEl.value?.focus({ preventScroll: true })
 }
 
 function applySnapshot(entry: FlowStep | null, reason: 'undo' | 'redo') {
-  if (!entry) return announce(reason === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.')
+  if (!entry) return announce(t(reason === 'undo' ? 'nothingToUndo' : 'nothingToRedo'))
   rev.value++
   const state = entry.from ? applyStep(cloneSnapshot(nodes.value, edges.value), entry.from, entry.state) : entry.state
   nodes.value = state.nodes
   edges.value = state.edges
   emit('change', { reason, nodes: state.nodes, edges: state.edges })
-  announce(`${reason === 'undo' ? 'Undid' : 'Redid'}: ${entry.label}.`)
+  announce(t(reason === 'undo' ? 'undone' : 'redone', { step: entry.label }))
 }
 function undo() {
   if (!locked.value) applySnapshot(history.undo(cloneSnapshot(nodes.value, edges.value)), 'undo')
@@ -758,12 +768,12 @@ const labelOfId = (id: string) => nodeMap.value.get(id)?.label ?? id
 function checkLink(from: LinkEnd, to: LinkEnd): string | null {
   const a = nodeMap.value.get(from.nodeId)
   const b = nodeMap.value.get(to.nodeId)
-  if (!a || !b) return 'That node no longer exists.'
-  if (a.id === b.id) return 'A node cannot connect to itself.'
+  if (!a || !b) return t('nodeGone')
+  if (a.id === b.id) return t('selfConnection')
   const fp = from.portId ? a.ports.find((p) => p.id === from.portId) : undefined
   const tp = to.portId ? b.ports.find((p) => p.id === to.portId) : undefined
-  if (!a.canSource || (from.portId && (!fp || fp.type === 'target'))) return `${a.label} has no port that can start a connection.`
-  if (!b.canTarget || (to.portId && (!tp || tp.type === 'source'))) return `${b.label} has no port that can receive a connection.`
+  if (!a.canSource || (from.portId && (!fp || fp.type === 'target'))) return t('noSourcePort', { name: a.label })
+  if (!b.canTarget || (to.portId && (!tp || tp.type === 'source'))) return t('noTargetPort', { name: b.label })
   const dup = edgeList.value.some((e) => e.from === a.id && e.to === b.id && (e.fromPort ?? '') === (from.portId ?? '') && (e.toPort ?? '') === (to.portId ?? ''))
   return dup ? `${a.label} is already connected to ${b.label}.` : null
 }
@@ -786,9 +796,9 @@ function completeLink(from: LinkEnd, to: LinkEnd) {
   if (from.portId) edge.fromPort = from.portId
   if (to.portId) edge.toPort = to.portId
   link.value = null
-  commit('connect', `Connect ${labelOfId(from.nodeId)} to ${labelOfId(to.nodeId)}`, { edges: [...(edges.value as FlowEdge[]), edge] })
+  commit('connect', t('connectStep', { from: labelOfId(from.nodeId), to: labelOfId(to.nodeId) }), { edges: [...(edges.value as FlowEdge[]), edge] })
   emit('connect', { edge })
-  announce(`Connected ${labelOfId(from.nodeId)} to ${labelOfId(to.nodeId)}.`)
+  announce(t('connected', { from: labelOfId(from.nodeId), to: labelOfId(to.nodeId) }))
   void focusItem('node', from.nodeId, false)
 }
 
@@ -798,18 +808,18 @@ const targetsFor = (fromId: string) => readingOrder(nodeList.value.filter((n) =>
 function startKeyboardLink(fromId: string) {
   const a = nodeMap.value.get(fromId)
   if (!a || locked.value) return
-  if (!a.canSource) return announce(`${a.label} has no port that can start a connection.`)
+  if (!a.canSource) return announce(t('noSourcePort', { name: a.label }))
   const candidates = nodeList.value.filter((n) => n.id !== fromId && n.canTarget)
   const first = nearestNode(a, candidates)
-  if (!first) return announce('There is no other node to connect to.')
+  if (!first) return announce(t('noTargets'))
   link.value = { from: { nodeId: fromId }, to: { nodeId: first.id }, point: null, phase: 'keyboard' }
-  announce(`Connecting from ${a.label}. Target: ${first.label}. Arrow keys or Tab change the target, Enter confirms, Escape cancels.`)
+  announce(t('connectByKeys', { from: a.label, to: first.label }))
   void focusItem('node', first.id)
 }
 function moveLinkTarget(next: NormNode | null) {
   if (!next || !link.value) return
   link.value = { ...link.value, to: { nodeId: next.id }, phase: 'keyboard' }
-  announce(`Target: ${next.label}.`)
+  announce(t('target', { name: next.label }))
   void focusItem('node', next.id)
 }
 /** Keys while a connection is open. Returns true when the key was handled. */
@@ -825,13 +835,13 @@ function linkKey(e: KeyboardEvent): boolean {
   switch (e.key) {
     case 'Escape':
       e.preventDefault()
-      cancelLink('Connection cancelled.')
+      cancelLink(t('cancelled'))
       return true
     case 'Enter':
     case ' ': {
       e.preventDefault()
       if (l.to) completeLink(l.from, l.to)
-      else announce('Choose a target with the arrow keys or Tab first.')
+      else announce(t('chooseTarget'))
       return true
     }
     case 'Tab': {
@@ -980,13 +990,9 @@ const connectionCount = computed(() => {
   }
   return counts
 })
-const listNodes = computed(() => nodeList.value.slice(0, LIST_MAX).map((n) => ({ id: n.id, text: `${n.label} (${plural(connectionCount.value.get(n.id) ?? 0, 'connection')})` })))
-const listEdges = computed(() => edgeList.value.slice(0, LIST_MAX).map((e) => ({ id: e.id, text: `Edge ${labelOfId(e.from)} to ${labelOfId(e.to)}${e.label ? `: ${e.label}` : ''}` })))
-const helpText = computed(() =>
-  locked.value
-    ? 'Flow canvas, read only. Tab moves between the canvas, nodes and connections. Arrow keys pan the canvas; on a node they move focus to the nearest node. Enter selects, Shift plus Enter adds to the selection. Plus and minus zoom, 0 fits the view.'
-    : 'Flow canvas. Tab moves between the canvas, nodes and connections. Arrow keys pan the canvas; on a node they move focus to the nearest node. Enter selects, Shift plus Enter adds to the selection. C starts a connection from the focused node: arrow keys or Tab choose the target, Enter confirms, Escape cancels. Alt plus an arrow key moves the selected nodes. Delete removes the selection. Control or Command plus Z undoes, with Shift it redoes. Plus and minus zoom, 0 fits the view.',
-)
+const listNodes = computed(() => nodeList.value.slice(0, LIST_MAX).map((n) => ({ id: n.id, text: t('listNode', { name: n.label, connections: count('connections', connectionCount.value.get(n.id) ?? 0) }) })))
+const listEdges = computed(() => edgeList.value.slice(0, LIST_MAX).map((e) => ({ id: e.id, text: t(e.label ? 'edgeLabelled' : 'edge', { from: labelOfId(e.from), to: labelOfId(e.to), label: e.label }) })))
+const helpText = computed(() => t(locked.value ? 'helpReadonly' : 'help'))
 
 /* ------------------------------------------------------------------ view parts */
 
@@ -1047,19 +1053,19 @@ defineExpose({
     :data-readonly="locked ? '' : undefined"
     :class="rootClass"
   >
-    <div v-if="toolbar" role="group" aria-label="Canvas controls" data-slot="flow-canvas-toolbar" class="flex flex-wrap items-center gap-1">
+    <div v-if="toolbar" role="group" :aria-label="L.toolbar" data-slot="flow-canvas-toolbar" class="flex flex-wrap items-center gap-1">
       <slot name="toolbar" v-bind="toolbarApi">
-        <Button variant="outline" size="icon-sm" aria-label="Zoom out" :icon-start="faMinus" :disabled="vp.zoom <= limits.min" @click="zoomOut" />
+        <Button variant="outline" size="icon-sm" :aria-label="L.zoomOut" :icon-start="faMinus" :disabled="vp.zoom <= limits.min" @click="zoomOut" />
         <span data-slot="flow-canvas-zoom" class="min-w-12 text-center text-sm tabular-nums text-muted-foreground">{{ zoomPercent }}%</span>
-        <Button variant="outline" size="icon-sm" aria-label="Zoom in" :icon-start="faPlus" :disabled="vp.zoom >= limits.max" @click="zoomIn" />
-        <Button variant="outline" size="sm" @click="fitView">Fit view</Button>
+        <Button variant="outline" size="icon-sm" :aria-label="L.zoomIn" :icon-start="faPlus" :disabled="vp.zoom >= limits.max" @click="zoomIn" />
+        <Button variant="outline" size="sm" @click="fitView">{{ L.fit }}</Button>
         <template v-if="!locked">
-          <Button variant="outline" size="sm" :disabled="nodeList.length === 0" @click="autoLayout">Auto layout</Button>
-          <Button variant="outline" size="sm" :disabled="!canUndo" @click="undo">Undo</Button>
-          <Button variant="outline" size="sm" :disabled="!canRedo" @click="redo">Redo</Button>
-          <Button variant="outline" size="sm" :disabled="!hasSelection" @click="deleteSelected">Delete</Button>
+          <Button variant="outline" size="sm" :disabled="nodeList.length === 0" @click="autoLayout">{{ L.autoLayout }}</Button>
+          <Button variant="outline" size="sm" :disabled="!canUndo" @click="undo">{{ L.undo }}</Button>
+          <Button variant="outline" size="sm" :disabled="!canRedo" @click="redo">{{ L.redo }}</Button>
+          <Button variant="outline" size="sm" :disabled="!hasSelection" @click="deleteSelected">{{ L.delete }}</Button>
         </template>
-        <Button :variant="marqueeMode ? 'secondary' : 'outline'" size="sm" :aria-pressed="marqueeMode" @click="marqueeMode = !marqueeMode">Select area</Button>
+        <Button :variant="marqueeMode ? 'secondary' : 'outline'" size="sm" :aria-pressed="marqueeMode" @click="marqueeMode = !marqueeMode">{{ L.selectArea }}</Button>
       </slot>
     </div>
 
@@ -1241,34 +1247,34 @@ defineExpose({
           />
         </g>
       </svg>
-      <p v-if="nodeList.length === 0" data-slot="flow-canvas-empty" class="pointer-events-none absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{{ emptyText }}</p>
+      <p v-if="nodeList.length === 0" data-slot="flow-canvas-empty" class="pointer-events-none absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{{ emptyText ?? L.empty }}</p>
       <FlowCanvasMinimap v-if="minimap && nodeList.length" :nodes="liveNodes" :view="minimapView" @center="centerOn" />
     </div>
 
     <p :id="helpId" data-slot="flow-canvas-help" class="sr-only">{{ helpText }}</p>
     <div role="status" data-slot="flow-canvas-status" class="sr-only"><span :key="announcement.n">{{ announcement.text }}</span></div>
-    <p v-if="edgeInfo.skipped > 0" data-slot="flow-canvas-message" class="text-xs text-muted-foreground">{{ plural(edgeInfo.skipped, 'connection') }} {{ edgeInfo.skipped === 1 ? 'was' : 'were' }} not drawn because a node is missing.</p>
+    <p v-if="edgeInfo.skipped > 0" data-slot="flow-canvas-message" class="text-xs text-muted-foreground">{{ count('skipped', edgeInfo.skipped) }}</p>
 
     <div
       :id="textId"
       data-slot="flow-canvas-text"
       :role="textOpen ? 'region' : undefined"
       :tabindex="textOpen ? 0 : undefined"
-      :aria-label="textOpen ? `${name ?? 'Flow canvas'}, list of nodes and connections` : undefined"
+      :aria-label="textOpen ? t('listName', { name: name ?? L.canvas }) : undefined"
       :class="textOpen ? cn('max-h-64 min-w-0 overflow-auto rounded-md border border-border bg-background p-3 text-sm', 'outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40') : 'sr-only'"
     >
-      <p class="font-medium">Nodes: {{ nodeList.length }}</p>
+      <p class="font-medium">{{ t('nodesHeading', { count: String(nodeList.length) }) }}</p>
       <ul class="mb-2 list-disc ps-5">
         <li v-for="item in listNodes" :key="item.id">{{ item.text }}</li>
       </ul>
-      <p class="font-medium">Connections: {{ edgeList.length }}</p>
+      <p class="font-medium">{{ t('connectionsHeading', { count: String(edgeList.length) }) }}</p>
       <ul class="list-disc ps-5">
         <li v-for="item in listEdges" :key="item.id">{{ item.text }}</li>
       </ul>
-      <p v-if="nodeList.length > LIST_MAX || edgeList.length > LIST_MAX" class="mt-2 text-muted-foreground">Lists are cut at {{ LIST_MAX }} entries.</p>
+      <p v-if="nodeList.length > LIST_MAX || edgeList.length > LIST_MAX" class="mt-2 text-muted-foreground">{{ t('listCut', { count: String(LIST_MAX) }) }}</p>
     </div>
     <div data-slot="flow-canvas-controls" class="flex flex-wrap items-center gap-1">
-      <Button variant="ghost" size="xs" :aria-expanded="textOpen" :aria-controls="textId" @click="textOpen = !textOpen">{{ textOpen ? 'Hide list' : 'Show as list' }}</Button>
+      <Button variant="ghost" size="xs" :aria-expanded="textOpen" :aria-controls="textId" @click="textOpen = !textOpen">{{ textOpen ? L.hideList : L.showList }}</Button>
     </div>
   </div>
 </template>

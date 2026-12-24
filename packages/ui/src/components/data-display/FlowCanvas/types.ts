@@ -1,4 +1,5 @@
 import type { BaseProps } from '../../../lib/types'
+import type { FlowCanvasLabels } from './labels'
 import type { NodeShape } from '../_diagram/shapes'
 import type { DiagramTone, Direction } from '../_diagram/types'
 
@@ -140,4 +141,6 @@ export interface FlowCanvasProps extends BaseProps {
   autoFit?: boolean
   /** Text shown while there are no nodes. */
   emptyText?: string
+  /** Built-in strings to replace, for example for translation. A `ConfigProvider` sets them as `flowCanvas.<key>`. */
+  labels?: FlowCanvasLabels
 }
