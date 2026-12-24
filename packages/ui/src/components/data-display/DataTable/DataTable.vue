@@ -281,6 +281,18 @@ function toggleRow(entry: Entry, event: Event) {
   void resync(el, () => isSelected(entry.id))
 }
 
+// A new total means a new result on the server. No total while a request runs says nothing.
+let lastTotal: number | undefined
+watch(
+  () => (props.loading ? undefined : knownTotal.value),
+  (next) => {
+    if (next === undefined) return
+    if (lastTotal !== undefined && next !== lastTotal && serverAll.value) allMatching.value = false
+    lastTotal = next
+  },
+  { immediate: true },
+)
+
 // ---- select all matching: offered once the page is selected and there are more pages
 const matchingIds = computed(() => (props.selectAllMatching && !props.manualPagination ? sortedRows.value.map((e) => rowId(e.row, e.index)) : []))
 const everyMatching = computed(() => serverAll.value || (matchingIds.value.length > 0 && matchingIds.value.every((id) => selectedSet.value.has(id))))

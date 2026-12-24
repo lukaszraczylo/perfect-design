@@ -76,9 +76,9 @@ const doc: ComponentDoc = {
     { name: 'tableClass', type: 'string | object | array', description: 'Classes for the inner <table>.' },
     { name: 'caption', type: 'string', description: 'Visually hidden <caption> for assistive tech. Set `caption` or `label`: one of them is required.' },
     { name: 'label', type: 'string', description: 'aria-label for the <table>; also names the scroll region. Set `caption` or `label`: one of them is required.' },
-    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many rows on the page only the rows in view (and the focused one) are in the DOM, and the table scrolls itself within the screen height (or `container-class`). Browser find then sees only the rows in view. Ignored with an `expanded` slot or `layout="cards"`.' },
-    { name: 'selectAllMatching', type: 'boolean', default: 'false', description: 'With `selectable` and more than one page, a bar appears once the page is selected and offers to select every matching row. Client data: all row ids go into `selected`. With `manualPagination` only `v-model:all-matching` turns true and the app applies the action to its query.' },
-    { name: 'allMatching', type: 'boolean', default: 'false', description: '`v-model:all-matching`. True after the user chose every matching row; false again after they unselect a row or clear.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many rows on the page only the rows in view (and the focused one) are in the DOM, and the table scrolls itself within the screen height (or `container-class`). Browser find then sees only the rows in view, and a printed page holds only the rows that are in the document. Ignored with an `expanded` slot or `layout="cards"`.' },
+    { name: 'selectAllMatching', type: 'boolean', default: 'false', description: 'With `selectable` and more than one page, a bar appears once the page is selected and offers to select every matching row. Client data: all row ids go into `selected`. With `manualPagination` only `v-model:all-matching` turns true and the app applies the action to its query. The app must set it to false when its filter changes.' },
+    { name: 'allMatching', type: 'boolean', default: 'false', description: '`v-model:all-matching`. True after the user chose every matching row; false again after they unselect a row or clear, and with `manualPagination` when `totalRows` changes. Two queries can have equal totals, so set it to false yourself when the filter changes.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root wrapper (`data-slot="data-table"`). Other attributes also fall through to it.' },
   ],
   slots: [
@@ -152,6 +152,44 @@ const doc: ComponentDoc = {
         selected: ref([]),
         allMatching: ref(false),
       }),
+    },
+    {
+      title: 'Select all matching rows on the server',
+      description: 'The app filters and pages, so it ends the selection of all matching rows when the filter changes. A local function stands in for the request. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name' }]
+const all = Array.from({ length: 30 }, (_, i) => ({ id: i, name: 'Sample item ' + i }))
+const filter = ref('')
+const page = ref(1)
+const selected = ref<(string | number)[]>([])
+const allMatching = ref(false)
+const found = computed(() => all.filter((row) => row.name.includes(filter.value)))
+const rows = computed(() => found.value.slice((page.value - 1) * 5, page.value * 5))
+function setFilter(value: string | number) {
+  filter.value = String(value)
+  page.value = 1
+  selected.value = []
+  allMatching.value = false
+}`,
+      code: `<div class="space-y-3">
+  <Input :model-value="filter" aria-label="Filter sample items by name" @update:model-value="setFilter" />
+  <DataTable v-model:selected="selected" v-model:all-matching="allMatching" v-model:page="page" label="Filtered sample items" :columns="columns" :rows="rows" :total-rows="found.length" :page-size="5" selectable select-all-matching manual-pagination :labels="{ pagination: 'Filtered sample pages' }" />
+</div>`,
+      state: () => {
+        const all = Array.from({ length: 30 }, (_, i) => ({ id: i, name: 'Sample item ' + i }))
+        const filter = ref('')
+        const page = ref(1)
+        const selected = ref<(string | number)[]>([])
+        const allMatching = ref(false)
+        const found = computed(() => all.filter((row) => row.name.includes(filter.value)))
+        const rows = computed(() => found.value.slice((page.value - 1) * 5, page.value * 5))
+        function setFilter(value: string | number) {
+          filter.value = String(value)
+          page.value = 1
+          selected.value = []
+          allMatching.value = false
+        }
+        return { columns: [{ key: 'name', header: 'Name' }], filter, page, selected, allMatching, found, rows, setFilter }
+      },
     },
     {
       title: 'Basic sortable',
@@ -542,6 +580,7 @@ const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', ne
   llmNotes: [
     'For thousands of rows without paging set `window-after` (for example 200) and bound the height with `container-class`.',
     'For bulk actions across pages set `select-all-matching` and read `v-model:all-matching`; with `manualPagination` apply the action to the query, not to `selected`.',
+    'With `manual-pagination` set `allMatching` to false whenever the filter or search changes: the table only sees a change of `total-rows`.',
     'Give `columns` stable unique `key`s and rows a unique `id` (or pass rowKey) when using selectable.',
     'Use v-model:sort / v-model:selected / v-model:page; do not mutate props.',
     'Use `cell-<key>` slots for badges/actions; put buttons inside cells (clicks on them do not trigger row-click).',

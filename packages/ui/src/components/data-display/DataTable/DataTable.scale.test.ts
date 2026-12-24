@@ -88,6 +88,16 @@ describe('DataTable select all matching', () => {
 })
 
 describe('DataTable select all matching after a change', () => {
+  it('ends on a new total from the server and survives a page change, a sort and a reload', async () => {
+    const w = mnt({ columns: [{ key: 'name', header: 'Name', sortable: true }], rows: rowsOf(5), pageSize: 5, totalRows: 40, manualSort: true, manualPagination: true, selectable: true, selectAllMatching: true })
+    await headerBox(w).trigger('change')
+    await bar(w).find('button').trigger('click')
+    await w.setProps({ loading: true, totalRows: undefined, page: 2 })
+    await w.setProps({ loading: false, totalRows: 40, sort: { key: 'name', direction: 'desc' } })
+    expect(w.emitted('update:allMatching')).toEqual([[true]])
+    await w.setProps({ totalRows: 12, page: 1 })
+    expect(w.emitted('update:allMatching')).toEqual([[true], [false]])
+  })
   it('ends when a row is unchecked while the app binds both models', async () => {
     const selected = ref<number[]>([])
     const allMatching = ref(false)
