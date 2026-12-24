@@ -19,6 +19,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import { treeSelectTriggerVariants } from './variants'
+import { useTreeWindow } from './useTreeWindow'
 
 export interface TreeSelectLabels {
   placeholder: string
@@ -77,6 +78,12 @@ export interface TreeSelectProps {
   name?: string
   /** Trigger id; falls back to the surrounding Field id, then a generated one. */
   id?: string
+  /** Server search: show `items` as given, without the built-in filter. Pair it with `update:searchTerm`. */
+  ignoreFilter?: boolean
+  /** Render only the rows near the scroll position. For long trees. */
+  virtual?: boolean
+  /** Row height in pixels for `virtual`. */
+  rowHeight?: number
   /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
   labels?: Partial<TreeSelectLabels>
   class?: HTMLAttributes['class']
@@ -101,11 +108,14 @@ const props = withDefaults(defineProps<TreeSelectProps>(), {
   status: 'default',
   name: undefined,
   id: undefined,
+  rowHeight: undefined,
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string | string[] | null]
   'update:open': [open: boolean]
   'update:expanded': [ids: string[]]
+  /** The search box text; `''` when the popup closes. */
+  'update:searchTerm': [term: string]
   /** An open node has `hasChildren` and no `children` yet: fetch them and set them on the item. */
   'load-children': [item: TreeItem]
 }>()
@@ -234,6 +244,12 @@ const term = computed(() => (props.searchable ? query.value.trim().toLocaleLower
 const found = computed(() => {
   if (!term.value) return null
   const open = new Set<string>()
+  // The server has done the search: keep its tree, open it, and count its ends.
+  if (props.ignoreFilter) {
+    const all = flattenTree(props.items, new Set(branchIds(props.items)))
+    for (const id of branchIds(props.items)) open.add(id)
+    return { items: props.items, open, count: all.filter((n) => !n.item.children?.length).length }
+  }
   let count = 0
   const path = new Set<TreeItem>()
   const prune = (nodes: readonly TreeItem[]): TreeItem[] =>
@@ -315,7 +331,15 @@ function clear() {
   void nextTick(() => trigger.value?.focus())
 }
 
-const labelOf = (id: string) => index.value.get(id)?.item.label ?? id
+// Server search replaces the items, so a selected id keeps the label it last had.
+const seenLabels = new Map<string, string>()
+function labelOf(id: string): string {
+  const label = index.value.get(id)?.item.label
+  if (label === undefined) return (props.ignoreFilter && seenLabels.get(id)) || id
+  seenLabels.set(id, label)
+  return label
+}
+watch(index, () => props.ignoreFilter && values.value.forEach(labelOf), { immediate: true, flush: 'sync' })
 const visibleCount = computed(() => {
   const n = Number(props.maxVisible)
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 3
@@ -334,6 +358,21 @@ const tabbableId = computed(() => {
   if (activeId.value !== null && ids.includes(activeId.value)) return activeId.value
   return values.value.find((id) => ids.includes(id)) ?? ids[0] ?? null
 })
+watch(query, (q) => emit('update:searchTerm', q))
+const windowed = useTreeWindow<FlatTreeNode>({
+  enabled: () => !!props.virtual,
+  rows: () => rows.value,
+  id: (node) => node.item.id,
+  keep: () => tabbableId.value,
+  rowHeight: () => props.rowHeight,
+  list: () => treeEl.value,
+})
+watch(term, () => {
+  if (!props.virtual || !treeEl.value) return
+  treeEl.value.scrollTop = 0
+  windowed.read()
+})
+watch(treeEl, (el) => el && windowed.show(tabbableId.value), { flush: 'post' })
 const els = new Map<string, HTMLElement>()
 function setEl(id: string, el: unknown) {
   if (el instanceof HTMLElement) els.set(id, el)
@@ -637,11 +676,16 @@ const indent = (level: number) => `${level - 1 + 0.25}rem`
             role="tree"
             :aria-label="labels.options"
             :aria-multiselectable="multiple ? 'true' : undefined"
-            class="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-0.5 text-sm"
+            class="flex max-h-72 flex-col overflow-y-auto p-0.5 text-sm"
+            :class="!virtual && 'gap-0.5'"
             @keydown="onTreeKeydown"
+            @scroll.passive="virtual && windowed.read()"
           >
+            <template v-for="part in windowed.parts.value" :key="part.key">
+            <li v-if="'gap' in part" data-slot="tree-select-gap" role="none" aria-hidden="true" class="shrink-0" :style="{ height: `${part.gap}px` }" />
             <li
-              v-for="node in rows"
+              v-else
+              v-for="node in [part.row]"
               :key="node.item.id"
               :ref="(el) => setEl(node.item.id, el)"
               data-slot="tree-select-item"
@@ -656,11 +700,12 @@ const indent = (level: number) => `${level - 1 + 0.25}rem`
               :aria-disabled="node.item.disabled ? 'true' : undefined"
               :aria-busy="node.item.loading ? 'true' : undefined"
               :tabindex="tabbableId === node.item.id ? 0 : -1"
-              :style="{ paddingInlineStart: indent(node.level) }"
+              :style="{ paddingInlineStart: indent(node.level), height: virtual ? `${windowed.height.value}px` : undefined }"
               :class="
                 cn(
                   treeItemVariants(),
                   'min-h-6 select-none pointer-coarse:min-h-11',
+                  virtual && 'shrink-0',
                   focusRing,
                   !multiple && picked.has(node.item.id) && 'bg-accent font-medium text-accent-foreground forced-colors:outline-2',
                   node.item.disabled && 'cursor-not-allowed opacity-50',
@@ -688,6 +733,7 @@ const indent = (level: number) => `${level - 1 + 0.25}rem`
               </slot>
               <Icon v-if="!multiple && picked.has(node.item.id)" :icon="faCheck" size="sm" class="ms-auto shrink-0" />
             </li>
+            </template>
           </ul>
           <div v-else data-slot="tree-select-empty" aria-hidden="true" class="px-2 py-3 text-center text-sm text-muted-foreground">
             <slot name="empty">{{ emptyMessage }}</slot>

@@ -59,6 +59,9 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name; one hidden input per selected id. A form reset restores the loaded value.' },
     { name: 'id', type: 'string', description: 'Trigger id. Falls back to the Field id, then a generated one.' },
     { name: 'labels', type: 'Partial<TreeSelectLabels>', description: 'Built-in text: `placeholder`, `search`, `empty`, `clearSelection`, `more` (`{count}`), `options`, `loading`, `required` and `results` (plural, `{count}`). Wins over `ConfigProvider` labels (`treeSelect.<key>`).' },
+    { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show `items` as given, without the built-in filter. Selected ids keep the label they last had.' },
+    { name: 'virtual', type: 'boolean', default: 'false', description: 'Render only the rows near the scroll position. Use it for hundreds of open rows.' },
+    { name: 'rowHeight', type: 'number', default: '32', description: 'Row height in pixels for `virtual`. A taller rendered row (touch devices) wins.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="tree-select"`). Other attributes go to the trigger.' },
   ],
   slots: [
@@ -69,6 +72,7 @@ const doc: ComponentDoc = {
     { name: 'update:modelValue', payload: '[value: string | string[] | null]', description: 'The user changed the selection, or a form reset restored it.' },
     { name: 'update:open', payload: '[open: boolean]', description: 'The popup opens or closes.' },
     { name: 'update:expanded', payload: '[ids: string[]]', description: 'A branch opens or closes outside a search.' },
+    { name: 'update:searchTerm', payload: '[term: string]', description: 'The search box text. `""` when the popup closes.' },
     { name: 'load-children', payload: '[item: TreeItem]', description: 'An open node has `hasChildren` and no `children`: fetch them and set them on the item. Once per opening.' },
   ],
   examples: [
@@ -194,6 +198,34 @@ function load(item) {
 </form>`,
       state: () => ({ folders }),
     },
+    {
+      title: 'Server search',
+      description: 'With `ignore-filter` the tree shows what the server returned, opened. The sample records are filtered in the script.',
+      script: `const all = [{ id: 'north', label: 'Sample region north', children: [{ id: 'n1', label: 'Sample site A, code ACC-1' }] }, { id: 'south', label: 'Sample region south', children: [{ id: 's1', label: 'Sample site B, code ACC-2' }] }]
+const found = ref(all)
+const search = (term) => (found.value = all.filter((region) => region.children[0].label.toLowerCase().includes(term.toLowerCase())))`,
+      code: `<div class="max-w-sm">
+  <TreeSelect :items="found" ignore-filter aria-label="Sample site" @update:search-term="search" />
+</div>`,
+      state: () => {
+        const all = [
+          { id: 'north', label: 'Sample region north', children: [{ id: 'n1', label: 'Sample site A, code ACC-1' }] },
+          { id: 'south', label: 'Sample region south', children: [{ id: 's1', label: 'Sample site B, code ACC-2' }] },
+        ]
+        const found = ref(all)
+        const search = (term: string) => (found.value = all.filter((region) => region.children[0]!.label.toLowerCase().includes(term.toLowerCase())))
+        return { found, search }
+      },
+    },
+    {
+      title: 'Long tree with windowing',
+      description: '`virtual` renders only the rows near the scroll position. Keyboard movement and search cover all rows.',
+      script: `const many = Array.from({ length: 2000 }, (_, i) => ({ id: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) }))`,
+      code: `<div class="max-w-sm">
+  <TreeSelect :items="many" virtual :row-height="32" aria-label="Sample item" />
+</div>`,
+      state: () => ({ many: Array.from({ length: 2000 }, (_, i) => ({ id: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) })) }),
+    },
   ],
   a11y: [
     'The trigger is a button with `aria-haspopup="dialog"` and `aria-expanded`. Its name is the Field label or `aria-label`, combined with the visible value.',
@@ -211,6 +243,8 @@ function load(item) {
   ],
   related: ['Tree', 'Combobox', 'MultiSelect', 'Select'],
   llmNotes: [
+    'For server search set `ignore-filter` and replace `items` on `update:searchTerm`.',
+    'For long trees set `virtual`; set `row-height` when the `item` slot draws taller rows, and keep rows one height.',
     'Name it with a `Field` label or `aria-label`.',
     'Use it only for hierarchies. Flat lists use `Select`, `Combobox` or `MultiSelect`.',
     'Add `cascade` only when checking a parent must mean all of its children; the model then holds leaf ids.',
