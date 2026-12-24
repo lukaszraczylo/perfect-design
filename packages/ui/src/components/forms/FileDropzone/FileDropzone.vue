@@ -5,9 +5,11 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatLabel } from '../Field/format-label'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
+import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeStatus, type FieldSize, type FieldStatus } from '../Field/field-variants'
 import { FILE_DROPZONE_ICON_SIZES, FILE_DROPZONE_VARIANTS, fileDropzoneVariants, type FileDropzoneVariant } from './variants'
@@ -83,7 +85,8 @@ const labels = useConfigLabels('fileDropzone', {
   maxFiles: 'Max {count} files',
 })
 
-const files = ref<File[]>([...(props.modelValue ?? [])])
+const initial = [...(props.modelValue ?? [])]
+const files = ref<File[]>([...initial])
 // Keep in sync with controlled usage; null clears.
 watch(
   () => props.modelValue,
@@ -152,11 +155,28 @@ function matchesType(file: File): boolean {
 const limit = computed(() => (props.multiple ? (props.maxFiles && props.maxFiles > 0 ? props.maxFiles : Infinity) : 1))
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
+useNativeValidation(inputEl)
+useFormReset(inputEl, () => {
+  const changed = files.value.length !== initial.length || files.value.some((f, i) => f !== initial[i])
+  // A new array, so the watcher puts the selection back into the input the browser just emptied.
+  files.value = [...initial]
+  errorMessage.value = ''
+  statusMessage.value = ''
+  if (changed) emit('update:modelValue', [...initial])
+})
+
+const config = useConfig()
+function oneDecimal(n: number): string {
+  const rounded = +n.toFixed(1)
+  const locale = config.value.locale
+  return locale ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false }).format(rounded) : String(rounded)
+}
+
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${+(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${+(bytes / 1024 / 1024).toFixed(1)} MB`
-  return `${+(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
+  if (bytes < 1024 * 1024) return `${oneDecimal(bytes / 1024)} KB`
+  if (bytes < 1024 * 1024 * 1024) return `${oneDecimal(bytes / 1024 / 1024)} MB`
+  return `${oneDecimal(bytes / 1024 / 1024 / 1024)} GB`
 }
 
 function describe(rejections: FileRejection[]): string {
