@@ -26,7 +26,10 @@ function resolve(from: string, specifier: string): string {
   return found
 }
 
-/** Evaluates the constant expressions a component passes to `useConfigLabels`, following local constants and imports. */
+/** Position of the English defaults in the arguments of each helper. */
+const DEFAULTS_AT: Record<string, number> = { useConfigLabels: 1, useConfigText: 2 }
+
+/** Evaluates the constant expressions a component passes to these helpers, following local constants and imports. */
 function evaluator(file: string, tree: ts.SourceFile) {
   const locals = new Map<string, ts.Expression>()
   const imports = new Map<string, { from: string; name: string }>()
@@ -63,17 +66,20 @@ export async function labelReads(): Promise<Read[]> {
   const reads: Read[] = []
   for (const [file, source] of Object.entries(sources)) {
     const code = script(file, source)
-    if (!code.includes('useConfigLabels')) continue
+    if (!/useConfig(Labels|Text)/.test(code)) continue
     const tree = ts.createSourceFile(file, code, ts.ScriptTarget.ESNext, true)
     const calls: ts.CallExpression[] = []
     const visit = (n: ts.Node) => {
-      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'useConfigLabels') calls.push(n)
+      // The helper itself forwards its parameters, it reads no key of its own.
+      if (ts.isFunctionDeclaration(n) && n.name && n.name.text in DEFAULTS_AT) return
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text in DEFAULTS_AT) calls.push(n)
       ts.forEachChild(n, visit)
     }
     visit(tree)
     const evaluate = evaluator(file, tree)
     for (const call of calls) {
-      const [prefix, defaults, plurals] = call.arguments
+      const at = DEFAULTS_AT[(call.expression as ts.Identifier).text]!
+      const [prefix, defaults, plurals] = [call.arguments[0], call.arguments[at], call.arguments[at + 1]]
       const texts = (await evaluate(defaults!)) as Record<string, string>
       reads.push({
         file,
