@@ -39,10 +39,10 @@ const results = []
 const queue = []
 for (const route of routes) for (const vp of VIEWPORTS) for (const scheme of SCHEMES) queue.push({ route, vp, scheme })
 
-/** Runs in the page: SVG labels that reach outside their clipping <svg>. */
+/** Runs in the page: SVG labels that reach outside their clipping <svg>. A FlowCanvas pans, so it clips on purpose. */
 const clippedLabels = () =>
   [...document.querySelectorAll('[data-testid=example-preview] svg')]
-    .filter((svg) => getComputedStyle(svg).overflow !== 'visible')
+    .filter((svg) => getComputedStyle(svg).overflow !== 'visible' && !svg.closest('[data-slot=flow-canvas]'))
     .flatMap((svg) => {
       const box = svg.getBoundingClientRect()
       return [...svg.querySelectorAll('text')]
@@ -58,10 +58,13 @@ async function arrowProblems(page) {
   for (const list of lists.slice(0, 3)) {
     const tabs = await list.$$('[role=tab]:not([disabled]):not([aria-disabled=true])')
     if (tabs.length < 2) continue
-    await tabs[0].focus()
+    // Start where the keyboard would: on the selected tab.
+    const selected = await Promise.all(tabs.map((tab) => tab.evaluate((el) => el.getAttribute('aria-selected') === 'true')))
+    const from = Math.max(0, selected.indexOf(true))
+    await tabs[from].focus()
     await page.keyboard.press('ArrowLeft')
     await new Promise((r) => setTimeout(r, 80))
-    if (!(await tabs[1].evaluate((el) => el === document.activeElement))) problems.push('Left arrow does not move to the next tab: ' + (await tabs[0].evaluate((el) => el.textContent.trim().slice(0, 40))))
+    if (!(await tabs[(from + 1) % tabs.length].evaluate((el) => el === document.activeElement))) problems.push('Left arrow does not move to the next tab: ' + (await tabs[from].evaluate((el) => el.textContent.trim().slice(0, 40))))
   }
   return problems
 }
