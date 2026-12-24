@@ -109,7 +109,7 @@ describe('SearchBox', () => {
     await input.trigger('focus')
     expect(w.find('[role=listbox]').exists()).toBe(false)
     await input.setValue('zzzzzzzzzz-no-such-component')
-    expect(w.text()).toContain('No component matches')
+    expect(w.text()).toContain('Nothing matches')
   })
   it('ranks name matches and navigates on Enter', async () => {
     const r = router()

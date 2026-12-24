@@ -27,6 +27,8 @@ export interface DocEntry {
   examples: number
   /** Number of compound parts. */
   parts: number
+  /** Names of the compound parts, for search. */
+  partNames?: string[]
   replaces: string[]
   /** Repo-relative path of the docs file. */
   file: string
