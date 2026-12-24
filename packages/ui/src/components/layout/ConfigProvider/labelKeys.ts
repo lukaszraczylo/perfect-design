@@ -33,7 +33,7 @@ export const CONFIG_LABEL_KEYS = {
   descriptionList: ['copy', 'copyValue', 'copied', 'copyFailed'],
   dialog: ['close'],
   dialogBody: ['label'],
-  diffViewer: ['original', 'modified', 'title', 'summary', 'previous', 'next', 'expandAll', 'collapse', 'copy', 'copied', 'copyFailed', 'approximate', 'invalidPatch', 'noDifferences', 'status', 'unnamed', 'diff', 'unchanged', 'added', 'removed', 'changed', 'renamedFrom', 'copiedFrom', 'modeChanged', 'binary', 'emptyAdded', 'emptyDeleted', 'unchangedLines*', 'expandLines*'],
+  diffViewer: ['noNewline', 'original', 'modified', 'title', 'summary', 'previous', 'next', 'expandAll', 'collapse', 'copy', 'copied', 'copyFailed', 'approximate', 'invalidPatch', 'noDifferences', 'status', 'unnamed', 'diff', 'unchanged', 'added', 'removed', 'changed', 'renamedFrom', 'copiedFrom', 'modeChanged', 'binary', 'emptyAdded', 'emptyDeleted', 'unchangedLines*', 'expandLines*'],
   editable: ['saving', 'saveFailed', 'invalid'],
   featureCard: ['readAbout', 'readMore', 'externalHint'],
   errorSummary: ['title'],

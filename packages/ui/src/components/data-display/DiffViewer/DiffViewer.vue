@@ -64,6 +64,8 @@ export interface DiffViewerLabels {
   binary: string
   emptyAdded: string
   emptyDeleted: string
+  /** Marks a last line without a line ending (`showLineEndings`). */
+  noNewline: string
 }
 
 export interface DiffViewerProps extends BaseProps {
@@ -101,6 +103,8 @@ export interface DiffViewerProps extends BaseProps {
   maxHeight?: number | string
   /** Largest edit distance the line diff searches before it settles for an approximate result. */
   maxCost?: number
+  /** Show each line's ending (LF, CRLF, CR or none) and count a changed ending as a change. `oldText` / `newText` only. */
+  showLineEndings?: boolean
   /** Replaces built-in text. Keys also come from `ConfigProvider` as `diffViewer.<key>`. */
   labels?: Partial<DiffViewerLabels>
 }
@@ -137,6 +141,7 @@ const DEFAULT_LABELS: DiffViewerLabels = {
   binary: 'Binary file differs',
   emptyAdded: 'Empty file added',
   emptyDeleted: 'Empty file deleted',
+  noNewline: 'no newline',
 }
 const PLURALS = ['unchangedLines', 'expandLines'] as const
 
@@ -151,6 +156,7 @@ const props = withDefaults(defineProps<DiffViewerProps>(), {
   newLabel: undefined,
   splitMinWidth: 640,
   maxCost: 1000,
+  showLineEndings: false,
 })
 const emit = defineEmits<{
   /** The diff was copied to the clipboard. */
@@ -195,7 +201,7 @@ const patchText = computed(() => (typeof props.patch === 'string' && props.patch
 const model = computed(() =>
   patchText.value
     ? buildPatchModel(parseUnifiedDiff(patchText.value), t.value.unnamed)
-    : buildModel(String(props.oldText ?? ''), String(props.newText ?? ''), { context: props.context, maxCost: props.maxCost }),
+    : buildModel(String(props.oldText ?? ''), String(props.newText ?? ''), { context: props.context, maxCost: props.maxCost, lineEndings: props.showLineEndings }),
 )
 const hunks = computed<Hunk[]>(() => model.value.hunks)
 const invalidPatch = computed(() => patchText.value !== '' && model.value.blocks.length === 0)
@@ -423,6 +429,8 @@ const regionStyle = computed(() => ({ height: px(props.height), maxHeight: props
 const classes = computed(() => cn(diffViewerVariants({ variant: variant.value, size: size.value }), props.class))
 
 const rowStyle = computed(() => (props.wrap ? { minHeight: `${rowPx.value}px`, lineHeight: `${rowPx.value}px` } : { height: `${rowPx.value}px`, lineHeight: `${rowPx.value}px` }))
+const EOL_NAMES = { '\n': 'LF', '\r\n': 'CRLF', '\r': 'CR' } as const
+const eolText = (line: DiffLine | null | undefined) => (line?.eol === undefined ? undefined : line.eol === '' ? t.value.noNewline : EOL_NAMES[line.eol])
 const codeClass = computed(() => cn('min-w-0 px-2 font-mono [tab-size:4]', props.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:anywhere]'))
 const numClass = 'select-none bg-muted px-2 text-end font-mono tabular-nums text-muted-foreground'
 const MARK: Record<string, string> = { ctx: ' ', add: '+', del: '-', change: '~', empty: '' }
@@ -539,7 +547,7 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
                 <td data-slot="diff-viewer-marker" :data-side="side" :class="cn(diffMarkerVariants({ type: typeOf(row[side]) }), diffCellVariants({ type: typeOf(row[side]) }), !lineNumbers && diffEdgeVariants({ type: typeOf(row[side]) }))">
                   <template v-if="row[side]"><span aria-hidden="true">{{ MARK[typeOf(row[side])] }}</span><span class="sr-only">{{ WORD[typeOf(row[side])] }}</span></template>
                 </td>
-                <td data-slot="diff-viewer-code" :data-side="side" dir="auto" :class="cn(codeClass, diffCellVariants({ type: typeOf(row[side]) }))"><DiffText v-if="row[side]" :text="row[side]!.text" :parts="wordsOf(row[side])" :side="side === 'left' ? 'old' : 'new'" /></td>
+                <td data-slot="diff-viewer-code" :data-side="side" dir="auto" :class="cn(codeClass, diffCellVariants({ type: typeOf(row[side]) }))"><DiffText v-if="row[side]" :eol="eolText(row[side])" :text="row[side]!.text" :parts="wordsOf(row[side])" :side="side === 'left' ? 'old' : 'new'" /></td>
               </template>
             </tr>
             <tr v-else-if="row.k === 'change'" data-slot="diff-viewer-row" data-layout="inline" data-type="change" :data-index="index" :aria-rowindex="ariaRow(index)" :style="rowStyle">
@@ -548,7 +556,7 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
                 <td data-slot="diff-viewer-number" data-side="new" aria-hidden="true" :class="numClass">{{ row.add.newNo }}</td>
               </template>
               <td data-slot="diff-viewer-marker" :class="cn(diffMarkerVariants({ type: 'change' }), 'w-8', !lineNumbers && diffEdgeVariants({ type: 'change' }))"><span aria-hidden="true">~</span><span class="sr-only">{{ t.changed }}</span></td>
-              <td data-slot="diff-viewer-code" dir="auto" :class="codeClass"><DiffText :text="row.add.text" :parts="wordsOf(row.add)" side="both" /></td>
+              <td data-slot="diff-viewer-code" dir="auto" :class="codeClass"><DiffText :eol="eolText(row.add)" :text="row.add.text" :parts="wordsOf(row.add)" side="both" /></td>
             </tr>
             <tr v-else-if="row.k === 'line'" data-slot="diff-viewer-row" :data-layout="effective" :data-type="row.line.type" :data-index="index" :aria-rowindex="ariaRow(index)" :style="rowStyle">
               <template v-if="lineNumbers">
@@ -556,7 +564,7 @@ const ariaRow = (index: number) => (windowed.value ? index + 1 : undefined)
                 <td data-slot="diff-viewer-number" data-side="new" aria-hidden="true" :class="numClass">{{ row.line.newNo || '' }}</td>
               </template>
               <td data-slot="diff-viewer-marker" :class="cn(diffMarkerVariants({ type: row.line.type }), diffCellVariants({ type: row.line.type }), !lineNumbers && diffEdgeVariants({ type: row.line.type }))"><span aria-hidden="true">{{ MARK[row.line.type] }}</span><span class="sr-only">{{ WORD[row.line.type] }}</span></td>
-              <td data-slot="diff-viewer-code" dir="auto" :class="cn(codeClass, diffCellVariants({ type: row.line.type }))"><DiffText :text="row.line.text" :parts="wordsOf(row.line)" :side="row.line.type === 'del' ? 'old' : 'new'" /></td>
+              <td data-slot="diff-viewer-code" dir="auto" :class="cn(codeClass, diffCellVariants({ type: row.line.type }))"><DiffText :eol="eolText(row.line)" :text="row.line.text" :parts="wordsOf(row.line)" :side="row.line.type === 'del' ? 'old' : 'new'" /></td>
             </tr>
           </template>
           <tr v-if="windowed && win.padBottom.value > 0" aria-hidden="true" role="presentation" data-slot="diff-viewer-spacer"><td :colspan="cols" :style="{ height: `${win.padBottom.value}px`, padding: 0 }" /></tr>

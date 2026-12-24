@@ -12,6 +12,8 @@ export interface DiffLine {
   oldNo: number
   /** 1-based line number in the new text (0 for removed lines). */
   newNo: number
+  /** The line ending, only with `lineEndings`; empty for a last line without one. */
+  eol?: '\n' | '\r\n' | '\r' | ''
   /** The line this one is compared with in a change block (removed i with added i), for word highlighting. */
   pair?: DiffLine
 }
@@ -62,6 +64,11 @@ export function splitLines(text: string): string[] {
   const lines = text.split(/\r\n|\r|\n/)
   if (lines[lines.length - 1] === '') lines.pop()
   return lines
+}
+
+/** `splitLines`, with the ending left on each line. */
+function splitKeepingEndings(text: string): string[] {
+  return typeof text === 'string' && text !== '' ? text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g)! : []
 }
 
 /* ------------------------------------------------------------------ line diff */
@@ -277,9 +284,10 @@ export function pairBlocks(lines: DiffLine[]): void {
 const hunkHeader = (os: number, oc: number, ns: number, nc: number) => `@@ -${os},${oc} +${ns},${nc} @@`
 
 /** Build the display model for two texts: change groups with `context` unchanged lines around them, and the gaps between. */
-export function buildModel(oldText: string, newText: string, options: DiffOptions & { context?: number } = {}): DiffModel {
-  const a = splitLines(oldText)
-  const b = splitLines(newText)
+export function buildModel(oldText: string, newText: string, options: DiffOptions & { context?: number; lineEndings?: boolean } = {}): DiffModel {
+  const split = options.lineEndings ? splitKeepingEndings : splitLines
+  const a = split(oldText)
+  const b = split(newText)
   const { ops, approximate } = diffLines(a, b, options)
   const lines: DiffLine[] = []
   let i = 0
@@ -294,6 +302,13 @@ export function buildModel(oldText: string, newText: string, options: DiffOption
     } else {
       lines.push({ type: 'add', text: b[j], oldNo: 0, newNo: ++j })
       added++
+    }
+  }
+  if (options.lineEndings) {
+    for (const line of lines) {
+      const eol = /\r\n$|\r$|\n$/.exec(line.text)?.[0] ?? ''
+      line.text = line.text.slice(0, line.text.length - eol.length)
+      line.eol = eol as DiffLine['eol']
     }
   }
   pairBlocks(lines)

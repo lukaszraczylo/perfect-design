@@ -68,7 +68,8 @@ const doc: ComponentDoc = {
     { name: 'maxHeight', type: 'number | string', description: 'Largest height of the scrolling area. Without `height` or `maxHeight` the area stops at 24rem.' },
     { name: 'maxCost', type: 'number', default: '1000', description: 'Largest edit distance the line diff searches. Beyond it the viewer settles for an approximate result and says so in a visible note.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
-    { name: 'labels', type: 'Partial<DiffViewerLabels>', description: 'Replaces built-in text, including `previous`, `next`, `copy`, `status` (`{index}`, `{total}`), `summary` (`{added}`, `{removed}`), `unchangedLines` and `expandLines` with plural forms, and the file notes such as `binary`. Also read from `ConfigProvider` as `diffViewer.<key>`.' },
+    { name: 'showLineEndings', type: 'boolean', default: 'false', description: 'Show each line ending (LF, CRLF, CR or "no newline") and count a changed ending as a change. Applies to `oldText` / `newText`; a `patch` carries its own lines.' },
+    { name: 'labels', type: 'Partial<DiffViewerLabels>', description: 'Replaces built-in text, including `previous`, `next`, `copy`, `status` (`{index}`, `{total}`), `summary` (`{added}`, `{removed}`), `unchangedLines` and `expandLines` with plural forms, and the file notes such as `binary` and `noNewline`. Also read from `ConfigProvider` as `diffViewer.<key>`.' },
   ],
   slots: [{ name: 'empty', description: 'Shown when there is nothing to show (identical texts or an unreadable patch). Defaults to "No differences." or a message about the patch.' }],
   emits: [
@@ -76,6 +77,11 @@ const doc: ComponentDoc = {
     { name: 'hunk', payload: '[event: { index: number; total: number }]', description: 'The current change moved by button or key. `index` is 1-based.' },
   ],
   examples: [
+    {
+      title: 'Line endings',
+      description: '`show-line-endings` shows a change that only touches line endings or the final newline.',
+      code: `<DiffViewer label="Sample line ending change" show-line-endings :old-text="'alpha\\r\\nbeta\\r\\n'" :new-text="'alpha\\nbeta'" />`,
+    },
     {
       title: 'Unified (default)',
       description: 'Two texts, compared line by line. The changed words inside a line are marked. Sample data.',
@@ -172,6 +178,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when none of `oldText`, `newText` or `patch` is passed as a string. An empty string is valid.',
   ],
   llmNotes: [
+    'Set `show-line-endings` when two files can differ only in CRLF or in the final newline; without it such texts show "No differences.".',
     'Use DiffViewer to compare two versions of a text. Use CodeViewer to show one text, and do not use it as an editor or merge tool.',
     'Pass the exact texts as props (`old-text`, `new-text`) so whitespace survives, or a `patch` string for ready-made unified diffs.',
     'Always set `label` so the diff region has a distinct accessible name when a page shows several diffs.',
