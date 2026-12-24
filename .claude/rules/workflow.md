@@ -1,10 +1,10 @@
 # Workflow and definition of done
 
 ## Before you change anything
-Read `AGENTS.md`, `DESIGN.md`, `LLMSlop.md` and the rule file that matches the area (`components`, `contracts`, `accessibility`, `slop`, `testing`, `docs-and-llm`, `tokens-theming`, `website`). Other agents often edit the repository at the same time: re-read a file just before editing it, put new helpers in new files inside your own folder, never rewrite a shared barrel, and do not touch shared files (`src/index.ts`, `src/lib/*`, `src/styles/*`, `src/stores/*`, `vite.config.ts`, `vitest.setup.ts`, `scripts/*`, shared tests) unless the task is about them.
+Read `AGENTS.md`, `DESIGN.md`, `LLMSlop.md` and the rule file that matches the area (`components`, `component-pitfalls`, `contracts`, `ci-packaging`, `accessibility`, `slop`, `testing`, `docs-and-llm`, `tokens-theming`, `website`). Other agents often edit the repository at the same time: re-read a file just before editing it, put new helpers in new files inside your own folder, never rewrite a shared barrel, and do not touch shared files (`src/index.ts`, `src/lib/*`, `src/styles/*`, `src/stores/*`, `vite.config.ts`, `vitest.setup.ts`, `scripts/*`, shared tests) unless the task is about them.
 
 ## Skills
-The procedures live in `.claude/skills/`: `developing-components` (add or change a component, test first), `validating-components` (the check ladder and how to report it), `releasing-components` (tag, npm, update an app) and `auditing-components` (find gaps the guard tests miss). `consumers.md` holds the rules for changes that apps depend on.
+The procedures live in `.claude/skills/`: `developing-components` (add or change a component, test first), `validating-components` (the check ladder and how to report it), `releasing-components` (tag, npm, update an app), `auditing-components` (find gaps the guard tests miss) and `delivering-batches` (a large backlog with several agents). `consumers.md` holds the rules for changes that apps depend on.
 
 ## Adding a component
 1. Folder + `.vue` + `variants.ts` + `index.ts` + barrel line (`components.md`).
@@ -19,7 +19,7 @@ Add a value or dimension with the standard prop names; keep default output uncha
 
 ## Definition of done (run these, report what you could not run)
 From `packages/ui`: `./node_modules/.bin/vitest run <your folders> src/__tests__` (all guard tests), then the full suite with `pnpm test:coverage` (from the repo root) when your change is broad, and `pnpm exec vue-tsc --noEmit`. From the repo root: `pnpm generate:llms`, `pnpm --filter docs test`, `pnpm --filter docs build`, then `node scripts/a11y-sweep.mjs` and `node scripts/state-check.mjs` against a served build (or `pnpm test:browser`), and `node scripts/lighthouse.mjs` for docs changes. Also `npx modern-web-guidance@latest legacy-scan packages/ui/src` (0 findings).
-Report honestly: tests run and counts, coverage, anything skipped, and what a real browser or device check did not cover (screen readers, Safari/Firefox, real phones are not covered by the automated checks).
+Report honestly: tests run and counts, coverage, anything skipped, and what a real browser or device check did not cover (screen readers and real phones are not covered; Safari and Firefox engines run only the behaviour tests).
 
 ## Hygiene
 - Delete scratch scripts and temp servers you start (`/tmp` logs are fine); do not leave `_probe*.mjs` files in `scripts/`.

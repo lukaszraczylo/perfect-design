@@ -37,6 +37,16 @@ The suite runs in two Vitest projects with at most four workers (`packages/ui/vi
 - Pitfalls found while writing them: headless pages need focus emulation (`lib.mjs` enables it) or focus events never fire; `scroll-behavior: smooth` makes positions read after `focus()` or `scrollIntoView` unreliable (the helper turns it off); Reka closes a Tooltip on any scroll that contains its trigger, so scroll the trigger into view before focusing it; buttons have `transition-all`, so read sizes only after styles settle; wheel over the page content, not over the docs sidebar, which scrolls on its own.
 A control that toggles in jsdom can still render identically in one theme (the dark-mode checkbox bug) or have half its hit area covered by a sibling (the resizable handle); only the browser run proves it.
 
+## Tests that passed and proved nothing
+- **See each new test fail** on the old code. A fixture can pass because of the defect: a required select looked empty only because the component was wrong.
+- Do not pin a shared class list or a copied constant. Import it, or the next fix breaks an unrelated test.
+- One strict test per folder does not prove each requirement. `requires-rules.test.ts` asserts each rule by its id.
+- Known-defect lists (`KNOWN`, `KNOWN_NOOP`, `UNDECLARED`) only get shorter. Remove an entry in the change that fixes it.
+- jsdom has no layout, no forced colours and no Safari observer errors. Prove these in a browser.
+- A reka-ui update can change when content mounts. Wait for the state (`flushPromises`, `vi.waitFor`), not for a fixed number of ticks.
+- Paste and pointer tests dispatch a real event. A mock that is installed only when the API is missing stops working when jsdom adds the API.
+- Run date and number tests in a second locale and zone: `LANG=de_DE.UTF-8 TZ=Asia/Tokyo`. CI does this.
+
 ## Practical notes
 - `wrapper.setValue()` on a component root EMITS `update:modelValue` directly; use `wrapper.find('input').setValue()` to exercise the DOM.
 - Portalled content: `mount(..., { attachTo: document.body })`, query `document.body`, clean up in `afterEach`.

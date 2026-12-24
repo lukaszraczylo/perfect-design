@@ -5,7 +5,7 @@ description: Adds a new Perfect Design component, or changes an existing one (a 
 
 # Developing components
 
-The rules hold the standards: `components.md`, `contracts.md`, `accessibility.md`, `testing.md`, `docs-and-llm.md`, `slop.md`, `tokens-theming.md`, `consumers.md`. This skill is the order of work. Run commands from the repo root unless a step names `packages/ui`.
+The rules hold the standards: `components.md`, `component-pitfalls.md`, `contracts.md`, `accessibility.md`, `testing.md`, `docs-and-llm.md`, `slop.md`, `tokens-theming.md`, `consumers.md`. This skill is the order of work. Run commands from the repo root unless a step names `packages/ui`.
 
 ## 1. Understand the change
 - Read the component folder: `<Name>.vue`, parts, `variants.ts`, `<Name>.docs.ts`, `<Name>.test.ts`, `index.ts`.
@@ -28,6 +28,9 @@ The rules hold the standards: `components.md`, `contracts.md`, `accessibility.md
 - New required part: enforce it as `contracts.md` says, and add a strict-mode test.
 - Export new public types from the folder `index.ts`.
 
+- Read `component-pitfalls.md` against your change: model, reset, required, focus, direction, forced colours, server rendering, slots, links.
+- When you find a defect, search the other components for the same pattern. Most defects here existed in several of them.
+
 ## 4. Document
 - `<Name>.docs.ts`: add the prop or field to `props` (the docs-contract test compares it with runtime props), add an example for each new variation, and add one `llmNotes` line that tells an LLM when to use the option.
 - Update docs examples so they model the new correct usage.
@@ -37,6 +40,7 @@ The rules hold the standards: `components.md`, `contracts.md`, `accessibility.md
 - `cd packages/ui && ./node_modules/.bin/vitest run src/components/<group>/<Name> src/__tests__` (component plus every guard).
 - `cd packages/ui && pnpm exec vue-tsc --noEmit`.
 - `pnpm --filter docs test`.
+- `pnpm check:examples --match <Name>` when you changed an example.
 - Then use `validating-components` for the level of checks the change needs.
 
 ## 6. Commit

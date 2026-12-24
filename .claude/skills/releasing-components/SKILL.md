@@ -14,6 +14,9 @@ Release only when the user asks. A release is public: npm keeps every published 
 
 ## 1. Before you tag
 - Main is clean and pushed, and the change passed `validating-components` at level 2 or higher.
+- `CHANGELOG.md` has a section for the version, with upgrade notes for each change that an app can notice.
+- Each new commit is signed and has no attribution trailer: `git cat-file commit <sha> | grep -c ^gpgsig`.
+- Tell the user which behaviour changes the release contains before you tag it.
 - Pick the version from the latest tag (`git tag --sort=-creatordate | head -3`). Before 1.0: a patch bump for fixes and opt-in additions, a minor bump for a change that breaks a consumer.
 
 ## 2. Tag and push
@@ -35,9 +38,14 @@ The registry shows the version metadata first. The tarball can return `ERR_PNPM_
 ```sh
 for i in $(seq 1 30); do [ "$(pnpm view @perfect-design/ui@X.Y.Z version 2>/dev/null)" = "X.Y.Z" ] && break; perl -e 'select(undef,undef,undef,15)'; done
 ```
+A local npm cache with a minimum release age hides a new version for days. Then `pnpm view` shows the old version although the release is public. Ask the public registry before you report a delay: `pnpm view @perfect-design/ui@X.Y.Z version --registry https://registry.npmjs.org`. Do not change the cache settings of the user. An app can install the tarball URL from `dist.tarball` instead.
+
 If the version never appears, read the npm publish step in the run log.
 
-## 5. Update a consuming app
+## 5. Redeploy and check the website
+A tag does not deploy the site, so the site shows the previous version. Run `gh workflow run pages.yml --ref main` after the release, wait for the run, then open the live site. Check the version, the changelog page and the pages of the changed components.
+
+## 6. Update a consuming app
 Run in the app (in its worktree when it has one):
 ```sh
 for i in $(seq 1 20); do pnpm add @perfect-design/ui@X.Y.Z && break; perl -e 'select(undef,undef,undef,20)'; done
