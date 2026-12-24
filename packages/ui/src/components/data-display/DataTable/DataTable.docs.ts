@@ -168,7 +168,7 @@ const rows = computed(() => {
   const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all
   return list.slice((page.value - 1) * 10, page.value * 10)
 })`,
-      code: `<DataTable v-model:sort="sort" v-model:page="page" :columns="columns" :rows="rows" :page-size="10" :total-rows="42" manual-sort manual-pagination caption="Sample items from a server" />`,
+      code: `<DataTable v-model:sort="sort" v-model:page="page" :columns="columns" :rows="rows" :page-size="10" :total-rows="42" manual-sort manual-pagination caption="Sample items from a server" :labels="{ pagination: 'Server sample pages' }" />`,
       state: () => {
         const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: `Item ${String(i + 1).padStart(2, '0')}` }))
         const sort = ref<{ key: string; direction: 'asc' | 'desc' } | null>(null)
@@ -216,7 +216,7 @@ const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', ne
 const selected = ref([])
 const page = ref(1)`,
       code: `<div class="space-y-3">
-  <DataTable v-model:selected="selected" v-model:page="page" :columns="columns" :rows="rows" selectable :page-size="2" label="Sample data: selectable items" />
+  <DataTable v-model:selected="selected" v-model:page="page" :columns="columns" :rows="rows" selectable :page-size="2" label="Sample data: selectable items" :labels="{ pagination: 'Selectable sample pages' }" />
   <Badge variant="secondary" class="tabular-nums">{{ selected.length }} selected, page {{ page }}</Badge>
 </div>`,
       state: () => ({ columns, rows: makeRows(), selected: ref<(string | number)[]>([]), page: ref(1) }),

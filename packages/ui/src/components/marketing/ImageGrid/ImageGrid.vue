@@ -135,7 +135,9 @@ function open(i: number) {
   isOpen.value = true
   emit('open', i)
 }
-const name = (img: GridImage, i: number) => `${props.viewLabel}: ${img.alt || img.caption || i + 1}`
+const broken = (img: GridImage) => !source(img) || failed.has(source(img))
+// A broken tile shows the fallback text, so the name has to contain it.
+const name = (img: GridImage, i: number) => `${props.viewLabel}: ${img.alt || img.caption || i + 1}${broken(img) && !img.alt ? `, ${unavailable.value}` : ''}`
 const tileClass = (i: number) => cn(imageGridTileVariants({ aspect: aspect.value, shape: shape.value }), isHero(i) && ['aspect-auto h-full min-h-0', imageGridHeroMobileAspect[aspect.value]])
 const imgClass = (i: number) => cn(fixed(i) ? 'absolute inset-0 size-full object-cover' : 'block h-auto w-full', mediaBlurClass(itemBlurred(i), props.revealable))
 </script>

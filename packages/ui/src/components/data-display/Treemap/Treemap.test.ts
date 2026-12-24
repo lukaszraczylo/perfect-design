@@ -175,7 +175,7 @@ describe('Treemap: keyboard and focus', () => {
   it('focus styling lives on the group so it shows for keyboard focus only', () => {
     const t = tiles(m())[0]!
     expect(t.classes()).toContain('group-focus-visible:stroke-ring')
-    expect(cells(m())[0]!.classes()).toEqual(['group', 'outline-hidden'])
+    expect(cells(m())[0]!.classes()).toEqual(['group', 'focus-visible:outline-hidden'])
   })
   it('is a single tab stop even with 2000 cells', () => {
     const big = Array.from({ length: 2000 }, (_, i) => ({ label: `Item ${i}`, value: (i % 17) + 1 }))
@@ -324,5 +324,16 @@ describe('Treemap: customisation', () => {
     await nextTick()
     w.unmount()
     expect(disconnect).toHaveBeenCalled()
+  })
+})
+
+describe('Treemap: accessible name', () => {
+  it('names each cell itself and hides the possibly truncated tile text from assistive technology', () => {
+    const w = m()
+    const labels = w.findAll('[data-slot="treemap-label"]')
+    expect(labels.length).toBeGreaterThan(0)
+    for (const l of labels) expect(l.attributes('aria-hidden')).toBe('true')
+    for (const c of cells(w)) expect(c.attributes('aria-label')).toBeTruthy()
+    w.unmount()
   })
 })

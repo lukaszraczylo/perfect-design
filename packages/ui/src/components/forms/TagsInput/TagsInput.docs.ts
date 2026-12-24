@@ -47,7 +47,7 @@ const doc: ComponentDoc = {
     {
       title: 'Basic',
       script: `const skills = ref(['vue', 'typescript'])`,
-      code: `<div class="flex w-80 flex-col gap-2">
+      code: `<div class="flex w-80 max-w-full flex-col gap-2">
   <TagsInput v-model="skills" placeholder="Add a skill" aria-label="Skills" />
   <p class="text-sm text-muted-foreground">{{ skills.length }} tags</p>
 </div>`,
@@ -61,7 +61,7 @@ const error = ref('')
 function onReject({ value, reason }) {
   error.value = reason === 'max' ? 'At most 3 tags.' : \`"\${value}" is already added.\`
 }`,
-      code: `<Field label="Keywords" hint="Press Enter or comma to add" :error="error" class="w-80">
+      code: `<Field label="Keywords" hint="Press Enter or comma to add" :error="error" class="w-80 max-w-full">
   <TagsInput v-model="tags" :max="3" @reject="onReject" @add="error = ''" />
 </Field>`,
       state: () => {
@@ -82,7 +82,7 @@ function onReject({ value, reason }) {
       script: `const to = ref(['ops@example.com'])
 const lower = (t: string) => t.toLowerCase()
 const email = (t: string) => t.includes('@') || 'Enter an email address'`,
-      code: `<TagsInput v-model="to" :normalize="lower" :validate="email" add-on-paste aria-label="Recipients (sample)" class="w-80" />`,
+      code: `<TagsInput v-model="to" :normalize="lower" :validate="email" add-on-paste aria-label="Recipients (sample)" class="w-80 max-w-full" />`,
       state: () => ({ to: ref(['ops@example.com']), lower: (t: string) => t.toLowerCase(), email: (t: string) => t.includes('@') || 'Enter an email address' }),
     },
     {
@@ -117,7 +117,7 @@ const email = (t: string) => t.includes('@') || 'Enter an email address'`,
     },
     {
       title: 'Disabled',
-      code: `<TagsInput class="w-80" :model-value="['locked', 'read-only']" disabled aria-label="Locked tags" />`,
+      code: `<TagsInput class="w-80 max-w-full" :model-value="['locked', 'read-only']" disabled aria-label="Locked tags" />`,
     },
   ],
   a11y: [

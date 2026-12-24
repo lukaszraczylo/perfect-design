@@ -319,3 +319,13 @@ describe('ImageGrid', () => {
     })
   })
 })
+
+describe('ImageGrid broken tile name', () => {
+  it('contains the visible fallback text when the image has no alt', () => {
+    const w = mount(ImageGrid, { props: { lightbox: true, images: [{ src: '', caption: 'Sample caption' }] } })
+    const button = w.find('button')
+    expect(button.text()).toBe('Image unavailable')
+    expect(button.attributes('aria-label')).toBe('View image: Sample caption, Image unavailable')
+    w.unmount()
+  })
+})
