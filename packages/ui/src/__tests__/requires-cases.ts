@@ -505,3 +505,9 @@ CASES.push(
   bad('AvatarGroup', 'requires-name', ':items="[{}]"'),
   ['ConfirmHost', 'requires-ConfirmHost', '<component :is="Ask" />', { Ask }],
 )
+
+CASES.push(
+  bad('DateTimePicker', 'requires-accessible-name', ''),
+  bad('DateTimePicker', 'requires-clearLabel', 'aria-label="Sample" clearable :labels="{ clear: \' \' }"'),
+  bad('DateTimePicker', 'requires-dialogLabel', 'aria-label="Sample" :labels="{ dialog: \' \' }"'),
+)
