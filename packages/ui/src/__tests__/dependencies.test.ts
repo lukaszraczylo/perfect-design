@@ -3,6 +3,7 @@
  * Allowed bare imports in component/lib/store source: vue, reka-ui, tailwind-merge, pinia (stores + store-backed components).
  * Everything else must be a relative import. Tests and docs files may use dev-only packages.
  */
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json'
 
@@ -13,14 +14,12 @@ const sources = import.meta.glob(['../**/*.vue', '../**/*.ts', '!../**/*.test.ts
   import: 'default',
 }) as Record<string, string>
 
-function bareImports(text: string): string[] {
-  const out: string[] = []
-  const re = /(?:^|\n)\s*(?:import|export)\s[^'"\n]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g
-  for (const m of text.matchAll(re)) {
-    const spec = m[1] ?? m[2] ?? m[3]
-    if (spec && !spec.startsWith('.') && !spec.startsWith('/') && !spec.startsWith('@/')) out.push(spec)
-  }
-  return out
+function bareImports(file: string, text: string): string[] {
+  const code = file.endsWith('.vue') ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n') : text
+  return ts
+    .preProcessFile(code, true, true)
+    .importedFiles.map((f) => f.fileName)
+    .filter((spec) => !spec.startsWith('.') && !spec.startsWith('/') && !spec.startsWith('@/'))
 }
 const pkgName = (spec: string) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0])
 
@@ -30,8 +29,17 @@ describe('dependency guard', () => {
   it('source files import only allowed packages', () => {
     const offenders: string[] = []
     for (const [file, text] of Object.entries(sources))
-      for (const spec of bareImports(text)) if (!ALLOWED.has(pkgName(spec))) offenders.push(`${file} → ${spec}`)
+      for (const spec of bareImports(file, text)) if (!ALLOWED.has(pkgName(spec))) offenders.push(`${file} → ${spec}`)
     expect(offenders).toEqual([])
+  })
+
+  it.each([
+    ['multi-line', 'import {\n  debounce,\n} from "lodash-es"'],
+    ['re-export', 'export {\n  debounce,\n} from "lodash-es"'],
+    ['side effect', 'import "lodash-es"'],
+    ['dynamic', 'const load = () => import("lodash-es")'],
+  ])('detects a %s import', (_name, text) => {
+    expect(bareImports('x.vue', `<script setup lang="ts">\n${text}\n</script>`)).toEqual(['lodash-es'])
   })
 
   it('package.json runtime dependencies match what the code imports', () => {

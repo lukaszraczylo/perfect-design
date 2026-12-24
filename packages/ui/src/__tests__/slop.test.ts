@@ -46,6 +46,39 @@ const themeFiles: [string, string][] = readdirSync(src('styles/themes'))
   .filter((f) => f.endsWith('.css'))
   .map((f) => [`styles/themes/${f}`, read(`styles/themes/${f}`)])
 
+const GRADIENT = /\b(?:bg-gradient-|bg-linear-|bg-radial-|bg-conic-|bg-clip-text)|(?<!mask-image:)\blinear-gradient\(|(?:radial|conic)-gradient\(/
+/** Includes arbitrary shadows with no offset and a blur radius, which read as a glow. */
+const GLOW = /\b(?:blur-(?:2xl|3xl)|shadow-(?:indigo|violet|purple|blue|pink|primary)\b|drop-shadow-\[)|(?:shadow-\[|box-shadow:\s*)0(?:px)?[_ ]+0(?:px)?[_ ]+(?!0(?:px)?(?![\d.]))[\d.]/
+/** Named steps from 2xl, and arbitrary values from 16px or 1rem. */
+const LARGE_RADIUS = /\brounded(?:-[a-z]{1,2})?-(?:(?:2xl|3xl|4xl)\b|\[(?:(?:1[6-9]|[2-9]\d|\d{3,})(?:\.\d+)?px|[1-9]\d*(?:\.\d+)?r?em))/
+const HARD_COLOUR =
+  /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?!\w)|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch)\(|-\[(?:color:)?(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black|gr[ae]y|silver|maroon|navy|olive|aqua)\]/
+const COLOUR_AS_DATA = ['styles/', '_chart/', 'AccentPicker/', 'ColorPicker/']
+
+describe('slop guard: patterns', () => {
+  it.each([
+    ['oklch class', HARD_COLOUR, 'text-[oklch(0.5_0.2_300)]'],
+    ['named arbitrary colour', HARD_COLOUR, 'bg-[color:red]'],
+    ['bare named colour', HARD_COLOUR, 'text-[white]'],
+    ['conic gradient', GRADIENT, "background: 'conic-gradient(red, blue)'"],
+    ['arbitrary glow', GLOW, 'shadow-[0_0_20px_red]'],
+    ['inline glow', GLOW, 'box-shadow: 0 0 1.5rem var(--ring)'],
+    ['arbitrary radius', LARGE_RADIUS, 'rounded-[24px]'],
+    ['arbitrary rem radius', LARGE_RADIUS, 'rounded-t-[1.5rem]'],
+  ])('catches %s', (_name, pattern, sample) => {
+    expect(pattern.test(sample)).toBe(true)
+  })
+
+  it.each([
+    ['token colour', HARD_COLOUR, 'bg-[color-mix(in_oklab,var(--primary)_10%,transparent)] text-[var(--ring)]'],
+    ['ring shadow', GLOW, 'shadow-[0_0_0_3px_var(--ring)]'],
+    ['offset shadow', GLOW, 'shadow-[0_1px_2px_var(--border)]'],
+    ['token radius', LARGE_RADIUS, 'rounded-[calc(var(--radius)-2px)] rounded-[inherit] rounded-[4px] rounded-xl'],
+  ])('allows %s', (_name, pattern, sample) => {
+    expect(pattern.test(sample)).toBe(false)
+  })
+})
+
 describe('slop guard: scan covers real files', () => {
   it('sees components and the theme', () => {
     expect(Object.keys(shipped).length).toBeGreaterThan(300)
@@ -60,10 +93,10 @@ describe('slop guard: colour (C1 to C5, C8)', () => {
   })
   it('no gradients (C2) and no gradient-clipped text (C3)', () => {
     // mask-image fades (Marquee edges) hide content, they are not a visible gradient.
-    expect(hits(shipped, /\b(?:bg-gradient-|bg-linear-|bg-radial-|bg-conic-|bg-clip-text)|(?<!mask-image:)\blinear-gradient\(|radial-gradient\(/, ['Marquee/'])).toEqual([])
+    expect(hits(shipped, GRADIENT, ['Marquee/'])).toEqual([])
   })
   it('no blurred glows or coloured shadows (C4, C5)', () => {
-    expect(hits(shipped, /\b(?:blur-(?:2xl|3xl)|shadow-(?:indigo|violet|purple|blue|pink|primary)\b|drop-shadow-\[)/)).toEqual([])
+    expect(hits(shipped, GLOW)).toEqual([])
   })
   it('default --primary hue is not indigo/violet/purple (C1)', () => {
     const light = /:root\s*\{[\s\S]*?--primary:\s*oklch\(\s*[\d.]+\s+[\d.]+\s+([\d.]+)/.exec(themeCss)
@@ -117,7 +150,7 @@ describe('slop guard: surfaces (S2 to S6)', () => {
     expect(offenders).toEqual([])
   })
   it('radius stops at xl: no rounded-2xl, rounded-3xl (S2)', () => {
-    expect(hits(shipped, /\brounded(?:-[tblrse]{1,2})?-(?:2xl|3xl|4xl)\b/)).toEqual([])
+    expect(hits(shipped, LARGE_RADIUS)).toEqual([])
   })
   it('no coloured stripe on card edges (S5)', () => {
     expect(hits(shipped, /\bborder-[lt]-(?:4|8)\b/)).toEqual([])
@@ -179,6 +212,6 @@ describe('slop guard: content honesty (section 10, H3, H7, W12)', () => {
     expect(hits(shipped, /\bz-\[?(?:9999|99999)\]?|z-index:\s*9{3,}|\bw-\[?100vw\]?/)).toEqual([])
   })
   it('no hard-coded colours in components (H6)', () => {
-    expect(hits(shipped, /(?:#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?!\w)|\brgba?\(|\bhsla?\()/, ['styles/', '_chart/', 'AccentPicker/', 'ColorPicker/'])).toEqual([])
+    expect(hits(shipped, HARD_COLOUR, COLOUR_AS_DATA)).toEqual([])
   })
 })
