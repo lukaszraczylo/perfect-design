@@ -1,13 +1,14 @@
-import { DIRECTION_PHRASE, checkLimits, drawGraph, type GraphCluster, type GraphEdge, type GraphNode } from '../../_diagram/graph'
+import { checkLimits, drawGraph, type GraphCluster, type GraphEdge, type GraphNode } from '../../_diagram/graph'
 import { shapePath, shapeSize, type Box, type NodeShape } from '../../_diagram/shapes'
 import { interpretStyle, mergeStyles, type NodeStyle } from '../../_diagram/style'
-import { cleanLabel, labelBlock, plural, r2 } from '../../_diagram/text'
+import { cleanLabel, labelBlock, r2 } from '../../_diagram/text'
 import { ParseFail, type Marker, type Metrics, type Paint, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { FlowEdge, FlowEdgeEnd, FlowNode, FlowchartAst } from '../parse/flowchart'
+import { diagramWords } from '../labels'
 
 const MARKER: Record<FlowEdgeEnd, Marker | undefined> = { arrow: 'arrow', cross: 'cross', circle: 'circle', none: undefined }
 
-const SHAPE_NOTE: Partial<Record<NodeShape, string>> = { rhombus: 'decision', cylinder: 'database' }
+const SHAPE_NOTE: Partial<Record<NodeShape, 'decision' | 'database'>> = { rhombus: 'decision', cylinder: 'database' }
 
 export function nodeStyle(ast: FlowchartAst, node: FlowNode): NodeStyle {
   const parts: NodeStyle[] = [interpretStyle(ast.classDefs.default)]
@@ -23,6 +24,7 @@ function edgeStyle(ast: FlowchartAst, e: FlowEdge): NodeStyle {
 }
 
 export function renderFlowchart(ast: FlowchartAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   const subgraphIds = new Set(ast.subgraphs.map((s) => s.id))
   const nodes = ast.nodes.filter((n) => !subgraphIds.has(n.id))
   if (nodes.length === 0 && ast.subgraphs.length === 0) throw new ParseFail(1, 1, 'This flowchart has no nodes. Add a node such as "A[Start] --> B[End]".', 'empty')
@@ -100,38 +102,39 @@ export function renderFlowchart(ast: FlowchartAst, opts: RenderOptions, m: Metri
       return Math.abs(pa - pb) > 1 ? pa - pb : ca - cb
     })
     .map(({ n }) => {
-      const note = SHAPE_NOTE[n.shape]
+      const kind = SHAPE_NOTE[n.shape]
       const group = n.parent ? subgraphLabel(ast, n.parent) : ''
-      const extra = [note, group ? `in ${group}` : ''].filter(Boolean).join(', ')
+      const extra = [kind ? say(kind) : '', group ? say('inGroup', { group }) : ''].filter(Boolean).join(', ')
       return `${labelOf(n.id)}${extra ? ` (${extra})` : ''}`
     })
   const connections = ast.edges.map((e) => {
     const label = e.label ? cleanLabel(e.label).join(' ') : ''
-    const kind = e.line === 'dotted' ? ' (dashed line)' : e.line === 'thick' ? ' (thick line)' : e.line === 'invisible' ? ' (layout only)' : ''
-    return `${labelOf(e.from)} to ${labelOf(e.to)}${label ? `: ${label}` : ''}${kind}`
+    const kind = e.line === 'dotted' ? 'dashedLine' : e.line === 'thick' ? 'thickLine' : e.line === 'invisible' ? 'layoutOnly' : undefined
+    return `${say('link', { from: labelOf(e.from), to: labelOf(e.to) })}${label ? `: ${label}` : ''}${kind ? ` (${say(kind)})` : ''}`
   })
   const sections = [
-    { title: 'Nodes', ordered: true, items: ordered },
-    { title: 'Connections', ordered: false, items: connections },
+    { title: say('nodesTitle'), ordered: true, items: ordered },
+    { title: say('connectionsTitle'), ordered: false, items: connections },
   ]
   if (ast.subgraphs.length) {
     sections.push({
-      title: 'Groups',
+      title: say('groupsTitle'),
       ordered: false,
       items: ast.subgraphs.map((s) => {
         const inside = [...nodes.filter((n) => n.parent === s.id).map((n) => labelOf(n.id)), ...ast.subgraphs.filter((x) => x.parent === s.id).map((x) => cleanLabel(x.title).join(' '))]
-        return `${cleanLabel(s.title).join(' ')}: ${inside.length ? inside.join(', ') : 'empty'}`
+        return `${cleanLabel(s.title).join(' ')}: ${inside.length ? inside.join(', ') : say('emptyGroup')}`
       }),
     })
   }
-  const groups = ast.subgraphs.length ? ` in ${plural(ast.subgraphs.length, 'group')}` : ''
+  const base = say('flowSummary', { nodes: count('nodeCount', nodes.length), connections: count('connectionCount', ast.edges.length) })
+  const grouped = ast.subgraphs.length ? say('summaryIn', { summary: base, groups: count('groupCount', ast.subgraphs.length) }) : base
   return {
     type: 'flowchart',
     width: drawing.width,
     height: drawing.height,
     items: drawing.items,
     alt: { sections },
-    summary: `Flowchart with ${plural(nodes.length, 'node')} and ${plural(ast.edges.length, 'connection')}${groups}, ${DIRECTION_PHRASE[direction]}`,
+    summary: say('summaryDirection', { summary: grouped, direction: say(`dir${direction}`) }),
     nodes: nodes.length,
     edges: ast.edges.length,
     fontSize: m.font,

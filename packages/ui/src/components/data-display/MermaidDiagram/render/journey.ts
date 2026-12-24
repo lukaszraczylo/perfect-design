@@ -6,9 +6,10 @@
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
 import { MARKER_SHAPES, circlePath, markerPath, packColumns, rowLimit } from '../../_diagram/timelineRows'
-import { cleanLabel, labelBlock, measureText, plural, r2, truncateToWidth } from '../../_diagram/text'
+import { cleanLabel, labelBlock, measureText, r2, truncateToWidth } from '../../_diagram/text'
 import { ParseFail, type DiagramTone, type Metrics, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { JourneyAst } from '../parse/journey'
+import { diagramWords } from '../labels'
 
 interface Col {
   index: number
@@ -19,6 +20,7 @@ interface Col {
 }
 
 export function renderJourney(ast: JourneyAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.tasks.length === 0) throw new ParseFail(1, 1, 'This journey has no tasks. Add one such as "Order online: 4: Customer".', 'empty')
   checkLimits(ast.tasks.length, 0, opts)
 
@@ -39,7 +41,7 @@ export function renderJourney(ast: JourneyAst, opts: RenderOptions, m: Metrics):
   let maxW = 0
   if (ast.actors.length) {
     const legendGap = Math.round(f * 1.4)
-    const entries = [{ label: 'Actors', actor: undefined as string | undefined }, ...ast.actors.map((a) => ({ label: cleanLabel(a).join(' '), actor: a as string | undefined }))].map((e) => ({ ...e, w: e.actor === undefined ? measureText(e.label, f, true) : 2 * mr + 6 + measureText(e.label, f) }))
+    const entries = [{ label: say('actorsTitle'), actor: undefined as string | undefined }, ...ast.actors.map((a) => ({ label: cleanLabel(a).join(' '), actor: a as string | undefined }))].map((e) => ({ ...e, w: e.actor === undefined ? measureText(e.label, f, true) : 2 * mr + 6 + measureText(e.label, f) }))
     const rows = packColumns(entries.map((e) => e.w), legendGap, limit)
     for (const row of rows) {
       let x = m.margin
@@ -68,7 +70,7 @@ export function renderJourney(ast: JourneyAst, opts: RenderOptions, m: Metrics):
       return { text, shown: truncateToWidth(text, wrapW - 2 * mr - 6, f) }
     })
     const actorW = Math.max(0, ...actors.map((a) => 2 * mr + 6 + measureText(a.shown, f)))
-    const w = Math.ceil(Math.max(f * 7, name.width, actorW, measureText('5 of 5', f), 2 * r + 4) + 2 * m.padX)
+    const w = Math.ceil(Math.max(f * 7, name.width, actorW, measureText(say('score', { score: 5 }), f), 2 * r + 4) + 2 * m.padX)
     return { index, name: name.lines, nameH: name.height, actors, w }
   })
   const rows = packColumns(cols.map((c) => c.w), colGap, limit)
@@ -117,7 +119,7 @@ export function renderJourney(ast: JourneyAst, opts: RenderOptions, m: Metrics):
       items.push({ kind: 'text', role: 'task-label', x: r2(cx), y: r2(cardTop + m.padY + c.nameH / 2), lines: c.name, anchor: 'middle', size: f })
       const cy = areaTop + r + (5 - t.score) * step
       faces.push({ cx, cy, score: t.score })
-      items.push({ kind: 'text', role: 'score-text', x: r2(cx), y: r2(cy + r + m.lineHeight / 2 + 2), lines: [`${t.score} of 5`], anchor: 'middle', size: f, bold: true })
+      items.push({ kind: 'text', role: 'score-text', x: r2(cx), y: r2(cy + r + m.lineHeight / 2 + 2), lines: [say('score', { score: t.score })], anchor: 'middle', size: f, bold: true })
       const first = areaTop + areaH + m.padY * 0.4
       c.actors.forEach((a, ai) => {
         const ay = first + ai * m.lineHeight + m.lineHeight / 2
@@ -139,14 +141,15 @@ export function renderJourney(ast: JourneyAst, opts: RenderOptions, m: Metrics):
 
   const taskItems = ast.tasks.map((t) => {
     const sec = ast.sections[t.section]!.name
-    const actors = t.actors.length ? `, actors ${t.actors.map((a) => cleanLabel(a).join(' ')).join(', ')}` : ''
-    return `${sec ? `${cleanLabel(sec).join(' ')} / ` : ''}${cleanLabel(t.name).join(' ')}: score ${t.score} of 5${actors}`
+    const actors = t.actors.length ? `, ${say('actorList', { list: t.actors.map((a) => cleanLabel(a).join(' ')).join(', ') })}` : ''
+    return `${sec ? `${cleanLabel(sec).join(' ')} / ` : ''}${say('taskScore', { task: cleanLabel(t.name).join(' '), score: say('score', { score: t.score }) })}${actors}`
   })
-  const sections = [{ title: 'Tasks', ordered: true, items: taskItems }]
-  if (ast.actors.length) sections.push({ title: 'Actors', ordered: false, items: ast.actors.map((a) => cleanLabel(a).join(' ')) })
+  const sections = [{ title: say('tasksTitle'), ordered: true, items: taskItems }]
+  if (ast.actors.length) sections.push({ title: say('actorsTitle'), ordered: false, items: ast.actors.map((a) => cleanLabel(a).join(' ')) })
   const named = ast.sections.filter((s) => s.name !== '').length
-  const secs = named ? ` in ${plural(named, 'section')}` : ''
-  const act = ast.actors.length ? ` and ${plural(ast.actors.length, 'actor')}` : ''
+  const base = say('journeySummary', { tasks: count('taskCount', ast.tasks.length) })
+  const sectioned = named ? say('summaryIn', { summary: base, groups: count('sectionCount', named) }) : base
+  const summary = ast.actors.length ? say('summaryAnd', { summary: sectioned, more: count('actorCount', ast.actors.length) }) : sectioned
   return {
     type: 'journey',
     ...(ast.meta.title ? { title: ast.meta.title } : {}),
@@ -154,7 +157,7 @@ export function renderJourney(ast: JourneyAst, opts: RenderOptions, m: Metrics):
     height: Math.ceil(y - m.padY * 1.5 + m.margin),
     items,
     alt: { sections },
-    summary: `User journey with ${plural(ast.tasks.length, 'task')}${secs}${act}`,
+    summary,
     nodes: ast.tasks.length,
     edges: 0,
     fontSize: f,

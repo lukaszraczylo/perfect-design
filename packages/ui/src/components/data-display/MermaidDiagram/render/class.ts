@@ -1,10 +1,11 @@
-import { DIRECTION_PHRASE, checkLimits, drawGraph, rectPath, type GraphCluster, type GraphEdge, type GraphNode } from '../../_diagram/graph'
+import { checkLimits, drawGraph, rectPath, type GraphCluster, type GraphEdge, type GraphNode } from '../../_diagram/graph'
 import type { Box } from '../../_diagram/shapes'
 import { MARKERS } from '../../_diagram/palette'
 import { interpretStyle, mergeStyles, type NodeStyle } from '../../_diagram/style'
-import { cleanLabel, decodeEntities, labelBlock, measureText, plural, r2 } from '../../_diagram/text'
+import { cleanLabel, decodeEntities, labelBlock, measureText, r2 } from '../../_diagram/text'
 import { ParseFail, type Marker, type Metrics, type Paint, type RenderItem, type RenderModel, type RenderOptions, type RShape, type RText, type TextAlt } from '../../_diagram/types'
 import type { ClassDef, ClassMember, ClassRelation, ClassAst } from '../parse/class'
+import { diagramWords } from '../labels'
 
 export function classStyle(ast: ClassAst, def: ClassDef): NodeStyle {
   const parts: NodeStyle[] = [interpretStyle(ast.classDefs.default)]
@@ -82,28 +83,29 @@ function segmentHits(p: Pt, q: Pt, r: Rect): boolean {
   return true
 }
 
-function describe(r: ClassRelation, a: string, b: string): string {
+function describe(say: ReturnType<typeof diagramWords>['say'], r: ClassRelation, a: string, b: string): string {
   const L = r.fromEnd
   const R = r.toEnd
   if (!r.dashed) {
-    if (L === 'triangle' && !R) return `${b} inherits from ${a}`
-    if (R === 'triangle' && !L) return `${a} inherits from ${b}`
-    if (L === 'diamond-filled' && !R) return `${a} is composed of ${b}`
-    if (R === 'diamond-filled' && !L) return `${b} is composed of ${a}`
-    if (L === 'diamond' && !R) return `${a} aggregates ${b}`
-    if (R === 'diamond' && !L) return `${b} aggregates ${a}`
-    if (R === 'open' && !L) return `${a} is associated with ${b}`
-    if (L === 'open' && !R) return `${b} is associated with ${a}`
-    return `${a} is linked to ${b}`
+    if (L === 'triangle' && !R) return say('inherits', { a: b, b: a })
+    if (R === 'triangle' && !L) return say('inherits', { a, b })
+    if (L === 'diamond-filled' && !R) return say('composed', { a, b })
+    if (R === 'diamond-filled' && !L) return say('composed', { a: b, b: a })
+    if (L === 'diamond' && !R) return say('aggregates', { a, b })
+    if (R === 'diamond' && !L) return say('aggregates', { a: b, b: a })
+    if (R === 'open' && !L) return say('associated', { a, b })
+    if (L === 'open' && !R) return say('associated', { a: b, b: a })
+    return say('linked', { a, b })
   }
-  if (L === 'triangle' && !R) return `${b} implements ${a}`
-  if (R === 'triangle' && !L) return `${a} implements ${b}`
-  if (R === 'open' && !L) return `${a} depends on ${b}`
-  if (L === 'open' && !R) return `${b} depends on ${a}`
-  return `${a} has a dashed link to ${b}`
+  if (L === 'triangle' && !R) return say('implements', { a: b, b: a })
+  if (R === 'triangle' && !L) return say('implements', { a, b })
+  if (R === 'open' && !L) return say('depends', { a, b })
+  if (L === 'open' && !R) return say('depends', { a: b, b: a })
+  return say('dashedTo', { a, b })
 }
 
 export function renderClass(ast: ClassAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.classes.length === 0) throw new ParseFail(1, 1, 'This class diagram has no classes. Add one such as "class Animal" or "Animal <|-- Dog".', 'empty')
   checkLimits(ast.classes.length, ast.relations.length, opts)
   const direction = opts.direction ?? ast.direction
@@ -328,12 +330,12 @@ export function renderClass(ast: ClassAst, opts: RenderOptions, m: Metrics): Ren
       const cb = horizontal ? b.box.y : b.box.x
       return Math.abs(pa - pb) > 1 ? pa - pb : ca - cb
     })
-  const memberText = (x: ClassMember) => (x.abstract ? `${x.text} (abstract)` : x.text)
+  const memberText = (x: ClassMember) => (x.abstract ? say('abstractMember', { member: x.text }) : x.text)
   const classItems = positioned.map(({ def }) => {
-    const tags = [...def.annotations, def.namespace ? `in namespace ${def.namespace}` : ''].filter(Boolean).join(', ')
+    const tags = [...def.annotations, def.namespace ? say('inNamespace', { name: def.namespace }) : ''].filter(Boolean).join(', ')
     const parts = [
-      def.attributes.length ? `attributes ${def.attributes.map(memberText).join(', ')}` : '',
-      def.methods.length ? `methods ${def.methods.map(memberText).join(', ')}` : '',
+      def.attributes.length ? say('attributeList', { list: def.attributes.map(memberText).join(', ') }) : '',
+      def.methods.length ? say('methodList', { list: def.methods.map(memberText).join(', ') }) : '',
     ].filter(Boolean)
     return `${classTitle(def)}${tags ? ` (${tags})` : ''}${parts.length ? `: ${parts.join('; ')}` : ''}`
   })
@@ -341,17 +343,18 @@ export function renderClass(ast: ClassAst, opts: RenderOptions, m: Metrics): Ren
   const relationItems = ast.relations.map((r) => {
     const cards = [r.fromCard ? `${nameOf(r.from)}: ${r.fromCard}` : '', r.toCard ? `${nameOf(r.to)}: ${r.toCard}` : ''].filter(Boolean).join(', ')
     const label = r.label ? cleanLabel(r.label).join(' ') : ''
-    return `${describe(r, nameOf(r.from), nameOf(r.to))}${label ? `: ${label}` : ''}${cards ? ` (cardinality ${cards})` : ''}`
+    return `${describe(say, r, nameOf(r.from), nameOf(r.to))}${label ? `: ${label}` : ''}${cards ? ` (${say('cardinality', { list: cards })})` : ''}`
   })
   const sections: TextAlt['sections'] = [
-    { title: 'Classes', ordered: true, items: classItems },
-    { title: 'Relationships', ordered: false, items: relationItems },
+    { title: say('classesTitle'), ordered: true, items: classItems },
+    { title: say('relationshipsTitle'), ordered: false, items: relationItems },
   ]
   if (ast.notes.length) {
-    sections.push({ title: 'Notes', ordered: false, items: ast.notes.map((n) => `${n.target ? `Note for ${nameOf(n.target)}` : 'Note'}: ${cleanLabel(n.text).join(' ')}`) })
+    sections.push({ title: say('notesTitle'), ordered: false, items: ast.notes.map((n) => `${n.target ? say('noteFor', { name: nameOf(n.target) }) : say('note')}: ${cleanLabel(n.text).join(' ')}`) })
   }
 
-  const spaces = usedNamespaces.size ? `, in ${plural(usedNamespaces.size, 'namespace')}` : ''
+  const base = say('classSummary', { classes: count('classCount', ast.classes.length), relationships: count('relationshipCount', ast.relations.length) })
+  const spaced = usedNamespaces.size ? say('summaryIn', { summary: `${base},`, groups: count('namespaceCount', usedNamespaces.size) }) : base
   return {
     type: 'class',
     title: ast.meta.title,
@@ -359,7 +362,7 @@ export function renderClass(ast: ClassAst, opts: RenderOptions, m: Metrics): Ren
     height: drawing.height,
     items,
     alt: { sections },
-    summary: `Class diagram with ${plural(ast.classes.length, 'class', 'classes')} and ${plural(ast.relations.length, 'relationship')}${spaces}, ${DIRECTION_PHRASE[direction]}`,
+    summary: say('summaryDirection', { summary: spaced, direction: say(`dir${direction}`) }),
     nodes: ast.classes.length,
     edges: ast.relations.length,
     fontSize: m.font,

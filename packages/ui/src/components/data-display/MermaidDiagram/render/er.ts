@@ -1,12 +1,13 @@
-import { DIRECTION_PHRASE, checkLimits, drawGraph, rectPath, type GraphEdge, type GraphNode } from '../../_diagram/graph'
+import { checkLimits, drawGraph, rectPath, type GraphEdge, type GraphNode } from '../../_diagram/graph'
 import type { Box } from '../../_diagram/shapes'
 import { interpretStyle, mergeStyles, type NodeStyle } from '../../_diagram/style'
-import { cleanLabel, decodeEntities, labelBlock, measureText, plural, r2, truncateToWidth } from '../../_diagram/text'
+import { cleanLabel, decodeEntities, labelBlock, measureText, r2, truncateToWidth } from '../../_diagram/text'
 import { ParseFail, type Marker, type Metrics, type Paint, type RenderItem, type RenderModel, type RenderOptions, type RText } from '../../_diagram/types'
 import type { ErAttribute, ErAst, ErCardinality, ErEntity } from '../parse/er'
+import { diagramWords } from '../labels'
 
 const MARKER: Record<ErCardinality, Marker> = { one: 'exactly-one', 'zero-one': 'zero-one', 'zero-many': 'zero-many', 'one-many': 'one-many' }
-const PHRASE: Record<ErCardinality, string> = { one: 'one', 'zero-one': 'zero or one', 'zero-many': 'zero or more', 'one-many': 'one or more' }
+const PHRASE = { one: 'cardOne', 'zero-one': 'cardZeroOne', 'zero-many': 'cardZeroMany', 'one-many': 'cardOneMany' } as const satisfies Record<ErCardinality, string>
 
 function entityStyle(ast: ErAst, e: ErEntity): NodeStyle {
   const parts: NodeStyle[] = [interpretStyle(ast.classDefs.default)]
@@ -51,6 +52,7 @@ function buildTable(attrs: ErAttribute[], m: Metrics): Table {
 }
 
 export function renderEr(ast: ErAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.entities.length === 0) throw new ParseFail(1, 1, 'This entity relationship diagram has no entities. Add one such as "CUSTOMER ||--o{ ORDER : places".', 'empty')
   checkLimits(ast.entities.length, ast.relationships.length, opts)
   const direction = opts.direction ?? ast.direction
@@ -124,14 +126,14 @@ export function renderEr(ast: ErAst, opts: RenderOptions, m: Metrics): RenderMod
       const detail = [decodeEntities(a.type), ...a.keys, ...(a.comment ? [`"${decodeEntities(a.comment)}"`] : [])]
       return `${decodeEntities(a.name)} (${detail.join(', ')})`
     })
-    return `${entityName(e)}: ${attrs.length ? attrs.join(', ') : 'no attributes'}`
+    return `${entityName(e)}: ${attrs.length ? attrs.join(', ') : say('noAttributes')}`
   })
   const relationships = ast.relationships.map((r) => {
     const label = r.label ? cleanLabel(r.label).join(' ') : ''
-    return `${nameOf(r.from)} to ${nameOf(r.to)}${label ? `: ${label}` : ''} (${PHRASE[r.fromCard]} to ${PHRASE[r.toCard]}, ${r.identifying ? 'identifying' : 'non-identifying'})`
+    return `${say('link', { from: nameOf(r.from), to: nameOf(r.to) })}${label ? `: ${label}` : ''} (${say('link', { from: say(PHRASE[r.fromCard]), to: say(PHRASE[r.toCard]) })}, ${say(r.identifying ? 'identifying' : 'nonIdentifying')})`
   })
-  const sections = [{ title: 'Entities', ordered: true, items: entities }]
-  if (relationships.length) sections.push({ title: 'Relationships', ordered: false, items: relationships })
+  const sections = [{ title: say('entitiesTitle'), ordered: true, items: entities }]
+  if (relationships.length) sections.push({ title: say('relationshipsTitle'), ordered: false, items: relationships })
 
   return {
     type: 'er',
@@ -140,7 +142,7 @@ export function renderEr(ast: ErAst, opts: RenderOptions, m: Metrics): RenderMod
     height: drawing.height,
     items: drawing.items,
     alt: { sections },
-    summary: `Entity relationship diagram with ${plural(ast.entities.length, 'entity', 'entities')} and ${plural(ast.relationships.length, 'relationship')}, ${DIRECTION_PHRASE[direction]}`,
+    summary: say('summaryDirection', { summary: say('erSummary', { entities: count('entityCount', ast.entities.length), relationships: count('relationshipCount', ast.relationships.length) }), direction: say(`dir${direction}`) }),
     nodes: ast.entities.length,
     edges: ast.relationships.length,
     fontSize: m.font,

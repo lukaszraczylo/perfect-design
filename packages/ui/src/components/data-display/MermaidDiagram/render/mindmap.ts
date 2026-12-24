@@ -7,9 +7,10 @@
 import { checkLimits } from '../../_diagram/graph'
 import { shapePath, shapeSize, type Box, type NodeShape } from '../../_diagram/shapes'
 import { interpretStyle } from '../../_diagram/style'
-import { cleanLabel, decodeEntities, labelBlock, plural, r2 } from '../../_diagram/text'
+import { cleanLabel, decodeEntities, labelBlock, r2 } from '../../_diagram/text'
 import { ParseFail, type DiagramTone, type EdgeStyle, type Metrics, type Paint, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { MindmapAst, MindmapNode, MindmapShape } from '../parse/mindmap'
+import { diagramWords } from '../labels'
 
 const SHAPE: Record<MindmapShape, NodeShape> = { default: 'rect', square: 'rect', rounded: 'round', circle: 'circle', bang: 'asymmetric', cloud: 'stadium', hexagon: 'hexagon' }
 
@@ -46,9 +47,10 @@ function connector(a: { x: number; y: number }, b: { x: number; y: number }, sty
 }
 
 export function renderMindmap(ast: MindmapAst, opts: RenderOptions, m: Metrics): RenderModel {
-  const count = ast.nodes.length
-  if (count === 0) throw new ParseFail(1, 1, 'This mind map has no nodes. Add a root on a new line below "mindmap", for example "  root((Topic))".', 'empty')
-  checkLimits(count, count - 1, opts)
+  const { say, count } = diagramWords(opts.labels)
+  const total = ast.nodes.length
+  if (total === 0) throw new ParseFail(1, 1, 'This mind map has no nodes. Add a root on a new line below "mindmap", for example "  root((Topic))".', 'empty')
+  checkLimits(total, total - 1, opts)
   const colGap = Math.round(m.rankSep * 0.9)
   const rowGap = Math.round(m.nodeSep * 0.5)
   const edgeStyle = opts.edgeStyle ?? 'curved'
@@ -75,17 +77,17 @@ export function renderMindmap(ast: MindmapAst, opts: RenderOptions, m: Metrics):
   placed.forEach((p, i) => {
     if (p.node.parent !== undefined) children[p.node.parent]!.push(i)
   })
-  const span: number[] = new Array(count).fill(0)
-  const stack: number[] = new Array(count).fill(0)
-  for (let i = count - 1; i >= 0; i--) {
+  const span: number[] = new Array(total).fill(0)
+  const stack: number[] = new Array(total).fill(0)
+  for (let i = total - 1; i >= 0; i--) {
     const kids = children[i]!
     stack[i] = kids.reduce((sum, k) => sum + span[k]!, 0) + rowGap * Math.max(0, kids.length - 1)
     span[i] = Math.max(placed[i]!.h, stack[i]!)
   }
 
   // tops top-down, then centres bottom-up so every parent sits between its first and last child
-  const top: number[] = new Array(count).fill(0)
-  for (let i = 0; i < count; i++) {
+  const top: number[] = new Array(total).fill(0)
+  for (let i = 0; i < total; i++) {
     const kids = children[i]!
     let cursor = top[i]! + (span[i]! - stack[i]!) / 2
     for (const k of kids) {
@@ -95,7 +97,7 @@ export function renderMindmap(ast: MindmapAst, opts: RenderOptions, m: Metrics):
     const p = placed[i]!
     p.x = p.node.parent === undefined ? 0 : placed[p.node.parent]!.x + placed[p.node.parent]!.w + colGap
   }
-  for (let i = count - 1; i >= 0; i--) {
+  for (let i = total - 1; i >= 0; i--) {
     const kids = children[i]!
     const p = placed[i]!
     const own = top[i]! + span[i]! / 2
@@ -143,10 +145,10 @@ export function renderMindmap(ast: MindmapAst, opts: RenderOptions, m: Metrics):
     width,
     height,
     items,
-    alt: { sections: [{ title: 'Outline', ordered: true, items: placed.map((p) => `Level ${p.node.depth + 1}: ${p.lines.join(' ')}`) }] },
-    summary: `Mind map with ${plural(count, 'node')} in ${plural(levels, 'level')}, root "${root.lines.join(' ')}"`,
-    nodes: count,
-    edges: count - 1,
+    alt: { sections: [{ title: say('outlineTitle'), ordered: true, items: placed.map((p) => say('level', { level: p.node.depth + 1, text: p.lines.join(' ') })) }] },
+    summary: say('mindmapSummary', { nodes: count('nodeCount', total), levels: count('levelCount', levels), root: root.lines.join(' ') }),
+    nodes: total,
+    edges: total - 1,
     fontSize: m.font,
   }
 }

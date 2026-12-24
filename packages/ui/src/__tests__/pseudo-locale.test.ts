@@ -18,12 +18,6 @@ const docs = Object.values(import.meta.glob<{ default: ComponentDoc }>('../compo
 const MARK = '¤'
 const ATTRIBUTES = ['aria-label', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'title', 'placeholder', 'alt']
 
-/** Built-in strings that ignore the provider. The cause is in the component: remove the entry when it is fixed. */
-const KNOWN: Record<string, readonly string[]> = {
-  // render/flowchart.ts:115, render/state.ts:86 and :204, render/gantt.ts:196 (under data-display/MermaidDiagram)
-  MermaidDiagram: ['Connections', 'End', 'Gantt chart with 5 tasks in 2 sections, from 2026-03-02 to 2026-04-09'],
-}
-
 /** Rows an example numbers itself, which read like the `Item {n}` label. */
 const items = (count: number) => Array.from({ length: count }, (_, i) => `Item ${i + 1}`)
 
@@ -31,6 +25,10 @@ const items = (count: number) => Array.from({ length: count }, (_, i) => `Item $
 const OWN_TEXT: Record<string, readonly string[]> = {
   // item label of the example
   BulletChart: ['Over the end: 140 pts'],
+  // card text of the example, which reads like the `{n} task` count
+  BoardCard: ['Verschieben: Sample task'],
+  // text of the example, which reads like the `{n} levels` count
+  Breadcrumb: ['2 more levels'],
   // slide text of the example
   Carousel: ['Slide 1 of 3'],
   // day labels come from `Intl` in the `locale` prop of the example
@@ -47,12 +45,14 @@ const OWN_TEXT: Record<string, readonly string[]> = {
   NewsletterSignup: ['Release notes, size lg', 'Release notes, size md', 'Release notes, size sm'],
   // row text of the example
   InfiniteScroll: items(8),
+  // chart labels of the example, which read like the `{n} levels` count
+  RadarChart: [3, 4, 5, 6].map((n) => `Sample data: ${n} levels`),
   // readout of the example
   Rating: ['3 out of 5'],
   // row text of the example
   ScrollArea: items(20),
   // the `status` value of the example, humanised
-  StatusBadge: ['Failed', 'In progress', 'Running'],
+  StatusBadge: ['Custom state', 'Failed', 'In progress', 'Running'],
   // row checkbox names of the example
   Table: ['Select Item A', 'Select Item B', 'Select Item C'],
   // bound chart label of the example
@@ -142,15 +142,15 @@ describe('pseudo-locale', () => {
     expect(await englishIn({ title: 'translated', code: '<Dialog open><DialogContent><DialogTitle>Sample</DialogTitle></DialogContent></Dialog>' })).toEqual([])
   })
 
-  it('names only documented components in its lists', () => {
+  it('names only documented components in its list', () => {
     const names = new Set(docs.map((d) => d.name))
-    expect([...Object.keys(KNOWN), ...Object.keys(OWN_TEXT)].filter((name) => !names.has(name))).toEqual([])
+    expect(Object.keys(OWN_TEXT).filter((name) => !names.has(name))).toEqual([])
   })
 
   it.each(docs.map((d) => [d.name, d] as const))('%s', async (name, doc) => {
     const found = new Set<string>()
     for (const example of doc.examples) for (const text of await englishIn(example)) found.add(`${name}: ${text}`)
-    const listed = [...(KNOWN[name] ?? []), ...(OWN_TEXT[name] ?? [])].map((text) => `${name}: ${text}`)
+    const listed = (OWN_TEXT[name] ?? []).map((text) => `${name}: ${text}`)
     expect([...found].filter((entry) => !listed.includes(entry))).toEqual([])
     expect(listed.filter((entry) => !found.has(entry))).toEqual([])
   })

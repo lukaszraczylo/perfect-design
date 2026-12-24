@@ -110,6 +110,9 @@ function sizeError(source: string): MermaidParseError | undefined {
   return undefined
 }
 
+// compared as a string so that an inline `labels` object does not redraw on every parent render
+const wordsKey = computed(() => JSON.stringify(L.value))
+
 const view = computed<View>(() => {
   const tooBig = typeof props.source === 'string' ? sizeError(props.source) : undefined
   if (tooBig) return { error: tooBig }
@@ -124,6 +127,7 @@ const view = computed<View>(() => {
     tone: tone.value,
     maxNodes: limit(props.maxNodes, 300),
     maxEdges: limit(props.maxEdges, 600),
+    labels: JSON.parse(wordsKey.value) as Record<string, string>,
   })
   if (!result.ok) {
     // errors found while drawing (limits, empty diagrams) carry a line number but not its text

@@ -6,14 +6,15 @@
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
 import { formatDateTime, makeTicks, MS_DAY, MS_HOUR } from '../../_diagram/ganttDates'
-import { cleanLabel, labelBlock, measureText, plural, r2, truncateToWidth } from '../../_diagram/text'
+import { cleanLabel, labelBlock, measureText, r2, truncateToWidth } from '../../_diagram/text'
 import { ParseFail, type DiagramTone, type Metrics, type Paint, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { GanttAst, GanttTask } from '../parse/gantt'
+import { diagramWords } from '../labels'
 
 const MAX_NAME_LINES = 3
 
-function statusWords(t: GanttTask): string[] {
-  const out: string[] = []
+function statusWords(t: GanttTask): ('milestone' | 'critical' | 'done' | 'active')[] {
+  const out: ReturnType<typeof statusWords> = []
   if (t.milestone) out.push('milestone')
   if (t.crit) out.push('critical')
   if (t.done) out.push('done')
@@ -22,6 +23,7 @@ function statusWords(t: GanttTask): string[] {
 }
 
 export function renderGantt(ast: GanttAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.tasks.length === 0) throw new ParseFail(1, 1, 'This Gantt chart has no tasks. Add one such as "Design :2026-03-01, 5d".', 'empty')
   const edges = ast.tasks.reduce((n, t) => n + t.deps.length, 0)
   checkLimits(ast.tasks.length, edges, opts)
@@ -61,8 +63,8 @@ export function renderGantt(ast: GanttAst, opts: RenderOptions, m: Metrics): Ren
   const half = Math.round(barH * 0.65)
   const sideText = (t: GanttTask): string => {
     const words = statusWords(t)
-    if (t.milestone) return [dateText(t.start), ...words.filter((w) => w !== 'milestone')].join(', ')
-    return words.join(', ')
+    if (t.milestone) return [dateText(t.start), ...words.filter((w) => w !== 'milestone').map((w) => say(w))].join(', ')
+    return words.map((w) => say(w)).join(', ')
   }
   let reserve = 0
   for (const t of ast.tasks) reserve = Math.max(reserve, measureText(sideText(t), f, false))
@@ -142,7 +144,7 @@ export function renderGantt(ast: GanttAst, opts: RenderOptions, m: Metrics): Ren
     const t = r.task!
     items.push({ kind: 'text', role: 'task-label', x: r2(x0 + m.padX + (groups.some((g) => g.name) ? indent : 0)), y: r2(cy), lines: r.lines, anchor: 'start', size: f, ...(r.full ? { title: r.full } : {}) })
     const tone: DiagramTone = t.crit ? 'danger' : accent
-    const tip = `${cleanLabel(t.name).join(' ')}: ${t.milestone ? dateText(t.start) : `${dateText(t.start)} to ${dateText(t.end)}`}`
+    const tip = `${cleanLabel(t.name).join(' ')}: ${t.milestone ? dateText(t.start) : say('dateRange', { from: dateText(t.start), to: dateText(t.end) })}`
     const sx = gx + px(t.start)
     let right: number
     if (t.milestone) {
@@ -178,13 +180,13 @@ export function renderGantt(ast: GanttAst, opts: RenderOptions, m: Metrics): Ren
   const taskItems = ast.tasks.map((t) => {
     const name = cleanLabel(t.name).join(' ')
     const sec = sectionOf(t)
-    const when = t.milestone ? dateText(t.start) : `${dateText(t.start)} to ${dateText(t.end)}`
+    const when = t.milestone ? dateText(t.start) : say('dateRange', { from: dateText(t.start), to: dateText(t.end) })
     const st = statusWords(t)
-    return `${sec ? `${cleanLabel(sec).join(' ')}: ` : ''}${name}, ${when}${st.length ? ` (${st.join(', ')})` : ''}`
+    return `${sec ? `${cleanLabel(sec).join(' ')}: ` : ''}${name}, ${when}${st.length ? ` (${st.map((w) => say(w)).join(', ')})` : ''}`
   })
-  const sections = [{ title: 'Tasks', ordered: true, items: taskItems }]
+  const sections = [{ title: say('tasksTitle'), ordered: true, items: taskItems }]
   const deps = ast.tasks.filter((t) => t.deps.length)
-  if (deps.length) sections.push({ title: 'Dependencies', ordered: false, items: deps.map((t) => `${cleanLabel(t.name).join(' ')} depends on ${t.deps.join(', ')}`) })
+  if (deps.length) sections.push({ title: say('dependenciesTitle'), ordered: false, items: deps.map((t) => say('dependsOn', { task: cleanLabel(t.name).join(' '), list: t.deps.join(', ') })) })
 
   return {
     type: 'gantt',
@@ -193,7 +195,7 @@ export function renderGantt(ast: GanttAst, opts: RenderOptions, m: Metrics): Ren
     height: Math.ceil(bodyH + 2 * m.margin),
     items,
     alt: { sections },
-    summary: `Gantt chart with ${plural(ast.tasks.length, 'task')} in ${plural(groups.length, 'section')}, from ${dateText(from)} to ${dateText(to)}`,
+    summary: say('ganttSummary', { tasks: count('taskCount', ast.tasks.length), sections: count('sectionCount', groups.length), from: dateText(from), to: dateText(to) }),
     nodes: ast.tasks.length,
     edges,
     fontSize: f,

@@ -5,9 +5,10 @@
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
 import { circlePath, packColumns, rowLimit } from '../../_diagram/timelineRows'
-import { cleanLabel, labelBlock, plural, r2, truncateToWidth } from '../../_diagram/text'
+import { cleanLabel, labelBlock, r2, truncateToWidth } from '../../_diagram/text'
 import { ParseFail, type DiagramTone, type Metrics, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { TimelineAst } from '../parse/timeline'
+import { diagramWords } from '../labels'
 
 interface Col {
   index: number
@@ -19,6 +20,7 @@ interface Col {
 }
 
 export function renderTimeline(ast: TimelineAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.periods.length === 0) throw new ParseFail(1, 1, 'This timeline has no periods. Add one such as "2004 : Launch".', 'empty')
   const eventCount = ast.periods.reduce((n, p) => n + p.events.length, 0)
   checkLimits(eventCount, 0, opts)
@@ -119,18 +121,19 @@ export function renderTimeline(ast: TimelineAst, opts: RenderOptions, m: Metrics
     const events = p.events.map((e) => cleanLabel(e).join(' '))
     return events.length ? `${label}: ${events.join(', ')}` : label
   })
-  const sections = [{ title: 'Periods', ordered: true, items: periodItems }]
+  const sections = [{ title: say('periodsTitle'), ordered: true, items: periodItems }]
   if (hasSections) {
     sections.push({
-      title: 'Sections',
+      title: say('sectionsTitle'),
       ordered: false,
       items: ast.sections.map((s, si) => {
         const names = ast.periods.filter((p) => p.section === si).map((p) => cleanLabel(p.label).join(' '))
-        return `${cleanLabel(s.name).join(' ')}: ${names.length ? names.join(', ') : 'no periods'}`
+        return `${cleanLabel(s.name).join(' ')}: ${names.length ? names.join(', ') : say('noPeriods')}`
       }),
     })
   }
-  const secs = hasSections ? ` in ${plural(ast.sections.length, 'section')}` : ''
+  const base = say('timelineSummary', { periods: count('periodCount', ast.periods.length), events: count('eventCount', eventCount) })
+  const summary = hasSections ? say('summaryIn', { summary: base, groups: count('sectionCount', ast.sections.length) }) : base
   return {
     type: 'timeline',
     ...(ast.meta.title ? { title: ast.meta.title } : {}),
@@ -138,7 +141,7 @@ export function renderTimeline(ast: TimelineAst, opts: RenderOptions, m: Metrics
     height: Math.ceil(y - m.padY * 2 + m.margin),
     items,
     alt: { sections },
-    summary: `Timeline with ${plural(ast.periods.length, 'period')} and ${plural(eventCount, 'event')}${secs}`,
+    summary,
     nodes: eventCount,
     edges: 0,
     fontSize: f,

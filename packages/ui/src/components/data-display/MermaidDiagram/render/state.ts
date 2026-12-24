@@ -1,9 +1,10 @@
-import { DIRECTION_PHRASE, checkLimits, drawGraph, rectPath, type GraphCluster, type GraphEdge, type GraphNode } from '../../_diagram/graph'
+import { checkLimits, drawGraph, rectPath, type GraphCluster, type GraphEdge, type GraphNode } from '../../_diagram/graph'
 import { shapePath, type Box } from '../../_diagram/shapes'
 import { interpretStyle, mergeStyles, type NodeStyle } from '../../_diagram/style'
-import { cleanLabel, labelBlock, plural, r2 } from '../../_diagram/text'
+import { cleanLabel, labelBlock, r2 } from '../../_diagram/text'
 import { ParseFail, type Direction, type Metrics, type Paint, type RenderItem, type RenderModel, type RenderOptions, type RPath, type TextAlt } from '../../_diagram/types'
 import type { StateAst, StateDef, StateNote } from '../parse/state'
+import { diagramWords } from '../labels'
 
 const flat = (raw: string): string[] => cleanLabel(raw)
 const horizontal = (d: Direction): boolean => d === 'LR' || d === 'RL'
@@ -15,6 +16,7 @@ export function stateStyle(ast: StateAst, def: StateDef): NodeStyle {
 }
 
 export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.states.length === 0) throw new ParseFail(1, 1, 'This state diagram has no states. Add a transition such as "[*] --> Idle".', 'empty')
   const real = ast.states.filter((s) => s.kind === 'state' || s.kind === 'composite')
   checkLimits(real.length, ast.transitions.length, opts)
@@ -73,7 +75,7 @@ export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): Ren
       const d = Math.round(m.font * 1.2)
       nodes.push({
         id: gid(def.id), width: d, height: d, shape: 'circle', parent,
-        draw: (box) => [{ kind: 'shape', role: 'start', id: def.id, d: shapePath('circle', box, m).d, paint: { fill: 'solid', tone: 'neutral', stroke: 'none' }, title: 'Start' }],
+        draw: (box) => [{ kind: 'shape', role: 'start', id: def.id, d: shapePath('circle', box, m).d, paint: { fill: 'solid', tone: 'neutral', stroke: 'none' }, title: say('start') }],
       })
     } else if (def.kind === 'end') {
       const d = Math.round(m.font * 1.8)
@@ -83,7 +85,7 @@ export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): Ren
           const inner = d * 0.5
           const dot: Box = { x: box.x + (box.width - inner) / 2, y: box.y + (box.height - inner) / 2, width: inner, height: inner }
           return [
-            { kind: 'shape', role: 'end', id: def.id, d: shapePath('circle', box, m).d, paint: { fill: 'surface', tone: 'neutral', stroke: 'normal' }, title: 'End' },
+            { kind: 'shape', role: 'end', id: def.id, d: shapePath('circle', box, m).d, paint: { fill: 'surface', tone: 'neutral', stroke: 'normal' }, title: say('end') },
             { kind: 'shape', role: 'end-dot', d: shapePath('circle', dot, m).d, paint: { fill: 'solid', tone: 'neutral', stroke: 'none' } },
           ]
         },
@@ -100,7 +102,7 @@ export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): Ren
       const across = !horizontal(dirIn(def.parent))
       nodes.push({
         id: gid(def.id), width: across ? length : thick, height: across ? thick : length, parent,
-        draw: (box) => [{ kind: 'shape', role: 'bar', id: def.id, d: rectPath(box, 2), paint: { fill: 'solid', tone: style.tone ?? 'neutral', stroke: 'none' }, title: `${def.kind}: ${def.title}` }],
+        draw: (box) => [{ kind: 'shape', role: 'bar', id: def.id, d: rectPath(box, 2), paint: { fill: 'solid', tone: style.tone ?? 'neutral', stroke: 'none' }, title: say('barTitle', { kind: say(def.kind === 'fork' ? 'fork' : 'join'), name: def.title }) }],
       })
     } else {
       const title = labelBlock(flat(def.title), m.wrap, m.font, m.lineHeight, def.descriptions.length > 0)
@@ -200,11 +202,11 @@ export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): Ren
   const labelOf = (id: string, scoped = false): string => {
     const def = byId.get(id)!
     const parent = def.parent ? byId.get(def.parent) : undefined
-    if (def.kind === 'start') return scoped && parent ? `Start of ${titleOf(parent)}` : 'Start'
-    if (def.kind === 'end') return scoped && parent ? `End of ${titleOf(parent)}` : 'End'
+    if (def.kind === 'start') return scoped && parent ? say('startOf', { name: titleOf(parent) }) : say('start')
+    if (def.kind === 'end') return scoped && parent ? say('endOf', { name: titleOf(parent) }) : say('end')
     return titleOf(def)
   }
-  const KIND_NOTE: Partial<Record<StateDef['kind'], string>> = { composite: 'composite state', choice: 'choice', fork: 'fork', join: 'join' }
+  const KIND_NOTE: Partial<Record<StateDef['kind'], string>> = { composite: say('compositeState'), choice: say('choice'), fork: say('fork'), join: say('join') }
   const vertical = horizontal(direction)
   const reverse = direction === 'BT' || direction === 'RL'
   const positioned = ast.states.map((def) => ({ def, box: drawing.layout.nodes.get(gid(def.id)) ?? drawing.layout.clusters.get(gid(def.id))! }))
@@ -230,26 +232,27 @@ export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): Ren
   walk('')
   const stateItems = ordered.map((def) => {
     const parent = def.parent ? byId.get(def.parent) : undefined
-    const kind = def.kind === 'composite' && regionCount(def.id) > 1 ? `${regionCount(def.id)} concurrent regions` : KIND_NOTE[def.kind]
-    const where = parent ? `inside ${titleOf(parent)}${regionCount(parent.id) > 1 ? `, region ${Math.min(def.region ?? 1, regionCount(parent.id))}` : ''}` : ''
+    const kind = def.kind === 'composite' && regionCount(def.id) > 1 ? say('concurrentRegions', { n: regionCount(def.id) }) : KIND_NOTE[def.kind]
+    const where = parent ? `${say('inside', { name: titleOf(parent) })}${regionCount(parent.id) > 1 ? `, ${say('region', { n: Math.min(def.region ?? 1, regionCount(parent.id)) })}` : ''}` : ''
     const extra = [kind, where].filter(Boolean).join(', ')
     const desc = def.descriptions.flatMap(flat).filter((l) => l !== '')
     return `${labelOf(def.id)}${extra ? ` (${extra})` : ''}${desc.length ? `: ${desc.join('; ')}` : ''}`
   })
   const transitionItems = ast.transitions.map((t) => {
     const label = t.label ? cleanLabel(t.label).join(' ') : ''
-    return `${labelOf(t.from, true)} to ${labelOf(t.to, true)}${label ? `: ${label}` : ''}`
+    return `${say('link', { from: labelOf(t.from, true), to: labelOf(t.to, true) })}${label ? `: ${label}` : ''}`
   })
   const sections: TextAlt['sections'] = [
-    { title: 'States', ordered: true, items: stateItems },
-    { title: 'Transitions', ordered: false, items: transitionItems },
+    { title: say('statesTitle'), ordered: true, items: stateItems },
+    { title: say('transitionsTitle'), ordered: false, items: transitionItems },
   ]
   if (ast.notes.length) {
-    sections.push({ title: 'Notes', ordered: false, items: ast.notes.map((n) => `${labelOf(n.target)}, note on the ${n.side}: ${n.lines.flatMap(flat).join(' ')}`) })
+    sections.push({ title: say('notesTitle'), ordered: false, items: ast.notes.map((n) => `${say(n.side === 'left' ? 'noteOnLeft' : 'noteOnRight', { name: labelOf(n.target) })}: ${n.lines.flatMap(flat).join(' ')}`) })
   }
 
   const composites = ast.states.filter((s) => s.kind === 'composite').length
-  const withGroups = composites ? `, with ${plural(composites, 'composite state')}` : ''
+  const base = say('stateSummary', { states: count('stateCount', real.length), transitions: count('transitionCount', ast.transitions.length) })
+  const grouped = composites ? say('summaryWith', { summary: base, more: count('compositeCount', composites) }) : base
   return {
     type: 'state',
     title: ast.meta.title,
@@ -257,7 +260,7 @@ export function renderState(ast: StateAst, opts: RenderOptions, m: Metrics): Ren
     height: drawing.height,
     items,
     alt: { sections },
-    summary: `State diagram with ${plural(real.length, 'state')} and ${plural(ast.transitions.length, 'transition')}${withGroups}, ${DIRECTION_PHRASE[direction]}`,
+    summary: say('summaryDirection', { summary: grouped, direction: say(`dir${direction}`) }),
     nodes: real.length,
     edges: ast.transitions.length,
     fontSize: m.font,

@@ -5,9 +5,10 @@
  * offset so everything starts at the margin.
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
-import { cleanLabel, labelBlock, measureText, plural, r2 } from '../../_diagram/text'
+import { cleanLabel, labelBlock, measureText, r2 } from '../../_diagram/text'
 import { ParseFail, type Marker, type Metrics, type RenderItem, type RenderModel, type RenderOptions, type RShape, type RText, type TextAlt } from '../../_diagram/types'
 import type { SeqBlockStart, SeqBranch, SeqMessage, SeqNote, SequenceAst } from '../parse/sequence'
+import { diagramWords } from '../labels'
 
 const MARKER: Record<SeqMessage['head'], Marker | undefined> = { arrow: 'arrow', open: 'open', cross: 'cross', none: undefined }
 /** Participant boxes are repeated at the bottom when there are more messages than this. */
@@ -40,6 +41,7 @@ interface Drawn {
 }
 
 export function renderSequence(ast: SequenceAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   const parts = ast.participants
   const messages = ast.events.filter((e): e is SeqMessage => e.kind === 'message')
   if (parts.length === 0) throw new ParseFail(1, 1, 'This sequence diagram has no participants. Add a message such as "Alice->>Bob: Hello".', 'empty')
@@ -368,16 +370,16 @@ export function renderSequence(ast: SequenceAst, opts: RenderOptions, m: Metrics
     width,
     height,
     items: done.items,
-    alt: { sections: altSections(ast, nameOf) },
-    summary: `Sequence diagram with ${plural(n, 'participant')} and ${plural(messages.length, 'message')}`,
+    alt: { sections: altSections(ast, nameOf, say) },
+    summary: say('sequenceSummary', { participants: count('participantCount', n), messages: count('messageCount', messages.length) }),
     nodes: n,
     edges: messages.length,
     fontSize: font,
   }
 }
 
-function altSections(ast: SequenceAst, nameOf: (id: string) => string): TextAlt['sections'] {
-  const people = ast.participants.map((p) => `${nameOf(p.id)}${p.actor ? ' (actor)' : ''}`)
+function altSections(ast: SequenceAst, nameOf: (id: string) => string, say: ReturnType<typeof diagramWords>['say']): TextAlt['sections'] {
+  const people = ast.participants.map((p) => (p.actor ? say('actorName', { name: nameOf(p.id) }) : nameOf(p.id)))
   const flat = (t: string): string => cleanLabel(t).join(' ').trim()
   const ctx: string[] = []
   const starts: number[] = []
@@ -387,25 +389,25 @@ function altSections(ast: SequenceAst, nameOf: (id: string) => string): TextAlt[
     switch (e.kind) {
       case 'message': {
         const kinds: string[] = []
-        if (e.line === 'dashed') kinds.push('reply')
-        if (e.head === 'cross') kinds.push('lost')
-        else if (e.head === 'open') kinds.push('async')
-        else if (e.head === 'none') kinds.push('no arrowhead')
-        if (e.both) kinds.push('both directions')
-        if (e.activate) kinds.push(`activates ${nameOf(e.to)}`)
-        if (e.deactivate) kinds.push(`deactivates ${nameOf(e.from)}`)
+        if (e.line === 'dashed') kinds.push(say('reply'))
+        if (e.head === 'cross') kinds.push(say('lost'))
+        else if (e.head === 'open') kinds.push(say('async'))
+        else if (e.head === 'none') kinds.push(say('noArrowhead'))
+        if (e.both) kinds.push(say('bothDirections'))
+        if (e.activate) kinds.push(say('activates', { name: nameOf(e.to) }))
+        if (e.deactivate) kinds.push(say('deactivates', { name: nameOf(e.from) }))
         const text = flat(e.text)
-        items.push(`${e.num === undefined ? '' : `#${e.num} `}${prefix()}${nameOf(e.from)} to ${nameOf(e.to)}${text ? `: ${text}` : ''}${kinds.length ? ` (${kinds.join(', ')})` : ''}`)
+        items.push(`${e.num === undefined ? '' : `#${e.num} `}${prefix()}${say('link', { from: nameOf(e.from), to: nameOf(e.to) })}${text ? `: ${text}` : ''}${kinds.length ? ` (${kinds.join(', ')})` : ''}`)
         break
       }
       case 'note': {
-        const side = e.side === 'over' ? 'over' : `${e.side} of`
-        items.push(`${prefix()}Note ${side} ${e.ids.map(nameOf).join(', ')}: ${flat(e.text)}`)
+        const key = e.side === 'over' ? 'noteOver' : e.side === 'left' ? 'noteLeft' : 'noteRight'
+        items.push(`${prefix()}${say(key, { names: e.ids.map(nameOf).join(', ') })}: ${flat(e.text)}`)
         break
       }
       case 'activate':
       case 'deactivate':
-        items.push(`${prefix()}${e.kind === 'activate' ? 'Activate' : 'Deactivate'} ${nameOf(e.id)}`)
+        items.push(`${prefix()}${say(e.kind, { name: nameOf(e.id) })}`)
         break
       case 'block':
         ctx.push(`[${e.block}${flat(e.text) ? ` ${flat(e.text)}` : ''}]`)
@@ -415,12 +417,12 @@ function altSections(ast: SequenceAst, nameOf: (id: string) => string): TextAlt[
         ctx[ctx.length - 1] = `[${e.branch}${flat(e.text) ? ` ${flat(e.text)}` : ''}]`
         break
       default:
-        if (starts.pop() === items.length) items.push(`${prefix()}(nothing happens in this block)`)
+        if (starts.pop() === items.length) items.push(`${prefix()}${say('emptyBlock')}`)
         ctx.pop()
     }
   }
   return [
-    { title: 'Participants', ordered: true, items: people },
-    { title: 'Messages', ordered: true, items },
+    { title: say('participantsTitle'), ordered: true, items: people },
+    { title: say('messagesTitle'), ordered: true, items },
   ]
 }

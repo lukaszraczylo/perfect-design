@@ -4,9 +4,10 @@
  * leader lines and the legend (right of the pie, or below when the labels are wide) repeats label, value and percentage.
  */
 import { checkLimits, rectPath } from '../../_diagram/graph'
-import { cleanLabel, measureText, plural, r2, wrapText } from '../../_diagram/text'
+import { cleanLabel, measureText, r2, wrapText } from '../../_diagram/text'
 import { ParseFail, type ChartSlot, type Metrics, type RenderItem, type RenderModel, type RenderOptions } from '../../_diagram/types'
 import type { PieAst } from '../parse/pie'
+import { diagramWords } from '../labels'
 
 const SLOTS: readonly ChartSlot[] = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5']
 /** Slices below this share get no label on the pie itself; the legend still lists them. */
@@ -37,6 +38,7 @@ function spread(ys: number[], gap: number, lo: number, hi: number): number[] {
 }
 
 export function renderPie(ast: PieAst, opts: RenderOptions, m: Metrics): RenderModel {
+  const { say, count } = diagramWords(opts.labels)
   if (ast.slices.length === 0) throw new ParseFail(1, 1, 'This pie has no slices. Add a line such as "Dogs" : 42.', 'empty')
   checkLimits(ast.slices.length, 0, opts)
   const total = ast.slices.reduce((s, x) => s + x.value, 0)
@@ -165,8 +167,8 @@ export function renderPie(ast: PieAst, opts: RenderOptions, m: Metrics): RenderM
     width,
     height,
     items,
-    alt: { sections: [{ title: 'Slices', ordered: false, items: rows.map((r) => `${r.label}: ${num(r.value)} (${pct(r.share)})`) }] },
-    summary: `Pie chart with ${plural(n, 'slice')}, total ${num(total)}`,
+    alt: { sections: [{ title: say('slicesTitle'), ordered: false, items: rows.map((r) => `${r.label}: ${num(r.value)} (${pct(r.share)})`) }] },
+    summary: say('pieSummary', { slices: count('sliceCount', n), total: num(total) }),
     nodes: n,
     edges: 0,
     fontSize: font,

@@ -181,6 +181,8 @@ export interface RenderOptions {
   maxEdges?: number
   /** Title from the component prop; wins over the title in the source. */
   title?: string
+  /** Words of the drawing and its text version; English where a key is absent. */
+  labels?: Readonly<Record<string, string | undefined>>
 }
 
 /** Metrics derived from `size`, `density` and `rounded`, shared by every renderer. */
