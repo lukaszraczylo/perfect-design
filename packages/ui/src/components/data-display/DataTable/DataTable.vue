@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { computed, getCurrentInstance, nextTick, onBeforeUpdate, provide, ref, useSlots, watch, watchPostEffect } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUpdate, provide, ref, useId, useSlots, watch, watchPostEffect } from 'vue'
 import { useDateLocale } from '../_shared/dateLocale'
 import { fillTemplate } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -58,12 +58,16 @@ const sort = defineModel<SortState | null>('sort', { default: null })
 const selected = defineModel<RowId[]>('selected', { default: () => [] })
 const page = defineModel<number>('page', { default: 1 })
 const activeKey = defineModel<RowId | null>('activeKey')
+const expanded = defineModel<RowId[]>('expanded', { default: () => [] })
+const hidden = defineModel<string[]>('hidden', { default: () => [] })
 
 defineSlots<{
   [K: `cell-${string}`]: (props: DataTableCellSlotProps<T>) => unknown
   [K: `header-${string}`]: (props: { column: DataTableColumn<T> }) => unknown
   cell?: (props: DataTableCellSlotProps<T>) => unknown
   empty?: () => unknown
+  /** Detail row under an expanded row. Providing it adds the toggle column. */
+  expanded?: (props: { row: T; index: number }) => unknown
   footer?: () => unknown
 }>()
 
@@ -120,14 +124,14 @@ function checkContract() {
     violation('DataTable', 'requires-totalRows', 'with `manualPagination` needs `totalRows`, the number of rows on the server, for the pager.')
   }
   // Selection stores row ids, so a missing or repeated id would select the wrong rows without any sign of it.
-  if (!props.selectable || !Array.isArray(props.rows)) return
+  if (!(props.selectable || slots.expanded) || !Array.isArray(props.rows)) return
   const seen = new Set<unknown>()
   props.rows.forEach((row, index) => {
     const raw = rawRowId(row, index)
     if (typeof raw !== 'string' && typeof raw !== 'number') {
-      violation('DataTable', 'requires-row-id', `with \`selectable\`, row ${index + 1} has no string or number id. Give rows an \`id\` or pass \`rowKey\` (a property name or a function).`)
+      violation('DataTable', 'requires-row-id', `with \`selectable\` or an \`expanded\` slot, row ${index + 1} has no string or number id. Give rows an \`id\` or pass \`rowKey\` (a property name or a function).`)
     }
-    if (seen.has(raw)) violation('DataTable', 'unique-row-ids', `with \`selectable\`, row ids must be unique, but "${String(raw)}" appears more than once: those rows would be selected together. Fix \`rowKey\`.`)
+    if (seen.has(raw)) violation('DataTable', 'unique-row-ids', `with \`selectable\` or an \`expanded\` slot, row ids must be unique, but "${String(raw)}" appears more than once: those rows would be selected or opened together. Fix \`rowKey\`.`)
     seen.add(raw)
   })
 }
@@ -135,6 +139,7 @@ useMountedCheck(checkContract, [() => props.rows, () => props.rows?.length, () =
 
 const safeRows = computed<T[]>(() => (Array.isArray(props.rows) ? props.rows : []))
 const safeColumns = computed(() => (Array.isArray(props.columns) ? props.columns : []))
+const shownColumns = computed(() => safeColumns.value.filter((c) => !hidden.value.includes(c.key)))
 
 const sortedRows = computed(() => {
   const s = props.manualSort ? null : sort.value
@@ -178,7 +183,7 @@ const range = computed(() => {
 
 const pageEntries = computed<Entry[]>(() => {
   const used = new Set<string>()
-  const cols = safeColumns.value
+  const cols = shownColumns.value
   const visible = props.manualPagination ? sortedRows.value : sortedRows.value.slice(range.value.start, range.value.end)
   return visible.map(({ row, index }) => {
     const id = rowId(row, index)
@@ -189,7 +194,7 @@ const pageEntries = computed<Entry[]>(() => {
   })
 })
 
-const colCount = computed(() => safeColumns.value.length + (props.selectable ? 1 : 0))
+const colCount = computed(() => shownColumns.value.length + (props.selectable ? 1 : 0) + (slots.expanded ? 1 : 0))
 const skeletonRows = computed(() => {
   const n = Math.floor(Number(props.loadingRows ?? (pageSizeN.value || 5)))
   return Array.from({ length: Number.isFinite(n) && n > 0 ? n : 5 }, (_, i) => i)
@@ -248,6 +253,13 @@ function toggleRow(entry: Entry, event: Event) {
     ? selected.value.filter((id) => id !== entry.id)
     : [...selected.value, entry.id]
   void resync(el, () => selectedSet.value.has(entry.id))
+}
+
+// ---- expansion
+const uid = useId()
+const expandedSet = computed(() => new Set(expanded.value))
+function toggleExpanded(entry: Entry) {
+  expanded.value = expandedSet.value.has(entry.id) ? expanded.value.filter((id) => id !== entry.id) : [...expanded.value, entry.id]
 }
 
 // ---- pager
@@ -374,8 +386,9 @@ function format(value: unknown): string {
 
 /** Name used by the row checkbox: the row-header cell when a column has `rowHeader`, else the row position. */
 function rowLabel(entry: Entry, position: number): string {
-  const header = entry.cells.find((c) => c.column.rowHeader)
-  const text = header ? format(header.value) : ''
+  // A hidden row header column still names its row.
+  const column = safeColumns.value.find((c) => c.rowHeader)
+  const text = column ? format(readValue(entry.row, column, column.key)) : ''
   return text && text !== props.nullText ? text : fillTemplate(labels.value.row, { row: String(range.value.start + position + 1) })
 }
 const PHYSICAL = { left: 'left', center: 'center', right: 'right', start: 'left', end: 'right' } as const
@@ -413,18 +426,23 @@ const rowApi: DataTableRowApi = {
   onClick: (entry, event) => onRowClick(entry as Entry, event),
   onKeydown: (entry, position, event) => onRowKeydown(entry as Entry, position, event),
   onToggle: (entry, event) => toggleRow(entry as Entry, event),
+  expandName: (entry, position) => fillTemplate(labels.value.rowDetails, { row: rowLabel(entry as Entry, position) }),
+  expandLabel: () => labels.value.detailsColumn,
+  detailId: (entry) => `${uid}-detail-${entry.index}`,
+  colCount: () => colCount.value,
+  onExpand: (entry) => toggleExpanded(entry as Entry),
 }
 // Rows are skipped when their props are equal, which misses parent values a slot captured without reactivity (a `v-for`
 // variable). Vue marks such slots as not stable (`_` other than 1): then every parent render re-renders every row.
 let revision = 0
 onBeforeUpdate(() => {
-  const stable = (slots as { _?: number })._ === 1 || !Object.keys(slots).some((name) => name === 'cell' || name.startsWith('cell-'))
+  const stable = (slots as { _?: number })._ === 1 || !Object.keys(slots).some((name) => name === 'cell' || name === 'expanded' || name.startsWith('cell-'))
   if (!stable) revision++
 })
 const rowRevision = () => revision
 
 // ---- cards layout: below `sm` the header row is hidden, so the same sort and select-all state is offered as visible controls
-const cardSortOptions = computed(() => safeColumns.value.filter((c) => c.sortable && hasText(c.header)).map((c) => ({ key: c.key, label: c.header })))
+const cardSortOptions = computed(() => shownColumns.value.filter((c) => c.sortable && hasText(c.header)).map((c) => ({ key: c.key, label: c.header })))
 const showCardControls = computed(() => props.layout === 'cards' && props.cardControls && (cardSortOptions.value.length > 0 || props.selectable))
 const rootClasses = computed(() => cn('w-full space-y-3', props.class))
 const checkboxClasses = tableCheckboxClasses
@@ -473,6 +491,9 @@ const rowClasses = computed(() =>
       <TableCaption v-if="caption" hidden>{{ caption }}</TableCaption>
       <TableHeader>
         <TableRow class="hover:bg-transparent">
+          <TableHead v-if="$slots.expanded" class="w-10">
+            <span class="sr-only">{{ labels.detailsColumn }}</span>
+          </TableHead>
           <TableHead v-if="selectable" class="w-10">
             <input
               ref="headerCheckbox"
@@ -486,7 +507,7 @@ const rowClasses = computed(() =>
             />
           </TableHead>
           <TableHead
-            v-for="column in safeColumns"
+            v-for="column in shownColumns"
             :key="column.key"
             :align="alignOf(column)"
             :class="column.class"
@@ -508,8 +529,9 @@ const rowClasses = computed(() =>
       <TableBody>
         <template v-if="loading">
           <TableRow v-for="n in skeletonRows" :key="`skeleton-${n}`" data-slot="data-table-skeleton-row">
+            <TableCell v-if="$slots.expanded" :label="labels.detailsColumn" :class="selectCellClasses"><div class="size-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
             <TableCell v-if="selectable" :label="labels.select" :class="selectCellClasses"><div class="h-4 w-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
-            <TableCell v-for="column in safeColumns" :key="column.key" :label="cellLabel(column)" :class="cn(column.class, cellExtra(column))">
+            <TableCell v-for="column in shownColumns" :key="column.key" :label="cellLabel(column)" :class="cn(column.class, cellExtra(column))">
               <div data-slot="data-table-skeleton" class="h-4 rounded bg-muted motion-safe:animate-pulse" />
             </TableCell>
           </TableRow>
@@ -524,6 +546,8 @@ const rowClasses = computed(() =>
             :entry="entry as never"
             :position="position"
             :selectable="selectable"
+            :expandable="!!$slots.expanded"
+            :expanded="expandedSet.has(entry.id)"
             :selected="selectedSet.has(entry.id)"
             :active="position === activeIndex"
             :tab-stop="navigable ? (position === tabStopIndex ? 0 : -1) : rowClickable ? 0 : undefined"

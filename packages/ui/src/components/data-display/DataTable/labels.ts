@@ -14,6 +14,10 @@ export interface DataTableLabels {
   row: string
   /** Card label of the checkbox cell. */
   select: string
+  /** Name of a row's expand button. `{row}` is the row header text. */
+  rowDetails: string
+  /** Name of the expand column. */
+  detailsColumn: string
   /** `{column}` is the column header. */
   sortedAscending: string
   sortedDescending: string
@@ -31,6 +35,8 @@ export const DATA_TABLE_LABELS: DataTableLabels = {
   selectRow: 'Select {row}',
   row: 'row {row}',
   select: 'Select',
+  rowDetails: 'Details for {row}',
+  detailsColumn: 'Details',
   sortedAscending: 'Sorted by {column}, ascending',
   sortedDescending: 'Sorted by {column}, descending',
   noMatchingColumns: 'No matching columns',

@@ -42,13 +42,15 @@ const doc: ComponentDoc = {
     { name: 'activeKey', type: 'string | number | null', description: 'v-model:activeKey: the id (from `rowKey`) of the active row, the one shown in a side panel. Binding it (even to `null`) turns on the active-row model: roving tabindex, arrow-key navigation, and `aria-current="true"` plus `data-active` on the active row. Detected from the binding itself (`activeKey`, `active-key`, `onUpdate:activeKey` or `onUpdate:active-key`), so a ref that starts `undefined` works. Unbound, the table behaves as before. A wrapper component that always forwards the binding turns navigation on for every use of the wrapper, even when its own prop is unset. The table scrolls the active row into view after a click or key press, or when a parent changes it while focus is inside the table; a parent-driven change with focus elsewhere never scrolls the page.' },
     { name: 'selectable', type: 'boolean', default: 'false', description: 'Adds a leading checkbox column.' },
     { name: 'selected', type: '(string | number)[]', default: '[]', description: 'v-model:selected: selected row ids. Controlled or uncontrolled.' },
+    { name: 'expanded', type: '(string | number)[]', default: '[]', description: 'v-model:expanded: ids (from `rowKey`) of the rows whose detail row is open. The toggle column shows only when the `expanded` slot is set.' },
+    { name: 'hidden', type: 'string[]', default: '[]', description: 'v-model:hidden: keys of the columns to leave out. A hidden `rowHeader` column still names its row. The table has no built-in column menu: bind your own control.' },
     { name: 'page', type: 'number', default: '1', description: 'v-model:page (1-based). Out-of-range values are clamped and `update:page` is emitted with the clamped value.' },
     { name: 'pageSize', type: 'number', description: 'Rows per page. Undefined, 0, negative, NaN or Infinity disable pagination; fractions are floored.' },
     { name: 'loading', type: 'boolean', default: 'false', description: 'Shows skeleton rows, sets aria-busy and hides data rows and the pager (with `manualPagination` the pager stays, disabled). `page` is not clamped while loading.' },
     { name: 'manualSort', type: 'boolean', default: 'false', description: 'The app sorts: header buttons write `v-model:sort`, `rows` keeps its order.' },
     { name: 'manualPagination', type: 'boolean', default: 'false', description: 'The app pages: `rows` is the current page and is not sliced. Needs `totalRows` once loading is done, and `pageSize` for the pager.' },
     { name: 'totalRows', type: 'number', description: 'Rows across all pages, with `manualPagination`.' },
-    { name: 'labels', type: 'Partial<DataTableLabels>', description: 'Built-in text: `pagination`, `summary` (`{from}`, `{to}`, `{total}`), `page` (`{page}`, `{pages}`), `previous`, `next`, `selectAllRows`, `selectRow` (`{row}`), `row` (`{row}`), `select`, `sortedAscending`, `sortedDescending` (`{column}`), `noMatchingColumns`. A `ConfigProvider` sets the same keys as `dataTable.<name>`. Counts are grouped for `locale` when one is set.' },
+    { name: 'labels', type: 'Partial<DataTableLabels>', description: 'Built-in text: `pagination`, `summary` (`{from}`, `{to}`, `{total}`), `page` (`{page}`, `{pages}`), `previous`, `next`, `selectAllRows`, `selectRow` (`{row}`), `row` (`{row}`), `select`, `sortedAscending`, `sortedDescending` (`{column}`), `noMatchingColumns`, `rowDetails` (`{row}`), `detailsColumn`. A `ConfigProvider` sets the same keys as `dataTable.<name>`. Counts are grouped for `locale` when one is set.' },
     { name: 'loadingRows', type: 'number', description: 'Number of skeleton rows. Defaults to the page size, else 5.' },
     { name: 'emptyText', type: 'string', default: "'No results'", description: 'Message when there are no rows (use the `empty` slot for rich content).' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for Date cells and pager counts. Falls back to `ConfigProvider`, then `en`, never the browser locale, so server and client agree.' },
@@ -80,12 +82,15 @@ const doc: ComponentDoc = {
     { name: 'cell-<key>', props: '{ row: T, value: unknown, column: DataTableColumn<T>, index: number }', description: 'Custom cell content for the column with that key. `index` is the position in the source `rows`.' },
     { name: 'cell', props: '{ row, value, column, index }', description: 'Fallback custom cell content for every column without a `cell-<key>` slot.' },
     { name: 'header-<key>', props: '{ column: DataTableColumn<T> }', description: 'Custom header label (rendered inside the sort button for sortable columns).' },
+    { name: 'expanded', props: '{ row: T, index: number }', description: 'Content of the detail row under an expanded row. Setting it adds a leading toggle column, and every row then needs a unique id.' },
     { name: 'empty', description: 'Replaces the empty-state message.' },
     { name: 'footer', description: 'Content of <tfoot>; provide your own <tr><td colspan>…</td></tr>.' },
   ],
   emits: [
     { name: 'update:sort', payload: '[value: SortState | null]', description: 'Sort changed by a header click or by the cards-layout sort select or direction button.' },
     { name: 'update:selected', payload: '[value: (string | number)[]]', description: 'Selection changed (row checkbox, header checkbox or the cards-layout "Select all").' },
+    { name: 'update:expanded', payload: '[value: (string | number)[]]', description: 'A detail row was opened or closed.' },
+    { name: 'update:hidden', payload: '[value: string[]]', description: 'Declared for `v-model:hidden`. The table itself does not change it.' },
     { name: 'update:page', payload: '[value: number]', description: 'Page changed by the pager or clamped into range.' },
     { name: 'update:activeKey', payload: '[value: string | number | null]', description: 'The active row changed by a click or by the arrow, Home or End keys.' },
     { name: 'row-activate', payload: '[row: T, key: string | number]', description: 'A row was activated by a click, Enter or Space while `activeKey` is bound. Open the detail panel here.' },
@@ -125,6 +130,33 @@ const doc: ComponentDoc = {
     },
   ],
   examples: [
+    {
+      title: 'Row details and hidden columns',
+      description: 'The `expanded` slot adds a toggle to each row. `v-model:hidden` lists the column keys to leave out. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }]
+const rows = [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }]
+const open = ref([1])
+const hidden = ref([])
+const toggleQuantity = () => { hidden.value = hidden.value.length ? [] : ['qty'] }`,
+      code: `<div class="space-y-3">
+  <Button variant="outline" size="sm" :aria-pressed="hidden.includes('qty')" @click="toggleQuantity">Hide quantity</Button>
+  <DataTable v-model:expanded="open" v-model:hidden="hidden" :columns="columns" :rows="rows" label="Sample items with notes">
+    <template #expanded="{ row }">{{ row.note }}</template>
+  </DataTable>
+</div>`,
+      state: () => {
+        const hidden = ref<string[]>([])
+        return {
+          columns: [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }],
+          rows: [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }],
+          open: ref([1]),
+          hidden,
+          toggleQuantity: () => {
+            hidden.value = hidden.value.length ? [] : ['qty']
+          },
+        }
+      },
+    },
     {
       title: 'Server sorting and paging',
       description: 'The app owns the order and the page: `rows` holds one page and `totalRows` the full count. Here a local function stands in for the request. Sample data.',
@@ -426,6 +458,7 @@ const long = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'plan', h
     'Native table semantics; sortable headers are buttons inside <th scope="col">. Only the sorted column carries `aria-sort` (ascending or descending); unsorted columns have no `aria-sort`. Focus stays on the header button after a sort, and a visually hidden `role="status"` announces "Sorted by Name, ascending".',
     'Mark the identifying column `rowHeader: true` so its cells are `<th scope="row">`.',
     'Loading sets aria-busy on the table.',
+    'With the `expanded` slot each row starts with a button named "Details for <row header text>" with `aria-expanded`, and `aria-controls` while its detail row is in the table. The detail row follows its row, so it is next in reading and Tab order. The button is 24px, 44px on coarse pointers.',
     'Selection checkboxes are labelled "Select all rows" (header, indeterminate when partially selected) and "Select <row header text>" (or "Select row n" without a row header column). They are 20px targets with 12px cell padding around them.',
     'The scroll container is a focusable `role="region"` named by `label` or `caption`, so a wide table scrolls with the arrow keys; `stickyHeader` pins the header inside a height-bounded container.',
     'The pager is a <nav aria-label="Pagination">; Previous/Next are disabled at the ends and the "Page n of m" text is a polite live region with tabular figures.',
@@ -441,13 +474,14 @@ const long = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'plan', h
     'Throws a ContractError when `columns` is empty, when a column has no non-empty `key`, when two columns share a `key`, or when a column has neither a `header` text nor a `header-<key>` slot.',
     'Throws a ContractError when `manualPagination` is set without `totalRows` after loading.',
     'Throws a ContractError when `rowKey` is neither a property name nor a function.',
-    'Throws a ContractError when `selectable` is set and a row has no string or number id, or two rows have the same id (they would be selected together). Without `selectable`, duplicate or missing ids are tolerated.',
+    'Throws a ContractError when `selectable` or an `expanded` slot is set and a row has no string or number id, or two rows have the same id (they would be selected together). Without `selectable`, duplicate or missing ids are tolerated.',
   ],
   llmNotes: [
     'Give `columns` stable unique `key`s and rows a unique `id` (or pass rowKey) when using selectable.',
     'Use v-model:sort / v-model:selected / v-model:page; do not mutate props.',
     'Use `cell-<key>` slots for badges/actions; put buttons inside cells (clicks on them do not trigger row-click).',
     'Always set `caption` or `label`.',
+    'For order lines or log details use the `expanded` slot with `v-model:expanded`; never add your own `tr`. Hide columns with `v-model:hidden` (column keys), not by rebuilding `columns`.',
     'Look props: `density` padding, `size` text, `variant` rules and header band, `striped`, `bordered`; `layout="cards"` for phones: below 640px it shows its own "Sort by" select, direction button and "Select all" checkbox (same `v-model:sort` / `v-model:selected` state as the header; relabel with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel`, `selectAllLabel`; hide with `:card-controls="false"`).',
     'Bind `v-model:activeKey` and listen to `row-activate` for a directory-and-detail layout; give the panel (a `Sheet`) the row found by the key. Keep `rowKey` stable so the active row survives sorting.',
     'For server data set `manual-sort` and `manual-pagination` with `total-rows` and `page-size`; fetch on `update:sort` and `update:page`, reset `page` to 1 when the sort changes, and set `loading` while the request runs.',

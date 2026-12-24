@@ -1,5 +1,8 @@
 import { defineComponent, h, renderSlot, type PropType, type Slots } from 'vue'
 import { cn } from '../../../lib/cn'
+import { faChevronDown, faChevronRight } from '../../../lib/icons'
+import { focusRing } from '../../../lib/styles'
+import Icon from '../../primitives/Icon/Icon.vue'
 import TableCell from '../Table/TableCell.vue'
 import TableHead from '../Table/TableHead.vue'
 import TableRow from '../Table/TableRow.vue'
@@ -28,6 +31,11 @@ export interface DataTableRowApi {
   onClick: (entry: DataTableEntry, event: MouseEvent) => void
   onKeydown: (entry: DataTableEntry, position: number, event: KeyboardEvent) => void
   onToggle: (entry: DataTableEntry, event: Event) => void
+  expandName: (entry: DataTableEntry, position: number) => string
+  expandLabel: () => string
+  detailId: (entry: DataTableEntry) => string
+  colCount: () => number
+  onExpand: (entry: DataTableEntry) => void
 }
 
 /**
@@ -42,6 +50,8 @@ export default defineComponent({
     position: { type: Number, required: true },
     selectable: Boolean,
     selected: Boolean,
+    expandable: Boolean,
+    expanded: Boolean,
     active: Boolean,
     tabStop: { type: Number, default: undefined },
     rowClass: { type: String, default: undefined },
@@ -72,7 +82,23 @@ export default defineComponent({
         })
         cells.unshift(h(TableCell, { key: '__select', label: api.selectLabel(), class: api.selectCellClass() }, { default: () => [box] }))
       }
-      return h(
+      if (props.expandable) {
+        const toggle = h(
+          'button',
+          {
+            type: 'button',
+            'data-slot': 'data-table-expand',
+            'aria-label': api.expandName(entry, position),
+            'aria-expanded': props.expanded ? 'true' : 'false',
+            'aria-controls': props.expanded ? api.detailId(entry) : undefined,
+            class: cn('inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground pointer-coarse:size-11', focusRing),
+            onClick: () => api.onExpand(entry),
+          },
+          [h(Icon, { icon: props.expanded ? faChevronDown : faChevronRight, class: cn('size-3', !props.expanded && 'rtl:rotate-180') })],
+        )
+        cells.unshift(h(TableCell, { key: '__expand', label: api.expandLabel(), class: api.selectCellClass() }, { default: () => [toggle] }))
+      }
+      const main = h(
         TableRow,
         {
           'data-slot': 'data-table-row',
@@ -86,6 +112,19 @@ export default defineComponent({
         },
         { default: () => cells },
       )
+      if (!props.expandable) return main
+      const detail = props.expanded
+        ? h(
+            TableRow,
+            { id: api.detailId(entry), 'data-slot': 'data-table-detail' },
+            {
+              default: () => [
+                h(TableCell, { colspan: api.colCount() }, { default: () => [renderSlot(slotFns, 'expanded', { row: entry.row, index: entry.index })] }),
+              ],
+            },
+          )
+        : null
+      return [main, detail]
     }
   },
 })
