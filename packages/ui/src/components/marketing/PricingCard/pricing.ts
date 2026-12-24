@@ -1,3 +1,5 @@
+import { formatNumber } from '../../typography/FormattedNumber/format'
+import { formatPrice, resolvePriceLocale } from '../../typography/Price/format'
 /** Price helpers shared by PricingCard, PricingGrid and PricingTable. Internal (not exported from the barrel). */
 
 export type PricingAmount = string | number
@@ -38,4 +40,11 @@ export function resolvePrice(source: PricingSource, billing: PricingBilling): Re
     return { amount: source.yearlyPrice, period: source.yearlyPeriod || source.period || undefined, yearly: true }
   }
   return { amount: hasAmount(source.price) ? source.price : undefined, period: source.period || undefined, yearly: false }
+}
+
+/** A numeric price formatted when `currency` or `locale` is set; text and unconfigured numbers stay as given. */
+export function formatAmount(amount: string | number | undefined, currency: string | undefined, locale: string | undefined, fallbackLocale: string | undefined): string | number | undefined {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || !(currency || locale)) return amount
+  if (currency) return formatPrice(amount, { currency, locale: locale ?? fallbackLocale })
+  return formatNumber(amount, { locale: resolvePriceLocale(locale) })
 }

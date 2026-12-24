@@ -46,6 +46,8 @@ const doc: ComponentDoc = {
     { name: 'excludedLabel', type: 'string', default: "'Not included'", description: 'Screen-reader text for a cross.' },
     { name: 'unavailableLabel', type: 'string', default: "'Not available'", description: 'Screen-reader text for an empty cell.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last onto the root (toggle + table).' },
+    { name: 'currency', type: 'string', description: 'ISO 4217 code. A numeric price is then formatted as money; text prices stay as written.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 tag for numeric prices. With `currency` it falls back to the ConfigProvider locale, else `en-US`. Without both, numbers print as given.' },
   ],
   slots: [
     { name: 'cta', description: 'Call to action under each plan price.', props: "{ plan: PricingTablePlan, index: number, billing: 'monthly' | 'yearly' }" },
@@ -114,6 +116,11 @@ const rows = [{ label: 'Projects', values: ['1', '10'] }, { label: 'SSO', values
       code: `<PricingTable caption="Plan comparison with sticky first column" class="max-w-md" :plans="plans" :rows="rows" />`,
       state: () => ({ plans: plans(), rows: rows() }),
     },
+    {
+      title: 'Numeric prices with currency',
+      description: 'Sample prices in a sample currency. `currency` and `locale` format numeric prices.',
+      code: `<PricingTable caption="Sample plan comparison" currency="EUR" locale="de-DE" :plans="[{ name: 'Sample plan A', price: 10 }, { name: 'Sample plan B', price: 1200 }]" :rows="[{ label: 'Sample feature', values: [true, true] }]" />`,
+    },
   ],
   requires: [
     'Throws a ContractError when the table has no name: set `caption`, `aria-label` or `aria-labelledby` (the last two land on the table region, not the wrapper).',
@@ -136,6 +143,7 @@ const rows = [{ label: 'Projects', values: ['1', '10'] }, { label: 'SSO', values
     'Mark at most one plan `highlighted` with a `badge`.',
     'Put one Button per plan in `cta`; the default variant only on the highlighted plan.',
     'Use PricingTable for 5+ features compared across plans; use PricingGrid for a short checklist per plan.',
+    'Pass `currency` (and `locale`) with numeric prices; leave both out for pre-formatted text.',
   ],
 }
 export default doc

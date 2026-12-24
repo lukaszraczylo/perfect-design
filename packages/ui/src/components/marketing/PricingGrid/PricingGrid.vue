@@ -30,6 +30,10 @@ export interface PricingGridProps extends BaseProps {
   yearlyLabel?: string
   /** Accessible name of the billing toggle. */
   billingLabel?: string
+  /** ISO 4217 code for every generated card (a plan's own `currency` wins). */
+  currency?: string
+  /** BCP 47 tag for every generated card (a plan's own `locale` wins). */
+  locale?: string
   /** PricingCard variant for generated cards (a plan's own `variant` wins). */
   variant?: PricingCardVariant
   /** PricingCard `size` for generated cards (a plan's own `size` wins). Exposed as `data-size`. */
@@ -110,7 +114,7 @@ const asList = computed(() => !slots.default && list.value.length > 0)
     <component :is="asList ? 'ul' : 'div'" data-slot="pricing-grid-items" :role="asList ? 'list' : undefined" :class="cn(gridClasses, 'w-full')">
       <slot :billing="billing">
         <li v-for="(plan, i) in list" :key="`${i}-${plan.name}`" data-slot="pricing-grid-item">
-          <PricingCard :variant="variant" :size="size" :shape="shape" v-bind="plan" :billing="billing" class="h-full">
+          <PricingCard :variant="variant" :size="size" :shape="shape" :currency="currency" :locale="locale" v-bind="plan" :billing="billing" class="h-full">
             <template v-if="slots.cta" #cta><slot name="cta" :plan="plan" :index="i" :billing="billing" /></template>
           </PricingCard>
         </li>
@@ -131,7 +135,7 @@ const asList = computed(() => !slots.default && list.value.length > 0)
   >
     <slot :billing="billing">
       <li v-for="(plan, i) in list" :key="`${i}-${plan.name}`" data-slot="pricing-grid-item">
-        <PricingCard :variant="variant" :size="size" :shape="shape" v-bind="plan" :billing="billing" class="h-full">
+        <PricingCard :variant="variant" :size="size" :shape="shape" :currency="currency" :locale="locale" v-bind="plan" :billing="billing" class="h-full">
           <template v-if="slots.cta" #cta><slot name="cta" :plan="plan" :index="i" :billing="billing" /></template>
         </PricingCard>
       </li>

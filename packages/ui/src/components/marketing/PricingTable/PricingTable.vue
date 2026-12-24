@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, useAttrs, useSlots } from 'vue'
 import { requireOneOf, requireText } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig } from '../../layout/ConfigProvider/config'
 import Badge from '../../primitives/Badge/Badge.vue'
 import ComparisonTable from '../ComparisonTable/ComparisonTable.vue'
 import type {
@@ -12,7 +13,7 @@ import type {
   ComparisonValue,
 } from '../ComparisonTable/ComparisonTable.vue'
 import type { ComparisonTableSize, ComparisonTableVariant } from '../ComparisonTable/variants'
-import { hasAmount, resolvePrice, type PricingBilling } from '../PricingCard/pricing'
+import { formatAmount, hasAmount, resolvePrice, type PricingBilling } from '../PricingCard/pricing'
 import BillingToggle from '../PricingGrid/BillingToggle.vue'
 import { useBillingContract, useBillingState } from '../PricingGrid/billing'
 import { pricingTableVariants } from './variants'
@@ -21,9 +22,13 @@ export interface PricingTablePlan {
   /** Stable key (defaults to the index). */
   id?: string
   name: string
-  /** Monthly (default) price, pre-formatted ("Free", "Custom" or your own currency format). */
+  /** Monthly (default) price: text ("Free", "Custom") or a number, formatted when `currency` or `locale` is set. */
   price?: string | number
   period?: string
+  /** Overrides the table `currency` for this plan. */
+  currency?: string
+  /** Overrides the table `locale` for this plan. */
+  locale?: string
   /** Price shown while billing is `yearly`; plans without it keep `price`. */
   yearlyPrice?: string | number
   /** Period after the yearly price; falls back to `period`. */
@@ -49,6 +54,10 @@ export interface PricingTableProps extends BaseProps {
   monthlyLabel?: string
   yearlyLabel?: string
   billingLabel?: string
+  /** ISO 4217 code. When set, a numeric plan price is formatted as money in this currency. */
+  currency?: string
+  /** BCP 47 tag for numeric prices. With `currency` it falls back to `ConfigProvider`, then `en-US`. */
+  locale?: string
   /** Table surface style (see ComparisonTable). */
   variant?: ComparisonTableVariant
   size?: ComparisonTableSize
@@ -87,6 +96,7 @@ const props = withDefaults(defineProps<PricingTableProps>(), {
 defineOptions({ inheritAttrs: false })
 const emit = defineEmits<{ 'update:billing': [value: PricingBilling] }>()
 const slots = useSlots()
+const config = useConfig()
 const attrs = useAttrs()
 
 defineSlots<{
@@ -169,7 +179,7 @@ onMounted(async () => {
             :data-billing="prices[index].yearly ? 'yearly' : 'monthly'"
             class="flex flex-wrap items-baseline justify-center gap-1"
           >
-            <span data-slot="pricing-table-amount" class="text-2xl font-bold tracking-tight">{{ prices[index].amount }}</span>
+            <span data-slot="pricing-table-amount" class="text-2xl font-bold tracking-tight">{{ formatAmount(prices[index].amount, plans[index].currency ?? currency, plans[index].locale ?? locale, config.locale) }}</span>
             <span v-if="prices[index].period" data-slot="pricing-table-period" class="text-xs font-normal text-muted-foreground">{{ prices[index].period }}</span>
           </span>
           <span v-if="prices[index].yearly && plans[index].yearlyNote" data-slot="pricing-table-note" class="text-xs font-normal text-muted-foreground">{{ plans[index].yearlyNote }}</span>

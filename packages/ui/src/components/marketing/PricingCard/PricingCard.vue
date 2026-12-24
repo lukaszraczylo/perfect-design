@@ -4,9 +4,10 @@ import { requireText, violation } from '../../../lib/contract'
 import { faCheck, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig } from '../../layout/ConfigProvider/config'
 import Badge from '../../primitives/Badge/Badge.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { hasAmount, normalizeBilling, resolvePrice, type PricingBilling } from './pricing'
+import { formatAmount, hasAmount, normalizeBilling, resolvePrice, type PricingBilling } from './pricing'
 import {
   pricingCardAmountVariants,
   pricingCardFeaturesVariants,
@@ -23,8 +24,12 @@ export type PricingFeature = string | { label: string; included?: boolean }
 
 export interface PricingCardProps extends BaseProps {
   name?: string
-  /** Number or text ("Free", "Custom"). Numbers are shown as-is; format currency yourself. This is the monthly (default) price. */
+  /** Number or text ("Free", "Custom"). Numbers are shown as-is unless `currency` or `locale` is set. This is the monthly (default) price. */
   price?: string | number
+  /** ISO 4217 code. When set, a numeric price is formatted as money in this currency. */
+  currency?: string
+  /** BCP 47 tag for numeric prices. With `currency` it falls back to `ConfigProvider`, then `en-US`. */
+  locale?: string
   /** Billing period shown after the price, e.g. "/month". */
   period?: string
   /** Price shown instead of `price` while `billing` is `yearly`. Plans without it keep `price` in both modes. */
@@ -64,6 +69,7 @@ const props = withDefaults(defineProps<PricingCardProps>(), {
 })
 
 const slots = useSlots()
+const config = useConfig()
 
 defineSlots<{
   name?: () => unknown
@@ -114,7 +120,7 @@ const classes = computed(() => cn(pricingCardVariants({ variant: variant.value, 
     </div>
     <div v-if="hasPrice || $slots.price" data-slot="pricing-card-price" :data-billing="resolved.yearly ? 'yearly' : 'monthly'" class="flex flex-wrap items-baseline gap-1">
       <slot name="price" :price="resolved.amount" :period="resolved.period" :billing="billing" :yearly="resolved.yearly">
-        <span data-slot="pricing-card-amount" :class="pricingCardAmountVariants({ variant, size })">{{ resolved.amount }}</span>
+        <span data-slot="pricing-card-amount" :class="pricingCardAmountVariants({ variant, size })">{{ formatAmount(resolved.amount, currency, locale, config.locale) }}</span>
         <span v-if="resolved.period" data-slot="pricing-card-period" class="text-sm text-muted-foreground">{{ resolved.period }}</span>
         <span v-if="resolved.yearly && yearlyNote" data-slot="pricing-card-note" class="basis-full text-xs text-muted-foreground">{{ yearlyNote }}</span>
       </slot>

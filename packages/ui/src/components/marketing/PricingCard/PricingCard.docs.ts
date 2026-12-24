@@ -36,6 +36,8 @@ const doc: ComponentDoc = {
     { name: 'level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '3', description: 'Heading level of the plan name.' },
     { name: 'excludedLabel', type: 'string', default: "'Not included'", description: 'Screen-reader text for excluded features (localise here).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'currency', type: 'string', description: 'ISO 4217 code. A numeric price is then formatted as money; text prices stay as written.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 tag for numeric prices. With `currency` it falls back to the ConfigProvider locale, else `en-US`. Without both, numbers print as given.' },
   ],
   slots: [
     { name: 'name', description: 'Replaces the plan name text.' },
@@ -87,6 +89,11 @@ const doc: ComponentDoc = {
   <template #price="{ price, yearly }"><span class="text-3xl font-bold">{{ price }}</span><span v-if="yearly" class="text-xs text-muted-foreground">billed yearly</span></template>
 </PricingCard>`,
     },
+    {
+      title: 'Numeric price with currency and locale',
+      description: 'Sample prices in a sample currency. `currency` and `locale` format numeric prices.',
+      code: `<PricingCard name="Sample plan A" :price="1200" currency="EUR" locale="de-DE" period="/month" />`,
+    },
   ],
   requires: [
     'Throws a ContractError when `name` is empty and the `name` slot is not used.',
@@ -106,6 +113,7 @@ const doc: ComponentDoc = {
     'For monthly/yearly pricing set `price` + `yearlyPrice` on each plan and let PricingGrid/PricingTable own the `billing` state; do not set `billing` on cards inside a grid.',
     'Use `outline` on coloured backgrounds, `compact` for 4+ plans or narrow columns, `minimal` only on plain backgrounds.',
     'Free/Custom plans: omit `yearlyPrice` so they stay unchanged.',
+    'Pass `currency` (and `locale`) with numeric prices; leave both out for pre-formatted text.',
   ],
   replaces: ['hand-rolled PricingCard markup in app code'],
 }

@@ -29,6 +29,8 @@ const doc: ComponentDoc = {
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'PricingCard `size` for generated cards (a plan\'s own `size` wins). Exposed as `data-size`.' },
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: 'PricingCard `shape` for generated cards (a plan\'s own `shape` wins). Exposed as `data-shape`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; lands on the root (the wrapper when the toggle is visible).' },
+    { name: 'currency', type: 'string', description: 'ISO 4217 code for every generated card. A plan\'s own `currency` wins.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 tag for every generated card. A plan\'s own `locale` wins.' },
   ],
   slots: [
     { name: 'default', description: 'Custom cards; replaces `plans` rendering. Receives the active billing so you can pass it to your cards.', props: "{ billing: 'monthly' | 'yearly' }" },
@@ -89,6 +91,11 @@ const doc: ComponentDoc = {
       code: `<PricingGrid variant="outline" :plans="plans" />`,
       state: () => ({ plans: plans() }),
     },
+    {
+      title: 'Numeric prices in one currency',
+      description: 'Sample prices in a sample currency. `currency` and `locale` format numeric prices.',
+      code: `<PricingGrid currency="EUR" locale="de-DE" :columns="2" :plans="[{ name: 'Sample plan A', price: 10 }, { name: 'Sample plan B', price: 1200 }]" />`,
+    },
   ],
   requires: [
     'Throws a ContractError when `plans` is empty and no cards are placed in the default slot.',
@@ -110,6 +117,7 @@ const doc: ComponentDoc = {
     'For monthly/yearly pricing add `yearlyPrice` to paid plans; the toggle appears by itself. Use `v-model:billing` only if something else on the page needs the value.',
     'Do not pass `billing` inside `plans`; the grid owns it.',
     'With custom default-slot cards use the slot prop `billing` to pass the period to your PricingCards; do not add role="listitem" to them.',
+    'Pass `currency` (and `locale`) with numeric prices; leave both out for pre-formatted text.',
   ],
   replaces: ['hand-rolled PricingGrid markup in app code'],
 }
