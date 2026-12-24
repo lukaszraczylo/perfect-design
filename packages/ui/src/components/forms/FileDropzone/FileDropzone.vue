@@ -5,6 +5,8 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
+import Progress from '../../primitives/Progress/Progress.vue'
+import { formatFileSize } from '../PromptAttachments/size'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatLabel } from '../Field/format-label'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -19,6 +21,14 @@ export type FileRejectReason = 'type' | 'size' | 'count'
 export interface FileRejection {
   file: File
   reason: FileRejectReason
+}
+
+export interface FileUploadState {
+  status?: 'pending' | 'uploading' | 'done' | 'error'
+  /** Percent from 0 to 100 while uploading; `null` or unset shows a busy bar. */
+  progress?: number | null
+  /** Text shown under a file with status `error`. */
+  error?: string
 }
 
 export interface FileDropzoneProps {
@@ -39,6 +49,8 @@ export interface FileDropzoneProps {
   name?: string
   /** Show the list of accepted files with remove buttons. */
   showFiles?: boolean
+  /** Upload state of a listed file: a status line, a progress bar while `uploading` and an error text. */
+  fileState?: (file: File) => FileUploadState | null | undefined
   /**
    * Extra accessible name prefix, rendered as visually hidden text inside the dropzone so the visible
    * prompt stays part of the name (WCAG 2.5.3). A surrounding `Field` label is added to the name too.
@@ -85,6 +97,12 @@ const labels = useConfigLabels('fileDropzone', {
   accepts: 'Accepts {types}',
   upTo: 'Up to {size}',
   maxFiles: 'Max {count} files',
+  pending: 'Waiting',
+  uploading: 'Uploading',
+  done: 'Uploaded',
+  failed: 'Upload failed',
+  progress: 'Uploading {name}',
+  status: '{name}: {status}',
 })
 
 const initial = [...(props.modelValue ?? [])]
@@ -164,6 +182,8 @@ function oneDecimal(n: number): string {
 }
 
 function formatSize(bytes: number): string {
+  // A locale also picks its unit symbols.
+  if (config.value.locale) return formatFileSize(bytes, config.value.locale)
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${oneDecimal(bytes / 1024)} KB`
   if (bytes < 1024 * 1024 * 1024) return `${oneDecimal(bytes / 1024 / 1024)} MB`
@@ -252,6 +272,23 @@ function onDrop(e: DragEvent) {
   addFiles(Array.from(e.dataTransfer?.files ?? []))
 }
 
+const STATE_LABELS = { pending: 'pending', uploading: 'uploading', done: 'done', error: 'failed' } as const
+const rows = computed(() =>
+  files.value.map((file) => {
+    const state = props.fileState?.(file)
+    const status = state?.status && state.status in STATE_LABELS ? state.status : undefined
+    return { file, status, progress: state?.progress, error: state?.error, statusText: status ? labels.value[STATE_LABELS[status]] : '' }
+  }),
+)
+watch(
+  () => rows.value.map((r) => [r.file, r.status] as const),
+  (next, previous) => {
+    const before = new Map(previous)
+    const changed = rows.value.filter((r) => r.status && before.has(r.file) && before.get(r.file) !== r.status)
+    if (changed.length) statusMessage.value = changed.map((r) => formatLabel(labels.value.status, { name: r.file.name, status: r.statusText })).join('. ')
+  },
+)
+
 const hasError = computed(() => !!errorMessage.value)
 const invalid = computed(() => control.invalid.value || hasError.value)
 const attrs = useAttrs()
@@ -337,12 +374,19 @@ const areaClasses = computed(() =>
     </p>
     <ul v-if="showFiles && files.length" data-slot="file-dropzone-list" class="flex flex-col gap-1">
       <li
-        v-for="(file, i) in files"
+        v-for="({ file, status, statusText, progress, error }, i) in rows"
         :key="`${file.name}-${file.size}-${file.lastModified}-${i}`"
         data-slot="file-dropzone-item"
+        :data-status="status"
         class="flex min-w-0 items-center justify-between gap-2 rounded-md border bg-card px-3 py-1.5 text-sm"
       >
-        <span class="min-w-0 flex-1 truncate" :title="file.name">{{ file.name }}</span>
+        <span v-if="status" class="grid min-w-0 flex-1 gap-0.5">
+          <span class="truncate" :title="file.name">{{ file.name }}</span>
+          <span data-slot="file-dropzone-file-status" :class="cn('text-xs', status === 'error' ? 'text-destructive' : 'text-muted-foreground')">{{ statusText }}</span>
+          <span v-if="status === 'error' && error" data-slot="file-dropzone-file-error" class="text-xs break-words text-destructive">{{ error }}</span>
+          <Progress v-if="status === 'uploading'" size="xs" :model-value="progress ?? null" :label="formatLabel(labels.progress, { name: file.name })" />
+        </span>
+        <span v-else class="min-w-0 flex-1 truncate" :title="file.name">{{ file.name }}</span>
         <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{ formatSize(file.size) }}</span>
         <button
           type="button"

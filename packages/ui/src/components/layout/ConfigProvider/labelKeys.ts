@@ -39,7 +39,7 @@ export const CONFIG_LABEL_KEYS = {
   editable: ['saving', 'saveFailed', 'invalid'],
   featureCard: ['readAbout', 'readMore', 'externalHint'],
   errorSummary: ['title'],
-  fileDropzone: ['prompt', 'dragging', 'remove', 'added', 'addedMany', 'removed', 'typeNotAllowed', 'tooLarge', 'onlyOne', 'atMost', 'accepts', 'upTo', 'maxFiles'],
+  fileDropzone: ['prompt', 'dragging', 'remove', 'added', 'addedMany', 'removed', 'typeNotAllowed', 'tooLarge', 'onlyOne', 'atMost', 'accepts', 'upTo', 'maxFiles', 'pending', 'uploading', 'done', 'failed', 'progress', 'status'],
   filterBar: ['group', 'add', 'clear', 'field', 'operator', 'value', 'apply', 'cancel', 'remove', 'yes', 'no', 'choose', 'valueRequired', 'added', 'removed', 'cleared'],
   'filterBar.operators': ['eq', 'neq', 'contains', 'not_contains', 'starts', 'ends', 'gt', 'gte', 'lt', 'lte', 'before', 'after', 'in', 'nin'],
   flowCanvas: ['canvas', 'toolbar', 'zoomOut', 'zoomIn', 'fit', 'autoLayout', 'undo', 'redo', 'delete', 'selectArea', 'empty', 'showList', 'hideList', 'listName', 'nodesHeading', 'connectionsHeading', 'listCut', 'listNode', 'edge', 'edgeLabelled', 'help', 'helpReadonly', 'selectedAll', 'selectedNodes', 'moveStep', 'movedTo', 'moved', 'nothingToArrange', 'arranged', 'topToBottom', 'bottomToTop', 'leftToRight', 'rightToLeft', 'nothingSelected', 'deletedNode', 'deletedNodes', 'deletedConnections', 'nothingToUndo', 'nothingToRedo', 'undone', 'redone', 'connectStep', 'connected', 'cancelled', 'connectByClick', 'connectByKeys', 'target', 'chooseTarget', 'noTargets', 'nodeGone', 'selfConnection', 'noSourcePort', 'noTargetPort', 'nodes*', 'connections*', 'skipped*'],
