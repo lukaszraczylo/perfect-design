@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
     { name: 'sticky', type: 'boolean', default: 'false', description: 'Stick to the top of the viewport (`position: sticky`).' },
     { name: 'bordered', type: 'boolean', default: 'true', description: 'Bottom border.' },
     { name: 'mobileOpen', type: 'boolean', description: 'Mobile menu open state (v-model:mobileOpen).' },
-    { name: 'mobileVariant', type: "'dropdown' | 'sheet'", default: "'dropdown'", description: 'Presentation of the mobile panel.' },
+    { name: 'mobileVariant', type: "'dropdown' | 'sheet'", default: "'dropdown'", description: 'Presentation of the mobile panel. The sheet renders at the end of `body`.' },
     { name: 'navLabel', type: 'string', default: "'Main'", description: 'aria-label of the desktop nav landmark. Use a different value for each header on a page.' },
     { name: 'menuLabel', type: 'string', default: "'Menu'", description: 'Accessible name of the mobile menu button. Constant; aria-expanded carries the open state.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
@@ -76,7 +76,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `nav` slot is given without a `mobile` slot, because the nav is hidden below `md` and its links would be unreachable.',
     'Throws a ContractError when `menuLabel` is blank while a `mobile` slot is given, or `navLabel` is blank while a `nav` slot is given.',
   ],
-  llmNotes: ['Always provide the `mobile` slot when you give a `nav` slot (it throws otherwise).', 'Do not render the same links twice in nav and mobile without keeping them in sync.', 'Use `sticky`, not custom position classes.'],
+  llmNotes: ['Always provide the `mobile` slot when you give a `nav` slot (it throws otherwise).', 'Do not render the same links twice in nav and mobile without keeping them in sync.', 'Use `sticky`, not custom position classes.', 'The `sheet` panel is teleported to `body`: theme it from `<html>`, not from an ancestor of the header.'],
   replaces: ['hand-rolled AppHeader markup in app code'],
 }
 export default doc

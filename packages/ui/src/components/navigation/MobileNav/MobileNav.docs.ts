@@ -16,6 +16,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', default: "'Navigation'", description: 'Accessible name of the panel.' },
     { name: 'closeOnNavigate', type: 'boolean', default: 'true', description: 'Close when a link or [data-mobile-nav-close] inside is clicked.' },
     { name: 'id', type: 'string', description: 'Panel id (target of aria-controls on the toggle).' },
+    { name: 'teleport', type: 'boolean', default: 'false', description: 'Render the `sheet` variant at the end of `body`, so a transformed, filtered or stacked parent cannot clip or cover it. AppHeader sets it for its sheet.' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the panel.' },
   ],
   slots: [{ name: 'default', description: 'Panel content (links).', props: '{ close: () => void }' }],
@@ -53,6 +54,18 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ open: ref(true) }),
     },
+    {
+      title: 'Sheet inside a filtered container',
+      description: '`teleport` moves the sheet to `body`, so the blur on the container does not shrink it.',
+      script: `const open = ref(false)`,
+      code: `<div class="rounded-lg border p-3 backdrop-filter" @click.prevent>
+  <Button variant="outline" @click="open = true">Open teleported menu</Button>
+  <MobileNav v-model:open="open" variant="sheet" teleport label="Teleported sample menu">
+    <NavLink href="/components" variant="pill">Components</NavLink>
+  </MobileNav>
+</div>`,
+      state: () => ({ open: ref(false) }),
+    },
   ],
   a11y: [
     'Escape closes; focus moves to the first focusable element on open and returns to the opener on close. A panel that renders already open does not take focus on load.',
@@ -66,7 +79,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `label` is blank, because every panel needs its own name.',
     'Throws a ContractError when nothing can open the panel: neither `v-model:open` (`open`) nor `default-open` is set.',
   ],
-  llmNotes: ['Use inside AppHeader via its `mobile` slot instead of wiring the toggle yourself.', 'The dropdown variant needs a positioned ancestor (relative/sticky).', 'Hide the opener above the desktop breakpoint with `md:hidden`.'],
+  llmNotes: ['Use inside AppHeader via its `mobile` slot instead of wiring the toggle yourself.', 'The dropdown variant needs a positioned ancestor (relative/sticky).', 'Hide the opener above the desktop breakpoint with `md:hidden`.', 'Set `teleport` on a sheet that sits inside a sticky, blurred or transformed parent.'],
   replaces: ['hand-rolled MobileNav markup in app code'],
 }
 export default doc

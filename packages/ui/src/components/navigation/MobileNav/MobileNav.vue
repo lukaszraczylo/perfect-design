@@ -16,6 +16,8 @@ export interface MobileNavProps extends BaseProps {
   label?: string
   /** Close when a link (`a[href]`) or `[data-mobile-nav-close]` element inside is clicked. */
   closeOnNavigate?: boolean
+  /** Render the `sheet` variant at the end of `body`, out of the parent's stacking and containing blocks. */
+  teleport?: boolean
   id?: string
 }
 
@@ -45,6 +47,9 @@ const isOpen = computed(() => inner.value)
 const isSheet = computed(() => props.variant === 'sheet')
 
 const panel = ref<HTMLElement | null>(null)
+// Off until mounted, so the server output and the first client render stay in place.
+const mounted = ref(false)
+const teleported = computed(() => mounted.value && props.teleport && isSheet.value)
 let previouslyFocused: HTMLElement | null = null
 
 function setOpen(next: boolean) {
@@ -122,11 +127,20 @@ function onPanelClick(e: MouseEvent) {
 
 // A panel that renders already open (defaultOpen / initial v-model) must not steal focus on page load,
 // so focus only moves on a later open and returns on close.
-onMounted(() => {
+onMounted(async () => {
+  mounted.value = true
   if (isOpen.value) {
     document.addEventListener('keydown', onKeydown)
-    if (isSheet.value) lockPage()
+    await nextTick()
+    if (isOpen.value && isSheet.value) lockPage()
   }
+})
+// Moving the panel changes which elements are outside it.
+watch(teleported, async () => {
+  if (!restoreModal) return
+  unlockPage()
+  await nextTick()
+  if (isOpen.value && isSheet.value) lockPage()
 })
 watch(
   isOpen,
@@ -153,7 +167,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <template v-if="isOpen">
+  <Teleport v-if="isOpen" to="body" :disabled="!teleported">
     <div v-if="isSheet" data-slot="mobile-nav-overlay" aria-hidden="true" class="fixed inset-0 z-(--z-overlay) bg-scrim animate-ds-fade-in motion-reduce:animate-none" @click="close" />
     <div
       :id="id"
@@ -179,5 +193,5 @@ onBeforeUnmount(() => {
     >
       <slot :close="close" />
     </div>
-  </template>
+  </Teleport>
 </template>

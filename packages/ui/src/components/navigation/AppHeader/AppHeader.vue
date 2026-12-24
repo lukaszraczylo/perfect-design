@@ -102,7 +102,7 @@ onBeforeUnmount(() => wide?.removeEventListener?.('change', onWide))
         <Icon :icon="open ? faXmark : faBars" />
       </Button>
     </div>
-    <MobileNav v-if="$slots.mobile" :id="panelId" v-model:open="open" :variant="mobileVariant" class="md:hidden">
+    <MobileNav v-if="$slots.mobile" :id="panelId" v-model:open="open" :variant="mobileVariant" teleport class="md:hidden">
       <template #default="{ close }"><slot name="mobile" :close="close" /></template>
     </MobileNav>
   </header>
