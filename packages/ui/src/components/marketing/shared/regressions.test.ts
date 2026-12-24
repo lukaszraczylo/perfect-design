@@ -425,3 +425,15 @@ describe('ScrollProgress', () => {
     await vi.waitFor(() => expect(w.attributes('aria-valuenow')).toBe('50'))
   })
 })
+
+describe('TieredPricing totals use the digits of the currency', () => {
+  it.each([
+    ['JPY', 1000, 3.5, '¥3,500'],
+    ['JPY', 1, 3.5, '¥4'],
+    ['KWD', 1000, 0.0012345, '1.235'],
+    ['KWD', 1, 1.5, '1.500'],
+  ])('%s: %d units at %d', (currency, usage, rate, expected) => {
+    const w = track(mount(TieredPricing, { props: { currency, usage, caption: 'Sample', tiers: [{ upTo: null, rate }] } }))
+    expect(w.find('[data-slot="tiered-pricing-total"]').text()).toContain(expected)
+  })
+})
