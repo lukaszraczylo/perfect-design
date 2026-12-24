@@ -1,6 +1,6 @@
 /**
  * A copied example must run: every name its template takes from `state()` has to be declared in the `script` shown on
- * the Code tab. `UNDECLARED` lists the examples that do not do this yet; it only ever shrinks.
+ * the Code tab.
  */
 import { compile, NodeTypes, parse, type RootNode, type TemplateChildNode } from '@vue/compiler-dom'
 import { createPinia, setActivePinia } from 'pinia'
@@ -66,62 +66,6 @@ function deadModels(ex: Example): string[] {
   })
 }
 
-const UNDECLARED: Record<string, string[]> = {
-  Alert: ['Dismissible'],
-  AppHeader: ['With mobile menu'],
-  AppShell: ['Mobile drawer (below lg)', 'Collapsible sidebar with toggle'],
-  Avatar: ['Status and custom fallback'],
-  BoardColumn: ['Drag and drop board'],
-  BrandLink: ['Icon and name', 'In an AppHeader brand slot', 'Router link', 'Sizes'],
-  Breadcrumb: ['Items API'],
-  Button: ['Soft variant', 'Sizes and icons', 'Rounded (pill)', 'Icon placement', 'Loading'],
-  CalendarHeatmap: ['A range across two years'],
-  ChatThread: ['Locale, time zone and right to left'],
-  Chip: ['Variants'],
-  Collapsible: ['Controlled with icon'],
-  ComparisonTable: ['Realistic: grouped features with a highlighted plan', 'Variant: default', 'Variant: striped', 'Variant: bordered', 'Variant: minimal', 'Size: sm', 'Size: lg', 'Sticky header', 'Sticky first column (default)', 'Footer row (column-footer slot)', 'Custom cells (cell slot) and localised labels'],
-  ConfigProvider: ['Blur media in a region'],
-  ConfirmDialog: ['Promise-based with useConfirm()'],
-  CookieConsent: ['Realistic: remember the choice'],
-  DocsSidebar: ['Basic', 'Compact and rail', 'Driven by state'],
-  FaqList: ['Realistic: single-open with a default and toggle events'],
-  FeatureCard: ['Minimal', 'With link', 'Variant: card', 'Variant: bordered', 'Variant: flat', 'Variant: icon-left', 'Variant: icon-top', 'Variant: icon-badge', 'Variant: minimal', 'Variant: highlight', 'Centred alignment', 'Sizes', 'Tones', 'Shapes', 'Realistic: unequal emphasis in a grid'],
-  FeatureGrid: ['Slot with links, four columns', 'Layout: grid with two columns and a card variant', 'Layout: list', 'Layout: alternating with the media slot', 'Layout: centered', 'Layout: with-heading', 'Gap, size, tone and shape', 'Custom heading slot', 'Realistic: six features with a highlighted item'],
-  FileDropzone: ['Multiple with limits and custom content'],
-  FilterBar: ['Empty and uncontrolled', 'Variants', 'Sizes', 'URL query round trip', 'Limit, disabled and custom wording', 'Narrow container and long values', 'FilterChip on its own'],
-  Icon: ['Sizes and colour', 'Decorative and labelled', 'Spinning'],
-  IconButton: ['Variants and sizes', 'Loading indicator', 'Loading', 'Sizes', 'Shapes'],
-  ImageGrid: ['Static 16:9 grid', 'Grid variant: portrait tiles, large gap', 'Masonry variant', 'Featured variant', 'Tight gallery without gaps', 'Shape gallery: rounded, square', 'Square tiles in a featured layout', 'Blurred, reveal per image'],
-  InputGroup: ['Icon and attached button'],
-  InstallTabs: ['Realistic: controlled with localised labels', 'Minimal variant', 'Contained variant', 'Small size', 'Large size, contained'],
-  JsonViewer: ['Copy path feedback'],
-  KpiTile: ['Icons, sparkline and loading'],
-  Lightbox: ['Controlled index, no looping', 'Blurred, revealable'],
-  List: ['Leading, description, trailing and interactive', 'Card rows'],
-  Markdown: ['Streaming simulation'],
-  ModelPicker: ['Groups as data', 'Groups with a group key', 'Uncontrolled with a default', 'In a Field with an empty state', 'Variants', 'Sizes and shapes', 'Status', 'Custom row'],
-  MultiSelect: ['Chips overflow (+N more)', 'Maximum selections', 'Sizes', 'Variants and shapes', 'Status', 'Without search, without actions', 'In a Field: invalid and disabled'],
-  NavLink: ['Icon and badge, sidebar style', 'Collapsed, icon only'],
-  NumberedSteps: ['Basic: how it works', 'Default: vertical, padded numbers, custom step', 'Cards variant, four columns', 'Timeline variant', 'Horizontal variant', 'Minimal variant (no boxes)', 'With-media variant', 'With-media variant using the media slot', 'Sizes', 'Tones', 'Tones on the timeline marker', 'Shapes', 'Align', 'Combined: small, success, square, minimal'],
-  PageHeader: ['With actions and breadcrumb'],
-  PageLoadingBar: ['Toggle with a button'],
-  PricingGrid: ['Billing toggle (uncontrolled)', 'Billing toggle with v-model:billing', 'Billing toggle with localised labels', 'Card variant: compact, four columns', 'Card variant: outline'],
-  PricingTable: ['Realistic: grouped features, CTA and billing toggle', 'Billing toggle with v-model:billing', 'Without a toggle (single price per plan)', 'Footer CTA row (repeatCta)', 'Table variant: striped, size sm', 'Table variant: bordered', 'Sticky header', 'Sticky first column (default)'],
-  PromptInput: ['Attach button, actions and footer'],
-  SiteFooter: ['Columns and legal row', 'With social and description', 'Simple (one row)', 'Centered', 'Minimal', 'Newsletter column', 'Mega', 'Split: brand half and link half', 'Size gallery: sm, md, lg', 'Align gallery: start, center, end', 'Muted tone', 'Dark tone'],
-  SocialLinks: ['Basic: icon links', 'Realistic: large, same tab', 'Ghost variant (default)', 'Plain variant', 'Outline variant', 'Filled variant, large', 'Centered row', 'Vertical column, aligned to the end'],
-  StatCounter: ['Decimals, prefix and fallback'],
-  TableOfContents: ['Basic', 'Variants', 'Sizes', 'Controlled active section'],
-  TeamGrid: ['Align'],
-  Testimonial: ['Variant card (default), image avatar in a grid', 'Variant avatar-left'],
-  Timeline: ['Status tones and icons', 'Size gallery: compact, default, large', 'Variant gallery: default, outline, solid'],
-  Toaster: ['Six position presets'],
-  Toggle: ['Variants and sizes'],
-  ToggleGroup: ['Single selection', 'Multiple selection'],
-  Tree: ['Controlled with icons', 'Compact', 'Checkboxes', 'Connector lines', 'Size gallery: sm, md, lg', 'Variant gallery: default, lines, boxed', 'Everything combined'],
-  VisuallyHidden: ['Label for an icon-only button'],
-}
-
 describe('undeclared()', () => {
   const state = () => ({ rows: [], open: false })
   it('reports state the template reads and the script does not declare', () => {
@@ -161,8 +105,7 @@ describe('docs examples update what v-model writes', () => {
 
 describe('docs examples declare the state their template uses', () => {
   it.each(docs.map((d) => [d.name, d] as const))('%s', (name, doc) => {
-    const allowed = UNDECLARED[name] ?? []
-    const offenders = doc.examples.filter((ex) => !allowed.includes(ex.title) && undeclared(ex).length)
+    const offenders = doc.examples.filter((ex) => undeclared(ex).length)
     expect(offenders.map((ex) => `${ex.title}: ${undeclared(ex).join(', ')}`)).toEqual([])
   })
 })
