@@ -22,7 +22,7 @@ const doc: ComponentDoc = {
     { name: 'modelValue', type: 'string[]', description: 'Selected option values (v-model). Omit for uncontrolled use. Non-arrays are treated as empty; duplicates and non-strings are dropped.' },
     { name: 'defaultValue', type: 'string[]', default: '[]', description: 'Initial selection when uncontrolled.' },
     { name: 'open', type: 'boolean', description: 'Open state (v-model:open). Omit for uncontrolled use. Never open while disabled.' },
-    { name: 'options', type: '{ value: string; label: string; disabled?: boolean }[]', default: '[]', description: 'Available options. Entries without a string `value` are ignored. Disabled options cannot be toggled (a selected disabled option stays selected, also on Clear).' },
+    { name: 'options', type: 'Array<MultiSelectOption | MultiSelectOptionGroup>', default: '[]', description: 'Available options, `{ value, label, disabled?, group? }` or `{ label, options }` groups. Entries without a string `value` are ignored. Disabled options cannot be toggled (a selected disabled option stays selected, also on Clear).' },
     { name: 'placeholder', type: 'string', default: "'Select...'", description: 'Trigger text when nothing is selected.' },
     { name: 'searchable', type: 'boolean', default: 'true', description: 'Show the search box (case-insensitive label filter). When false the listbox takes focus and typing jumps to the first option starting with the typed text.' },
     { name: 'searchPlaceholder', type: 'string', default: "'Search...'", description: 'Placeholder and accessible name of the search input.' },
@@ -40,6 +40,14 @@ const doc: ComponentDoc = {
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid="true"` and a destructive border. Also set by a Field with an error.' },
     { name: 'name', type: 'string', description: 'Form field name; one hidden input per selected value is rendered.' },
     { name: 'id', type: 'string', description: 'Trigger id. Falls back to the surrounding Field id, then a generated one.' },
+    { name: 'labels', type: 'Partial<MultiSelectLabels>', description: 'Built-in text: `more`, `clearSelection`, `selectAll`, `clear`, `options`, `selected`, `loading`, `loadError`, `available` and `moreOptions` (plural). Wins over `ConfigProvider` labels (`multiSelect.<key>`).' },
+    { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show the options as given, without the built-in filter.' },
+    { name: 'loading', type: 'boolean', description: 'Show the loading text in place of the empty text.' },
+    { name: 'loadingText', type: 'string', description: 'Text while `loading`. Defaults to the `loading` label, "Loading options".' },
+    { name: 'loadError', type: 'boolean', description: 'Show the load error text in place of the empty text.' },
+    { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
+    { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
+    { name: 'portal', type: 'boolean', default: 'false', description: 'Render the panel in a portal on `<body>`, so a dialog or a scroll box cannot clip it.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="multi-select"`); use it to set the width.' },
   ],
   slots: [
@@ -49,6 +57,7 @@ const doc: ComponentDoc = {
   ],
   emits: [
     { name: 'update:modelValue', payload: '[value: string[]]', description: 'Emitted with the new selection whenever the user changes it (toggle, select all, clear).' },
+    { name: 'update:searchTerm', payload: '[term: string]', description: 'The typed search. `""` when a selection or a close clears it.' },
     { name: 'update:open', payload: '[open: boolean]', description: 'Emitted when the panel opens or closes.' },
   ],
   examples: [
@@ -128,6 +137,48 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
 </div>`,
       state: () => ({ fruit }),
     },
+    {
+      title: 'Server search',
+      description: '`ignore-filter` shows the options as the server returned them, so a match on a field outside the label is not hidden. The records are sample data filtered in the script.',
+      script: "const all = [{ value: 'a', label: 'Sample record A', code: 'ACC-1' }, { value: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref([])\nconst found = ref(all)\nconst search = (term) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
+      code: `<MultiSelect v-model="record" class="max-w-xs" aria-label="Sample record" placeholder="Search by name or code" ignore-filter :options="found" @update:search-term="search" />`,
+      state: () => {
+        const all = [
+          { value: 'a', label: 'Sample record A', code: 'ACC-1' },
+          { value: 'b', label: 'Sample record B', code: 'ACC-2' },
+        ]
+        const found = ref(all)
+        const search = (term: string) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))
+        return { record: ref<string[]>([]), found, search }
+      },
+    },
+    {
+      title: 'Loading and load error',
+      description: 'Both replace the empty text. Open the list to see them.',
+      code: `<div class="grid max-w-xs gap-2">
+  <MultiSelect aria-label="Loading records" placeholder="Loading" loading />
+  <MultiSelect aria-label="Failed records" placeholder="Failed" load-error load-error-text="Could not load records" />
+</div>`,
+    },
+    {
+      title: 'Long list with a render limit',
+      description: '`limit` renders the first matches only. Typing still searches all of them.',
+      script: "const many = Array.from({ length: 500 }, (_, i) => ({ value: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) }))",
+      code: `<MultiSelect class="max-w-xs" aria-label="Sample item" placeholder="Search items" :limit="50" :options="many" />`,
+      state: () => ({ many: Array.from({ length: 500 }, (_, i) => ({ value: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) })) }),
+    },
+    {
+      title: 'Grouped options',
+      description: 'Give options a `group`, or pass `{ label, options }` entries.',
+      code: `<MultiSelect class="max-w-xs" aria-label="Sample plan" placeholder="Pick a plan" :options="[{ label: 'Monthly', options: [{ value: 'm1', label: 'Sample plan A' }, { value: 'm2', label: 'Sample plan B' }] }, { value: 'y1', label: 'Sample plan C', group: 'Yearly' }]" />`,
+    },
+    {
+      title: 'Inside a scrolling box',
+      description: '`portal` renders the panel on `<body>`, so the box does not clip it.',
+      code: `<div class="max-h-24 max-w-xs overflow-auto rounded-md border p-3">
+  <MultiSelect portal aria-label="Sample tags" placeholder="Tags" :options="[{ value: 'a', label: 'Sample tag A' }, { value: 'b', label: 'Sample tag B' }]" />
+</div>`,
+    },
   ],
   a11y: [
     'The trigger is a `<button aria-haspopup="listbox" aria-expanded aria-controls>`; label it with a `Field` label, `aria-label` or `aria-labelledby` (attrs go to the trigger). An author name is combined with the visible chips or placeholder through `aria-labelledby` (WCAG 2.5.3 label in name), so the trigger never has an `aria-label` that hides its visible text.',
@@ -147,6 +198,9 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     'Throws a ContractError when an option `value` is missing, not a string, empty or used twice.',
   ],
   llmNotes: [
+    'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
+    'For hundreds of options set `limit`, for example 50.',
+    'Set `portal` when the control sits in a dialog or a scroll box.',
     'Bind a string[] with v-model; options are { value, label, disabled? } with unique string values.',
     'Always give the trigger an accessible name: wrap in Field, or pass aria-label (it lands on the trigger button). The chips and placeholder do not count; without a name it raises a ContractError.',
     'Use `max` to cap selections (it hides Select all); use `max-visible` to control chip overflow.',

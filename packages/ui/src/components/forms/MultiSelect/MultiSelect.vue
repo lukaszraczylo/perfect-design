@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type FunctionalComponent, type HTMLAttributes } from 'vue'
+import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { floatingSurface } from '../../../lib/styles'
 import { faCheck, faChevronDown, faMagnifyingGlass, faXmark } from '../../../lib/icons'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { checkOptionValues } from '../CheckboxCard/contract-helpers'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { mergeLabels, fillTemplate, pluralText } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { flattenOptions, groupOptions, limitGroups, normalizeLimit, PassThrough, type OptionGroup } from '../Combobox/options'
+import { useNativeValidation } from '../Field/useNativeValidation'
 import { formatLabel } from '../Field/format-label'
 import { useControllable } from '../CheckboxCard/use-controllable'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -18,6 +22,33 @@ export interface MultiSelectOption {
   value: string
   label: string
   disabled?: boolean
+  /** Group heading for a flat list. Options with the same `group` are gathered under one heading. */
+  group?: string
+}
+
+export type MultiSelectOptionGroup = OptionGroup<MultiSelectOption>
+
+export interface MultiSelectLabels {
+  more: string
+  clearSelection: string
+  selectAll: string
+  clear: string
+  options: string
+  selected: string
+  loading: string
+  loadError: string
+  available: string
+  availableZero?: string
+  availableOne?: string
+  availableTwo?: string
+  availableFew?: string
+  availableMany?: string
+  moreOptions: string
+  moreOptionsZero?: string
+  moreOptionsOne?: string
+  moreOptionsTwo?: string
+  moreOptionsFew?: string
+  moreOptionsMany?: string
 }
 
 export interface MultiSelectProps {
@@ -27,7 +58,8 @@ export interface MultiSelectProps {
   defaultValue?: string[]
   /** Open state (v-model:open). Omit for uncontrolled use. */
   open?: boolean
-  options?: MultiSelectOption[]
+  /** Options, flat (with an optional `group` each) or as `{ label, options }` groups. */
+  options?: Array<MultiSelectOption | MultiSelectOptionGroup>
   placeholder?: string
   /** Show the search box. When false, typing jumps to the first option starting with the typed text. */
   searchable?: boolean
@@ -55,8 +87,24 @@ export interface MultiSelectProps {
   invalid?: boolean
   /** Form field name; one hidden input per selected value is rendered. */
   name?: string
+  /** Server search: show the options as given, without the built-in filter. Pair it with `update:searchTerm`. */
+  ignoreFilter?: boolean
+  /** Show the loading text in place of the empty text. */
+  loading?: boolean
+  /** Text shown while `loading`. */
+  loadingText?: string
+  /** Show the load error text in place of the empty text. */
+  loadError?: boolean
+  /** Text shown with `loadError`. */
+  loadErrorText?: string
+  /** Render at most this many matching options, with a note that counts the rest. Unset renders all. */
+  limit?: number
+  /** Render the panel in a portal on `<body>`, so a dialog or a scroll box cannot clip it. */
+  portal?: boolean
   /** Trigger id; falls back to the surrounding Field id, then a generated one. */
   id?: string
+  /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
+  labels?: Partial<MultiSelectLabels>
   class?: HTMLAttributes['class']
 }
 
@@ -80,14 +128,32 @@ const props = withDefaults(defineProps<MultiSelectProps>(), {
   status: 'default',
   name: undefined,
   id: undefined,
+  limit: undefined,
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
   'update:open': [open: boolean]
+  /** The search box text. */
+  'update:searchTerm': [term: string]
 }>()
 
 const uid = useId()
-const labels = useConfigLabels('multiSelect', { more: '+{count} more', clearSelection: 'Clear selection', selectAll: 'Select all', clear: 'Clear', options: 'Options' })
+const configured = useConfigLabels('multiSelect', {
+  more: '+{count} more',
+  clearSelection: 'Clear selection',
+  selectAll: 'Select all',
+  clear: 'Clear',
+  options: 'Options',
+  available: '{count} options available',
+  availableOne: '{count} option available',
+  selected: '{count} / {max} selected',
+  loading: 'Loading options',
+  loadError: 'Could not load options',
+  moreOptions: '{count} more options not shown',
+  moreOptionsOne: '{count} more option not shown',
+}, ['available', 'moreOptions'])
+const labels = computed(() => mergeLabels(configured.value, props.labels as Record<string, string> | undefined, ['available', 'moreOptions']))
+const config = useConfig()
 const status = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || status.value === 'error', disabled: () => props.disabled, required: () => props.required })
 const triggerId = computed(() => props.id ?? control.id.value ?? `multi-select-${uid}`)
@@ -130,7 +196,7 @@ onMounted(async () => {
   if (!authorLabel.value && !authorLabelledby.value && !labelled) {
     violation('MultiSelect', 'requires-accessible-name', 'needs an accessible name for its trigger. Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. The chips or placeholder are not a name.')
   }
-  checkOptionValues('MultiSelect', 'option', (Array.isArray(props.options) ? props.options : []).map((o) => o?.value))
+  checkOptionValues('MultiSelect', 'option', flattenOptions<MultiSelectOption>(props.options).map((o) => o?.value))
 })
 const searchInput = ref<HTMLInputElement>()
 const listbox = ref<HTMLElement>()
@@ -151,21 +217,41 @@ const openState = useControllable<boolean>(
 const isOpen = computed(() => openState.value.value && !control.disabled.value)
 const selected = model.value
 
-const options = computed(() => (Array.isArray(props.options) ? props.options.filter((o) => o && typeof o.value === 'string') : []))
-const labelOf = (value: string) => options.value.find((o) => o.value === value)?.label ?? value
-const limit = computed(() => (typeof props.max === 'number' && Number.isFinite(props.max) && props.max > 0 ? Math.floor(props.max) : undefined))
-const limitReached = computed(() => limit.value !== undefined && selected.value.length >= limit.value)
-const filtered = computed(() => {
+const groups = computed(() => groupOptions<MultiSelectOption>(props.options))
+// Display order: keyboard movement and option ids follow the groups.
+const options = computed(() => groups.value.flatMap((g) => g.options))
+// Server search replaces the options, so a selected value keeps the label it last had.
+const seenLabels = new Map<string, string>()
+function labelOf(value: string): string {
+  const label = options.value.find((o) => o.value === value)?.label
+  if (label === undefined) return (props.ignoreFilter && seenLabels.get(value)) || value
+  seenLabels.set(value, label)
+  return label
+}
+watch(options, () => props.ignoreFilter && selected.value.forEach(labelOf), { immediate: true })
+const max = computed(() => (typeof props.max === 'number' && Number.isFinite(props.max) && props.max > 0 ? Math.floor(props.max) : undefined))
+const limitReached = computed(() => max.value !== undefined && selected.value.length >= max.value)
+const matchingGroups = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return q ? options.value.filter((o) => String(o.label).toLowerCase().includes(q)) : options.value
+  if (!q || props.ignoreFilter) return groups.value
+  return groups.value.map((g) => ({ ...g, options: g.options.filter((o) => String(o.label).toLowerCase().includes(q)) })).filter((g) => g.options.length > 0)
+})
+const filtered = computed(() => matchingGroups.value.flatMap((g) => g.options))
+const shownGroups = computed(() => limitGroups(matchingGroups.value, normalizeLimit(props.limit)))
+const shown = computed(() => shownGroups.value.flatMap((g) => g.options))
+const hidden = computed(() => filtered.value.length - shown.value.length)
+const busyText = computed(() => {
+  if (props.loading) return props.loadingText ?? labels.value.loading
+  return props.loadError ? (props.loadErrorText ?? labels.value.loadError) : ''
 })
 const isSelected = (v: string) => selected.value.includes(v)
 const isLocked = (o: MultiSelectOption) => !!o.disabled || (!isSelected(o.value) && limitReached.value)
 const statusText = computed(() => {
+  if (busyText.value) return busyText.value
   if (filtered.value.length === 0) return props.emptyText
-  return query.value.trim() ? `${filtered.value.length} ${filtered.value.length === 1 ? 'option' : 'options'} available` : ''
+  return query.value.trim() ? pluralText(labels.value, 'available', filtered.value.length, config.value.locale) : ''
 })
-const navigable = computed(() => filtered.value.filter((o) => !o.disabled))
+const navigable = computed(() => shown.value.filter((o) => !o.disabled))
 
 const visibleCount = computed(() => {
   const n = Number(props.maxVisible)
@@ -201,7 +287,7 @@ function toggle(o: MultiSelectOption) {
 }
 
 function selectAll() {
-  if (control.disabled.value || limit.value !== undefined) return
+  if (control.disabled.value || max.value !== undefined) return
   const add = filtered.value.filter((o) => !o.disabled && !isSelected(o.value)).map((o) => o.value)
   if (add.length) model.set([...selected.value, ...add])
 }
@@ -296,13 +382,17 @@ function onPanelKeydown(e: KeyboardEvent) {
   }
 }
 
+const panel = ref<HTMLElement>()
+/** Inside the control, or inside its panel when that is portalled. */
+const isOwn = (node: Node) => !!root.value?.contains(node) || !!panel.value?.contains(node)
+
 function onFocusout(e: FocusEvent) {
   const next = e.relatedTarget as Node | null
-  if (isOpen.value && next && root.value && !root.value.contains(next)) close()
+  if (isOpen.value && next && !isOwn(next)) close()
 }
 
 function onDocumentPointerdown(e: Event) {
-  if (root.value && !root.value.contains(e.target as Node)) close()
+  if (root.value && !isOwn(e.target as Node)) close()
 }
 
 watch(isOpen, (open) => {
@@ -311,11 +401,15 @@ watch(isOpen, (open) => {
     activeValue.value = selected.value.find((v) => navigable.value.some((o) => o.value === v)) ?? navigable.value[0]?.value
     if (typeahead) jumpToTypeahead() // opened by typing on the trigger
     document.addEventListener('pointerdown', onDocumentPointerdown)
-    void nextTick(() => (searchInput.value ?? listbox.value)?.focus())
+    void nextTick(async () => {
+      if (props.portal) await nextTick()
+      ;(searchInput.value ?? listbox.value)?.focus()
+    })
   } else document.removeEventListener('pointerdown', onDocumentPointerdown)
 })
 
-watch(query, () => {
+watch(query, (q) => emit('update:searchTerm', q))
+watch([query, navigable], () => {
   if (!navigable.value.some((o) => o.value === activeValue.value)) activeValue.value = navigable.value[0]?.value
 })
 
@@ -326,6 +420,38 @@ watch(activeValue, () => {
     el?.scrollIntoView?.({ block: 'nearest' })
   })
 })
+
+const requiredInput = ref<HTMLInputElement>()
+useNativeValidation(requiredInput)
+
+const Group: FunctionalComponent<{ label?: string; id?: string }> = (p, { slots }) =>
+  h('li', { role: 'group', 'aria-labelledby': p.id, 'data-slot': 'multi-select-group' }, [
+    h('div', { id: p.id, 'data-slot': 'multi-select-group-label', class: 'px-2 py-1 text-xs font-medium text-muted-foreground' }, p.label),
+    h('ul', { role: 'presentation' }, slots.default?.()),
+  ])
+Group.props = ['label', 'id']
+
+/** Without `portal` the panel renders in place, as a plain element. */
+const shell = computed(() =>
+  props.portal
+    ? { root: PopoverRoot, anchor: PopoverAnchor, portal: PopoverPortal, content: PopoverContent }
+    : { root: PassThrough, anchor: PassThrough, portal: PassThrough, content: 'div' },
+)
+const contentProps = computed(() =>
+  props.portal
+    ? {
+        side: 'bottom',
+        align: 'start',
+        sideOffset: 4,
+        // Focus, Escape and outside presses are handled here, as for the inline panel.
+        onOpenAutoFocus: (e: Event) => e.preventDefault(),
+        onCloseAutoFocus: (e: Event) => e.preventDefault(),
+        onEscapeKeyDown: (e: Event) => e.preventDefault(),
+        onInteractOutside: (e: Event) => e.preventDefault(),
+      }
+    : {},
+)
+const setPanel = (el: unknown) => (panel.value = ((el as { $el?: HTMLElement })?.$el ?? el ?? undefined) as HTMLElement | undefined)
 
 onBeforeUnmount(() => {
   clearTimeout(typeaheadTimer)
@@ -343,6 +469,8 @@ onBeforeUnmount(() => {
     @focusout="onFocusout"
   >
     <span v-if="authorLabel && !authorLabelledby" :id="nameId" class="sr-only">{{ authorLabel }}</span>
+    <component :is="shell.root" :open="isOpen">
+    <component :is="shell.anchor" as-child>
     <div class="relative">
       <button
         ref="trigger"
@@ -395,12 +523,18 @@ onBeforeUnmount(() => {
         <Icon :icon="faXmark" size="xs" />
       </button>
     </div>
+    </component>
 
-    <div
+    <component :is="shell.portal">
+    <component
+      :is="shell.content"
       v-if="isOpen"
+      :ref="setPanel"
+      v-bind="contentProps"
       data-slot="multi-select-content"
-      :class="cn(floatingSurface, 'absolute start-0 top-full mt-1 w-full min-w-48 overflow-hidden p-1')"
+      :class="cn(floatingSurface, portal ? 'w-(--reka-popover-trigger-width) min-w-48 overflow-hidden p-1' : 'absolute start-0 top-full mt-1 w-full min-w-48 overflow-hidden p-1')"
       @keydown="onPanelKeydown"
+      @focusout="portal && onFocusout($event)"
     >
       <div v-if="searchable" data-slot="multi-select-search" class="relative mb-1">
         <Icon :icon="faMagnifyingGlass" size="sm" class="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -419,7 +553,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="actions" data-slot="multi-select-actions" class="mb-1 flex flex-wrap items-center justify-between gap-x-2 px-1 text-xs">
         <button
-          v-if="limit === undefined"
+          v-if="max === undefined"
           data-slot="multi-select-select-all"
           type="button"
           tabindex="-1"
@@ -427,7 +561,7 @@ onBeforeUnmount(() => {
           @mousedown.prevent
           @click="selectAll"
         >{{ labels.selectAll }}</button>
-        <span v-else data-slot="multi-select-limit" class="px-1 tabular-nums text-muted-foreground" aria-live="polite">{{ selected.length }} / {{ limit }} selected</span>
+        <span v-else data-slot="multi-select-limit" class="px-1 tabular-nums text-muted-foreground" aria-live="polite">{{ fillTemplate(labels.selected, { count: selected.length, max }, config.locale) }}</span>
         <button
           data-slot="multi-select-clear-all"
           type="button"
@@ -450,40 +584,48 @@ onBeforeUnmount(() => {
         :hidden="filtered.length === 0"
         class="max-h-60 overflow-y-auto outline-hidden"
       >
-        <li
-          v-for="o in filtered"
-          :id="optionId(options.indexOf(o))"
-          :key="o.value"
-          data-slot="multi-select-option"
-          role="option"
-          :aria-selected="isSelected(o.value)"
-          :aria-disabled="isLocked(o) || undefined"
-          :data-active="o.value === activeValue ? '' : undefined"
-          :data-state="isSelected(o.value) ? 'checked' : 'unchecked'"
-          class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none data-[active]:bg-accent data-[active]:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 forced-colors:data-[active]:outline pointer-coarse:min-h-11"
-          @mousedown.prevent
-          @pointermove="!o.disabled && (activeValue = o.value)"
-          @click="toggle(o)"
-        >
-          <span
-            aria-hidden="true"
-            :class="
-              cn(
-                'inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-input bg-background text-transparent',
-                isSelected(o.value) && 'border-primary bg-primary text-primary-foreground',
-              )
-            "
-          ><Icon v-if="isSelected(o.value)" :icon="faCheck" class="size-3" /></span>
-          <slot name="option" :option="o" :selected="isSelected(o.value)"><span class="truncate">{{ o.label }}</span></slot>
-        </li>
+        <component :is="g.label ? Group : PassThrough" v-for="(g, gi) in shownGroups" :key="`g${gi}`" :label="g.label || undefined" :id="g.label ? `${uid}-group-${gi}` : undefined">
+          <li
+            v-for="o in g.options"
+            :id="optionId(options.indexOf(o))"
+            :key="o.value"
+            data-slot="multi-select-option"
+            role="option"
+            :aria-selected="isSelected(o.value)"
+            :aria-disabled="isLocked(o) || undefined"
+            :data-active="o.value === activeValue ? '' : undefined"
+            :data-state="isSelected(o.value) ? 'checked' : 'unchecked'"
+            class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none data-[active]:bg-accent data-[active]:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 forced-colors:data-[active]:outline pointer-coarse:min-h-11"
+            @mousedown.prevent
+            @pointermove="!o.disabled && (activeValue = o.value)"
+            @click="toggle(o)"
+          >
+            <span
+              aria-hidden="true"
+              :class="
+                cn(
+                  'inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-input bg-background text-transparent',
+                  isSelected(o.value) && 'border-primary bg-primary text-primary-foreground',
+                )
+              "
+            ><Icon v-if="isSelected(o.value)" :icon="faCheck" class="size-3" /></span>
+            <slot name="option" :option="o" :selected="isSelected(o.value)"><span class="truncate">{{ o.label }}</span></slot>
+          </li>
+        </component>
       </ul>
-      <div v-if="filtered.length === 0" data-slot="multi-select-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">
+      <div v-if="hidden" data-slot="multi-select-more" class="px-2 py-1.5 text-xs text-muted-foreground">{{ pluralText(labels, 'moreOptions', hidden, config.locale) }}</div>
+      <div v-if="loading" data-slot="multi-select-loading" aria-hidden="true" class="px-2 py-3 text-center text-sm text-muted-foreground">{{ busyText }}</div>
+      <div v-else-if="loadError" data-slot="multi-select-load-error" aria-hidden="true" class="px-2 py-3 text-center text-sm text-destructive">{{ busyText }}</div>
+      <div v-else-if="filtered.length === 0" data-slot="multi-select-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">
         <slot name="empty">{{ emptyText }}</slot>
       </div>
-    </div>
+    </component>
+    </component>
+    </component>
 
     <input
       v-if="control.required.value && !selected.length"
+      ref="requiredInput"
       data-slot="multi-select-required"
       type="text"
       required
@@ -495,7 +637,7 @@ onBeforeUnmount(() => {
       @focus="trigger?.focus()"
     />
     <template v-if="name">
-      <input v-for="v in selected" :key="v" data-slot="multi-select-input" type="hidden" :name="name" :value="v" />
+      <input v-for="v in selected" :key="v" data-slot="multi-select-input" type="hidden" :name="name" :value="v" :disabled="control.disabled.value" />
     </template>
   </div>
 </template>
