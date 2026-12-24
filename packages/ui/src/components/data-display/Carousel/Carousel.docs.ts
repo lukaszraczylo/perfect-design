@@ -15,7 +15,7 @@ const doc: ComponentDoc = {
       description: 'The scroll-snap track: focusable `role="group"` named "Slides", aria-live region. Give it a fixed height for vertical carousels.',
       props: [
         { name: 'label', type: 'string', default: "'Slides'", description: 'Accessible name of the track.' },
-        { name: 'class', type: 'string | object | array', description: 'Merged last.' },
+    { name: 'class', type: 'string | object | array', description: 'Merged last.' },
       ],
     },
     { name: 'CarouselItem', description: 'One slide: `role="group"`, `aria-roledescription="slide"`, labelled "n of N". Registers itself with the carousel.', props: [{ name: 'class', type: 'string | object | array', description: 'Merged last; use `basis-*` for multi-slide views.' }] },
@@ -69,11 +69,23 @@ const doc: ComponentDoc = {
     { name: 'live', type: "'auto' | 'off' | 'polite' | 'assertive'", default: "'auto'", description: '`aria-live` of the track. `auto` is off while autoplay runs (no chatter) and polite otherwise.' },
     { name: 'label', type: 'string', description: 'Accessible name of the carousel region. Required (or pass `aria-label` / `aria-labelledby`); there is no default, so several carousels on a page can be told apart.' },
     { name: 'pauseButton', type: 'boolean', default: 'true', description: 'Render the built-in pause/play button while `autoplay` is on.' },
+    { name: 'labels', type: 'Partial<CarouselLabels>', description: 'Built-in texts: `slide` and `status`, both with `{index}` and `{count}`. `ConfigProvider` keys: `carousel.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'default', props: '{ index: number; count: number; goTo: (i: number) => void; next: () => void; prev: () => void }', description: 'Carousel parts and any custom controls.' }],
   emits: [{ name: 'update:modelValue', payload: '[index: number]', description: 'The active slide changed (button, dot, key, swipe or autoplay).' }],
   examples: [
+    {
+      title: 'Translated slide names',
+      description: '`labels` replaces the slide names and the announcement.',
+      code: `<Carousel label="Sample slides" :labels="{ slide: '{index} von {count}', status: 'Folie {index} von {count}' }">
+  <CarouselContent>
+    <CarouselItem>Sample slide one</CarouselItem>
+    <CarouselItem>Sample slide two</CarouselItem>
+  </CarouselContent>
+  <CarouselNext />
+</Carousel>`,
+    },
     {
       title: 'Basic carousel',
       code: `<Carousel class="mx-auto max-w-md" label="Highlights">
@@ -137,7 +149,7 @@ const tips = ['Press the arrow keys to move.', 'Hover to pause the rotation.', '
     'Root is `role="region"` with `aria-roledescription="carousel"` and an `aria-label` (set `label`). The track is a focusable `role="group"` named "Slides"; each slide is `role="group"` with `aria-roledescription="slide"` and an "n of N" label.',
     'Keyboard: Tab reaches the track, buttons and dots. On the track ArrowLeft / ArrowRight (ArrowUp / ArrowDown when vertical) move one slide and Home / End jump to the first / last. Arrow keys typed on links, buttons and form fields inside a slide keep their own behaviour. The focused track also scrolls natively and snaps to a slide.',
     'Dots are real buttons: 24px targets (44px on touch), `aria-current="true"` on the active one, and the active dot differs by fill, not only by colour. Previous and next sit at the logical start and end, so they mirror in RTL.',
-    'The track is `aria-live="off"` while autoplay runs and `polite` otherwise (`live` overrides), so slide changes are announced only when the user caused them. `CarouselCounter` shows the position with tabular figures.',
+    'The track is `aria-live="off"` while autoplay runs and `polite` otherwise (`live` overrides). A slide change the reader makes is announced by one `role="status"` line ("Slide n of N"); autoplay is not announced. In right-to-left, ArrowLeft moves forward. `CarouselCounter` shows the position with tabular figures.',
     'Autoplay never runs under prefers-reduced-motion (scrolling is then instant instead of smooth), stops while the pointer is over the carousel or focus is inside, and always comes with a pause / start button (WCAG 2.2.2) that is the first control in tab order.',
     'Previous and next disable at the ends unless `loop`.',
   ],
@@ -147,6 +159,7 @@ const tips = ['Press the arrow keys to move.', 'Hover to pause the rotation.', '
     'Throws a ContractError when `Carousel` has no `label` (or `aria-label` / `aria-labelledby`); there is no generic default name.',
   ],
   llmNotes: [
+    'Slide changes made by the reader are announced as "Slide n of N"; do not add your own live region. Translate with `labels` or `carousel.*`.',
     'Always compose Carousel > CarouselContent > CarouselItem; add CarouselPrevious / CarouselNext / CarouselDots as siblings of CarouselContent.',
     'Set `label` so the region has a meaningful accessible name.',
     'Use `basis-1/2`, `basis-1/3` on CarouselItem for multiple slides per view; vertical carousels need a fixed height class on CarouselContent.',

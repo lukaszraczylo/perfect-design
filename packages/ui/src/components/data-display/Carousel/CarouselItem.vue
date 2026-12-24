@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { cn } from '../../../lib/cn'
+import { fillTemplate } from '../../../lib/plural'
 import { useRegisterPart } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { useCarouselContext } from './context'
@@ -17,7 +18,7 @@ onMounted(() => el.value && ctx.registerSlide(el.value))
 onBeforeUnmount(() => el.value && ctx.unregisterSlide(el.value))
 
 const index = computed(() => (el.value ? ctx.slides.value.indexOf(el.value) : -1))
-const label = computed(() => (index.value >= 0 ? `${index.value + 1} of ${ctx.count.value}` : undefined))
+const label = computed(() => (index.value >= 0 ? fillTemplate(ctx.text.value.slide, { index: index.value + 1, count: ctx.count.value }) : undefined))
 const active = computed(() => index.value === ctx.current.value)
 const classes = computed(() => cn(carouselItemVariants({ orientation: ctx.orientation.value }), props.class))
 </script>

@@ -1,4 +1,5 @@
 export { default as Carousel } from './Carousel.vue'
+export type { CarouselLabels } from './context'
 export type { CarouselProps } from './Carousel.vue'
 export { default as CarouselContent } from './CarouselContent.vue'
 export type { CarouselContentProps } from './CarouselContent.vue'

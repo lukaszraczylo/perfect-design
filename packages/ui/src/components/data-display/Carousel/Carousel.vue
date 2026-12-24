@@ -2,10 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, useAttrs, watch } from 'vue'
 import { RequiredPartsProbe, requireOneOf, useRequiredParts } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
+import { isRtl } from '../../../lib/direction'
+import { fillTemplate, mergeLabels } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
 import CarouselPlayPause from './CarouselPlayPause.vue'
-import { carouselKey } from './context'
+import { carouselKey, type CarouselLabels } from './context'
 import type { CarouselOrientation } from './variants'
 
 export interface CarouselProps extends BaseProps {
@@ -28,6 +31,8 @@ export interface CarouselProps extends BaseProps {
   label?: string
   /** Render the built-in pause/play button while `autoplay` is on. Set false only when you place `CarouselPlayPause` yourself. */
   pauseButton?: boolean
+  /** Replace any of the built-in texts, for translation. */
+  labels?: Partial<CarouselLabels>
 }
 
 const props = withDefaults(defineProps<CarouselProps>(), {
@@ -79,11 +84,26 @@ const live = computed<'off' | 'polite' | 'assertive'>(() => {
   return props.live === 'off' || props.live === 'assertive' ? props.live : 'polite'
 })
 
+const DEFAULT_LABELS: CarouselLabels = { slide: '{index} of {count}', status: 'Slide {index} of {count}' }
+const config = useConfig()
+const provided = useConfigLabels('carousel', DEFAULT_LABELS)
+const text = computed(() => mergeLabels(provided.value, props.labels))
+
+const announced = ref('')
+function announce(index: number) {
+  if (live.value === 'off' && !running.value) return
+  announced.value = fillTemplate(text.value.status, { index: index + 1, count: count.value }, config.value.locale ?? 'en')
+}
+
+const inOrder = (list: HTMLElement[]) => [...list].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+function sortSlides() {
+  const next = inOrder(slides.value)
+  if (next.some((el, i) => el !== slides.value[i])) slides.value = next
+}
+
 function registerSlide(el: HTMLElement) {
   if (slides.value.includes(el)) return
-  const next = [...slides.value, el]
-  next.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-  slides.value = next
+  slides.value = inOrder([...slides.value, el])
 }
 function unregisterSlide(el: HTMLElement) {
   slides.value = slides.value.filter((s) => s !== el)
@@ -109,13 +129,19 @@ function scrollToSlide(index: number, instant = false) {
 }
 
 function goTo(index: number) {
+  select(index, true)
+}
+function select(index: number, byReader: boolean) {
   const n = count.value
   if (n === 0 || !Number.isFinite(index)) return
   const i = Math.round(index)
   const target = props.loop ? ((i % n) + n) % n : Math.min(n - 1, Math.max(0, i))
   // A changed index is scrolled into view by the `current` watcher; an unchanged one is just re-snapped.
   if (target === current.value) scrollToSlide(target)
-  else model.value = target
+  else {
+    if (byReader) announce(target)
+    model.value = target
+  }
 }
 const next = () => canNext.value && goTo(current.value + 1)
 const prev = () => canPrev.value && goTo(current.value - 1)
@@ -150,6 +176,7 @@ function onScroll() {
     const idx = nearest()
     if (idx !== current.value) {
       fromScroll = true
+      if (!running.value) announce(idx)
       model.value = idx
     }
   }, SETTLE_MS)
@@ -162,6 +189,8 @@ watch(current, (i) => {
   }
   scrollToSlide(i)
 }, { flush: 'post' })
+// Slides that arrive late or change order move the current one without changing its index.
+watch(slides, () => scrollToSlide(current.value, true), { flush: 'post' })
 
 // Autoplay
 let playTimer: ReturnType<typeof setTimeout> | undefined
@@ -172,7 +201,7 @@ function arm() {
   const ms = Number.isFinite(props.interval) && props.interval > 0 ? props.interval : DEFAULT_INTERVAL
   playTimer = setTimeout(() => {
     playTimer = undefined
-    next()
+    if (canNext.value) select(current.value + 1, false)
   }, ms)
 }
 watch([running, current, () => props.interval], arm)
@@ -202,7 +231,8 @@ function isInteractive(t: EventTarget | null) {
 }
 function onKeydown(e: KeyboardEvent) {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || isEditable(e.target) || isInteractive(e.target)) return
-  const [back, forward] = orientation.value === 'horizontal' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']
+  const horizontal = orientation.value === 'horizontal'
+  const [back, forward] = !horizontal ? ['ArrowUp', 'ArrowDown'] : isRtl(e.currentTarget as Element) ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']
   if (e.key === back) prev()
   else if (e.key === forward) next()
   else if (e.key === 'Home') goTo(0)
@@ -234,6 +264,8 @@ provide(carouselKey, {
   registerSlide,
   unregisterSlide,
   onScroll,
+  text,
+  sortSlides,
 })
 
 defineExpose({ goTo, next, prev, current, count })
@@ -259,5 +291,6 @@ const classes = computed(() => cn('relative', props.class))
     <RequiredPartsProbe owner="Carousel" />
     <CarouselPlayPause v-if="pauseButton && autoplayAvailable" />
     <slot :index="current" :count="count" :go-to="goTo" :next="next" :prev="prev" />
+    <span data-slot="carousel-status" role="status" class="sr-only">{{ announced }}</span>
   </div>
 </template>

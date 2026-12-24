@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue'
 import { cn } from '../../../lib/cn'
 import { useRegisterPart } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
@@ -18,6 +18,7 @@ const el = useTemplateRef<HTMLElement>('el')
 
 onMounted(() => (ctx.contentEl.value = el.value))
 onBeforeUnmount(() => (ctx.contentEl.value = null))
+onUpdated(() => ctx.sortSlides())
 
 const classes = computed(() => cn(carouselContentVariants({ orientation: ctx.orientation.value }), props.class))
 </script>

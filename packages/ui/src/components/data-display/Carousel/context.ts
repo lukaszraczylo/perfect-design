@@ -1,7 +1,17 @@
 import { inject, type ComputedRef, type InjectionKey, type Ref, type ShallowRef } from 'vue'
 import type { CarouselOrientation } from './variants'
 
+export interface CarouselLabels {
+  /** Name of each slide; `{index}` and `{count}` are filled in. */
+  slide: string
+  /** Announced after the reader changes slide. */
+  status: string
+}
+
 export interface CarouselContext {
+  text: ComputedRef<CarouselLabels>
+  /** Puts the registered slides back in document order. */
+  sortSlides: () => void
   orientation: ComputedRef<CarouselOrientation>
   /** Index of the active slide (always within range once slides are registered). */
   current: ComputedRef<number>
