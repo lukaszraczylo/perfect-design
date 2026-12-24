@@ -175,13 +175,22 @@ describe('Field + native validation (:user-invalid)', () => {
 
   it.each([
     ['Textarea', () => h(Textarea, { required: true }), 'textarea'],
-    ['NativeSelect', () => h(NativeSelect, { required: true, options: [{ value: 'a', label: 'A' }] }), 'select'],
+    ['NativeSelect', () => h(NativeSelect, { required: true, placeholder: 'Choose', options: [{ value: 'a', label: 'A' }] }), 'select'],
   ])('%s reports native validation too', async (_name, control, selector) => {
     stubUserInvalid(true)
     const w = inField({ label: 'X' }, control)
     await w.find(selector).trigger('change')
     expect(w.find('[data-slot="field-error"]').exists()).toBe(true)
     expect(w.find(selector).attributes('aria-invalid')).toBe('true')
+  })
+
+  it('shows no error for a required NativeSelect that has its first option selected', async () => {
+    stubUserInvalid(true)
+    const w = inField({ label: 'X' }, () => h(NativeSelect, { required: true, options: [{ value: 'a', label: 'A' }] }))
+    await w.find('select').trigger('change')
+    expect(w.find('select').element.value).toBe('a')
+    expect(w.find('[data-slot="field-error"]').exists()).toBe(false)
+    expect(w.find('select').attributes('aria-invalid')).not.toBe('true')
   })
 
   it('useNativeValidation ignores a missing element', () => {
