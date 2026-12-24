@@ -12,7 +12,7 @@ const events = [
   { id: 'e6', action: 'Maintenance window ended', time: '2026-02-20T22:00:00Z' },
 ]
 const eventsScript = `const now = '2026-03-04T12:00:00Z'
-const events = [
+const events: ActivityEvent[] = [
   { id: 'e1', actor: 'Deploy bot', action: 'deployed', target: 'Orchard Mill web 1.4', time: '2026-03-04T11:42:00Z', tone: 'success', details: 'Rolled out to 3 of 3 instances.' },
   { id: 'e2', actor: 'Reviewer 1', action: 'approved', target: 'Change 128', time: '2026-03-04T10:05:00Z' },
   { id: 'e3', actor: 'Scheduler', action: 'skipped the nightly export for', target: 'Kestrel Freight', time: '2026-03-04T03:00:00Z', tone: 'warning', details: 'The previous run was still active.' },
@@ -147,7 +147,7 @@ function more() {
     {
       title: 'Custom icon, absolute times and empty state',
       description: '`icon` overrides the tone icon, `:relative="false"` always shows the absolute date and time, and the `empty` slot replaces the default text. Sample data.',
-      script: `import { faRocket } from '@fortawesome/free-solid-svg-icons'\nconst release = [{ id: 'r1', actor: 'Deploy bot', action: 'released', target: 'Brightwater Co app 2.0', time: '2026-03-04T08:00:00Z', icon: faRocket, tone: 'primary' }]`,
+      script: `import { faRocket } from '@fortawesome/free-solid-svg-icons'\nconst release: ActivityEvent[] = [{ id: 'r1', actor: 'Deploy bot', action: 'released', target: 'Brightwater Co app 2.0', time: '2026-03-04T08:00:00Z', icon: faRocket, tone: 'primary' }]`,
       code: `<div class="grid gap-6 md:grid-cols-2">
   <ActivityFeed variant="timeline" label="Sample data: releases" :events="release" :relative="false" time-zone="UTC" locale="en" />
   <ActivityFeed label="Sample data: empty feed" :events="[]"><template #empty>Nothing has happened in this project yet.</template></ActivityFeed>
@@ -157,7 +157,7 @@ function more() {
     {
       title: 'Right-to-left',
       description: 'Spacing, the marker side and the text use logical properties, so `dir="rtl"` mirrors the feed. Sample text.',
-      script: `const arabic = [{ id: 'a1', actor: 'Reviewer 1', action: 'تمت الموافقة على', target: 'التغيير 128', time: '2026-03-04T10:05:00Z', details: 'نص تفصيلي تجريبي.' }, { id: 'a2', actor: 'Deploy bot', action: 'نشر', target: 'الإصدار 1.4', time: '2026-03-04T11:42:00Z', tone: 'success' }]`,
+      script: `const arabic: ActivityEvent[] = [{ id: 'a1', actor: 'Reviewer 1', action: 'تمت الموافقة على', target: 'التغيير 128', time: '2026-03-04T10:05:00Z', details: 'نص تفصيلي تجريبي.' }, { id: 'a2', actor: 'Deploy bot', action: 'نشر', target: 'الإصدار 1.4', time: '2026-03-04T11:42:00Z', tone: 'success' }]`,
       code: `<div dir="rtl" lang="ar"><ActivityFeed variant="timeline" class="max-w-xl" label="نشاط تجريبي" :events="arabic" now="2026-03-04T12:00:00Z" time-zone="UTC" locale="ar" /></div>`,
       state: () => ({
         arabic: [
@@ -178,7 +178,7 @@ function more() {
   <Button variant="outline" size="sm" class="w-fit" @click="add">Add a sample event</Button>
   <ActivityFeed label="Sample activity" hold-new :events="events" />
 </div>`,
-      script: `const events = ref([{ id: 1, action: 'Sample job finished', time: '2026-03-04T10:00:00Z' }])
+      script: `const events = ref<ActivityEvent[]>([{ id: 1, action: 'Sample job finished', time: '2026-03-04T10:00:00Z' }])
 function add() {
   events.value = [{ id: events.value.length + 1, action: 'Sample job started', time: '2026-03-04T11:00:00Z' }, ...events.value]
 }`,

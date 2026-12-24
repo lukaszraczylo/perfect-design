@@ -17,14 +17,14 @@ const edges = () => [
   { id: 'e5', from: 'driver', to: 'depart' },
 ]
 
-const NODES_SCRIPT = `const nodes = ref([
+const NODES_SCRIPT = `const nodes = ref<FlowNode[]>([
   { id: 'booking', label: 'Booking received', x: 20, y: 70, width: 150 },
   { id: 'check', label: 'Pallets fit the truck?', x: 250, y: 60, width: 170, height: 72, shape: 'rhombus' },
   { id: 'driver', label: 'Assign driver', x: 500, y: 20, tone: 'primary' },
   { id: 'split', label: 'Split the load', x: 500, y: 130, tone: 'warning' },
   { id: 'depart', label: 'Depart depot', x: 720, y: 70, shape: 'stadium', tone: 'success' },
 ])
-const edges = ref([
+const edges = ref<FlowEdge[]>([
   { id: 'e1', from: 'booking', to: 'check' },
   { id: 'e2', from: 'check', to: 'driver', label: 'Yes' },
   { id: 'e3', from: 'check', to: 'split', label: 'No' },
@@ -32,7 +32,7 @@ const edges = ref([
   { id: 'e5', from: 'driver', to: 'depart' },
 ])`
 
-const PORT_NODES = `const nodes = ref([
+const PORT_NODES = `const nodes = ref<FlowNode[]>([
   { id: 'orders', label: 'Orders', x: 20, y: 90, ports: [{ id: 'out', side: 'right', type: 'source', label: 'Order out' }] },
   { id: 'stock', label: 'Stock check', x: 260, y: 20, ports: [
     { id: 'in', side: 'left', type: 'target', label: 'Order in' },
@@ -42,7 +42,7 @@ const PORT_NODES = `const nodes = ref([
   { id: 'pack', label: 'Pack', x: 500, y: 20, ports: [{ id: 'in', side: 'left', type: 'target' }] },
   { id: 'backorder', label: 'Backorder', x: 260, y: 170, tone: 'warning', ports: [{ id: 'in', side: 'top', type: 'target', label: 'Short items' }] },
 ])
-const edges = ref([
+const edges = ref<FlowEdge[]>([
   { id: 'e1', from: 'orders', to: 'stock', fromPort: 'out', toPort: 'in' },
   { id: 'e2', from: 'stock', to: 'pack', fromPort: 'ok', toPort: 'in' },
 ])`
@@ -127,7 +127,7 @@ const doc: ComponentDoc = {
       description: 'Sample data. `grid` snaps moves to 20 units; the events appear in the log under the canvas.',
       script: `${NODES_SCRIPT}
 const log = ref('Nothing yet')
-const show = (name, payload) => (log.value = name + ': ' + JSON.stringify(payload))`,
+const show = (name: string, payload: unknown) => (log.value = name + ': ' + JSON.stringify(payload))`,
       code: `<div class="flex flex-col gap-2">
   <FlowCanvas v-model:nodes="nodes" v-model:edges="edges" label="Sample workflow with events" grid size="sm" variant="dots"
     @node-move="show('node-move', $event)" @connect="show('connect', $event)" @disconnect="show('disconnect', $event)" @select="show('select', $event)" />
@@ -148,9 +148,9 @@ const show = (name, payload) => (log.value = name + ': ' + JSON.stringify(payloa
     {
       title: 'Node shapes and tones',
       description: 'Any Mermaid shape and the six tones. Selection is an outline ring, not a colour change.',
-      script: `const shapes = ['rect', 'round', 'stadium', 'subroutine', 'cylinder', 'circle', 'rhombus', 'hexagon']
-const tones = ['neutral', 'primary', 'success', 'info', 'warning', 'danger']
-const nodes = ref(shapes.map((shape, i) => ({ id: shape, label: shape, shape, tone: tones[i % tones.length], x: 20 + (i % 4) * 190, y: 20 + Math.floor(i / 4) * 120, width: 150, height: shape === 'circle' ? 90 : 60 })))`,
+      script: `const shapes = ['rect', 'round', 'stadium', 'subroutine', 'cylinder', 'circle', 'rhombus', 'hexagon'] as const
+const tones = ['neutral', 'primary', 'success', 'info', 'warning', 'danger'] as const
+const nodes = ref<FlowNode[]>(shapes.map((shape, i) => ({ id: shape, label: shape, shape, tone: tones[i % tones.length], x: 20 + (i % 4) * 190, y: 20 + Math.floor(i / 4) * 120, width: 150, height: shape === 'circle' ? 90 : 60 })))`,
       code: `<FlowCanvas v-model:nodes="nodes" label="Sample node shapes" size="sm" readonly />`,
       state: () => ({ nodes: ref(shapeNodes()) }),
     },
@@ -179,13 +179,13 @@ const nodes = ref(shapes.map((shape, i) => ({ id: shape, label: shape, shape, to
     {
       title: 'Auto layout',
       description: 'Sample data placed at one point. `autoLayout()` (and the toolbar button) arranges it with the layered layout; `direction` picks the flow.',
-      script: `const canvas = ref(null)
+      script: `const canvas = ref<FlowCanvasExposed | null>(null)
 const nodes = ref(['Booking', 'Check', 'Driver', 'Split', 'Depart'].map((label, i) => ({ id: 'n' + i, label, x: 20, y: 20 })))
 const edges = ref([['n0', 'n1'], ['n1', 'n2'], ['n1', 'n3'], ['n3', 'n2'], ['n2', 'n4']].map(([from, to], i) => ({ id: 'e' + i, from, to })))`,
       code: `<div class="flex flex-col gap-2">
   <div class="flex flex-wrap gap-2">
-    <Button size="sm" variant="outline" @click="canvas.autoLayout()">Arrange from the page</Button>
-    <Button size="sm" variant="outline" @click="canvas.clearHistory()">Forget undo steps</Button>
+    <Button size="sm" variant="outline" @click="canvas?.autoLayout()">Arrange from the page</Button>
+    <Button size="sm" variant="outline" @click="canvas?.clearHistory()">Forget undo steps</Button>
   </div>
   <FlowCanvas ref="canvas" v-model:nodes="nodes" v-model:edges="edges" label="Sample nodes to arrange" direction="TB" size="sm" :auto-fit="false" />
 </div>`,
@@ -241,8 +241,8 @@ const edges = ref(Array.from({ length: 280 }, (_, i) => ({ id: 'e' + i, from: 'n
     {
       title: 'Empty canvas',
       description: 'No nodes shows `emptyText`. Add nodes by changing the model; the canvas fits them when they first appear.',
-      script: `const nodes = ref([])
-const edges = ref([])`,
+      script: `const nodes = ref<FlowNode[]>([])
+const edges = ref<FlowEdge[]>([])`,
       code: `<FlowCanvas v-model:nodes="nodes" v-model:edges="edges" label="Sample empty canvas" empty-text="Add a step to start the workflow" size="sm" />`,
       state: () => ({ nodes: ref([]), edges: ref([]) }),
     },

@@ -34,7 +34,7 @@ const doc: ComponentDoc = {
     {
       title: 'Status page row (28 days)',
       description: 'Deterministic sample data with a label per day, translated state names and a computed summary line.',
-      script: `const days = Array.from({ length: 28 }, (_, i) => ({ state: i === 9 ? 'down' : i === 17 || i === 18 ? 'degraded' : 'up', label: 'Day ' + (i + 1) }))`,
+      script: `const days: UptimeSegment[] = Array.from({ length: 28 }, (_, i) => ({ state: i === 9 ? 'down' : i === 17 || i === 18 ? 'degraded' : 'up', label: 'Day ' + (i + 1) }))`,
       code: `<div class="flex max-w-xl flex-col gap-2">
   <div class="flex items-baseline justify-between text-sm"><span class="font-medium">Sample API</span><span class="text-muted-foreground">Sample data</span></div>
   <UptimeBar label="Sample API, last 28 days" :segments="days" />
@@ -75,7 +75,7 @@ const doc: ComponentDoc = {
     {
       title: 'Value box',
       description: '`tooltip` shows each value on hover, tap and keyboard.',
-      code: `<UptimeBar tooltip label="Sample checks" :segments="['up', 'up', 'down', 'up']" />`,
+      code: `<UptimeBar tooltip label="Sample checks" :segments="[{ state: 'up', label: 'Check 1' }, { state: 'up', label: 'Check 2' }, { state: 'down', label: 'Check 3' }, { state: 'up', label: 'Check 4' }]" />`,
     },
   ],
   a11y: [

@@ -7,7 +7,12 @@ const items = [
   { id: 'c', title: 'Key rotation steps', updatedAt: '2026-03-15T11:00:00Z' },
   { id: 'd', title: 'Release notes draft', updatedAt: '2026-02-01T11:00:00Z' },
 ]
-const itemsScript = `const items = [{ id: 'a', title: 'Queue depth for Kestrel Freight', updatedAt: '2026-03-20T09:00:00Z' } /* ... */]`
+const itemsScript = `const items: Conversation[] = [
+  { id: 'a', title: 'Queue depth for Kestrel Freight', updatedAt: '2026-03-20T09:00:00Z' },
+  { id: 'b', title: 'Invoice export', updatedAt: '2026-03-19T15:00:00Z' },
+  { id: 'c', title: 'Key rotation steps', updatedAt: '2026-03-15T11:00:00Z' },
+  { id: 'd', title: 'Release notes draft', updatedAt: '2026-02-01T11:00:00Z' },
+]`
 
 const doc: ComponentDoc = {
   name: 'ConversationList',
@@ -52,7 +57,7 @@ const doc: ComponentDoc = {
   <ConversationList :items="list" now="2026-03-20T12:00:00Z" renamable deletable @rename="rename" @delete="remove" />
   <p class="text-sm text-muted-foreground">{{ note }}</p>
 </div>`,
-      script: `const list = ref(items)\nconst note = ref('')\nconst rename = (item) => (note.value = 'Rename: ' + item.title)\nconst remove = (item) => (list.value = list.value.filter((i) => i.id !== item.id))`,
+      script: `${itemsScript}\nconst list = ref(items)\nconst note = ref('')\nconst rename = (item: Conversation) => (note.value = 'Rename: ' + item.title)\nconst remove = (item: Conversation) => (list.value = list.value.filter((i) => i.id !== item.id))`,
       state: () => {
         const list = ref(items)
         const note = ref('')

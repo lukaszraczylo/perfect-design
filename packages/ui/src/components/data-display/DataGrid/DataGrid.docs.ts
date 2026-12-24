@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
 
-const columnsScript = `const columns = [
+const columnsScript = `const columns: DataGridColumn[] = [
   { key: 'item', label: 'Item', editable: true, sortable: true, width: 200 },
   { key: 'qty', label: 'Quantity', type: 'number', editable: true, sortable: true, width: 120 },
   { key: 'status', label: 'Status', type: 'select', editable: true, sortable: true, width: 140,
@@ -41,7 +41,7 @@ const rowsScript = `const rows = ref([
   { id: 4, item: 'Sample crate D', qty: 18, status: 'open', note: '' },
 ])`
 
-const bigScript = `const columns = [
+const bigScript = `const columns: DataGridColumn[] = [
   { key: 'id', label: 'Number', type: 'number', width: 110, sortable: true, pinned: 'start' },
   { key: 'item', label: 'Item', width: 220, sortable: true },
   { key: 'qty', label: 'Quantity', type: 'number', width: 120, sortable: true, editable: true },
@@ -58,7 +58,7 @@ const bigColumns = [
 ]
 const makeBig = () => Array.from({ length: 10000 }, (_, i) => ({ id: i + 1, item: `Sample item ${i + 1}`, qty: (i * 7) % 100, site: `Site ${(i % 12) + 1}` }))
 
-const wideScript = `const columns = [
+const wideScript = `const columns: DataGridColumn[] = [
   { key: 'item', label: 'Item', width: 180, pinned: 'start' },
   { key: 'site', label: 'Site', width: 160 },
   { key: 'owner', label: 'Owner', width: 160 },
@@ -140,10 +140,11 @@ const doc: ComponentDoc = {
       script: `${columnsScript}
 ${rowsScript}
 const lastEdit = ref('No edits yet')
-function validate(value, { column }) {
-  if (column.key === 'qty' && value !== null && value >= 100) return 'Quantity must be under 100'
+type Crate = { id: number; item: string; qty: number; status: string; note: string }
+function validate(value: unknown, { column }: DataGridValidateContext<Crate>) {
+  if (column.key === 'qty' && typeof value === 'number' && value >= 100) return 'Quantity must be under 100'
 }
-function onEdit(edit) { lastEdit.value = edit.column.label + ' of row ' + edit.rowKey + ' is now ' + edit.value }`,
+function onEdit(edit: DataGridCellEdit<Crate>) { lastEdit.value = edit.column.label + ' of row ' + edit.rowKey + ' is now ' + edit.value }`,
       code: `<div class="space-y-3">
   <DataGrid v-model:rows="rows" :columns="columns" label="Sample crates, editable" :validate="validate" @cell-edit="onEdit" />
   <p class="text-sm text-muted-foreground" role="status">{{ lastEdit }}</p>
@@ -161,7 +162,7 @@ function onEdit(edit) { lastEdit.value = edit.column.label + ' of row ' + edit.r
       description: 'Header click (or Enter or Space on a focused header) sorts: ascending, descending, none. Drag the handle at the end of a header to resize, or Tab from a header cell to its handle and use the arrow keys (Shift for bigger steps, Home and End for the limits). Sample data.',
       script: `${columnsScript}
 ${rowsScript}
-const sort = ref({ key: 'qty', direction: 'desc' })`,
+const sort = ref<SortState | null>({ key: 'qty', direction: 'desc' })`,
       code: `<div class="space-y-3">
   <DataGrid v-model:rows="rows" v-model:sort="sort" :columns="columns" label="Sample crates, sortable" />
   <p class="text-sm text-muted-foreground">Sorted by {{ sort ? sort.key + ' (' + sort.direction + ')' : 'nothing' }}</p>
@@ -221,7 +222,7 @@ const rows = [{ id: 1, item: 'Sample crate A', qty: 12, status: 'open', note: ''
     {
       title: 'Empty and loading states',
       description: 'An empty grid keeps its header and shows a status message (or your `empty` slot); `loading` shows placeholder rows and sets `aria-busy`.',
-      script: `const columns = [{ key: 'item', label: 'Item' }, { key: 'qty', label: 'Quantity', type: 'number' }]`,
+      script: `const columns: DataGridColumn[] = [{ key: 'item', label: 'Item' }, { key: 'qty', label: 'Quantity', type: 'number' }]`,
       code: `<div class="space-y-4">
   <DataGrid :rows="[]" :columns="columns" label="Empty grid" empty-text="No crates yet" />
   <DataGrid :rows="[]" :columns="columns" label="Loading grid" loading />
@@ -231,7 +232,7 @@ const rows = [{ id: 1, item: 'Sample crate A', qty: 12, status: 'open', note: ''
     {
       title: 'Right-to-left',
       description: 'With `dir="rtl"` the columns run from the right, pinned columns stick to the right edge and the arrow keys follow the reading direction. Sample data.',
-      script: `const columns = [
+      script: `const columns: DataGridColumn[] = [
   { key: 'item', label: 'Item', width: 180, pinned: 'start' },
   { key: 'qty', label: 'Quantity', type: 'number', width: 120, editable: true },
   { key: 'note', label: 'Note', width: 200 },

@@ -15,6 +15,15 @@ const seed = (): Sample[] => [
 ]
 const many = (count: number): Sample[] => Array.from({ length: count }, (_, i) => ({ id: i + 1, role: i % 2 ? 'assistant' : 'user', text: `Sample message ${i + 1}`, at: '2026-03-02T09:05:00Z' }))
 
+const messageType = `type Message = { id: number; role: 'user' | 'assistant'; text: string; at: string }`
+const transcriptScript = `${messageType}
+const messages: Message[] = [
+  { id: 1, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
+  { id: 2, role: 'assistant', text: 'Yes. The file is on the reports page.', at: '2026-03-01T16:21:00Z' },
+  { id: 3, role: 'user', text: 'Please run it again for February.', at: '2026-03-02T09:05:00Z' },
+  { id: 4, role: 'assistant', text: 'Started. It takes about two minutes.', at: '2026-03-02T09:05:30Z' },
+]`
+
 const messageTemplate = `<template #message="{ message }">
       <ChatMessage :role="message.role" :datetime="message.at" time-zone="UTC" locale="en">{{ message.text }}</ChatMessage>
     </template>`
@@ -81,10 +90,7 @@ const doc: ComponentDoc = {
       code: `<ChatThread :messages="messages" item-key="id" item-date="at" label="Export conversation" time-zone="UTC" locale="en" now="2026-03-02T12:00:00Z" class="h-96 rounded-md border">
     ${messageTemplate}
 </ChatThread>`,
-      script: `const messages = [
-  { id: 1, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
-  // ...
-]`,
+      script: transcriptScript,
       state: () => ({ messages: seed() }),
     },
     {
@@ -96,8 +102,9 @@ const doc: ComponentDoc = {
     ${messageTemplate}
   </ChatThread>
 </div>`,
-      script: `const messages = ref(many(12))
-const add = () => { messages.value = [...messages.value, { id: messages.value.length + 1, role: 'assistant', text: 'Sample message', at: '2026-03-02T09:05:00Z' }] }`,
+      script: `${messageType}
+const messages = ref<Message[]>(Array.from({ length: 12 }, (_, i) => ({ id: i + 1, role: i % 2 ? 'assistant' : 'user', text: 'Sample message ' + (i + 1), at: '2026-03-02T09:05:00Z' })))
+const add = () => { messages.value = [...messages.value, { id: messages.value.length + 1, role: 'assistant', text: 'Sample message ' + (messages.value.length + 1), at: '2026-03-02T09:05:00Z' }] }`,
       state: () => {
         const messages = ref(many(12))
         return { messages, add: () => (messages.value = [...messages.value, { id: messages.value.length + 1, role: 'assistant', text: `Sample message ${messages.value.length + 1}`, at: '2026-03-02T09:05:00Z' }]) }
@@ -124,9 +131,27 @@ const add = () => { messages.value = [...messages.value, { id: messages.value.le
       code: `<ChatThread :messages="messages" item-key="id" label="History" can-load-older :loading-older="loading" class="h-96 rounded-md border" @load-older="older">
     ${messageTemplate}
 </ChatThread>`,
-      script: `const messages = ref(seed())
+      script: `${messageType}
+const messages = ref<Message[]>([
+  { id: 4, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
+  { id: 5, role: 'assistant', text: 'Yes. The file is on the reports page.', at: '2026-03-01T16:21:00Z' },
+  { id: 6, role: 'user', text: 'Please run it again for February.', at: '2026-03-02T09:05:00Z' },
+  { id: 7, role: 'assistant', text: 'Started. It takes about two minutes.', at: '2026-03-02T09:05:30Z' },
+])
 const loading = ref(false)
-const older = () => { /* fetch, then prepend with new ids */ }`,
+// A timer stands in for the request: the older page gets new ids and goes first.
+const older = () => {
+  loading.value = true
+  setTimeout(() => {
+    messages.value = [
+      { id: 1, role: 'user', text: 'An earlier question.', at: '2026-02-27T10:00:00Z' },
+      { id: 2, role: 'assistant', text: 'An earlier answer.', at: '2026-02-27T10:01:00Z' },
+      { id: 3, role: 'user', text: 'Another earlier question.', at: '2026-02-27T10:02:00Z' },
+      ...messages.value,
+    ]
+    loading.value = false
+  }, 300)
+}`,
       state: () => {
         const messages = ref(seed().map((m) => ({ ...m, id: m.id + 3 })))
         const loading = ref(false)
@@ -163,6 +188,7 @@ const older = () => { /* fetch, then prepend with new ids */ }`,
     {
       title: 'Locale, time zone and right to left',
       description: 'Day labels use `Intl` in the given locale. In a right-to-left page the rows and separators mirror.',
+      script: transcriptScript,
       code: `<div dir="rtl">
   <ChatThread :messages="messages" item-key="id" item-date="at" label="محادثة التصدير" time-zone="UTC" locale="ar" now="2026-03-02T12:00:00Z" class="h-64 rounded-md border">
     ${messageTemplate}
@@ -179,12 +205,7 @@ const older = () => { /* fetch, then prepend with new ids */ }`,
     },
     {
       title: 'Unread divider',
-      script: `const messages = [
-  { id: 1, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
-  { id: 2, role: 'assistant', text: 'Yes. The file is on the reports page.', at: '2026-03-01T16:21:00Z' },
-  { id: 3, role: 'user', text: 'Please run it again for February.', at: '2026-03-02T09:05:00Z' },
-  { id: 4, role: 'assistant', text: 'Started. It takes about two minutes.', at: '2026-03-02T09:05:30Z' },
-]`,
+      script: transcriptScript,
       description: '`unread-from` marks the first unread message. `unread-divider` does it on its own for messages that arrive while the reader is scrolled up.',
       code: `<ChatThread :messages="messages" item-key="id" label="Unread replies" unread-divider :unread-from="3" class="h-72 rounded-md border">
     ${messageTemplate}

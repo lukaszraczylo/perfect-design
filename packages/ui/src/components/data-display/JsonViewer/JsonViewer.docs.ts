@@ -14,6 +14,19 @@ const sample = {
   ],
 }
 
+const orderScript = `const order = {
+  id: 'sample-1',
+  status: 'paid',
+  total: 129.9,
+  paid: true,
+  note: null,
+  customer: { name: 'Sample customer', email: 'customer@example.com', tags: ['tag-a', 'tag-b'] },
+  items: [
+    { sku: 'item-a', qty: 1, price: 89.9 },
+    { sku: 'item-b', qty: 2, price: 20 },
+  ],
+}`
+
 const doc: ComponentDoc = {
   name: 'JsonViewer',
   group: 'data-display',
@@ -52,7 +65,7 @@ const doc: ComponentDoc = {
     {
       title: 'Expand depth and v-model:expanded',
       description: 'Start fully expanded, or control which paths are open.',
-      script: `const order = { /* ... */ }\nconst open = ref(['$', '$.customer'])`,
+      script: `${orderScript}\nconst open = ref(['$', '$.customer'])`,
       code: `<div class="flex flex-col gap-3 max-w-lg">
   <JsonViewer :value="order" v-model:expanded="open" root-label="order" />
   <p class="text-xs text-muted-foreground">Open paths: {{ open.join(', ') }}</p>
@@ -63,7 +76,7 @@ const doc: ComponentDoc = {
     {
       title: 'Exotic and unsafe values',
       description: 'Circular references, Map/Set, Date, BigInt, functions and long strings are all handled.',
-      script: `const node = { name: 'root', when: new Date(Date.UTC(2024, 1, 29)), big: 9007199254740993n, run() {}, tags: new Set(['a', 'b']), meta: new Map([['k', 1]]), text: 'sample '.repeat(60) }
+      script: `const node: Record<string, unknown> = { name: 'root', when: new Date(Date.UTC(2024, 1, 29)), big: 9007199254740993n, run() {}, tags: new Set(['a', 'b']), meta: new Map([['k', 1]]), text: 'sample '.repeat(60) }
 node.self = node // circular`,
       code: `<JsonViewer :value="node" :default-expand-depth="2" :max-string-length="60" class="max-w-lg" />`,
       state: () => {
@@ -81,7 +94,7 @@ node.self = node // circular`,
     },
     {
       title: 'Copy path feedback',
-      script: `const last = ref('nothing yet')\nfunction onCopy(e) { last.value = e.ok ? e.path : 'clipboard unavailable' }`,
+      script: `${orderScript}\nconst last = ref('nothing yet')\nfunction onCopy(e: { path: string; ok: boolean }) { last.value = e.ok ? e.path : 'clipboard unavailable' }`,
       code: `<div class="flex flex-col gap-2 max-w-lg">
   <JsonViewer :value="order" :default-expand-depth="3" @copy="onCopy" />
   <p class="text-xs text-muted-foreground">Last copied: {{ last }}</p>

@@ -41,7 +41,7 @@ const doc: ComponentDoc = {
       title: 'Keyboard move requests',
       description: 'Focus a card and press Alt + Arrow keys; the last request is shown below.',
       script: `const last = ref('none')
-function onMove(r) { last.value = r.direction + ' from ' + r.from }`,
+function onMove(r: BoardCardMoveRequest) { last.value = r.direction + ' from ' + r.from }`,
       code: `<div class="flex flex-col gap-2">
   <BoardColumn id="todo" title="To do" class="w-64">
     <BoardCard id="k1" title="Focus me" @move="onMove" />

@@ -61,7 +61,7 @@ const doc: ComponentDoc = {
       code: `<div class="flex flex-wrap items-end gap-6">
   <Gauge v-for="v in [35, 78, 96]" :key="v" :value="v" :label="'Load ' + v" :value-text="v + '% ' + (v >= 90 ? 'high' : v >= 70 ? 'raised' : 'normal')" :thresholds="thresholds" />
 </div>`,
-      script: `const thresholds = [
+      script: `const thresholds: GaugeThreshold[] = [
   { value: 0, tone: 'success' },
   { value: 70, tone: 'warning' },
   { value: 90, tone: 'danger' },

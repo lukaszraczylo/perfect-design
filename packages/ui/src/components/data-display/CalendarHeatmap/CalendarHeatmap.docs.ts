@@ -155,6 +155,13 @@ const doc: ComponentDoc = {
     {
       title: 'A range across two years',
       description: 'The first label and every January carry the year. Sample data from November 2024 to February 2025.',
+      script: `// Some days have no entry, and low counts are quiet days.
+const days = Array.from({ length: 120 }, (_, i) => i)
+  .filter((i) => i % 17 !== 5)
+  .map((i) => {
+    const v = (i * 7 + Math.floor(i / 8) * 5) % 13
+    return { date: new Date(Date.UTC(2024, 10, 1 + i)).toISOString().slice(0, 10), value: v < 4 ? 0 : v - 3 }
+  })`,
       code: `<CalendarHeatmap
   label="Sample data: activity across a year boundary"
   start="2024-11-01"

@@ -48,7 +48,7 @@ const doc: ComponentDoc = {
       title: 'Jump to a row and read the range',
       code: `<div class="flex flex-col gap-2">
   <div class="flex items-center gap-2">
-    <Button size="sm" variant="outline" @click="list.scrollToIndex(5000, 'center')">Go to row 5001</Button>
+    <Button size="sm" variant="outline" @click="list?.scrollToIndex(5000, 'center')">Go to row 5001</Button>
     <span class="text-sm text-muted-foreground">Rendered {{ range.start }} - {{ range.end }}</span>
   </div>
   <VirtualList ref="list" :items="rows" :item-height="32" :height="192" item-key="id" label="Jump list" class="rounded-md border" @range="range = $event">
@@ -56,7 +56,7 @@ const doc: ComponentDoc = {
   </VirtualList>
 </div>`,
       script: `const rows = Array.from({ length: 10000 }, (_, i) => ({ id: i + 1, name: 'Row ' + (i + 1) }))
-const list = ref(null)
+const list = ref<VirtualListExposed | null>(null)
 const range = ref({ start: 0, end: 0 })`,
       state: () => ({ rows, list: ref(null), range: ref({ start: 0, end: 0 }) }),
     },

@@ -8,6 +8,12 @@ const items = [
   { id: 'pkg', label: 'package.json' },
 ]
 
+const itemsScript = `const items = [
+  { id: 'src', label: 'src', icon: faFolder, children: [{ id: 'main', label: 'main.ts', icon: faFileCode }, { id: 'lib', label: 'lib', icon: faFolder, children: [{ id: 'utils', label: 'utils.ts', icon: faFileCode }] }] },
+  { id: 'docs', label: 'docs', icon: faFolder, children: [{ id: 'readme', label: 'README.md' }] },
+  { id: 'pkg', label: 'package.json' },
+]`
+
 const doc: ComponentDoc = {
   name: 'Tree',
   group: 'data-display',
@@ -55,7 +61,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Controlled with icons',
-      script: `const expanded = ref(['src'])\nconst selected = ref('main')`,
+      script: `${itemsScript}\nconst expanded = ref(['src'])\nconst selected = ref<string | null>('main')`,
       code: `<div class="flex flex-col gap-3">
   <Tree aria-label="Files" v-model:expanded="expanded" v-model:selected="selected" :items="items" class="max-w-xs" />
   <p class="text-sm text-muted-foreground">Selected: {{ selected ?? 'none' }}</p>
@@ -66,14 +72,14 @@ const doc: ComponentDoc = {
     {
       title: 'Compact',
       description: '`density="compact"` for dense sidebars.',
-      script: `const expanded = ref(['src'])`,
+      script: `${itemsScript}\nconst expanded = ref(['src'])`,
       code: `<Tree aria-label="Compact files" density="compact" v-model:expanded="expanded" :items="items" class="max-w-xs" />`,
       state: () => ({ items, expanded: ref(['src']) }),
     },
     {
       title: 'Checkboxes',
       description: 'Branches derive checked / indeterminate from their leaves; `v-model:checked` holds the checked leaf ids.',
-      script: `const expanded = ref(['src'])\nconst checked = ref(['main'])`,
+      script: `${itemsScript}\nconst expanded = ref(['src'])\nconst checked = ref(['main'])`,
       code: `<div class="flex flex-col gap-3">
   <Tree aria-label="Choose files" checkboxes v-model:expanded="expanded" v-model:checked="checked" :items="items" class="max-w-xs" />
   <p class="text-sm text-muted-foreground">Checked: {{ checked.join(', ') || 'none' }}</p>
@@ -83,14 +89,14 @@ const doc: ComponentDoc = {
     {
       title: 'Connector lines',
       description: '`lines` draws vertical rules with elbows; works with `density="compact"` and `checkboxes`.',
-      script: `const expanded = ref(['src', 'lib', 'docs'])`,
+      script: `${itemsScript}\nconst expanded = ref(['src', 'lib', 'docs'])`,
       code: `<Tree aria-label="Files with connectors" lines v-model:expanded="expanded" :items="items" class="max-w-xs" />`,
       state: () => ({ items, expanded: ref(['src', 'lib', 'docs']) }),
     },
     {
       title: 'Size gallery: sm, md, lg',
       description: '`size` sets type, toggles and indentation; `density` still controls row spacing.',
-      script: `const expanded = ref(['src'])`,
+      script: `${itemsScript}\nconst expanded = ref(['src'])`,
       code: `<div class="flex flex-wrap items-start gap-6">
   <Tree aria-label="Small files" size="sm" v-model:expanded="expanded" :items="items" class="w-48" />
   <Tree aria-label="Medium files" size="md" v-model:expanded="expanded" :items="items" class="w-48" />
@@ -101,7 +107,7 @@ const doc: ComponentDoc = {
     {
       title: 'Variant gallery: default, lines, boxed',
       description: '`variant="lines"` equals the `lines` prop. `boxed` frames the tree and weights the selected row; it combines with `lines`.',
-      script: `const expanded = ref(['src', 'lib'])\nconst selected = ref('main')`,
+      script: `${itemsScript}\nconst expanded = ref(['src', 'lib'])\nconst selected = ref<string | null>('main')`,
       code: `<div class="flex flex-wrap items-start gap-6">
   <Tree aria-label="Default tree" variant="default" v-model:expanded="expanded" v-model:selected="selected" :items="items" class="w-52" />
   <Tree aria-label="Tree with lines" variant="lines" v-model:expanded="expanded" v-model:selected="selected" :items="items" class="w-52" />
@@ -112,16 +118,17 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Everything combined',
-      script: `const expanded = ref(['src', 'lib'])\nconst checked = ref([])`,
+      script: `${itemsScript}\nconst expanded = ref(['src', 'lib'])\nconst checked = ref<string[]>([])`,
       code: `<Tree aria-label="Combined" density="compact" lines checkboxes v-model:expanded="expanded" v-model:checked="checked" :items="items" class="max-w-xs" />`,
       state: () => ({ items, expanded: ref(['src', 'lib']), checked: ref<string[]>([]) }),
     },
     {
       title: 'Children loaded on demand',
       description: 'Open the folder: the tree emits `load-children`, the handler marks the node as loading and then sets its children. A timer stands in for the request. Sample data.',
-      script: `const items = ref([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
-function load(node) {
+      script: `const items = ref<TreeItem[]>([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
+function load(node: TreeItem) {
   const folder = items.value.find((i) => i.id === node.id)
+  if (!folder) return
   folder.loading = true
   setTimeout(() => {
     folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]

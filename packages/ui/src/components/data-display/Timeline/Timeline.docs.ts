@@ -46,6 +46,7 @@ const doc: ComponentDoc = {
     {
       title: 'Status tones and icons',
       description: 'Non-neutral statuses are also spoken ("Success.", "Warning.") so the marker colour is not the only signal. Sample data.',
+      script: `import { faCheck, faRocket, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'`,
       code: `<Timeline class="max-w-md" label="Sample data: build log">
   <TimelineItem status="success" :icon="faCheck" title="Build passed" time="2 min ago" datetime="2026-03-01T10:00:00Z" />
   <TimelineItem status="warning" :icon="faTriangleExclamation" title="Slow step" time="1 min ago">Took 48s, limit 30s.</TimelineItem>
@@ -94,6 +95,7 @@ const doc: ComponentDoc = {
     {
       title: 'Size gallery: compact, default, large',
       description: 'Marker, spacing and text scale together. Sample data.',
+      script: `import { faCheck } from '@fortawesome/free-solid-svg-icons'`,
       code: `<div class="grid gap-6 sm:grid-cols-3">
   <Timeline size="compact" label="Compact sample log"><TimelineItem status="success" title="Saved" time="1m" /><TimelineItem title="Opened" time="9m" /></Timeline>
   <Timeline size="default" label="Default sample log"><TimelineItem status="success" title="Saved" time="1m" /><TimelineItem title="Opened" time="9m" /></Timeline>
@@ -104,6 +106,7 @@ const doc: ComponentDoc = {
     {
       title: 'Variant gallery: default, outline, solid',
       description: 'Marker looks for every status. The status word is spoken in all of them, and icons keep a foreground colour on the ring and on the solid fill. Sample data.',
+      script: `import { faCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'`,
       code: `<div class="grid gap-6 sm:grid-cols-3">
   <Timeline variant="default" label="Default markers">
     <TimelineItem status="success" :icon="faCheck" title="Passed" time="1m" />

@@ -236,7 +236,7 @@ const activeKey = ref(2)`,
     {
       title: 'Numeric columns with share bar cell',
       description: 'Numbers align to the end with tabular figures and the share bar sits in its own column, so values line up for comparison. Compact density. Sample data.',
-      script: `const columns = [
+      script: `const columns: DataTableColumn<{ requests: number }>[] = [
   { key: 'name', header: 'Name', rowHeader: true },
   { key: 'requests', header: 'Requests', numeric: true },
   { key: 'share', header: 'Share', width: '10rem', accessor: (r) => r.requests },
@@ -249,7 +249,7 @@ const rows = [
 ]
 const activeKey = ref(1)`,
       code: `<DataTable v-model:active-key="activeKey" :columns="columns" :rows="rows" density="compact" label="Sample data: requests by item">
-  <template #cell-share="{ value }"><StatBar label="Share of requests" hide-label :value="value" :max="2300" size="sm" :value-text="Math.round(value / 23) + '%'" /></template>
+  <template #cell-share="{ row }"><StatBar label="Share of requests" hide-label :value="row.requests" :max="2300" size="sm" :value-text="Math.round(row.requests / 23) + '%'" /></template>
 </DataTable>`,
       state: () => ({
         columns: [
@@ -328,8 +328,8 @@ const activeKey = ref(null)`,
       title: 'Cards layout on narrow screens',
       description: 'Below 640px every row is a card of label and value pairs and a control bar appears above them: a "Sort by" select with a direction button, and a "Select all" checkbox. It drives the same sort and selection as the header (hidden on phones). From 640px it is a table. Narrow the window to see it. Sample data.',
       script: `${rowsScript}
-const sort = ref(null)
-const selected = ref([])`,
+const sort = ref<SortState | null>(null)
+const selected = ref<(string | number)[]>([])`,
       code: `<div class="space-y-3">
   <DataTable v-model:sort="sort" v-model:selected="selected" :columns="columns" :rows="rows" layout="cards" selectable label="Sample data: cards layout" />
   <Badge variant="secondary" class="tabular-nums">{{ sort ? sort.key + ' ' + sort.direction : 'default order' }}, {{ selected.length }} selected</Badge>
@@ -410,7 +410,7 @@ const long = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'plan', h
       script: `const columns = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }]
 const rows = [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }]
 const open = ref([1])
-const hidden = ref([])
+const hidden = ref<string[]>([])
 const toggleQuantity = () => { hidden.value = hidden.value.length ? [] : ['qty'] }`,
       code: `<div class="space-y-3">
   <Button variant="outline" size="sm" :aria-pressed="hidden.includes('qty')" @click="toggleQuantity">Hide quantity</Button>
@@ -436,7 +436,7 @@ const toggleQuantity = () => { hidden.value = hidden.value.length ? [] : ['qty']
       description: 'The app owns the order and the page: `rows` holds one page and `totalRows` the full count. Here a local function stands in for the request. Sample data.',
       script: `const columns = [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }]
 const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + String(i + 1).padStart(2, '0') }))
-const sort = ref(null)
+const sort = ref<SortState | null>(null)
 const page = ref(1)
 const rows = computed(() => {
   const list = sort.value && sort.value.direction === 'desc' ? all.toReversed() : all
@@ -471,7 +471,7 @@ const csv = computed(() => toCsv(columns, rows, { selected: selected.value }))`,
     {
       title: 'Pinned columns',
       description: 'The name stays at the start and the row actions stay at the end while the other columns scroll. Narrow the window: when the pinned columns would cover more than half of the table, they scroll with the rest. Sample data.',
-      script: `const columns = [
+      script: `const columns: DataTableColumn[] = [
   { key: 'name', header: 'Name', pinned: 'start', rowHeader: true, sortable: true },
   { key: 'owner', header: 'Owner', width: '14rem' },
   { key: 'region', header: 'Region', width: '14rem' },

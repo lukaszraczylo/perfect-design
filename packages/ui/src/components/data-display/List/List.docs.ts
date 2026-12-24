@@ -63,6 +63,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Leading, description, trailing and interactive',
+      script: `import { faFile, faFolder } from '@fortawesome/free-solid-svg-icons'`,
       code: `<List bordered class="max-w-md">
   <ListItem interactive>
     <template #leading><Icon :icon="faFolder" /></template>
@@ -93,6 +94,7 @@ const doc: ComponentDoc = {
     {
       title: 'Card rows',
       description: 'Each row is a bordered card; `selected` still highlights.',
+      script: `import { faFile, faFolder } from '@fortawesome/free-solid-svg-icons'`,
       code: `<List variant="card" class="max-w-md">
   <ListItem><template #leading><Icon :icon="faFolder" /></template>Backups<template #trailing><Badge variant="secondary">3</Badge></template></ListItem>
   <ListItem selected><template #leading><Icon :icon="faFile" /></template>Reports<template #trailing><Badge variant="secondary">12</Badge></template></ListItem>

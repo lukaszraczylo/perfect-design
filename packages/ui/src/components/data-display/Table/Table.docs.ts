@@ -179,7 +179,7 @@ const doc: ComponentDoc = {
       description: 'Reactive selection with a checkbox per row; `selectedTone="accent"` tints selected rows with the primary colour. The checkbox, not the tint, exposes the state. Sample data.',
       script: `const picked = ref(['b'])
 const rows = [{ id: 'a', name: 'Item A' }, { id: 'b', name: 'Item B' }, { id: 'c', name: 'Item C' }]
-function toggle(id) {
+function toggle(id: string) {
   picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
 }`,
       code: `<div class="flex flex-col gap-3">
@@ -285,20 +285,21 @@ function toggle(id) {
     {
       title: 'Cards layout with sort and select-all controls',
       description: '`TableCardControls` is visible only below 640px, where the header row is hidden. You own the state: it writes `v-model:sort` and emits `select-all`, and the same values drive the rows and `aria-sort`. Narrow the window to see it. Sample data.',
-      script: `const sort = ref(null)
-const picked = ref([])
+      script: `const sort = ref<SortState | null>(null)
+const picked = ref<string[]>([])
 const data = [{ id: 'a', name: 'Item A', seats: 12 }, { id: 'b', name: 'Item B', seats: 40 }, { id: 'c', name: 'Item C', seats: 3 }]
 const options = [{ key: 'name', label: 'Item' }, { key: 'seats', label: 'Seats' }]
 const rows = computed(() => {
   const s = sort.value
   if (!s) return data
-  return data.toSorted((x, y) => (x[s.key] > y[s.key] ? 1 : -1) * (s.direction === 'asc' ? 1 : -1))
+  const field = s.key === 'seats' ? 'seats' : 'name'
+  return data.toSorted((x, y) => (x[field] > y[field] ? 1 : -1) * (s.direction === 'asc' ? 1 : -1))
 })
-const ariaSort = (key) => (sort.value?.key === key ? (sort.value.direction === 'asc' ? 'ascending' : 'descending') : undefined)
+const ariaSort = (key: string) => (sort.value?.key === key ? (sort.value.direction === 'asc' ? 'ascending' : 'descending') : undefined)
 function toggleAll() {
   picked.value = picked.value.length === data.length ? [] : data.map((r) => r.id)
 }
-function toggle(id) {
+function toggle(id: string) {
   picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
 }`,
       code: `<div class="space-y-3">

@@ -93,7 +93,7 @@ const doc: ComponentDoc = {
     {
       title: 'Own tokenizer',
       description: '`tokenize` colours a language the viewer does not know. This sample marks SQL keywords.',
-      script: `const words = /(SELECT|FROM|WHERE)/\nconst tokenize = (source) => source.split('\\n').map((line) => line.split(words).filter(Boolean).map((text) => ({ type: words.test(text) ? 'keyword' : 'plain', text })))`,
+      script: `const words = /(SELECT|FROM|WHERE)/\nconst tokenize: CodeTokenizer = (source) => source.split('\\n').map((line) => line.split(words).filter(Boolean).map((text) => ({ type: words.test(text) ? 'keyword' : 'plain', text })))`,
       code: `<CodeViewer language="sql" filename="sample.sql" source="SELECT name FROM items" :tokenize="tokenize" />`,
       state: () => ({
         tokenize: (source: string) => source.split('\n').map((line) => line.split(/(SELECT|FROM|WHERE)/).filter(Boolean).map((text) => ({ type: /^(SELECT|FROM|WHERE)$/.test(text) ? 'keyword' : 'plain', text }))),

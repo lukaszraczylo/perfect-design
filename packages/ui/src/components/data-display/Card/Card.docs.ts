@@ -103,7 +103,7 @@ const doc: ComponentDoc = {
       description: 'The whole card toggles with click, Space or Enter. Inner buttons and links do not toggle it.',
       script: `const picked = ref(['plan b'])
 const plans = ['plan a', 'plan b', 'plan c']
-function set(plan, on) { picked.value = on ? [...picked.value, plan] : picked.value.filter((p) => p !== plan) }`,
+function set(plan: string, on: boolean) { picked.value = on ? [...picked.value, plan] : picked.value.filter((p) => p !== plan) }`,
       state: () => {
         const picked = ref<string[]>(['plan b'])
         const plans = ['plan a', 'plan b', 'plan c']

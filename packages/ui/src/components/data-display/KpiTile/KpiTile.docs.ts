@@ -50,6 +50,7 @@ const doc: ComponentDoc = {
     {
       title: 'Icons, sparkline and loading',
       description: 'Sample data.',
+      script: `import { faDollarSign, faServer } from '@fortawesome/free-solid-svg-icons'`,
       code: `<StatGroup :columns="3" aria-label="Sample data: icons and loading">
   <KpiTile label="Traffic" value="48.2k" delta="+12%" trend="up" :icon="faDollarSign">
     <template #hint><Sparkline :data="[3, 5, 4, 7, 9, 8, 12]" area label="Traffic trend, sample data" /></template>
