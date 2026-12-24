@@ -29,7 +29,7 @@ const nameOf = (i: number) => (props.dotLabel ? props.dotLabel(i + 1, ctx.count.
           :aria-label="nameOf(i - 1)"
           :aria-current="i - 1 === ctx.current.value ? 'true' : undefined"
           :data-active="i - 1 === ctx.current.value ? '' : undefined"
-          class="group/dot flex size-6 items-center justify-center rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-11"
+          class="group/dot flex size-6 items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-11"
           @click="ctx.goTo(i - 1)"
         >
           <span

@@ -6,6 +6,7 @@ import Field from '../Field/Field.vue'
 import { CHECKBOX_SHAPES, checkboxVariants, normalizeCheckboxShape } from './variants'
 import { CHOICE_LABEL_POSITIONS, CHOICE_TONES, normalizeChoiceTone, normalizeLabelPosition } from './tones'
 import * as barrel from './index'
+import { focusRing } from '../../../lib/styles'
 
 let wrapper: VueWrapper | undefined
 afterEach(() => {
@@ -19,7 +20,7 @@ const named = { 'aria-label': 'Sample choice' }
 
 /** The class string the box rendered before variations existed (size md, no label). */
 const DEFAULT_BOX =
-  'peer relative inline-flex shrink-0 items-center justify-center rounded-sm border border-input bg-transparent shadow-xs transition-[color,box-shadow] after:absolute pointer-coarse:after:-inset-3 dark:data-[state=unchecked]:bg-input/30 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 forced-colors:aria-invalid:border-dashed size-4 after:-inset-1'
+  `peer relative inline-flex shrink-0 items-center justify-center rounded-sm border border-input bg-transparent shadow-xs transition-[color,box-shadow] after:absolute pointer-coarse:after:-inset-3 dark:data-[state=unchecked]:bg-input/30 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 forced-colors:aria-invalid:border-dashed size-4 after:-inset-1`
 
 /** Expected checked-surface classes per tone. */
 const TONES = {

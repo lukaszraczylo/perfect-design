@@ -443,7 +443,7 @@ describe('TimeInput', () => {
       const w = mount(TimeInput, { props: { modelValue: '09:00', hour12: true } })
       for (const s of ['hour', 'minute', 'period'] as const) {
         const c = seg(w, s).classes()
-        expect(c).toEqual(expect.arrayContaining(['min-h-6', 'min-w-6', 'pointer-coarse:min-h-9', 'forced-colors:focus:outline-2', 'outline-hidden']))
+        expect(c).toEqual(expect.arrayContaining(['min-h-6', 'min-w-6', 'pointer-coarse:min-h-9', 'forced-colors:focus:outline-2', 'focus:outline-hidden']))
       }
       const root = w.find('[data-slot=time-input]').classes()
       expect(root).toEqual(expect.arrayContaining(['pointer-coarse:min-h-11', 'max-w-full', 'forced-colors:focus-within:outline-2']))

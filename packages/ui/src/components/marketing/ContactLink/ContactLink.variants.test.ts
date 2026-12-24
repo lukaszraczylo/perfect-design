@@ -12,6 +12,7 @@ import {
   contactLinkInteractiveVariants,
   contactLinkVariants,
 } from './variants'
+import { focusRing } from '../../../lib/styles'
 
 const link = (props: Record<string, unknown> = {}) => mount(ContactLink, { props: { value: 'name@example.com', ...props } })
 const tokens = (s: string) => s.split(' ').sort()
@@ -20,7 +21,7 @@ const BUTTONS = ['button', 'outline', 'ghost'] as const
 describe('ContactLink variations', () => {
   describe('defaults keep the original output', () => {
     it('inline, button and card keep their original class sets', () => {
-      expect(link().classes().sort()).toEqual(tokens('items-center font-medium inline-flex min-h-6 rounded-sm pointer-coarse:min-h-11 gap-2 text-sm text-primary hover:underline outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'))
+      expect(link().classes().sort()).toEqual(tokens(`items-center font-medium inline-flex min-h-6 rounded-sm pointer-coarse:min-h-11 gap-2 text-sm text-primary hover:underline ${focusRing}`))
       const button = link({ variant: 'button' }).classes()
       expect(button).toEqual(expect.arrayContaining(tokens('items-center font-medium inline-flex justify-center rounded-md pointer-coarse:min-h-11 gap-2 text-sm min-h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90')))
       const card = link({ variant: 'card' }).classes()

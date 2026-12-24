@@ -36,7 +36,7 @@ describe('LogoCloud variations', () => {
       expect([...w!.classes()].sort()).toEqual(['flex', 'flex-col', 'gap-6'])
       expect([...list().classes()].sort()).toEqual(['md:grid-cols-5', 'gap-x-8', 'gap-y-6', 'grid', 'grid-cols-2', 'items-center', 'sm:grid-cols-3'].sort())
       expect([...logo(1).classes()].sort()).toEqual(
-        ['flex', 'items-center', 'justify-center', 'rounded-sm', 'text-center', 'font-semibold', 'text-muted-foreground', 'h-12', 'text-base', '[&>img]:opacity-70', '[&>img]:grayscale', '[&>img]:transition-[filter,opacity]', 'motion-reduce:[&>img]:transition-none', 'hover:[&>img]:opacity-100', 'hover:[&>img]:grayscale-0', 'focus-visible:[&>img]:opacity-100', 'focus-visible:[&>img]:grayscale-0', 'outline-hidden', 'focus-visible:border-ring', 'focus-visible:ring-3', 'focus-visible:ring-ring/40'].sort(),
+        ['flex', 'items-center', 'justify-center', 'rounded-sm', 'text-center', 'font-semibold', 'text-muted-foreground', 'h-12', 'text-base', '[&>img]:opacity-70', '[&>img]:grayscale', '[&>img]:transition-[filter,opacity]', 'motion-reduce:[&>img]:transition-none', 'hover:[&>img]:opacity-100', 'hover:[&>img]:grayscale-0', 'focus-visible:[&>img]:opacity-100', 'focus-visible:[&>img]:grayscale-0', 'focus-visible:outline-hidden', 'focus-visible:border-ring', 'focus-visible:ring-3', 'focus-visible:ring-ring/40'].sort(),
       )
       expect(w!.attributes('data-shape')).toBe('plain')
       expect(w!.attributes('data-gap')).toBe('md')

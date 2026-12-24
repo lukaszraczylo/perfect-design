@@ -28,7 +28,7 @@ const doc: ComponentDoc = {
   ],
   a11y: [
     '`variant="switch"` is `role="switch"` named "Dark mode" with aria-checked for the resolved dark state; the sun or moon on the thumb and its position carry the state besides colour. It sets light or dark and never `system`.',
-    '`variant="segmented"` is a `role="radiogroup"` (named "Theme") of three `role="radio"` buttons named Light, Dark and System. It is a single tab stop on the selected mode; arrow keys (swapped in RTL), Home and End select and move focus. The selected one is raised and underlined in forced colors.',
+    '`variant="segmented"` is a `role="radiogroup"` (named "Theme") of three `role="radio"` buttons named Light, Dark and System. It is a single tab stop on the selected mode; arrow keys (swapped in RTL), Home and End select and move focus. The selected one is raised and filled with the system highlight in forced colors.',
     'aria-label and title read "Theme: Light. Switch to dark." The name begins with the visible mode text, so `variant="button"` satisfies WCAG 2.5.3 label in name.',
     'It cycles through three modes, so it is a plain button, not a toggle button: aria-pressed would be wrong for three states.',
     'Native button; Space/Enter cycle. The icon is decorative (aria-hidden). Targets are 24px (`sm`), 36px (`md`) or 44px (`lg`) square, and at least 40px on coarse pointers.',

@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { faPlus, faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import Button from './Button.vue'
 import { buttonVariants } from './variants'
+import { focusRing } from '../../../lib/styles'
 
 describe('Button', () => {
   describe('good path', () => {
@@ -132,7 +133,7 @@ describe('Button', () => {
 
   describe('backward compatibility (existing class output is frozen)', () => {
     const BASE =
-      'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40'
+      `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40`
     const VARIANTS = {
       default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
       secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',

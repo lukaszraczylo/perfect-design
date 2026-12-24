@@ -49,7 +49,7 @@ const resolvedDir = computed(() => props.dir ?? (config.value.dir === 'ltr' || c
 const rootClasses = computed(() => cn('relative overflow-hidden', props.class))
 const viewportClasses = computed(() =>
   cn(
-    'size-full rounded-[inherit] transition-[color,box-shadow] focus-visible:ring-inset',
+    'size-full rounded-[inherit] transition-[color,box-shadow] focus-visible:ring-inset focus-visible:-outline-offset-2',
     focusRing,
     props.viewportClass,
   ),

@@ -17,7 +17,7 @@ export type HoverCardVariant = (typeof hoverCardVariantNames)[number]
  */
 export const hoverCardContentVariants = cva(
   floatingSurface +
-    ' z-(--z-modal) max-h-(--reka-popper-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto outline-hidden data-[state=open]:animate-ds-pop-in data-[state=closed]:animate-ds-pop-out',
+    ' z-(--z-modal) max-h-(--reka-popper-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto focus-visible:outline-hidden data-[state=open]:animate-ds-pop-in data-[state=closed]:animate-ds-pop-out',
   {
     variants: {
       size: {

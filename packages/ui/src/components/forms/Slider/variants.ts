@@ -74,7 +74,7 @@ type RangeInput = NonNullable<Parameters<typeof rangeBase>[0]>
 export const sliderRangeVariants = (props: RangeInput = {}): string => cn(rangeBase(props))
 
 const thumbBase = cva(
-  'block shrink-0 rounded-full border-2 bg-background shadow-sm transition-shadow forced-color-adjust-none hover:ring-4 hover:ring-ring/30 disabled:pointer-events-none data-disabled:cursor-not-allowed ' + focusRing + ' focus-visible:ring-4',
+  'block shrink-0 rounded-full border-2 bg-background shadow-sm transition-shadow forced-color-adjust-none hover:ring-4 hover:ring-ring/30 disabled:pointer-events-none data-disabled:cursor-not-allowed ' + focusRing + ' focus-visible:ring-4 forced-colors:focus-visible:outline-[CanvasText]',
   {
     variants: {
       size: { sm: 'size-6', md: 'size-6', lg: 'size-7' },

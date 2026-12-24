@@ -8,9 +8,10 @@ import { configureStrictMode } from '../../../lib/contract'
 import { useStrictHarness } from '../testing'
 import { inputVariants } from './variants'
 import { fieldVariants } from '../Field/field-variants'
+import { focusRing } from '../../../lib/styles'
 
 const DEFAULT_CLASS =
-  'w-full min-w-0 rounded-md border border-input bg-transparent px-3 shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 py-1 h-9 text-md md:text-base pointer-coarse:min-h-11 forced-colors:aria-invalid:border-dashed'
+  `w-full min-w-0 rounded-md border border-input bg-transparent px-3 shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 py-1 h-9 text-md md:text-base pointer-coarse:min-h-11 forced-colors:aria-invalid:border-dashed`
 
 const m = (props: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}) =>
   mount(Input, { props, slots: slots as never, attrs: { 'aria-label': 'Sample' } })

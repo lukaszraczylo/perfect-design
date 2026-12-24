@@ -862,7 +862,7 @@ describe('ResizableHandle accessibility', () => {
     await nextTick()
     const classes = w.find('[role="separator"]').classes()
     expect(classes).toContain('after:-inset-x-3')
-    expect(classes).toContain('outline-hidden')
+    expect(classes).toContain('focus-visible:outline-hidden')
     w.unmount()
   })
 })

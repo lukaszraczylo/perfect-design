@@ -66,7 +66,7 @@ describe('ResizableHandle size', () => {
     for (const variant of ['line', 'bar'] as const)
       for (const size of resizableHandleSizes) {
         const h1 = handle(await build({ variant, size }))
-        expect(h1.classes()).toEqual(expect.arrayContaining(['after:-inset-x-3', 'after:inset-y-0', 'cursor-col-resize', 'outline-hidden', 'focus-visible:bg-ring']))
+        expect(h1.classes()).toEqual(expect.arrayContaining(['after:-inset-x-3', 'after:inset-y-0', 'cursor-col-resize', 'focus-visible:outline-hidden', 'focus-visible:bg-ring']))
         const h2 = handle(await build({ variant, size }, { orientation: 'vertical' }))
         expect(h2.classes()).toEqual(expect.arrayContaining(['after:-inset-y-3', 'after:inset-x-0', 'cursor-row-resize']))
       }
@@ -137,19 +137,18 @@ describe('ResizableHandle forced colours', () => {
   it('the bar draws a CanvasText border instead of a fill, so it stays an outlined track', async () => {
     for (const size of resizableHandleSizes) {
       const classes = handle(await build({ variant: 'bar', size })).classes()
-      expect(classes).toEqual(expect.arrayContaining(['bg-input', 'forced-colors:border', 'forced-colors:border-[CanvasText]', 'forced-colors:not-focus-visible:outline-0']))
+      expect(classes).toEqual(expect.arrayContaining(['bg-input', 'forced-colors:border', 'forced-colors:border-[CanvasText]']))
       expect(classes).not.toContain('forced-colors:bg-[CanvasText]')
     }
   })
 
-  it('the line keeps its fill on hover, focus and drag (those state backgrounds are dropped in forced-colors mode) and hides the idle outline-hidden outline', async () => {
+  it('the line keeps its fill on hover, focus and drag (those state backgrounds are dropped in forced-colors mode) ', async () => {
     const classes = handle(await build()).classes()
     expect(classes).toEqual(
       expect.arrayContaining([
         'forced-colors:hover:bg-[CanvasText]',
         'forced-colors:focus-visible:bg-[CanvasText]',
         'forced-colors:data-[dragging]:bg-[CanvasText]',
-        'forced-colors:not-focus-visible:outline-0',
       ]),
     )
   })
@@ -160,7 +159,7 @@ describe('ResizableHandle forced colours', () => {
 
   it('focus and drag state still use outline-hidden (a transparent outline that forced-colors mode renders) plus the ring fill', async () => {
     const classes = handle(await build()).classes()
-    expect(classes).toEqual(expect.arrayContaining(['outline-hidden', 'focus-visible:bg-ring', 'data-[dragging]:bg-ring']))
+    expect(classes).toEqual(expect.arrayContaining(['focus-visible:outline-hidden', 'focus-visible:bg-ring', 'data-[dragging]:bg-ring']))
   })
 
   it('a consumer class replaces the normal colour and leaves the forced-colors fill', async () => {

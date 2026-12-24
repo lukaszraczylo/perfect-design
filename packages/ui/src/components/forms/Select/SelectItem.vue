@@ -37,7 +37,7 @@ onMounted(() => requireText('SelectItem', 'value', props.value, 'An empty value 
     :text-value="textValue"
     :class="
       cn(
-        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none pointer-coarse:min-h-11',
+        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm focus-visible:outline-hidden select-none pointer-coarse:min-h-11',
         'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground',
         forcedHighlighted,
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',

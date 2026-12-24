@@ -536,7 +536,7 @@ describe('DatePicker: accessible name and responsive regressions', () => {
 
   it('the clear button uses the shared focus ring (outline kept for forced colours)', () => {
     const cls = mountPicker({ clearable: true, modelValue: d(2024, 5, 3) }).find('[data-slot="date-picker-clear"]').classes()
-    expect(cls).toContain('outline-hidden')
+    expect(cls).toContain('focus-visible:outline-hidden')
     expect(cls).not.toContain('focus-visible:outline-none')
     expect(cls).toContain('focus-visible:ring-3')
   })

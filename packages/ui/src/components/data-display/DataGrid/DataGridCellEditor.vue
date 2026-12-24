@@ -32,8 +32,8 @@ onMounted(() => {
 const invalid = computed(() => !!props.error)
 const classes = computed(() =>
   cn(
-    'h-full w-full min-w-0 rounded-sm border bg-background px-2 text-foreground outline-hidden',
-    'focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-ring',
+    'h-full w-full min-w-0 rounded-sm border bg-background px-2 text-foreground focus-visible:outline-hidden',
+    'focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-ring',
     invalid.value ? 'border-destructive' : 'border-input',
     props.textClass,
   ),

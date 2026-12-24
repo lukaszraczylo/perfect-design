@@ -7,6 +7,7 @@ import Field from '../Field/Field.vue'
 import DatePicker from './DatePicker.vue'
 import { DATE_PICKER_SIZES, datePickerVariants } from './variants'
 import * as barrel from './index'
+import { focusRing } from '../../../lib/styles'
 
 let wrappers: VueWrapper[] = []
 function mountPicker(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
@@ -23,7 +24,7 @@ afterEach(() => {
 
 // `cn` (tailwind-merge) drops `text-base` in favour of the later `text-md`, so the rendered string differs from the raw cva output by that class.
 const RAW_DEFAULT =
-  'w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 pointer-coarse:min-h-11 flex cursor-pointer items-center justify-between gap-2 py-1 text-start whitespace-nowrap select-none data-[placeholder]:text-muted-foreground h-9 text-md md:text-sm'
+  `w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 pointer-coarse:min-h-11 flex cursor-pointer items-center justify-between gap-2 py-1 text-start whitespace-nowrap select-none data-[placeholder]:text-muted-foreground h-9 text-md md:text-sm`
 const DEFAULT_TRIGGER = RAW_DEFAULT.replace(' text-base', '')
 
 describe('DatePicker variations: defaults', () => {

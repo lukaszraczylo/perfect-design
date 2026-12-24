@@ -17,8 +17,9 @@ export const CONTROL_SIZES = {
 export const forcedInvalid = 'forced-colors:aria-invalid:border-dashed'
 
 /** Forced-colors mode replaces fills; checked and selected states use system colours so they stay visible. */
-export const forcedChecked = 'forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText]'
+export const forcedChecked =
+  'forced-colors:data-[state=checked]:forced-color-adjust-none forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]'
 
 /** Inline button inside a field (password toggle, clear): 24px minimum, larger for touch. */
 export const fieldAddonButton =
-  'absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors outline-hidden hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9 disabled:pointer-events-none disabled:opacity-50'
+  'absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors focus-visible:outline-hidden hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9 disabled:pointer-events-none disabled:opacity-50'

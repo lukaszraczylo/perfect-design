@@ -550,7 +550,7 @@ describe('AppShell variations', () => {
       await nextTick()
       const aside = w.find('[data-slot="app-shell-sidebar"]')
       expect(aside.attributes('tabindex')).toBe('-1')
-      expect(aside.classes()).toContain('outline-hidden')
+      expect(aside.classes()).toContain('focus-visible:outline-hidden')
       expect(document.activeElement).toBe(aside.element)
       await w.setProps({ open: false })
       expect(document.activeElement).toBe(trigger)

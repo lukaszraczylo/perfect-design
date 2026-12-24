@@ -36,7 +36,7 @@ describe('BeforeAfter variations', () => {
     it('root, handle, line, knob and chips keep their original classes', () => {
       mountWith()
       expect([...w!.classes()].sort()).toEqual(['bg-muted', 'border', 'cursor-ew-resize', 'overflow-hidden', 'relative', 'rounded-lg', 'select-none', 'touch-pan-y', 'w-full'])
-      expect([...slider().classes()].sort()).toEqual(['-translate-x-1/2', 'absolute', 'focus-visible:-outline-offset-2', 'focus-visible:outline-2', 'focus-visible:outline-ring', 'focus-visible:outline-solid', 'group', 'inset-y-0', 'outline-hidden', 'w-10'])
+      expect([...slider().classes()].sort()).toEqual(['-translate-x-1/2', 'absolute', 'focus-visible:-outline-offset-2', 'focus-visible:outline-2', 'focus-visible:outline-ring', 'focus-visible:outline-solid', 'group', 'inset-y-0', 'w-10'])
       expect([...line().classes()].sort()).toEqual(['-translate-x-1/2', 'absolute', 'bg-background', 'inset-y-0', 'left-1/2', 'w-0.5'])
       expect(knob().classes()).toEqual(
         expect.arrayContaining(['absolute', 'left-1/2', 'top-1/2', 'flex', 'size-9', '-translate-x-1/2', '-translate-y-1/2', 'items-center', 'justify-center', 'gap-0.5', 'rounded-full', 'border', 'bg-background', 'text-foreground', 'group-focus-visible:border-ring', 'group-focus-visible:ring-3', 'group-focus-visible:ring-ring/40', 'forced-colors:group-focus-visible:outline-2', 'forced-colors:group-focus-visible:outline-offset-2']),
@@ -241,7 +241,7 @@ describe('BeforeAfter variations', () => {
       expect(knob().exists()).toBe(false)
       expect(line().classes()).toContain('w-1')
       expect(line().classes()).not.toContain('w-0.5')
-      expect(slider().classes()).toEqual(expect.arrayContaining(['outline-hidden', 'focus-visible:outline-2', 'focus-visible:outline-solid', 'focus-visible:-outline-offset-2', 'focus-visible:outline-ring']))
+      expect(slider().classes()).toEqual(expect.arrayContaining(['focus-visible:outline-2', 'focus-visible:outline-solid', 'focus-visible:-outline-offset-2', 'focus-visible:outline-ring']))
       expect(w!.attributes('data-appearance')).toBe('line')
     })
     it('line vertical uses a taller line class and still has the handle hit area', () => {
@@ -252,7 +252,7 @@ describe('BeforeAfter variations', () => {
     it('every appearance has the same inset focus outline on the handle, and knob and bar add the grip ring', () => {
       for (const appearance of BEFORE_AFTER_APPEARANCES) {
         mountWith({ appearance })
-        expect(slider().classes()).toEqual(expect.arrayContaining(['outline-hidden', 'focus-visible:outline-2', 'focus-visible:outline-solid', 'focus-visible:-outline-offset-2', 'focus-visible:outline-ring']))
+        expect(slider().classes()).toEqual(expect.arrayContaining(['focus-visible:outline-2', 'focus-visible:outline-solid', 'focus-visible:-outline-offset-2', 'focus-visible:outline-ring']))
         if (appearance !== 'line') expect(knob().classes()).toEqual(expect.arrayContaining(['group-focus-visible:ring-3', 'group-focus-visible:border-ring']))
         w!.unmount()
       }

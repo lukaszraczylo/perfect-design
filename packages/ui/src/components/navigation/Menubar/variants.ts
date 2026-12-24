@@ -12,7 +12,7 @@ export const menubarVariants = cva('flex h-9 max-w-full items-center gap-1 overf
 
 export const menubarTriggerVariants = cva(
   [
-    'flex shrink-0 items-center rounded-sm px-2 py-1 text-sm font-medium outline-hidden select-none',
+    'flex shrink-0 items-center rounded-sm px-2 py-1 text-sm font-medium focus-visible:outline-hidden select-none',
     'focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
     'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11',
     focusRing,

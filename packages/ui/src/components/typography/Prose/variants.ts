@@ -23,7 +23,7 @@ const elements = [
   '[&_li>ul]:my-1.5 [&_li>ol]:my-1.5',
   // Code
   '[&_:not(pre)>code]:rounded-sm [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-sm [&_:not(pre)>code]:font-medium',
-  '[&_pre]:my-6 [&_pre]:outline-hidden [&_pre:focus-visible]:ring-3 [&_pre:focus-visible]:ring-ring/40 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm',
+  '[&_pre]:my-6 [&_pre:focus-visible]:outline-hidden [&_pre:focus-visible]:ring-3 [&_pre:focus-visible]:ring-ring/40 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm',
   // Quotes, rules
   '[&_blockquote]:my-6 [&_blockquote]:border-s-2 [&_blockquote]:ps-4 [&_blockquote]:italic',
   '[&_hr]:my-8 [&_hr]:border-border',

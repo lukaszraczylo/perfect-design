@@ -542,7 +542,7 @@ onBeforeUnmount(() => {
         data-slot="multi-select-clear"
         type="button"
         :aria-label="labels.clearSelection"
-        class="absolute end-8 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-8"
+        class="absolute end-8 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-8"
         @click="clearAll"
       >
         <Icon :icon="faXmark" size="xs" />
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
           :aria-label="searchPlaceholder"
           :aria-controls="listId"
           :aria-activedescendant="activeDescendant"
-          class="h-8 w-full rounded-sm border border-input bg-transparent pe-2 ps-8 text-md outline-hidden placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 md:text-sm pointer-coarse:h-11"
+          class="h-8 w-full rounded-sm border border-input bg-transparent pe-2 ps-8 text-md focus-visible:outline-hidden placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 md:text-sm pointer-coarse:h-11"
         />
       </div>
       <div v-if="actions" data-slot="multi-select-actions" class="mb-1 flex flex-wrap items-center justify-between gap-x-2 px-1 text-xs">
@@ -607,7 +607,7 @@ onBeforeUnmount(() => {
         :aria-activedescendant="searchable ? undefined : activeDescendant"
         :tabindex="searchable ? -1 : 0"
         :hidden="filtered.length === 0 && !createText"
-        class="max-h-60 overflow-y-auto outline-hidden"
+        class="max-h-60 overflow-y-auto focus-visible:outline-hidden"
       >
         <component :is="g.label ? Group : PassThrough" v-for="(g, gi) in shownGroups" :key="`g${gi}`" :label="g.label || undefined" :id="g.label ? `${uid}-group-${gi}` : undefined">
           <li

@@ -253,14 +253,14 @@ function onOpen(open: boolean) {
           v-if="clearable && current && !control.disabled.value"
           data-slot="combobox-clear"
           :aria-label="labels.clearSelection"
-          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9"
+          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9"
         >
           <Icon :icon="faXmark" size="sm" />
         </ComboboxCancel>
         <ComboboxTrigger
           data-slot="combobox-trigger"
           :aria-label="labels.toggleOptions"
-          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50 pointer-coarse:size-9"
+          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50 pointer-coarse:size-9"
         >
           <Icon :icon="faChevronDown" size="sm" />
         </ComboboxTrigger>
@@ -297,7 +297,7 @@ function onOpen(open: boolean) {
                 :value="o.value"
                 :text-value="o.label"
                 :disabled="o.disabled"
-                :class="['relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
+                :class="['relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm focus-visible:outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
               >
                 <slot name="option" :option="o">{{ o.label }}</slot>
                 <ComboboxItemIndicator class="absolute end-2 flex size-3.5 items-center justify-center">
@@ -311,7 +311,7 @@ function onOpen(open: boolean) {
             data-slot="combobox-create"
             :value="CREATE_VALUE"
             :text-value="createText"
-            :class="['flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm break-all outline-hidden select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
+            :class="['flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm break-all focus-visible:outline-hidden select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
             @select="onCreate"
           >{{ fillTemplate(labels.create, { value: createText }) }}</ComboboxItem>
           <p v-if="hidden" data-slot="combobox-more" class="px-2 py-1.5 text-xs text-muted-foreground">{{ pluralText(labels, 'moreOptions', hidden, config.locale) }}</p>

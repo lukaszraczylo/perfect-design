@@ -313,7 +313,7 @@ describe('VirtualList', () => {
 
     it('uses the shared focus ring (forced-colors safe) instead of removing the outline', async () => {
       const w = await mountList({ items: makeItems(3), itemHeight: 20, height: 100 })
-      expect(w.classes()).toContain('outline-hidden')
+      expect(w.classes()).toContain('focus-visible:outline-hidden')
       expect(w.classes()).not.toContain('focus-visible:outline-none')
       expect(w.classes().join(' ')).toContain('focus-visible:ring-3')
     })

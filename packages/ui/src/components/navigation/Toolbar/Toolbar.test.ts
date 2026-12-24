@@ -463,7 +463,7 @@ describe('Toolbar', () => {
     it('items carry the shared focus ring and the reduced motion override', () => {
       build()
       expect(buttons()[0].className).toContain('focus-visible:ring-3')
-      expect(buttons()[0].className).toContain('outline-hidden')
+      expect(buttons()[0].className).toContain('focus-visible:outline-hidden')
       expect(buttons()[0].className).toContain('motion-reduce:transition-none')
     })
 

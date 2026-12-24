@@ -41,7 +41,7 @@ export const codeBlockHeaderVariants = cva('flex shrink-0 items-center justify-b
   defaultVariants: { variant: 'default' },
 })
 
-export const codeBlockTabVariants = cva('rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60', {
+export const codeBlockTabVariants = cva('rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/60 forced-colors:focus-visible:outline-[CanvasText] forced-colors:aria-selected:forced-color-adjust-none forced-colors:aria-selected:bg-[Highlight] forced-colors:aria-selected:text-[HighlightText]', {
   variants: {
     variant: { default: '', window: '', terminal: '', plain: '', flush: '' },
     active: { true: '', false: '' },

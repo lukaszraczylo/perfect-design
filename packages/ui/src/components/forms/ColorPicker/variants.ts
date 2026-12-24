@@ -30,7 +30,7 @@ type RootInput = NonNullable<Parameters<typeof rootBase>[0]>
 export const colorPickerVariants = (props: RootInput = {}): string => cn(rootBase(props))
 
 const swatchBase = cva(
-  'relative shrink-0 border border-border shadow-xs outline-hidden transition-shadow forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-checked:ring-2 aria-checked:ring-ring aria-checked:ring-offset-2 aria-checked:ring-offset-background aria-checked:focus-visible:ring-4 forced-colors:aria-checked:outline-2 forced-colors:aria-checked:outline-solid forced-colors:aria-checked:outline-offset-2 forced-colors:aria-checked:outline-foreground forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-foreground motion-reduce:transition-none pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+  'relative shrink-0 border border-border shadow-xs focus-visible:outline-hidden transition-shadow forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-checked:ring-2 aria-checked:ring-ring aria-checked:ring-offset-2 aria-checked:ring-offset-background aria-checked:focus-visible:ring-4 forced-colors:aria-checked:outline-2 forced-colors:aria-checked:outline-solid forced-colors:aria-checked:outline-offset-2 forced-colors:aria-checked:outline-foreground forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-foreground motion-reduce:transition-none pointer-coarse:min-h-11 pointer-coarse:min-w-11',
   {
     variants: {
       size: { sm: 'size-6', md: 'size-8', lg: 'size-10' },

@@ -339,7 +339,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
         >
           <slot name="header" v-bind="slotProps" />
         </header>
-        <component :is="main ? 'main' : 'div'" :id="mainId" data-slot="app-shell-main" tabindex="-1" class="flex-1 outline-hidden">
+        <component :is="main ? 'main' : 'div'" :id="mainId" data-slot="app-shell-main" tabindex="-1" class="flex-1 focus-visible:outline-hidden">
           <div v-if="contentSize" data-slot="app-shell-container" :class="containerClasses">
             <slot v-bind="slotProps" />
           </div>

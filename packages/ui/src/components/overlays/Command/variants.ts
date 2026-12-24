@@ -42,7 +42,7 @@ export const commandInputWrapperVariants = cva('flex items-center border-b', {
 
 /** Text of the search field (16px at `lg`). */
 export const commandInputVariants = cva(
-  'h-full w-full rounded-sm bg-transparent outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+  'h-full w-full rounded-sm bg-transparent focus-visible:outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: { size: { sm: 'text-sm', md: 'text-sm', lg: 'text-base' } },
     defaultVariants: { size: 'md' },

@@ -7,6 +7,8 @@ import Field from '../Field/Field.vue'
 import { switchTextVariants, switchThumbVariants, switchVariants, normalizeSwitchSize } from './variants'
 import { CHOICE_TONES } from '../Checkbox/tones'
 import * as barrel from './index'
+import { forcedChecked } from '../Field/field-styles'
+import { focusRing } from '../../../lib/styles'
 
 let wrapper: VueWrapper | undefined
 afterEach(() => {
@@ -20,7 +22,7 @@ const thumb = (w: VueWrapper) => w.find('[data-slot="switch-thumb"]')
 const named = { 'aria-label': 'Sample setting' }
 
 const DEFAULT_TRACK =
-  'peer relative inline-flex shrink-0 items-center rounded-full border-2 border-transparent shadow-xs transition-colors after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:after:-inset-y-3 motion-reduce:transition-none forced-colors:border-[ButtonText] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] forced-colors:aria-invalid:border-dashed data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80 disabled:cursor-not-allowed disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:data-[state=unchecked]:bg-destructive/30 h-5 w-9'
+  `peer relative inline-flex shrink-0 items-center rounded-full border-2 border-transparent shadow-xs transition-colors after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:after:-inset-y-3 motion-reduce:transition-none forced-colors:border-[ButtonText] ${forcedChecked} forced-colors:aria-invalid:border-dashed data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:data-[state=unchecked]:bg-destructive/30 h-5 w-9`
 const DEFAULT_THUMB =
   'pointer-events-none block rounded-full bg-background shadow-sm ring-0 transition-transform motion-reduce:transition-none data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground forced-colors:bg-[ButtonText] forced-colors:data-[state=checked]:bg-[HighlightText] size-4 data-[state=checked]:translate-x-4 rtl:data-[state=checked]:-translate-x-4'
 

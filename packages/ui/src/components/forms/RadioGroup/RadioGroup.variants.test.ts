@@ -7,6 +7,7 @@ import Field from '../Field/Field.vue'
 import { radioGroupDotVariants, radioGroupItemVariants, normalizeRadioGroupSize } from './variants'
 import { CHOICE_TONES } from '../Checkbox/tones'
 import * as barrel from './index'
+import { focusRing } from '../../../lib/styles'
 
 let wrapper: VueWrapper | undefined
 afterEach(() => {
@@ -16,7 +17,7 @@ afterEach(() => {
 })
 
 const DEFAULT_ITEM =
-  'peer relative inline-flex aspect-square size-4 shrink-0 items-center justify-center rounded-full border border-input bg-transparent text-primary shadow-xs transition-[color,box-shadow] after:absolute after:-inset-1 pointer-coarse:after:-inset-3 dark:bg-input/30 data-[state=checked]:border-primary disabled:cursor-not-allowed disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 forced-colors:aria-invalid:border-dashed'
+  `peer relative inline-flex aspect-square size-4 shrink-0 items-center justify-center rounded-full border border-input bg-transparent text-primary shadow-xs transition-[color,box-shadow] after:absolute after:-inset-1 pointer-coarse:after:-inset-3 dark:bg-input/30 data-[state=checked]:border-primary disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 forced-colors:aria-invalid:border-dashed`
 const DEFAULT_DOT = 'block size-2 rounded-full bg-primary forced-colors:bg-[CanvasText]'
 
 const TONES = {

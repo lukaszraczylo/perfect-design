@@ -201,7 +201,7 @@ const classes = computed(() => cn(codeViewerVariants({ variant: variant.value, s
       tabindex="0"
       :aria-label="regionLabel"
       :style="maxHeight ? { maxHeight } : undefined"
-      :class="cn('min-h-0 min-w-0 flex-1 overflow-auto focus-visible:ring-inset', windowed && !maxHeight && 'max-h-screen', focusRing)"
+      :class="cn('min-h-0 min-w-0 flex-1 overflow-auto focus-visible:ring-inset focus-visible:-outline-offset-2', windowed && !maxHeight && 'max-h-screen', focusRing)"
       @scroll.passive="onScroll"
     >
       <div :id="`${uid}-code`" ref="code" data-slot="code-viewer-code" :style="widest ? { minWidth: widest } : undefined" :class="cn('py-2 font-mono', size === 'lg' ? 'leading-7' : 'leading-6', '[tab-size:4]', wrap ? 'w-full' : 'w-max min-w-full')">

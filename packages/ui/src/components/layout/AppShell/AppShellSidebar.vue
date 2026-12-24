@@ -33,7 +33,7 @@ const classes = computed(() => appShellSidebarClasses(props))
     :data-collapsed="collapsed ? '' : undefined"
     :data-open="open ? '' : undefined"
     :tabindex="open ? -1 : undefined"
-    :class="open ? [classes, 'outline-hidden'] : classes"
+    :class="open ? [classes, 'focus-visible:outline-hidden'] : classes"
   >
     <slot />
   </div>

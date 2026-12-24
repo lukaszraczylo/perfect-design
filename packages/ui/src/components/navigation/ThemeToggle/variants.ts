@@ -48,7 +48,7 @@ export const themeSegmentedVariants = cva('inline-flex items-center gap-0.5 roun
 })
 
 export const themeSegmentVariants = cva(
-  'inline-flex items-center justify-center rounded-md text-muted-foreground motion-safe:transition-colors hover:text-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm forced-colors:aria-checked:underline [&_svg]:pointer-events-none',
+  'inline-flex items-center justify-center rounded-md text-muted-foreground motion-safe:transition-colors hover:text-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm forced-colors:aria-checked:forced-color-adjust-none forced-colors:aria-checked:bg-[Highlight] forced-colors:aria-checked:text-[HighlightText] forced-colors:aria-checked:focus-visible:outline-[CanvasText] [&_svg]:pointer-events-none',
   {
     variants: {
       size: {

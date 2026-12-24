@@ -54,7 +54,7 @@ const size = computed<ChipSize>(() => (SIZES.includes(props.size) ? props.size :
 const rounded = computed<ChipRounded>(() => (ROUNDED.includes(props.rounded) ? props.rounded : 'full'))
 // Forced colours drop the selection ring, so a pressed chip is filled with the system highlight.
 const FORCED_SELECTED =
-  'forced-colors:data-selected:forced-color-adjust-none forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]'
+  'forced-colors:data-selected:forced-color-adjust-none forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:focus-visible:outline-[CanvasText]'
 const classes = computed(() =>
   cn(chipVariants({ variant: variant.value, tone: tone.value, size: size.value, rounded: rounded.value }), props.selectable && FORCED_SELECTED, props.class),
 )

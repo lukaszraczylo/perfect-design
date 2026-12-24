@@ -427,7 +427,7 @@ describe('DateRangePicker: accessible name and responsive regressions', () => {
     const cls = mountPicker({ clearable: true, modelValue: { start: d(2024, 5, 3), end: d(2024, 5, 7) } })
       .find('[data-slot="date-range-picker-clear"]')
       .classes()
-    expect(cls).toContain('outline-hidden')
+    expect(cls).toContain('focus-visible:outline-hidden')
     expect(cls).not.toContain('focus-visible:outline-none')
   })
 

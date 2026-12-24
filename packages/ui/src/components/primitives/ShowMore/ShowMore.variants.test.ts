@@ -138,7 +138,7 @@ describe('ShowMore variations', () => {
 
   describe('focus and forced-colors', () => {
     it('uses the shared focus ring', () => {
-      expect(toggle()).toEqual(expect.arrayContaining(['outline-hidden', 'focus-visible:ring-3', 'focus-visible:ring-ring/40']))
+      expect(toggle()).toEqual(expect.arrayContaining(['focus-visible:outline-hidden', 'focus-visible:ring-3', 'focus-visible:ring-ring/40']))
     })
     it('outline appearance keeps a border in forced-colors mode', () => {
       expect(toggle({ appearance: 'outline' })).toContain('border')

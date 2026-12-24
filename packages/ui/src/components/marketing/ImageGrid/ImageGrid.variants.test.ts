@@ -24,7 +24,7 @@ describe('ImageGrid shape', () => {
     mountWith()
     expect(w!.attributes('data-shape')).toBe('rounded')
     expect([...tiles()[0].classes()].sort()).toEqual(
-      ['relative', 'block', 'min-h-11', 'w-full', 'overflow-hidden', 'rounded-lg', 'border', 'bg-muted', 'aspect-square', 'cursor-zoom-in', 'outline-hidden', 'focus-visible:border-ring', 'focus-visible:ring-3', 'focus-visible:ring-ring/40'].sort(),
+      ['relative', 'block', 'min-h-11', 'w-full', 'overflow-hidden', 'rounded-lg', 'border', 'bg-muted', 'aspect-square', 'cursor-zoom-in', 'focus-visible:outline-hidden', 'focus-visible:border-ring', 'focus-visible:ring-3', 'focus-visible:ring-ring/40'].sort(),
     )
   })
 

@@ -36,10 +36,10 @@ export const navigationMenuTriggerStyle = cva(
 /** Link rows inside mega-menu content. `plain` drops the block padding for custom layouts. */
 export const navigationMenuLinkVariants = cva(
   [
-    'flex flex-col gap-1 rounded-sm text-sm transition-colors outline-hidden',
+    'flex flex-col gap-1 rounded-sm text-sm transition-colors focus-visible:outline-hidden',
     'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',
     'data-[active]:bg-accent/50 data-[active]:text-accent-foreground',
-    'focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-1 focus-visible:outline-ring',
+    'focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-1 focus-visible:outline-ring forced-colors:focus-visible:outline-solid',
     "[&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   ],
   {

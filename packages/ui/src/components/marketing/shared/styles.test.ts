@@ -6,12 +6,10 @@ describe('marketing shared styles and samples', () => {
     expect(insetFocus).toContain('focus-visible:outline-2')
     expect(insetFocus).toContain('-outline-offset-2')
   })
-  it('insetFocus restores outline-style: outline-hidden sets it to none in Tailwind v4, so outline-solid is required', () => {
+  it('insetFocus sets the outline style under the same variant as the width, and nothing at rest', () => {
     const tokens = insetFocus.split(' ')
-    expect(tokens).toContain('outline-hidden')
-    expect(tokens).toContain('focus-visible:outline-solid')
-    // the style must be set under the same variant as the width, otherwise the ring is invisible
     expect(tokens.filter((t) => /^focus-visible:outline-(2|solid)$/.test(t))).toHaveLength(2)
     expect(tokens).toContain('focus-visible:outline-ring')
+    expect(tokens.every((t) => t.startsWith('focus-visible:'))).toBe(true)
   })
 })

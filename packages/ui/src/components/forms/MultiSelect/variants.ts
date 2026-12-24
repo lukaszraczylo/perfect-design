@@ -13,7 +13,7 @@ export const MULTI_SELECT_SIZES = {
 
 const base = cva(
   'flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent text-start shadow-xs transition-[color,box-shadow] motion-reduce:transition-none dark:bg-input/30 ' +
-    'outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 ' +
+    'focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 ' +
     'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 ' +
     'disabled:cursor-not-allowed disabled:opacity-50 ' +
     touchTarget,

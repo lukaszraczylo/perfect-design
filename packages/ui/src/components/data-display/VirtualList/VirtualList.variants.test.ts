@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 import { VIRTUAL_LIST_VARIANTS, VirtualList, virtualListRowVariants, virtualListVariants } from './index'
+import { focusRing } from '../../../lib/styles'
 
 const items = Array.from({ length: 40 }, (_, i) => ({ id: i, name: `Row ${i}` }))
 const mk = (props: Record<string, unknown> = {}) =>
@@ -16,7 +17,7 @@ describe('VirtualList variant dimension', () => {
 
   it('plain keeps the original class strings and no data-variant', () => {
     const w = mk()
-    expect(w.attributes('class')).toBe('relative overflow-auto focus-visible:ring-inset outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40')
+    expect(w.attributes('class')).toBe(`relative overflow-auto focus-visible:ring-inset ${focusRing}`)
     expect(w.attributes('data-variant')).toBeUndefined()
     expect(rows(w)[0].attributes('class')).toBe('absolute inset-x-0 overflow-hidden')
     expect(virtualListVariants()).toBe('relative overflow-auto')

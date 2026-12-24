@@ -46,7 +46,7 @@ describe('SiteHeader variations', () => {
       expect([...w!.classes()].sort()).toEqual(['bg-background', 'border-b', 'border-border', 'sticky', 'text-foreground', 'top-0', 'w-full', 'z-(--z-sticky)'])
       expect([...bar().classes()].sort()).toEqual(['flex', 'gap-4', 'items-center', 'justify-between', 'lg:px-8', 'max-w-7xl', 'min-h-16', 'mx-auto', 'px-4', 'sm:px-6', 'w-full'])
       expect([...brand().classes()].sort()).toEqual(
-        ['inline-flex', 'min-h-6', 'items-center', 'rounded-md', 'text-lg', 'font-semibold', 'tracking-tight', 'pointer-coarse:min-h-11', 'outline-hidden', 'focus-visible:border-ring', 'focus-visible:ring-3', 'focus-visible:ring-ring/40'].sort(),
+        ['inline-flex', 'min-h-6', 'items-center', 'rounded-md', 'text-lg', 'font-semibold', 'tracking-tight', 'pointer-coarse:min-h-11', 'focus-visible:outline-hidden', 'focus-visible:border-ring', 'focus-visible:ring-3', 'focus-visible:ring-ring/40'].sort(),
       )
       expect(link(0).classes()).toEqual(expect.arrayContaining(['inline-flex', 'min-h-6', 'items-center', 'rounded-md', 'px-3', 'py-2', 'text-sm', 'font-medium', 'transition-colors', 'pointer-coarse:min-h-11', 'text-foreground', 'underline', 'decoration-2', 'underline-offset-4']))
       expect(link(1).classes()).toEqual(expect.arrayContaining(['text-muted-foreground', 'hover:text-foreground']))

@@ -13,7 +13,7 @@ import { copyFieldButtonVariants, copyFieldVariants } from './variants'
 /** The input and button class strings rendered before variations existed. */
 const DEFAULT_INPUT = cn(fieldSurface, 'rounded-e-none py-1 font-mono', CONTROL_SIZES.md, 'md:text-sm', forcedInvalid)
 const DEFAULT_BUTTON = cn(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-e-md border border-s-0 border-input bg-secondary px-3 text-sm font-medium whitespace-nowrap text-secondary-foreground transition-colors outline-hidden hover:bg-secondary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-e-md border border-s-0 border-input bg-secondary px-3 text-sm font-medium whitespace-nowrap text-secondary-foreground transition-colors focus-visible:outline-hidden hover:bg-secondary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
   'h-9 pointer-coarse:min-h-11',
 )
 

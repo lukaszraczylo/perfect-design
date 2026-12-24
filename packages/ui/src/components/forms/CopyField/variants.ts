@@ -34,7 +34,7 @@ export const copyFieldVariants = cva([fieldSurface, 'rounded-e-none py-1 font-mo
  * the same line or border. The copied and failed text colours are added by the component.
  */
 export const copyFieldButtonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-e-md border border-s-0 border-input bg-secondary px-3 text-sm font-medium whitespace-nowrap text-secondary-foreground transition-colors outline-hidden hover:bg-secondary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-e-md border border-s-0 border-input bg-secondary px-3 text-sm font-medium whitespace-nowrap text-secondary-foreground transition-colors focus-visible:outline-hidden hover:bg-secondary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       size: {

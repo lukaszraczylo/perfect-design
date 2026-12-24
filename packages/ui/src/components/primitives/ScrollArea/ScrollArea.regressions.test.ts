@@ -51,3 +51,11 @@ describe('useFocusableScrollers', () => {
     expect(late.hasAttribute('tabindex')).toBe(false)
   })
 })
+
+describe('ScrollArea focus indicator', () => {
+  it('draws the outline inside the viewport, which the root clips', () => {
+    const w = mount(ScrollArea, { slots: { default: 'x' } })
+    expect(w.find('[data-slot="scroll-area-viewport"]').classes()).toContain('focus-visible:-outline-offset-2')
+    w.unmount()
+  })
+})

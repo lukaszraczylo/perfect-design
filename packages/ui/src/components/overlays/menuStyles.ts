@@ -13,7 +13,7 @@ export const menuSubContent = menuContent + ' shadow-lg'
 
 /** Base style shared by every interactive row (Item, CheckboxItem, RadioItem, SubTrigger). */
 export const menuItem =
-  'relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none ' +
+  'relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm focus-visible:outline-hidden select-none ' +
   'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[state=open]:bg-accent ' +
   'forced-colors:data-[highlighted]:bg-[Highlight] forced-colors:data-[highlighted]:text-[HighlightText] forced-colors:data-[highlighted]:[&_svg]:text-[HighlightText] ' +
   // Without the opt-out the browser paints a backplate behind the text; it is inherited, so content needs the colour too.

@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { cn } from '../../../lib/cn'
 import SkipLink from './SkipLink.vue'
 import { SKIP_LINK_SIZES, SKIP_LINK_VARIANTS, skipLinkVariants } from './index'
+import { focusRing } from '../../../lib/styles'
 
 const settle = () => new Promise((r) => setTimeout(r, 5))
 afterEach(() => {
@@ -18,7 +19,7 @@ describe('SkipLink variations', () => {
     expect(w.attributes('data-size')).toBe('md')
     expect(new Set(w.classes())).toEqual(
       new Set(
-        'sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-(--z-toast) focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'.split(' '),
+        `sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-(--z-toast) focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg ${focusRing}`.split(' '),
       ),
     )
     expect(w.text()).toBe('Skip to main content')

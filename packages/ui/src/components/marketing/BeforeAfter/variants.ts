@@ -39,10 +39,10 @@ export const beforeAfterVariants = cva('relative w-full select-none overflow-hid
 
 /**
  * The draggable divider (hit area). `size` widens it (2rem, 2.5rem, 3rem), always above the 24px target size. Focus is an
- * inset 2px outline on the whole hit area (visible in forced-colors mode too); the grip adds its own ring. `outline-hidden`
- * sets the outline style to none, so the focus outline names `outline-solid` as well.
+ * inset 2px outline on the whole hit area (visible in forced-colors mode too); the grip adds its own ring. The
+ * outline names `outline-solid` so no class that sets the style to none can hide it.
  */
-export const beforeAfterHandleVariants = cva('group absolute outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring', {
+export const beforeAfterHandleVariants = cva('group absolute focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring', {
   variants: {
     orientation: {
       horizontal: 'inset-y-0 -translate-x-1/2',

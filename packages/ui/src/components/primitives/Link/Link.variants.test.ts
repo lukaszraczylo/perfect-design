@@ -4,13 +4,14 @@ import { h } from 'vue'
 import Link from './Link.vue'
 import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 import { linkVariants } from './variants'
+import { focusRing } from '../../../lib/styles'
 
 const set = (s: string) => [...new Set(s.split(/\s+/).filter(Boolean))].sort()
 
 describe('Link variations', () => {
   describe('default output is frozen', () => {
     const BASE =
-      'rounded-sm font-medium underline-offset-4 transition-colors aria-disabled:pointer-events-none aria-disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'
+      `rounded-sm font-medium underline-offset-4 transition-colors aria-disabled:pointer-events-none aria-disabled:opacity-50 ${focusRing}`
     const ORIGINAL = {
       default: 'text-primary hover:underline',
       underline: 'text-primary underline hover:text-primary/80',

@@ -180,9 +180,9 @@ describe('ThemeToggle variants', () => {
       expect(themeSegmentVariants({ size: 'lg' })).toContain('[&_svg]:size-5')
     })
 
-    it('marks the selected radio by more than colour: a raised surface and a forced-colors underline', () => {
+    it('marks the selected radio by more than colour: a raised surface and a forced-colors system fill', () => {
       const cls = radios(make({ variant: 'segmented' }, 'light').w)[0].classes()
-      expect(cls).toEqual(expect.arrayContaining(['aria-checked:bg-background', 'aria-checked:shadow-sm', 'forced-colors:aria-checked:underline', 'focus-visible:ring-3']))
+      expect(cls).toEqual(expect.arrayContaining(['aria-checked:bg-background', 'aria-checked:shadow-sm', 'forced-colors:aria-checked:bg-[Highlight]', 'forced-colors:aria-checked:text-[HighlightText]', 'focus-visible:ring-3']))
     })
 
     it('custom label names the group and class lands on it', () => {

@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
 import Chip from './Chip.vue'
 import { chipVariants } from './variants'
+import { focusRing } from '../../../lib/styles'
 
 describe('Chip', () => {
   describe('good path', () => {
@@ -221,7 +222,7 @@ describe('Chip', () => {
   describe('backward compatibility (existing class output is frozen)', () => {
     const set = (s: string) => [...new Set(s.split(/\s+/).filter(Boolean))].sort()
     const BASE =
-      'inline-flex w-fit max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:pointer-events-none [&_svg]:shrink-0 data-selectable:cursor-pointer data-selected:ring-2 data-selected:ring-primary/60 data-disabled:pointer-events-none data-disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'
+      `inline-flex w-fit max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:pointer-events-none [&_svg]:shrink-0 data-selectable:cursor-pointer data-selected:ring-2 data-selected:ring-primary/60 data-disabled:pointer-events-none data-disabled:opacity-50 ${focusRing}`
     const VARIANTS = {
       default: 'border-transparent bg-muted text-foreground',
       secondary: 'border-transparent bg-secondary text-secondary-foreground',

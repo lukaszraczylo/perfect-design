@@ -404,7 +404,7 @@ const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value 
           :role="selectable ? 'button' : 'img'"
           :tabindex="n.i === stop ? 0 : -1"
           :aria-label="n.aria"
-          :class="['outline-hidden motion-safe:transition-opacity', selectable ? 'cursor-pointer' : '', keep && !keep.has(n.i) ? 'opacity-30' : '']"
+          :class="['focus-visible:outline-hidden motion-safe:transition-opacity', selectable ? 'cursor-pointer' : '', keep && !keep.has(n.i) ? 'opacity-30' : '']"
           @focus="onFocus(n.i)"
           @blur="focused = null"
           @mouseenter="hovered = n.i"

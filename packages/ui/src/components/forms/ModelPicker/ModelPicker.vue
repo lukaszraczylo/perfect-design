@@ -222,14 +222,14 @@ function onOpen(open: boolean) {
           v-if="clearable && current && !control.disabled.value"
           data-slot="model-picker-clear"
           :aria-label="labels.clearSelection"
-          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9"
+          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9"
         >
           <Icon :icon="faXmark" size="sm" />
         </ComboboxCancel>
         <ComboboxTrigger
           data-slot="model-picker-trigger"
           :aria-label="labels.toggleOptions"
-          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50 pointer-coarse:size-9"
+          class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50 pointer-coarse:size-9"
         >
           <Icon :icon="faChevronDown" size="sm" />
         </ComboboxTrigger>
@@ -267,7 +267,7 @@ function onOpen(open: boolean) {
                 :text-value="searchText(o)"
                 :disabled="o.disabled"
                 :aria-disabled="o.disabled ? 'true' : undefined"
-                :class="['group/item relative flex w-full cursor-default flex-col items-start gap-0.5 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
+                :class="['group/item relative flex w-full cursor-default flex-col items-start gap-0.5 rounded-sm py-1.5 ps-2 pe-8 text-sm focus-visible:outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
               >
                 <slot name="option" :option="o">
                   <span class="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">

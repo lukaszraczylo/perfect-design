@@ -3,7 +3,7 @@
  * states look identical everywhere. Change here → change everywhere.
  */
 export const focusRing =
-  'outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'
+  'focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'
 
 export const invalidRing =
   'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40'

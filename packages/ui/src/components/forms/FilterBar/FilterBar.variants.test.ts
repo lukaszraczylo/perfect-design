@@ -122,7 +122,7 @@ describe('FilterBar variations', () => {
       for (const v of FILTER_BAR_VARIANTS) {
         mountBar({ modelValue: ITEMS(), variant: v })
         expect(set(chip()).has(v === 'inline' ? 'border-b' : 'border')).toBe(true)
-        has(q('[data-slot="filter-chip-remove"]'), 'outline-hidden', 'focus-visible:ring-3', 'forced-colors:hover:outline')
+        has(q('[data-slot="filter-chip-remove"]'), 'focus-visible:outline-hidden', 'focus-visible:ring-3', 'forced-colors:hover:outline')
         document.body.innerHTML = ''
       }
     })

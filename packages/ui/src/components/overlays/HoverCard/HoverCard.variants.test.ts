@@ -44,7 +44,7 @@ describe('HoverCard size, variant and arrow', () => {
     await nextTick()
     const original = cn(
       floatingSurface,
-      'z-(--z-modal) max-h-(--reka-popper-available-height) w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-4 outline-hidden data-[state=open]:animate-ds-pop-in data-[state=closed]:animate-ds-pop-out',
+      'z-(--z-modal) max-h-(--reka-popper-available-height) w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-4 focus-visible:outline-hidden data-[state=open]:animate-ds-pop-in data-[state=closed]:animate-ds-pop-out',
     )
     // data-state classes are reka-independent, so the class set must match exactly.
     expect(set(content().className)).toEqual(set(original))

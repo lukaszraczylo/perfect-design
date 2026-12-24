@@ -1121,7 +1121,7 @@ defineExpose({
               :aria-pressed="selEdges.has(ev.id)"
               :data-id="ev.id"
               :data-selected="selEdges.has(ev.id) ? '' : undefined"
-              class="cursor-pointer outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              class="cursor-pointer focus-visible:outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
               @focus="activeEdgeId = ev.id"
               @click="onItemClick($event, 'edge', ev.id)"
             >
@@ -1162,7 +1162,7 @@ defineExpose({
                 :data-tone="n.tone === 'neutral' ? undefined : n.tone"
                 :data-selected="selNodes.has(n.id) ? '' : undefined"
                 :data-connecting="link && (link.from.nodeId === n.id || linkTargetId === n.id) ? '' : undefined"
-                class="cursor-pointer outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                class="cursor-pointer focus-visible:outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-ring"
                 @focus="activeNodeId = n.id"
                 @click="onItemClick($event, 'node', n.id)"
               >
@@ -1261,7 +1261,7 @@ defineExpose({
       :role="textOpen ? 'region' : undefined"
       :tabindex="textOpen ? 0 : undefined"
       :aria-label="textOpen ? t('listName', { name: name ?? L.canvas }) : undefined"
-      :class="textOpen ? cn('max-h-64 min-w-0 overflow-auto rounded-md border border-border bg-background p-3 text-sm', 'outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40') : 'sr-only'"
+      :class="textOpen ? cn('max-h-64 min-w-0 overflow-auto rounded-md border border-border bg-background p-3 text-sm', 'focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40') : 'sr-only'"
     >
       <p class="font-medium">{{ t('nodesHeading', { count: String(nodeList.length) }) }}</p>
       <ul class="mb-2 list-disc ps-5">

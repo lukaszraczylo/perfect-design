@@ -174,7 +174,7 @@ export const siteHeaderToggleVariants = cva('inline-flex items-center justify-ce
  * Focus indicator for the inverted surface. The shared ring colour does not reach 3:1 against the ink surface, so the
  * inverted tone draws an outline in the page colour (visible in forced-colors mode too).
  */
-export const siteHeaderInvertedFocus = 'outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-background'
+export const siteHeaderInvertedFocus = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-background'
 
 /** Mobile menu panel: the same surface as the bar, with a rule above it. */
 export const siteHeaderPanelVariants = cva('max-h-dvh overflow-y-auto border-t px-4 pb-4 pt-2', {

@@ -208,7 +208,7 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
       :aria-required="control.required.value || undefined"
       :aria-invalid="control.invalid.value ? 'true' : undefined"
       :aria-describedby="describedBy()"
-      class="block w-full min-w-0 resize-none overflow-y-auto bg-transparent px-2 py-1.5 break-words text-inherit outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
+      class="block w-full min-w-0 resize-none overflow-y-auto bg-transparent px-2 py-1.5 break-words text-inherit focus-visible:outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
       @input="onInput"
       @keydown="onKeydown"
     />

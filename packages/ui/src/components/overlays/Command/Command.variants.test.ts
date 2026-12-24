@@ -113,7 +113,7 @@ describe('Command size', () => {
     make()
     expect(set(q('[data-slot="command-input-wrapper"]')!.className)).toEqual(set('flex h-11 items-center gap-2 border-b px-3'))
     expect(set(q('[data-slot="command-input"]')!.className)).toEqual(
-      set('h-full w-full rounded-sm bg-transparent text-sm outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'),
+      set('h-full w-full rounded-sm bg-transparent text-sm focus-visible:outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'),
     )
     expect(set(q('[data-slot="command-list"]')!.className)).toEqual(set('max-h-80 scroll-py-1 overflow-x-hidden overflow-y-auto p-1'))
     expect(set(q('[data-slot="command-item"]')!.className)).toEqual(set(cn(menuItem, 'data-[disabled]:text-muted-foreground data-[disabled]:opacity-100')))

@@ -298,7 +298,7 @@ const rootClasses = computed(() =>
         :id="`${uid}-remove-${i}`"
         :aria-labelledby="`${uid}-remove-${i}`"
         :aria-label="`${removeLabel} ${tag}`"
-        class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-hidden transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-2 data-[disabled]:pointer-events-none pointer-coarse:size-9"
+        class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid data-[disabled]:pointer-events-none pointer-coarse:size-9"
       >
         <Icon :icon="faXmark" size="xs" />
       </TagsInputItemDelete>

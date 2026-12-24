@@ -195,7 +195,7 @@ const svgEl = ref<SVGElement | null>(null)
 const current = ref(0)
 const rover = computed(() => Math.min(current.value, Math.max(0, ribbons.value.length + nodesDrawn.value.length - 1)))
 const interactive = (index: number, name: string) => (selectable() ? { role: 'button', tabindex: index === rover.value ? 0 : -1, 'aria-label': name } : {})
-const FOCUS = 'cursor-pointer outline-hidden focus-visible:stroke-ring focus-visible:stroke-3'
+const FOCUS = 'cursor-pointer focus-visible:outline-hidden focus-visible:stroke-ring focus-visible:stroke-3'
 
 function choose(selection: SankeySelection) {
   if (selectable()) emit('select', selection)

@@ -9,7 +9,7 @@ const cardVariantsBase = cva(
     'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 ' +
     'data-[invalid]:border-destructive data-[invalid]:ring-destructive/20 dark:data-[invalid]:ring-destructive/40 ' +
     // Forced colors drops box-shadow and fills: focus becomes an outline, checked a system-colour border, invalid a dashed border.
-    'forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-offset-2 forced-colors:has-focus-visible:outline-solid ' +
+    'forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-offset-2 forced-colors:has-focus-visible:outline-solid forced-colors:has-focus-visible:outline-[CanvasText] ' +
     'forced-colors:data-[state=checked]:border-[Highlight] forced-colors:data-[invalid]:border-dashed',
   {
     variants: {

@@ -4,6 +4,7 @@ import { h, nextTick } from 'vue'
 import Toggle from './Toggle.vue'
 import { toggleVariants } from './variants'
 import { toggleGroupItemVariants } from '../ToggleGroup/variants'
+import { focusRing } from '../../../lib/styles'
 
 const el = (w: { find: (s: string) => any }) => w.find('[data-slot="toggle"]')
 const set = (s: string) => [...new Set(s.split(/\s+/).filter(Boolean))].sort()
@@ -12,7 +13,7 @@ const TONES = ['primary', 'success', 'warning', 'danger', 'info'] as const
 describe('Toggle variations', () => {
   describe('default output is frozen', () => {
     const BASE =
-      'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,box-shadow] select-none hover:bg-muted hover:text-muted-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground forced-colors:data-[state=on]:border-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40'
+      `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,box-shadow] select-none hover:bg-muted hover:text-muted-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground forced-colors:data-[state=on]:border-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4 ${focusRing}`
     it('default/md emits the original class set', () => {
       const expected = set(`${BASE} bg-transparent h-9 min-w-9 px-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11`)
       expect(set(toggleVariants())).toEqual(expected)

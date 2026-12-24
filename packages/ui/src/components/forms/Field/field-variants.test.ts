@@ -14,6 +14,7 @@ import {
   normalizeVariant,
 } from './field-variants'
 import { CONTROL_SIZES } from './field-styles'
+import { focusRing } from '../../../lib/styles'
 
 describe('shared text-field fragments', () => {
   it('lists the documented values', () => {
@@ -24,7 +25,7 @@ describe('shared text-field fragments', () => {
   })
   it('fieldVariants() at the defaults is the class string Input has always rendered', () => {
     expect(fieldVariants()).toBe(
-      'w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 py-1 h-9 text-md md:text-base pointer-coarse:min-h-11 forced-colors:aria-invalid:border-dashed',
+      `w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${focusRing} aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 py-1 h-9 text-md md:text-base pointer-coarse:min-h-11 forced-colors:aria-invalid:border-dashed`,
     )
     for (const size of ['sm', 'md', 'lg'] as const) expect(fieldVariants({ size })).toContain(CONTROL_SIZES[size])
   })

@@ -314,7 +314,7 @@ const describedBy = computed(() => {
   return ids.length ? ids.join(' ') : undefined
 })
 const segClass =
-  'inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm px-0.5 text-center tabular-nums outline-hidden focus:bg-primary focus:text-primary-foreground forced-colors:focus:outline-2 forced-colors:focus:outline-solid aria-disabled:cursor-not-allowed pointer-coarse:min-h-9'
+  'inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm px-0.5 text-center tabular-nums focus:outline-hidden focus:bg-primary focus:text-primary-foreground forced-colors:focus:outline-2 forced-colors:focus:outline-solid aria-disabled:cursor-not-allowed pointer-coarse:min-h-9'
 const aria = computed(() => ({
   'aria-invalid': control.invalid.value ? ('true' as const) : undefined,
   'aria-required': control.required.value ? ('true' as const) : undefined,
