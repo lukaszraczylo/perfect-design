@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useAttrs, useId, useSlots, type HTMLAttributes } from 'vue'
+import { computed, onBeforeUpdate, onMounted, shallowRef, useAttrs, useId, useSlots, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { formSectionFieldsVariants, formSectionVariants } from './variants'
@@ -37,14 +37,21 @@ const uid = useId()
 const titleId = `${uid}-title`
 const descId = `${uid}-desc`
 
-const hasTitle = computed(() => !!props.title || !!slots.title)
+// Slots are not reactive: read them again before each render.
+const presentSlots = () => ({ title: !!slots.title, description: !!slots.description, aside: !!slots.aside })
+const shownSlots = shallowRef(presentSlots())
+onBeforeUpdate(() => {
+  const next = presentSlots()
+  if ((Object.keys(next) as (keyof typeof next)[]).some((name) => next[name] !== shownSlots.value[name])) shownSlots.value = next
+})
+const hasTitle = computed(() => !!props.title || shownSlots.value.title)
 onMounted(() => {
   if (!hasTitle.value && !attrs['aria-label'] && !attrs['aria-labelledby']) {
     violation('FormSection', 'requires-title', 'requires a `title` (prop or slot) or an `aria-label` / `aria-labelledby`, because it renders a named `section` landmark. Add `title="..."`.')
   }
 })
-const hasDescription = computed(() => !!props.description || !!slots.description)
-const hasAside = computed(() => !!slots.aside)
+const hasDescription = computed(() => !!props.description || shownSlots.value.description)
+const hasAside = computed(() => shownSlots.value.aside)
 const hasHeader = computed(() => hasTitle.value || hasDescription.value || hasAside.value)
 const tag = computed(() => `h${Number.isInteger(props.level) && props.level >= 1 && props.level <= 6 ? props.level : 3}`)
 const variant = computed(() => (props.variant === 'split' || props.variant === 'card' ? props.variant : 'stacked'))

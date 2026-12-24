@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs, useId, useSlots, watch, type HTMLAttributes } from 'vue'
+import { computed, onBeforeUpdate, onUpdated, ref, shallowRef, useAttrs, useId, useSlots, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -62,8 +62,30 @@ const identifier = computed(() => ['email', 'url', 'tel'].includes(props.type))
 const slots = useSlots()
 const attrs = useAttrs()
 const statusId = `input-${useId()}-status`
-const hasPrefix = computed(() => !!slots.prefix)
-const hasSuffix = computed(() => !!slots.suffix)
+// Slots are not reactive: read them again before each render.
+const presentSlots = () => ({ prefix: !!slots.prefix, suffix: !!slots.suffix })
+const shownSlots = shallowRef(presentSlots())
+// A new or removed slot can replace the input during this render, before a `watch` sees it.
+let refocus: [number | null, number | null] | undefined
+onBeforeUpdate(() => {
+  const next = presentSlots()
+  if (next.prefix === shownSlots.value.prefix && next.suffix === shownSlots.value.suffix) return
+  const node = el.value
+  if (node && node === document.activeElement) refocus = [node.selectionStart, node.selectionEnd]
+  shownSlots.value = next
+})
+onUpdated(() => {
+  const node = el.value
+  if (!refocus || !node) return
+  const [start, end] = refocus
+  refocus = undefined
+  if (node === document.activeElement) return
+  node.focus()
+  // Some types (number, email) have no selection.
+  if (start !== null && end !== null) node.setSelectionRange(start, end)
+})
+const hasPrefix = computed(() => shownSlots.value.prefix)
+const hasSuffix = computed(() => shownSlots.value.suffix)
 /** The bare `<input>` is the root unless something has to be positioned around it. */
 const wrapped = computed(() => status.value !== 'default' || hasPrefix.value || hasSuffix.value)
 usePreserveFocus(el, wrapped)
