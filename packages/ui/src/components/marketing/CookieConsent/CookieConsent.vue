@@ -92,6 +92,10 @@ const choices = ref<Record<string, boolean>>(resolveChoices(cats.value, props.mo
 watch([cats, () => props.modelValue], () => {
   choices.value = resolveChoices(cats.value, props.modelValue ?? choices.value)
 }, { deep: true })
+watch(
+  () => props.modelValue === undefined,
+  (cleared) => cleared && (choices.value = resolveChoices(cats.value)),
+)
 
 const expanded = ref(false)
 const showCategories = computed(() => cats.value.length > 0 && (variant.value !== 'banner' || expanded.value))

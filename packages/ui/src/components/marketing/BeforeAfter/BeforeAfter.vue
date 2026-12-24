@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { mediaBlurClass, useMediaBlurToggle } from '../../../lib/media-blur'
 import { requireText, violation } from '../../../lib/contract'
@@ -113,6 +113,10 @@ onMounted(async () => {
 
 const root = ref<HTMLElement | null>(null)
 const inner = ref(clampNumber(props.start, 0, 100, 50))
+watch(
+  () => props.modelValue === undefined,
+  (cleared) => cleared && (inner.value = clampNumber(props.start, 0, 100, 50)),
+)
 const dragging = ref(false)
 let capturedId: number | null = null
 

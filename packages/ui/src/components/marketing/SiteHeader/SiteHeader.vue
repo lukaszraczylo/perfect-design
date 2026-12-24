@@ -122,6 +122,10 @@ const uid = useId()
 const panelId = `${uid}-mobile-menu`
 const inner = ref(false)
 const open = computed(() => props.modelValue ?? inner.value)
+watch(
+  () => props.modelValue === undefined,
+  (cleared) => cleared && (inner.value = false),
+)
 const scrolled = ref(false)
 const toggle = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)

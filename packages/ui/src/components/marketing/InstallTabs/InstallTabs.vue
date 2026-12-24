@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { requireText, violation } from '../../../lib/contract'
 import { faCheck, faCopy } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -65,6 +65,10 @@ const emit = defineEmits<{ 'update:modelValue': [index: number]; copy: [text: st
 
 const uid = useId()
 const inner = ref(0)
+watch(
+  () => props.modelValue === undefined,
+  (cleared) => cleared && (inner.value = 0),
+)
 const copied = ref(false)
 const failed = ref(false)
 const tabEls = ref<HTMLButtonElement[]>([])
