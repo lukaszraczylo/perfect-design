@@ -32,7 +32,7 @@ export interface ToggleGroupProps extends BaseProps {
   size?: ToggleGroupSize
   /** Corner shape shared by every item: `rounded` (default), `pill` or `square`. */
   shape?: ToggleGroupShape
-  /** Colour of the pressed item: `neutral` (default accent fill) or a solid `primary`, `success`, `danger` or `info` fill. */
+  /** Colour of the pressed item: `neutral` (default accent fill) or a solid `primary`, `success`, `warning`, `danger` or `info` fill. */
   tone?: ToggleGroupTone
   /** Space between items: `none` joins them (default); `sm` and `md` render separate buttons. */
   gap?: ToggleGroupGap

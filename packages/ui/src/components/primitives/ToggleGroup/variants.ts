@@ -8,15 +8,15 @@ export type ToggleGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
 /** Corner shape: `rounded` (default, rounded-md), `pill` (fully rounded ends) or `square` (no rounding). */
 export type ToggleGroupShape = 'rounded' | 'pill' | 'square'
-/** Colour of the pressed item: `neutral` (default, accent fill) or a solid `primary` / `success` / `danger` / `info` fill. */
-export type ToggleGroupTone = 'neutral' | 'primary' | 'success' | 'danger' | 'info'
+/** Colour of the pressed item: `neutral` (default, accent fill) or a solid `primary` / `success` / `warning` / `danger` / `info` fill. */
+export type ToggleGroupTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
 /** Space between items: `none` (joined, default), `sm` (4px) or `md` (8px, separate buttons). */
 export type ToggleGroupGap = 'none' | 'sm' | 'md'
 
 export const TOGGLE_GROUP_VARIANTS: readonly ToggleGroupVariant[] = ['default', 'outline', 'segmented']
 export const TOGGLE_GROUP_SIZES: readonly ToggleGroupSize[] = ['xs', 'sm', 'md', 'lg', 'xl']
 export const TOGGLE_GROUP_SHAPES: readonly ToggleGroupShape[] = ['rounded', 'pill', 'square']
-export const TOGGLE_GROUP_TONES: readonly ToggleGroupTone[] = ['neutral', 'primary', 'success', 'danger', 'info']
+export const TOGGLE_GROUP_TONES: readonly ToggleGroupTone[] = ['neutral', 'primary', 'success', 'warning', 'danger', 'info']
 export const TOGGLE_GROUP_GAPS: readonly ToggleGroupGap[] = ['none', 'sm', 'md']
 
 /** Group root. `segmented` draws the muted track the items sit on. */
@@ -67,6 +67,8 @@ const toneItem: Record<Exclude<ToggleGroupTone, 'neutral'>, string> = {
     'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground',
   success:
     'data-[state=on]:bg-success data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success data-[state=on]:hover:text-success-foreground',
+  warning:
+    'data-[state=on]:bg-warning data-[state=on]:text-warning-foreground data-[state=on]:hover:bg-warning data-[state=on]:hover:text-warning-foreground',
   danger:
     'data-[state=on]:bg-destructive data-[state=on]:text-destructive-foreground data-[state=on]:hover:bg-destructive data-[state=on]:hover:text-destructive-foreground',
   info: 'data-[state=on]:bg-info data-[state=on]:text-info-foreground data-[state=on]:hover:bg-info data-[state=on]:hover:text-info-foreground',

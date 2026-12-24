@@ -316,3 +316,9 @@ describe('bare reka group (no ToggleGroup context)', () => {
     expect(c).toContain('data-[state=on]:bg-accent')
   })
 })
+
+describe('ToggleGroup warning tone', () => {
+  it('fills the pressed item with the warning pair', () => {
+    expect(toggleGroupItemVariants({ tone: 'warning' })).toContain('data-[state=on]:bg-warning data-[state=on]:text-warning-foreground')
+  })
+})
