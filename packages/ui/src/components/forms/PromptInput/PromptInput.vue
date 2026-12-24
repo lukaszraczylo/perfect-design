@@ -213,20 +213,25 @@ function resize() {
 
 let observer: ResizeObserver | undefined
 let lastWidth = 0
+let frame = 0
 onMounted(() => {
   resize()
   if (typeof ResizeObserver === 'undefined' || !el.value) return
   // A narrower box wraps the same text onto more lines: measure again when the width (not the height) changes.
   observer = new ResizeObserver((entries) => {
-    const w = entries[0]?.contentRect.width ?? 0
-    if (w !== lastWidth) {
-      lastWidth = w
-      resize()
-    }
+    const width = entries[0]?.contentRect.width ?? 0
+    if (width === lastWidth) return
+    lastWidth = width
+    // A later frame: writing the height of the observed element inside this callback makes WebKit report a loop.
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(resize)
   })
   observer.observe(el.value)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  cancelAnimationFrame(frame)
+})
 watch(model, () => nextTick(resize))
 watch(() => [props.maxRows, props.size, props.rows], () => nextTick(resize))
 

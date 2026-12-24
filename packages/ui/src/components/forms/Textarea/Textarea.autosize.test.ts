@@ -38,6 +38,7 @@ describe('Textarea autosize', () => {
     expect(el.style.height).toBe('')
     size({ scrollHeight: 192, offsetHeight: 64, clientHeight: 62 })
     resized([{ contentRect: { width: 300 } }])
+    await new Promise(requestAnimationFrame)
     expect(el.style.height).toBe('194px')
     w.unmount()
     expect(disconnect).toHaveBeenCalled()

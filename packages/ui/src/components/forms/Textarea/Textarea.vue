@@ -98,6 +98,7 @@ function resize() {
 }
 let observer: ResizeObserver | undefined
 let lastWidth = 0
+let frame = 0
 onMounted(() => {
   resize()
   if (typeof ResizeObserver === 'undefined' || !el.value) return
@@ -106,11 +107,16 @@ onMounted(() => {
     const width = entries[0]?.contentRect.width ?? 0
     if (width === lastWidth) return
     lastWidth = width
-    resize()
+    // A later frame: writing the height of the observed element inside this callback makes WebKit report a loop.
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(resize)
   })
   observer.observe(el.value)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  cancelAnimationFrame(frame)
+})
 watch(model, () => nextTick(resize))
 watch(() => props.autosize, () => nextTick(resize))
 

@@ -363,7 +363,7 @@ describe('PromptInput auto-grow', () => {
     await nextTick()
     expect(ta().element.style.height).toBe('92px')
   })
-  it('re-measures when the width changes (ResizeObserver), not when only the height does', () => {
+  it('re-measures when the width changes (ResizeObserver), not when only the height does', async () => {
     let cb: ResizeObserverCallback = () => {}
     const disconnect = vi.fn()
     class RO {
@@ -380,9 +380,11 @@ describe('PromptInput auto-grow', () => {
     expect(ta().element.style.height).toBe('40px')
     layout(80)
     cb([{ contentRect: { width: 300 } } as ResizeObserverEntry], {} as ResizeObserver)
+    await new Promise(requestAnimationFrame)
     expect(ta().element.style.height).toBe('80px')
     layout(120)
     cb([{ contentRect: { width: 300 } } as ResizeObserverEntry], {} as ResizeObserver)
+    await new Promise(requestAnimationFrame)
     expect(ta().element.style.height).toBe('80px')
     cb([{ contentRect: { width: 200 } } as ResizeObserverEntry], {} as ResizeObserver)
     expect(ta().element.style.height).toBe('120px')
