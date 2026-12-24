@@ -8,6 +8,10 @@ export interface TreeItem {
   icon?: IconDefinition
   /** Disabled nodes can be focused but not selected or toggled. */
   disabled?: boolean
+  /** A branch whose `children` are loaded later: it opens while `children` is still unset. */
+  hasChildren?: boolean
+  /** Its children are being fetched: shows a spinner and sets `aria-busy`. */
+  loading?: boolean
 }
 
 export interface FlatTreeNode {
@@ -31,14 +35,18 @@ export function flattenTree(items: readonly TreeItem[], expanded: ReadonlySet<st
   const seenIds = new Set<string>()
   const seenObjects = new Set<TreeItem>()
   const walk = (nodes: readonly TreeItem[], level: number, parentId: string | null) => {
-    const valid = nodes.filter((n) => n && typeof n === 'object' && !seenObjects.has(n) && !seenIds.has(n.id))
-    // Also drop duplicates that occur inside this very sibling list.
-    const unique = valid.filter((n, i) => valid.findIndex((m) => m.id === n.id) === i)
+    const siblings = new Set<string>()
+    const unique = nodes.filter((n) => {
+      if (!n || typeof n !== 'object' || seenObjects.has(n) || seenIds.has(n.id) || siblings.has(n.id)) return false
+      siblings.add(n.id)
+      return true
+    })
     unique.forEach((item, i) => {
       seenIds.add(item.id)
       seenObjects.add(item)
       const kids = Array.isArray(item.children) ? item.children : []
-      out.push({ item, level, parentId, posinset: i + 1, setsize: unique.length, hasChildren: kids.length > 0 })
+      const unloaded = item.hasChildren === true && item.children === undefined
+      out.push({ item, level, parentId, posinset: i + 1, setsize: unique.length, hasChildren: kids.length > 0 || unloaded })
       if (kids.length > 0 && expanded.has(item.id)) walk(kids, level + 1, item.id)
     })
   }
@@ -80,9 +88,27 @@ export function leafIds(item: TreeItem): string[] {
   return out
 }
 
-/** Check state of a node: a leaf is checked when its id is in `checked`; a branch derives from its leaves. */
+/** Leaf ids a check toggle may change: disabled leaves and everything under a disabled node are left out. */
+export function enabledLeafIds(item: TreeItem): string[] {
+  const out: string[] = []
+  const seen = new Set<TreeItem>()
+  const walk = (n: TreeItem) => {
+    if (!n || typeof n !== 'object' || n.disabled || seen.has(n)) return
+    seen.add(n)
+    if (Array.isArray(n.children) && n.children.length > 0) n.children.forEach(walk)
+    else out.push(n.id)
+  }
+  walk(item)
+  return out
+}
+
+/**
+ * Check state of a node: a leaf is checked when its id is in `checked`; a branch derives from its enabled leaves, or
+ * from all of them when none is enabled.
+ */
 export function checkState(item: TreeItem, checked: ReadonlySet<string>): TreeCheckState {
-  const leaves = leafIds(item)
+  const enabled = enabledLeafIds(item)
+  const leaves = enabled.length > 0 ? enabled : leafIds(item)
   const count = leaves.filter((id) => checked.has(id)).length
   if (count === 0) return 'unchecked'
   return count === leaves.length ? 'checked' : 'indeterminate'

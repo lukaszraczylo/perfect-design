@@ -428,7 +428,7 @@ describe('Tree', () => {
       await box(w, 'd').trigger('click')
       expect(w.emitted('update:checked')).toBeUndefined()
       await box(w, 'g').trigger('click')
-      expect(w.emitted('update:checked')![0]![0]).toEqual(['x', 'y'])
+      expect(w.emitted('update:checked')![0]![0]).toEqual(['x'])
     })
 
     it('unknown / non-array checked values are ignored', () => {

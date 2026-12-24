@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs } from 'vue'
+import { computed, nextTick, onMounted, ref, useAttrs, watch } from 'vue'
 import { violation } from '../../../lib/contract'
 import { faCheck, faChevronRight, faMinus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { isRtl } from '../../../lib/direction'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { innerControl, isTextEntry } from '../_shared/interactive'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
-import { branchIds, checkState, connectorGuides, flattenTree, leafIds, type FlatTreeNode, type TreeCheckState, type TreeItem } from './flatten'
+import { branchIds, checkState, connectorGuides, enabledLeafIds, flattenTree, type FlatTreeNode, type TreeCheckState, type TreeItem } from './flatten'
 import {
   TREE_DENSITIES,
   TREE_SIZES,
@@ -20,6 +23,11 @@ import {
   type TreeSize,
   type TreeVariant,
 } from './variants'
+
+export interface TreeLabels {
+  /** Announced with a node whose children are loading. */
+  loading: string
+}
 
 export interface TreeProps extends BaseProps {
   items: TreeItem[]
@@ -38,10 +46,14 @@ export interface TreeProps extends BaseProps {
   lines?: boolean
   /** Accessible name of the tree (`aria-label`). Required: or pass `aria-labelledby` as an attribute to name it from visible text instead. */
   label?: string
+  /** Built-in text, for translation. A `ConfigProvider` can set it too (`tree.*`). */
+  labels?: Partial<TreeLabels>
 }
 
 const props = withDefaults(defineProps<TreeProps>(), { density: 'default', size: undefined, variant: 'default', checkboxes: false, lines: false })
 const attrs = useAttrs()
+const configured = useConfigLabels('tree', { loading: 'Loading' })
+const text = computed(() => ({ ...configured.value, ...props.labels }))
 // Every node, collapsed ones included: a duplicate id inside a closed branch is dropped silently otherwise.
 function checkContract() {
   if (!hasText(props.label) && !hasAriaName(attrs)) {
@@ -70,7 +82,11 @@ const expanded = defineModel<string[]>('expanded', { default: () => [] })
 const selected = defineModel<string | null>('selected', { default: null })
 /** Ids of checked LEAF nodes (`v-model:checked`, only with `checkboxes`). Works uncontrolled too. */
 const checked = defineModel<string[]>('checked', { default: () => [] })
-const emit = defineEmits<{ select: [item: TreeItem] }>()
+const emit = defineEmits<{
+  select: [item: TreeItem]
+  /** An open node has `hasChildren` and no `children` yet: fetch them and set them on the item. */
+  'load-children': [item: TreeItem]
+}>()
 defineSlots<{ item?: (p: { item: TreeItem; level: number; expanded: boolean; selected: boolean }) => unknown }>()
 
 const expandedSet = computed(() => new Set(Array.isArray(expanded.value) ? expanded.value : []))
@@ -128,7 +144,7 @@ function select(node: FlatTreeNode) {
 }
 function toggleCheck(node: FlatTreeNode) {
   if (!props.checkboxes || node.item.disabled) return
-  const leaves = leafIds(node.item)
+  const leaves = enabledLeafIds(node.item)
   const set = new Set(checkedSet.value)
   if (states.value.get(node.item.id) === 'checked') for (const id of leaves) set.delete(id)
   else for (const id of leaves) set.add(id)
@@ -139,6 +155,29 @@ function activate(node: FlatTreeNode) {
   toggle(node)
 }
 
+// One request per opening; closing the node allows another, so a failed load can be retried.
+const requested = new Set<string>()
+function syncLazy() {
+  for (const id of requested) if (!expandedSet.value.has(id)) requested.delete(id)
+  let next: Set<string> | undefined
+  for (const { item } of flat.value) {
+    if (item.hasChildren !== true) continue
+    if (item.children === undefined) {
+      if (!expandedSet.value.has(item.id) || item.loading || item.disabled || requested.has(item.id)) continue
+      requested.add(item.id)
+      emit('load-children', item)
+    } else if (item.children.length > 0 && checkedSet.value.has(item.id)) {
+      // Checked before its children were known: the check moves to them.
+      next ??= new Set(checkedSet.value)
+      next.delete(item.id)
+      for (const id of enabledLeafIds(item)) next.add(id)
+    }
+  }
+  if (next) checked.value = [...next]
+}
+onMounted(syncLazy)
+watch([flat, () => flat.value.map((n) => n.item.children)], syncLazy, { flush: 'post' })
+
 function onKeydown(e: KeyboardEvent) {
   const list = flat.value
   const fromTarget = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-slot="tree-item"]')?.dataset.id
@@ -146,7 +185,11 @@ function onKeydown(e: KeyboardEvent) {
   const node = list[index]
   if (!node) return
   const isOpen = expandedSet.value.has(node.item.id)
-  switch (e.key) {
+  const control = innerControl(e.target, els.get(node.item.id) ?? null)
+  if (control && (e.key === 'Enter' || e.key === ' ' || isTextEntry(control))) return
+  const rtl = isRtl(els.get(node.item.id))
+  const key = rtl && e.key === 'ArrowLeft' ? 'ArrowRight' : rtl && e.key === 'ArrowRight' ? 'ArrowLeft' : e.key
+  switch (key) {
     case 'ArrowDown':
       focusNode(list[Math.min(index + 1, list.length - 1)]?.item.id)
       break
@@ -162,7 +205,7 @@ function onKeydown(e: KeyboardEvent) {
     case 'ArrowRight':
       if (!node.hasChildren || node.item.disabled) return
       if (!isOpen) setExpanded(node.item.id, true)
-      else focusNode(list[index + 1]?.item.id)
+      else if (list[index + 1]?.parentId === node.item.id) focusNode(list[index + 1]?.item.id)
       break
     case 'ArrowLeft':
       if (node.hasChildren && isOpen && !node.item.disabled) setExpanded(node.item.id, false)
@@ -223,6 +266,7 @@ const classes = computed(() =>
       :aria-selected="selected === node.item.id ? 'true' : 'false'"
       :aria-checked="checkboxes ? (states.get(node.item.id) === 'indeterminate' ? 'mixed' : states.get(node.item.id) === 'checked' ? 'true' : 'false') : undefined"
       :aria-disabled="node.item.disabled ? 'true' : undefined"
+      :aria-busy="node.item.loading ? 'true' : undefined"
       :data-state="selected === node.item.id ? 'selected' : undefined"
       :tabindex="tabbableId === node.item.id ? 0 : -1"
       :style="{ paddingInlineStart: indent(node.level) }"
@@ -261,7 +305,8 @@ const classes = computed(() =>
 :class="cn('flex shrink-0 items-center justify-center text-muted-foreground', size === 'sm' ? 'size-3.5' : size === 'lg' ? 'size-5' : 'size-4')"
         @click.stop="toggle(node)"
       >
-        <Icon v-if="node.hasChildren" :icon="faChevronRight" size="xs" :class="cn('transition-transform motion-reduce:transition-none', expandedSet.has(node.item.id) && 'rotate-90')" />
+        <span v-if="node.item.loading" data-slot="tree-spinner" class="size-3 rounded-full border-2 border-current border-e-transparent motion-safe:animate-spin" />
+        <Icon v-else-if="node.hasChildren" :icon="faChevronRight" size="xs" :class="cn('transition-transform motion-reduce:transition-none', expandedSet.has(node.item.id) ? 'rotate-90' : 'rtl:rotate-180')" />
       </span>
       <span
         v-if="checkboxes"
@@ -278,6 +323,7 @@ const classes = computed(() =>
         <Icon v-if="node.item.icon" :icon="node.item.icon" class="text-muted-foreground" />
         <span data-slot="tree-label" class="min-w-0 truncate">{{ node.item.label }}</span>
       </slot>
+      <span v-if="node.item.loading" class="sr-only">{{ text.loading }}</span>
     </li>
   </ul>
 </template>

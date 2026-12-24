@@ -14,10 +14,10 @@ const doc: ComponentDoc = {
   subgroup: 'Hierarchy',
   summary: 'Keyboard-navigable expandable tree with single selection, sizes, compact density, checkboxes, connector lines and a boxed variant.',
   description:
-    'Use `Tree` for hierarchical data such as file explorers, category pickers and nested navigation inside a page. Items are `{ id, label, children?, icon?, disabled? }`. Expansion (`v-model:expanded`, array of ids) and selection (`v-model:selected`, one id or null) both work controlled and uncontrolled. Clicking a branch row selects and toggles it; clicking its chevron only toggles. Customise rows with the `item` slot. Variations: `density="compact"` for dense sidebars and file explorers; `checkboxes` (+ `v-model:checked`, ids of checked leaves) for pickers where several nodes are chosen: branches show checked / indeterminate derived from their leaves and toggling a branch toggles all its enabled leaves; `lines` draws connector lines (vertical rules with elbows) to make deep hierarchies easier to scan. `size` (`sm`, `md`, `lg`) sets the type scale, toggle and checkbox size and indentation, while `density` sets the vertical rhythm; `compact` alone still means the small scale. `variant` is `default`, `lines` (the same as the `lines` prop) or `boxed` (a bordered card surface; the selected row is also set in a heavier weight). They combine. For site navigation use the navigation components; for tabular data use `Table`.',
+    'Use `Tree` for hierarchical data such as file explorers, category pickers and nested navigation inside a page. Items are `{ id, label, children?, icon?, disabled?, hasChildren?, loading? }`. For children fetched on demand set `hasChildren: true` and leave `children` unset: the node shows as closed, emits `load-children` when opened, and shows a spinner while `loading` is true. Replace `items` (or assign `children` on a reactive item) with the result; an empty array makes it a leaf. Expansion (`v-model:expanded`, array of ids) and selection (`v-model:selected`, one id or null) both work controlled and uncontrolled. Clicking a branch row selects and toggles it; clicking its chevron only toggles. Customise rows with the `item` slot. Variations: `density="compact"` for dense sidebars and file explorers; `checkboxes` (+ `v-model:checked`, ids of checked leaves) for pickers where several nodes are chosen: branches show checked / indeterminate derived from their leaves and toggling a branch toggles all its enabled leaves (disabled leaves and disabled subtrees keep their state, and the branch state reads the enabled leaves only); a checked branch whose children are not loaded yet passes its check to them when they arrive; `lines` draws connector lines (vertical rules with elbows) to make deep hierarchies easier to scan. `size` (`sm`, `md`, `lg`) sets the type scale, toggle and checkbox size and indentation, while `density` sets the vertical rhythm; `compact` alone still means the small scale. `variant` is `default`, `lines` (the same as the `lines` prop) or `boxed` (a bordered card surface; the selected row is also set in a heavier weight). They combine. For site navigation use the navigation components; for tabular data use `Table`.',
   status: 'stable',
   props: [
-    { name: 'items', type: 'TreeItem[]', required: true, description: 'Root nodes: `{ id: string; label: string; children?: TreeItem[]; icon?: IconDefinition; disabled?: boolean }`. Ids must be non-empty and unique across the whole tree; a missing or repeated id throws a ContractError (rendering drops later duplicates when strict mode is off).' },
+    { name: 'items', type: 'TreeItem[]', required: true, description: 'Root nodes: `{ id: string; label: string; children?: TreeItem[]; icon?: IconDefinition; disabled?: boolean; hasChildren?: boolean; loading?: boolean }`. Ids must be non-empty and unique across the whole tree; a missing or repeated id throws a ContractError (rendering drops later duplicates when strict mode is off).' },
     { name: 'expanded', type: 'string[]', default: '[]', description: '`v-model:expanded`. Ids of expanded branches; unknown ids are ignored.' },
     { name: 'selected', type: 'string | null', default: 'null', description: '`v-model:selected`. Id of the selected node.' },
     { name: 'density', type: "'default' | 'compact'", default: "'default'", description: 'Row height, indentation, toggle size and font size. Unknown values fall back to default.' },
@@ -27,6 +27,7 @@ const doc: ComponentDoc = {
     { name: 'checked', type: 'string[]', default: '[]', description: '`v-model:checked`. Ids of checked LEAF nodes (branches derive their state). Unknown ids are ignored. Only used with `checkboxes`.' },
     { name: 'label', type: 'string', description: 'Accessible name of the tree (`aria-label`). Required: set `label`, or pass `aria-label` or `aria-labelledby` as an attribute.' },
     { name: 'lines', type: 'boolean', default: 'false', description: 'Draw connector lines (also set by `variant="lines"`): a vertical rule per ancestor level that ends in an elbow at the last child.' },
+    { name: 'labels', type: 'Partial<TreeLabels>', description: 'Built-in text: `loading`, announced with a node whose children are loading. A `ConfigProvider` sets it as `tree.loading`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'item', props: '{ item: TreeItem; level: number; expanded: boolean; selected: boolean }', description: 'Replace the icon + label inside a row.' }],
@@ -35,8 +36,35 @@ const doc: ComponentDoc = {
     { name: 'update:selected', payload: '[id: string | null]', description: 'Selection changed.' },
     { name: 'update:checked', payload: '[ids: string[]]', description: 'Checked leaf ids changed (`checkboxes` only).' },
     { name: 'select', payload: '[item: TreeItem]', description: 'A node was activated (click / Enter / Space).' },
+    { name: 'load-children', payload: '[item: TreeItem]', description: 'An open node has `hasChildren` and no `children`. Emitted once per opening; close and open the node to retry.' },
   ],
   examples: [
+    {
+      title: 'Children loaded on demand',
+      description: 'Open the folder: the tree emits `load-children`, the handler marks the node as loading and then sets its children. A timer stands in for the request. Sample data.',
+      script: `const items = ref([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
+function load(node) {
+  const folder = items.value.find((i) => i.id === node.id)
+  folder.loading = true
+  setTimeout(() => {
+    folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]
+    folder.loading = false
+  }, 800)
+}`,
+      code: `<Tree aria-label="Files loaded on demand" :items="items" class="max-w-xs" @load-children="load" />`,
+      state: () => {
+        const items = ref<{ id: string; label: string; hasChildren?: boolean; loading?: boolean; children?: { id: string; label: string }[] }[]>([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
+        const load = (node: { id: string }) => {
+          const folder = items.value.find((i) => i.id === node.id)!
+          folder.loading = true
+          setTimeout(() => {
+            folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]
+            folder.loading = false
+          }, 800)
+        }
+        return { items, load }
+      },
+    },
     {
       title: 'Uncontrolled',
       code: `<Tree aria-label="Project files" :items="items" class="max-w-xs" />`,
@@ -109,7 +137,7 @@ const doc: ComponentDoc = {
   ],
   a11y: [
     'Follows the ARIA tree pattern: `role="tree"` with flat `treeitem`s carrying `aria-level`, `aria-posinset`, `aria-setsize`, `aria-expanded` (branches only) and `aria-selected`.',
-    'Roving tabindex: one tab stop; Up/Down move, Home/End jump, Right expands or enters, Left collapses or goes to the parent, Enter/Space select.',
+    'Roving tabindex: one tab stop; Up/Down move, Home/End jump, Right expands or enters, Left collapses or goes to the parent (Left and Right swap in right-to-left, and the closed chevron points the other way), Enter/Space select. Enter and Space on a button or field inside the `item` slot stay with that control.',
     'With `checkboxes` every treeitem has `aria-checked` (`mixed` for partially checked branches); the visual box and the connector lines are `aria-hidden`.',
     'Give the tree a name with `label` or `aria-label` (falls through to the root). The selected node also gets an outline in forced-colors mode, and the chevron rotation respects reduced motion.',
     'Rows use logical padding, so RTL mirrors the indentation. Long labels truncate inside the row instead of widening the page.',
@@ -128,6 +156,7 @@ const doc: ComponentDoc = {
     'Use `size` for the type scale and `variant="boxed"` for a framed tree; `variant="lines"` is the same as `lines`.',
     'Use `density="compact"` for sidebars and `lines` for deep hierarchies; they combine with checkboxes.',
     'Use the `item` slot for badges/actions, not extra buttons that steal keyboard focus.',
+    'For lazy trees set `hasChildren`, handle `load-children`, set `loading` during the request and then assign `children` (an empty array for none).',
   ],
   replaces: ['hand-rolled Tree markup in app code'],
 }
