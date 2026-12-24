@@ -113,6 +113,7 @@ const doc: ComponentDoc = {
     },
   ],
   a11y: [
+    'Inside a `Field`, a failed native submit shows the browser message as the Field error and sets `aria-invalid`.',
     'Status is never colour alone: an icon appears for `success`, `warning` and `error`; `success` and `warning` add screen reader text referenced by the group `aria-describedby`, and `error` sets `aria-invalid="true"` on every segment (pair it with a visible message in `Field`).',
     'Because the surface is a wrapper, the variants react to `focus-within`: `underline` thickens its bottom border and `ghost` fills while a segment has focus, and forced-colors mode keeps the outline.',
     'Root is `role="group"`; each segment is a `role="spinbutton"` with `aria-label`, `aria-valuemin/max/now` and `aria-valuetext` ("Empty" when unset). Segments are at least 24px square and each is a tab stop.',

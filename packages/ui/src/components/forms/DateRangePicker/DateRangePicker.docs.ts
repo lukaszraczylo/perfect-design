@@ -144,6 +144,7 @@ const presets = [
     },
   ],
   a11y: [
+    'Inside a `Field`, a failed native submit shows the browser message as the Field error and sets `aria-invalid`.',
     'The trigger is a button with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (set while open). Its name is built with `aria-labelledby`: the label source (`Field` label, your `aria-label`, or your own `aria-labelledby`) followed by the visible range text, so the visible text is always part of the accessible name.',
     'Always give the trigger a label through `Field`, `aria-label` or `aria-labelledby`.',
     '`required` is exposed as a visually hidden description (`requiredLabel`) because `aria-required` is not allowed on a button. `invalid` sets `aria-invalid`, and a `Field` error is linked through `aria-describedby`.',

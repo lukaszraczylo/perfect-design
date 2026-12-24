@@ -394,6 +394,6 @@ const aria = computed(() => ({
       :disabled="control.disabled.value"
       @invalid="focusSegment('hour')"
     />
-    <input v-else-if="name" type="hidden" :name="name" :value="current" />
+    <input v-else-if="name" type="hidden" :name="name" :value="current" :disabled="control.disabled.value" />
   </div>
 </template>

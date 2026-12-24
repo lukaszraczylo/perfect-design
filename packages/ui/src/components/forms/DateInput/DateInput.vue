@@ -8,6 +8,7 @@ import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
+import { useSubmitError } from '../DatePicker/useSubmitError'
 import { dateInputVariants } from './variants'
 
 export type DateInputType = 'date' | 'time' | 'datetime-local' | 'month'
@@ -128,6 +129,8 @@ useFormReset(inputEl, (target) => {
 }, bound)
 
 const result = computed(() => check(model.value))
+// An out of range value has its own message here.
+useSubmitError(inputEl, () => !result.value.valid)
 const uid = useId()
 const messageId = `date-input-msg-${uid}`
 const statusId = `date-input-${uid}-status`

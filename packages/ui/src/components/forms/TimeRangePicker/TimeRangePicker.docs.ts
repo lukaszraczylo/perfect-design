@@ -164,6 +164,7 @@ const presets = ['last-15-minutes', 'last-1-hour', 'last-24-hours', 'custom']`,
     },
   ],
   a11y: [
+    'Inside a `Field`, a failed native submit shows the browser message as the Field error and sets `aria-invalid`.',
     'On touch screens (`pointer: coarse`) the custom time fields are native `time` inputs, so the device offers its keyboard or wheel.',
     '`popover`: the trigger is a button with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (while open). Its name is the label source (`Field` label, `aria-label` or `aria-labelledby`) followed by the visible range, so the visible text is part of the name. Enter, Space or a click toggles the dropdown, ArrowDown opens it with focus on the chosen (or first enabled) preset, Escape closes it and returns focus to the trigger, and Tab out of it closes it.',
     '`inline` and `segmented` render a `role="group"` named by `aria-label`, `aria-labelledby` or the surrounding `Field` label. `segmented` presets are one `radiogroup`: arrow keys move focus and choose, as in any radio group.',

@@ -95,6 +95,7 @@ const month = ref('2024-05')`,
     },
   ],
   a11y: [
+    'Inside a `Field`, a failed native submit shows the browser message as the Field error and sets `aria-invalid`.',
     'Status is never colour alone: an icon appears for `success`, `warning` and `error`; `success` and `warning` add screen reader text referenced by `aria-describedby`, and `error` sets `aria-invalid="true"` (pair it with a visible message in `Field`). The icon is not focusable and does not cover the native picker button.',
     '`underline` and `ghost` keep a visible focus indicator (a thicker bottom border, or a border and ring); forced-colors mode draws borders in system colours.',
     'Native picker: keyboard entry (Arrow keys move between segments, typing fills them, Backspace clears one) and screen-reader semantics come from the browser. Give it a label through `Field` or `aria-label`.',
