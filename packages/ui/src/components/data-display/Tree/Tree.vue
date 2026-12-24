@@ -23,6 +23,7 @@ import {
   type TreeSize,
   type TreeVariant,
 } from './variants'
+import { checkNodeIds } from './nodes'
 
 export interface TreeLabels {
   /** Announced with a node whose children are loading. */
@@ -54,25 +55,11 @@ const props = withDefaults(defineProps<TreeProps>(), { density: 'default', size:
 const attrs = useAttrs()
 const configured = useConfigLabels('tree', { loading: 'Loading' })
 const text = computed(() => ({ ...configured.value, ...props.labels }))
-// Every node, collapsed ones included: a duplicate id inside a closed branch is dropped silently otherwise.
 function checkContract() {
   if (!hasText(props.label) && !hasAriaName(attrs)) {
     violation('Tree', 'requires-accessible-name', 'needs an accessible name. Set `label` or `aria-label` (or `aria-labelledby`).')
   }
-  const ids = new Set<string>()
-  const seen = new Set<TreeItem>()
-  const walk = (nodes: unknown) => {
-    if (!Array.isArray(nodes)) return
-    for (const node of nodes as TreeItem[]) {
-      if (!node || typeof node !== 'object' || seen.has(node)) continue
-      seen.add(node)
-      if (!hasText(node.id)) violation('Tree', 'requires-node-id', `every node needs a non-empty string \`id\` (found one without an id${hasText(node.label) ? `, labelled "${node.label}"` : ''}).`)
-      else if (ids.has(node.id)) violation('Tree', 'unique-node-ids', `node ids must be unique, but "${node.id}" appears more than once. Duplicates are dropped from the tree.`)
-      else ids.add(node.id)
-      walk(node.children)
-    }
-  }
-  walk(props.items)
+  checkNodeIds('Tree', props.items)
 }
 useMountedCheck(checkContract, [() => props.items, () => props.label])
 

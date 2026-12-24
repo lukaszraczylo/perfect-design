@@ -116,7 +116,7 @@ describe('glass surface: safety rules', () => {
     const slots = new Set(glassRules.flatMap((r) => [...r.selector.matchAll(/data-slot="([a-z-]+)"/g)].map((m) => m[1])))
     expect(slots.size).toBeGreaterThan(20)
     for (const s of slots) expect(sources, s).toContain(`data-slot="${s}"`)
-    for (const s of ['popover-content', 'dropdown-menu-content', 'select-content', 'hover-card-content', 'tooltip-content', 'dialog-content', 'alert-dialog-content', 'sheet-content', 'toast', 'navigation-menu-viewport', 'app-header', 'site-header']) {
+    for (const s of ['popover-content', 'dropdown-menu-content', 'select-content', 'hover-card-content', 'tooltip-content', 'dialog-content', 'alert-dialog-content', 'sheet-content', 'toast', 'navigation-menu-viewport', 'tree-select-content', 'app-header', 'site-header']) {
       expect(slots, s).toContain(s)
     }
   })

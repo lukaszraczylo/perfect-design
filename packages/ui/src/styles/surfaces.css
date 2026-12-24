@@ -45,6 +45,7 @@
     [data-slot="select-content"],
     [data-slot="combobox-content"],
     [data-slot="multi-select-content"],
+    [data-slot="tree-select-content"],
     [data-slot="model-picker-content"],
     [data-slot="date-picker-content"],
     [data-slot="date-range-picker-content"],
