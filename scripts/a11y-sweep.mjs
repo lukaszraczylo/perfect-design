@@ -1,9 +1,11 @@
 /**
  * Accessibility + responsiveness sweep of the built docs site.
- *   node scripts/a11y-sweep.mjs [baseUrl] [--limit N] [--match substr | --routes /a,/b] [--style workbench] [--corner squircle] [--surface glass] [--out file]
+ *   node scripts/a11y-sweep.mjs [baseUrl] [--limit N] [--match substr | --routes /a,/b] [--style workbench] [--corner squircle] [--surface glass] [--rtl] [--out file]
  *   --style applies a style pack (data-style) to every page, to audit a pack across the whole site.
  *   --corner and --surface do the same for data-corner and data-surface.
  * For every route × viewport × colour scheme: axe-core (WCAG 2.0/2.1/2.2 A+AA + best-practice) and a horizontal-overflow check.
+ * --rtl mirrors every page (dir=rtl) and also checks that SVG labels are not cut off and that the Left arrow moves
+ * forward in horizontal tab lists.
  * Examples are forced live with ?eager so the live demos are audited, not just the page shell.
  * Writes the JSON report to --out (default reports/a11y-sweep.json; give concurrent runs different files) and prints a grouped summary. Exit code 1 if anything fails.
  */
@@ -20,6 +22,7 @@ const limit = Number(args[args.indexOf('--limit') + 1]) || Infinity
 const stylePack = args.includes('--style') ? args[args.indexOf('--style') + 1] : 'quiet'
 const corner = args.includes('--corner') ? args[args.indexOf('--corner') + 1] : 'round'
 const surface = args.includes('--surface') ? args[args.indexOf('--surface') + 1] : 'solid'
+const rtl = args.includes('--rtl')
 const match = args.includes('--match') ? args[args.indexOf('--match') + 1] : ''
 const only = args.includes('--routes') ? args[args.indexOf('--routes') + 1].split(',') : null
 const reportFile = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'reports/a11y-sweep.json'
@@ -35,6 +38,33 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 const results = []
 const queue = []
 for (const route of routes) for (const vp of VIEWPORTS) for (const scheme of SCHEMES) queue.push({ route, vp, scheme })
+
+/** Runs in the page: SVG labels that reach outside their clipping <svg>. */
+const clippedLabels = () =>
+  [...document.querySelectorAll('[data-testid=example-preview] svg')]
+    .filter((svg) => getComputedStyle(svg).overflow !== 'visible')
+    .flatMap((svg) => {
+      const box = svg.getBoundingClientRect()
+      return [...svg.querySelectorAll('text')]
+        .filter((t) => { const r = t.getBoundingClientRect(); return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1) })
+        .map((t) => `SVG label cut off: "${t.textContent.trim().slice(0, 40)}"`)
+    })
+    .slice(0, 4)
+
+/** In a mirrored tab list the next tab is on the left. */
+async function arrowProblems(page) {
+  const problems = []
+  const lists = await page.$$('[data-testid=example-preview] [role=tablist]:not([aria-orientation=vertical])')
+  for (const list of lists.slice(0, 3)) {
+    const tabs = await list.$$('[role=tab]:not([disabled]):not([aria-disabled=true])')
+    if (tabs.length < 2) continue
+    await tabs[0].focus()
+    await page.keyboard.press('ArrowLeft')
+    await new Promise((r) => setTimeout(r, 80))
+    if (!(await tabs[1].evaluate((el) => el === document.activeElement))) problems.push('Left arrow does not move to the next tab: ' + (await tabs[0].evaluate((el) => el.textContent.trim().slice(0, 40))))
+  }
+  return problems
+}
 
 async function worker() {
   // Own context per worker: pages in one context share localStorage, so parallel light and dark runs would overwrite each other's theme.
@@ -60,6 +90,7 @@ async function worker() {
       await new Promise((r) => setTimeout(r, 250))
       // Colour transitions (150ms) must not run while axe samples colours, or it measures half-way values.
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' })
+      if (rtl) await page.evaluate(() => (document.documentElement.dir = 'rtl'))
       await new Promise((r) => setTimeout(r, 100))
       await page.evaluate(axeSource)
       const out = await page.evaluate(async () => {
@@ -71,7 +102,8 @@ async function worker() {
           wide: [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > window.innerWidth + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('[class*="overflow-x-auto"],[class*="overflow-auto"],[class*="overflow-hidden"],pre') }).slice(0, 4).map((e) => (e.tagName + '.' + (e.className?.toString().slice(0, 60) ?? ''))),
         }
       })
-      results.push({ route, viewport: vp.name, scheme, ...out, consoleErrors: [...consoleErrors] })
+      const mirrored = rtl ? [...(await page.evaluate(clippedLabels)), ...(await arrowProblems(page))] : []
+      results.push({ route, viewport: vp.name, scheme, ...out, rtl: mirrored, consoleErrors: [...consoleErrors] })
     } catch (e) {
       results.push({ route, viewport: vp.name, scheme, error: String(e).slice(0, 200), violations: [], overflowX: 0, wide: [], consoleErrors: [...consoleErrors] })
     }
@@ -86,10 +118,12 @@ mkdirSync(dirname(reportFile), { recursive: true })
 writeFileSync(reportFile, JSON.stringify(results, null, 2))
 const byRule = new Map()
 let overflow = 0, errors = 0, consoleIssues = 0
+const mirroredProblems = new Set()
 for (const r of results) {
   if (r.error) errors++
   if (r.overflowX > 0) overflow++
   if (r.consoleErrors?.length) consoleIssues++
+  for (const problem of r.rtl ?? []) mirroredProblems.add(`${r.route}: ${problem}`)
   for (const v of r.violations) {
     const e = byRule.get(v.id) ?? { help: v.help, impact: v.impact, pages: new Set(), combos: 0, sample: v.sample[0] }
     e.pages.add(r.route); e.combos++
@@ -101,5 +135,6 @@ console.log(`Navigation errors: ${errors} · horizontal overflow: ${overflow} ·
 for (const [id, e] of [...byRule].sort((a, b) => b[1].combos - a[1].combos)) {
   console.log(`\n✗ ${id} [${e.impact}] ${e.help} — ${e.pages.size} pages, ${e.combos} combos\n    e.g. ${e.sample?.target} :: ${e.sample?.msg?.slice(0, 160)}`)
 }
+for (const problem of mirroredProblems) console.log(`✗ rtl ${problem}`)
 if (!results.length) console.log('\n✗ no route was checked: the sitemap is missing or --match/--routes matched nothing')
-process.exit(!results.length || byRule.size || overflow || errors || consoleIssues ? 1 : 0)
+process.exit(!results.length || mirroredProblems.size || byRule.size || overflow || errors || consoleIssues ? 1 : 0)

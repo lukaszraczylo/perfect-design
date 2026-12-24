@@ -666,6 +666,10 @@ for (const style of PACKS) {
 // runner
 
 const selected = tests.filter((t) => (t.route + t.name).includes(match))
+if (!selected.length) {
+  console.error(`no behaviour test matches "${match}"`)
+  process.exit(1)
+}
 const missing = selected.filter((t) => !t.sabotage || !Object.keys(t.sabotage).length)
 if (missing.length) {
   console.error(`tests without a sabotage (negative self-check): ${missing.map((t) => t.name).join('; ')}`)
