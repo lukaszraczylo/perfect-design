@@ -1,5 +1,17 @@
 import type { FunctionalComponent } from 'vue'
 
+/** What an option value can be. */
+export type OptionValue = string | number
+
+/** What "nothing selected" is for a value type: `null` for numbers, `''` (part of the type) for text. */
+export type EmptyValue<V> = V extends number ? null : never
+
+export const isOptionValue = (v: unknown): v is OptionValue => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+
+/** Numbers are unique and non-empty when their text is, which is how the contract checks read them. */
+export const contractValues = (options: unknown): unknown[] =>
+  flattenOptions<{ value?: unknown } | null>(options).map((o) => (typeof o?.value === 'number' && Number.isFinite(o.value) ? String(o.value) : o?.value))
+
 export interface OptionGroup<T> {
   /** Visible group heading. */
   label: string
@@ -20,9 +32,9 @@ const isGroup = (v: unknown): boolean => isObject(v) && Array.isArray(v.options)
  * other entry joins the group named by its `group` key, or the unnamed group. Entries without a string `value` are
  * skipped and empty groups dropped.
  */
-export function groupOptions<T extends { value: string; group?: string }>(options: unknown): ResolvedOptionGroup<T>[] {
+export function groupOptions<T extends { value: OptionValue; group?: string }>(options: unknown): ResolvedOptionGroup<T>[] {
   if (!Array.isArray(options)) return []
-  const usable = (o: unknown): o is T => isObject(o) && typeof o.value === 'string'
+  const usable = (o: unknown): o is T => isObject(o) && isOptionValue(o.value)
   const out: ResolvedOptionGroup<T>[] = []
   const byLabel = new Map<string, ResolvedOptionGroup<T>>()
   for (const entry of options) {

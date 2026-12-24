@@ -1,5 +1,5 @@
-<script setup lang="ts">
-import { computed, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+<script setup lang="ts" generic="V extends string | number = string">
+import { computed, nextTick, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxCancel,
@@ -30,19 +30,21 @@ import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, 
 import { comboboxVariants } from './variants'
 import { checkOptionValues } from '../CheckboxCard/contract-helpers'
 import { useNativeValidation } from '../Field/useNativeValidation'
-import { flattenOptions, groupOptions, limitGroups, normalizeLimit, PassThrough, type OptionGroup } from './options'
+import { contractValues, flattenOptions, groupOptions, limitGroups, normalizeLimit, PassThrough, type EmptyValue, type OptionGroup } from './options'
+import { useInheritedDirection } from '../../../lib/use-direction'
+import { useFormReset, useResetModel, type ResetTarget } from '../Field/useFormReset'
 import { useComboboxSearch } from './useComboboxSearch'
 import { useOpenOnFocus } from './useOpenOnFocus'
 
-export interface ComboboxOption {
-  value: string
+export interface ComboboxOption<V extends string | number = string> {
+  value: V
   label: string
   disabled?: boolean
   /** Group heading for a flat list. Options with the same `group` are gathered under one heading. */
   group?: string
 }
 
-export type ComboboxOptionGroup = OptionGroup<ComboboxOption>
+export type ComboboxOptionGroup<V extends string | number = string> = OptionGroup<ComboboxOption<V>>
 
 export interface ComboboxLabels {
   clearSelection: string
@@ -59,13 +61,13 @@ export interface ComboboxLabels {
   moreOptionsMany?: string
 }
 
-export interface ComboboxProps {
+export interface ComboboxProps<V extends string | number = string> {
   /** Selected option value. Omit for uncontrolled use. `''`/null means nothing selected. */
-  modelValue?: string | null
+  modelValue?: V | null
   /** Initial value when uncontrolled. */
-  defaultValue?: string
+  defaultValue?: V
   /** Options, flat (with an optional `group` each) or as `{ label, options }` groups. */
-  options?: Array<ComboboxOption | ComboboxOptionGroup>
+  options?: Array<ComboboxOption<V> | ComboboxOptionGroup<V>>
   placeholder?: string
   /** Text shown when no option matches the typed filter (or `options` is empty). Use the `empty` slot for rich content. */
   emptyText?: string
@@ -103,12 +105,14 @@ export interface ComboboxProps {
   limit?: number
   /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
   labels?: Partial<ComboboxLabels>
+  /** Reading direction. Defaults to the `ConfigProvider`, then the page. */
+  dir?: 'ltr' | 'rtl'
   /** Merged onto the root element (width/layout). Other attributes go to the `<input>`. */
   class?: HTMLAttributes['class']
 }
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<ComboboxProps>(), {
+const props = withDefaults(defineProps<ComboboxProps<V>>(), {
   modelValue: undefined,
   defaultValue: undefined,
   options: () => [],
@@ -126,7 +130,8 @@ const labels = computed(() => mergeLabels(configured.value, props.labels as Reco
 const config = useConfig()
 const emptyMessage = computed(() => props.emptyText ?? labels.value.empty)
 const emit = defineEmits<{
-  'update:modelValue': [value: string]
+  /** A cleared numeric Combobox emits `null`, a text one `''`. */
+  'update:modelValue': [value: V | EmptyValue<V>]
   'update:open': [value: boolean]
   /** The typed search. `''` when a selection or a close clears it. */
   'update:searchTerm': [term: string]
@@ -139,9 +144,9 @@ const control = useFieldControl({ invalid: () => props.invalid || status.value =
 
 const input = ref<{ $el: HTMLElement } | null>(null)
 useRequireAccessibleName('Combobox', () => input.value?.$el, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. A placeholder is not a name.')
-const groups = computed(() => groupOptions<ComboboxOption>(props.options))
+const groups = computed(() => groupOptions<ComboboxOption<V>>(props.options))
 const flat = computed(() => groups.value.flatMap((g) => g.options))
-onMounted(() => checkOptionValues('Combobox', 'option', flattenOptions<ComboboxOption>(props.options).map((o) => o?.value)))
+onMounted(() => checkOptionValues('Combobox', 'option', contractValues(props.options)))
 
 const inputEl = computed(() => input.value?.$el as HTMLInputElement | undefined)
 useNativeValidation(inputEl)
@@ -191,7 +196,7 @@ watch(
   (open) => (openState.value = open),
 )
 const createText = computed(() =>
-  props.creatable && !props.loading ? creatableText(search.query.value, flattenOptions<ComboboxOption>(props.options).map((o) => o?.label)) : '',
+  props.creatable && !props.loading ? creatableText(search.query.value, flattenOptions<ComboboxOption<V>>(props.options).map((o) => o?.label)) : '',
 )
 function onCreate(event: Event) {
   event.preventDefault()
@@ -201,11 +206,36 @@ function onCreate(event: Event) {
   emit('create', text)
 }
 
-function onUpdate(v: unknown) {
-  const value = v == null ? '' : String(v)
+const dir = useInheritedDirection(() => props.dir)
+const numeric = computed(() => typeof props.modelValue === 'number' || typeof props.defaultValue === 'number' || flat.value.some((o) => typeof o.value === 'number'))
+const empty = () => (numeric.value ? null : '')
+// Uncontrolled, reka takes the value from here, so that a form reset can put it back.
+const rekaValue = computed(() => (props.modelValue === undefined ? search.inner.value : props.modelValue))
+
+const bound = useResetModel(() => props.modelValue)
+function change(value: string | number | null) {
   search.select(value)
-  emit('update:modelValue', value)
+  bound.sent()
+  emit('update:modelValue', value as V | EmptyValue<V>)
 }
+function onUpdate(v: unknown) {
+  change(v == null ? empty() : typeof v === 'number' ? v : String(v))
+}
+
+const initial = props.modelValue ?? props.defaultValue
+useFormReset(
+  inputEl,
+  async (target: ResetTarget) => {
+    const start = ((target ? target.value : initial) ?? empty()) as string | number | null
+    if ((search.selected.value ?? empty()) !== start) change(start)
+    else search.reset()
+    await nextTick()
+    // The native reset rewrote the text box.
+    search.text.value = search.displayValue(search.selected.value)
+    if (inputEl.value) inputEl.value.value = search.text.value
+  },
+  bound,
+)
 function onOpen(open: boolean) {
   // A controlled `open` stays with the parent until it answers.
   openState.value = props.open ?? open
@@ -218,7 +248,8 @@ function onOpen(open: boolean) {
   <ComboboxRoot
     data-slot="combobox"
     :class="cn('relative w-full', props.class)"
-    :model-value="modelValue"
+    :dir="dir"
+    :model-value="rekaValue"
     :default-value="defaultValue"
     :open="openState"
     :disabled="control.disabled.value"
@@ -251,7 +282,7 @@ function onOpen(open: boolean) {
       <FieldStatusIcon :status="status" :id="statusId" :class="statusIconClass" />
       <div class="absolute inset-y-0 end-2 flex items-center gap-1">
         <ComboboxCancel
-          v-if="clearable && current && !control.disabled.value"
+          v-if="clearable && current != null && current !== '' && !control.disabled.value"
           data-slot="combobox-clear"
           :aria-label="labels.clearSelection"
           class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-9"
@@ -270,6 +301,7 @@ function onOpen(open: boolean) {
     <ComboboxPortal>
       <ComboboxContent
         data-slot="combobox-content"
+        :dir="dir"
         position="popper"
         :side-offset="4"
         :class="

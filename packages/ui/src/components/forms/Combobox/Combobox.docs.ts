@@ -7,15 +7,15 @@ const doc: ComponentDoc = {
   subgroup: 'Selection',
   summary: 'Type-to-filter single select over an options array with clear button, empty state and Field wiring.',
   description:
-    'Use `Combobox` when the user picks one value from a long list (countries, users, tags) and benefits from typing to filter. It opens on focus or click (inside a `Dialog`, the focus the dialog sets on open does not open it), filters options case-insensitively on their label, supports arrow-key navigation, Enter to select and Escape to close, and shows `emptyText` (or the `empty` slot) when nothing matches or `options` is empty. Use `Select` for short lists or rich items, `NativeSelect` for the platform picker. The model is the selected option `value` (string); clearing sets `""`. A model value that matches no option shows an empty input. Server-side search is not built in: filter `options` yourself. `class` is applied to the root (use it for width); other attributes go to the `<input>`.',
+    'Use `Combobox` when the user picks one value from a long list (countries, users, tags) and benefits from typing to filter. It opens on focus or click (inside a `Dialog`, the focus the dialog sets on open does not open it), filters options case-insensitively on their label, supports arrow-key navigation, Enter to select and Escape to close, and shows `emptyText` (or the `empty` slot) when nothing matches or `options` is empty. Use `Select` for short lists or rich items, `NativeSelect` for the platform picker. The model is the selected option `value`, a string or a number; clearing sets `""`, or `null` when the values are numbers. A model value that matches no option shows an empty input. Server-side search is not built in: filter `options` yourself. `class` is applied to the root (use it for width); other attributes go to the `<input>`.',
   status: 'stable',
   props: [
     { name: 'options', type: 'Array<ComboboxOption | ComboboxOptionGroup>', default: '[]', description: 'Selectable options, `{ value, label, disabled?, group? }` or `{ label, options }` groups. `label` is displayed and filtered.' },
-    { name: 'modelValue', type: 'string | null', description: 'v-model: the selected option value. `""`/`null` mean nothing selected. Uncontrolled when omitted.' },
-    { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled.' },
+    { name: 'modelValue', type: 'string | number | null', description: 'v-model: the selected option value. `""`/`null` mean nothing selected. Uncontrolled when omitted.' },
+    { name: 'defaultValue', type: 'string | number', description: 'Initial value when uncontrolled.' },
     { name: 'placeholder', type: 'string', description: 'Input placeholder.' },
     { name: 'emptyText', type: 'string', default: "'No results'", description: 'Message when no option matches. Use the `empty` slot for rich content.' },
-    { name: 'clearable', type: 'boolean', default: 'false', description: 'Shows a clear button while a value is selected; clearing emits `""`.' },
+    { name: 'clearable', type: 'boolean', default: 'false', description: 'Shows a clear button while a value is selected; clearing emits `""`, or `null` for numbers.' },
     { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'md'", description: 'Input height: 28px, 32px, 36px or 44px. Unknown values fall back to `md`.' },
     { name: 'variant', type: "'outline' | 'filled' | 'underline' | 'ghost'", default: "'outline'", description: 'Surface of the input. `outline` is the bordered default, `filled` uses a muted fill, `underline` keeps a bottom rule that thickens on focus, `ghost` shows its border on hover and focus. Unknown values fall back to `outline`.' },
     { name: 'shape', type: "'rounded' | 'pill' | 'square'", default: "'rounded'", description: 'Corners of the input. `underline` is always square-cornered. Unknown values fall back to `rounded`.' },
@@ -34,6 +34,7 @@ const doc: ComponentDoc = {
     { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
     { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
     { name: 'creatable', type: 'boolean', default: 'false', description: 'Offer a "Create" row for typed text that no option has as its label.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the input and the list. Defaults to the `ConfigProvider`, then the page.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element (width/layout); wins over internal classes.' },
   ],
   slots: [
@@ -41,7 +42,7 @@ const doc: ComponentDoc = {
     { name: 'empty', description: 'Content shown when no option matches (default: `emptyText`).' },
   ],
   emits: [
-    { name: 'update:modelValue', payload: '[value: string]', description: 'Emitted when an option is selected (or `""` when cleared).' },
+    { name: 'update:modelValue', payload: '[value: string | number | null]', description: 'Emitted when an option is selected, with the type of its `value`. Cleared: `""`, or `null` for numbers.' },
     { name: 'update:searchTerm', payload: '[term: string]', description: 'The typed search. `""` when a selection or a close clears it.' },
     { name: 'create', payload: '[text: string]', description: 'The "Create" row was chosen. Add the option and select it.' },
     { name: 'update:open', payload: '[value: boolean]', description: 'Emitted when the list opens or closes.' },
@@ -168,6 +169,17 @@ const doc: ComponentDoc = {
         return { tags, chosen, add }
       },
     },
+    {
+      title: 'Number values and form reset',
+      description: 'Numeric ids stay numbers in the model. Reset puts the first value back.',
+      script: "const record = ref(7)\nconst records = [{ value: 7, label: 'Sample record A' }, { value: 8, label: 'Sample record B' }]",
+      code: `<form class="grid max-w-xs gap-2">
+  <Combobox v-model="record" name="record" aria-label="Sample record" :options="records" clearable />
+  <p class="text-sm text-muted-foreground">Selected id: {{ record ?? 'none' }}</p>
+  <Button type="reset" variant="outline" size="sm">Reset</Button>
+</form>`,
+      state: () => ({ record: ref(7), records: [{ value: 7, label: 'Sample record A' }, { value: 8, label: 'Sample record B' }] }),
+    },
   ],
   a11y: [
     'Input has `role="combobox"` with `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `autocomplete="off"` and `aria-activedescendant`; the list is a `role="listbox"` of `role="option"` items. DOM focus stays on the input.',
@@ -190,7 +202,8 @@ const doc: ComponentDoc = {
     'For hundreds of options set `limit`, for example 50.',
     'Group with `group` on each option or `{ label, options }` entries.',
     'Pass `options` as data ({ value, label }); do not nest item components.',
-    'Bind `v-model` to a string; treat `""` as empty. Use `clearable` for optional fields.',
+    'Bind `v-model` to a string or a number that matches the option values; treat `""` (numbers: `null`) as empty. Use `clearable` for optional fields.',
+    'A form reset restores the initial value; no handler is needed.',
     'Wrap in Field with a label or pass `aria-label`; width goes in `class`, other attributes reach the input.',
     'Look props are `variant`, `shape`, `status` and `size`. `status="error"` already sets aria-invalid; still show a visible error message in a Field.',
     'For async search, filter and replace `options` yourself; the built-in filter only matches labels.',

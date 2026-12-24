@@ -36,7 +36,7 @@ function make(props: Record<string, unknown> = {}, attrs: Record<string, unknown
       h(Combobox, {
         options: OPTIONS,
         ...rest,
-        ...(useModel ? { modelValue: model.value, 'onUpdate:modelValue': (v: string) => (model.value = v) } : {}),
+        ...(useModel ? { modelValue: model.value, 'onUpdate:modelValue': (v: string | number | null) => (model.value = v as string) } : {}),
         ...attrs,
       }),
   })

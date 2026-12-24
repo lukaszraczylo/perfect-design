@@ -5,14 +5,18 @@ import { computed, ref, watch } from 'vue'
  * changes, so this also writes it when the label itself appears or changes (options that load after the value).
  */
 export function useComboboxSearch(config: {
-  modelValue: () => string | null | undefined
-  defaultValue: () => string | undefined
+  modelValue: () => string | number | null | undefined
+  defaultValue: () => string | number | undefined
   labelFor: (value: unknown) => string | undefined
   /** With server search the selected option can leave the list; its last label is then kept. */
   remember: () => boolean
   emit: (term: string) => void
 }) {
-  const inner = ref(config.defaultValue())
+  const inner = ref<string | number | null | undefined>(config.defaultValue())
+  watch(
+    () => config.modelValue() === undefined,
+    (cleared) => cleared && (inner.value = undefined),
+  )
   const selected = computed(() => {
     const model = config.modelValue()
     return model === undefined ? inner.value : model
@@ -47,10 +51,10 @@ export function useComboboxSearch(config: {
     query.value = ''
     config.emit('')
   }
-  function select(value: string) {
+  function select(value: string | number | null) {
     inner.value = value
     reset()
   }
 
-  return { selected, text, query, displayValue, type, reset, select }
+  return { inner, selected, text, query, displayValue, type, reset, select }
 }
