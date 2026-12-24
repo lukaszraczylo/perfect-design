@@ -41,6 +41,9 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./global": {
+      "types": "./dist/global.d.ts"
+    },
     "./lib/*": {
       "types": "./dist/lib/*.d.ts",
       "import": "./dist/lib/*.js"
@@ -68,7 +71,7 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "vue-tsc --noEmit",
     "build:check": "vue-tsc --noEmit",
-    "build": "vite build && vue-tsc -p tsconfig.build.json"
+    "build": "vite build && vue-tsc -p tsconfig.build.json && node scripts/postbuild-dts.mjs"
   },
   "peerDependencies": {
     "pinia": "^3.0.0 || ^4.0.0",
