@@ -413,75 +413,75 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="bar-chart" :class="cn('flex w-full flex-col gap-2', $props.class)">
     <ChartTooltip :enabled="tooltip" :name="explicitName || summary" :view-width="W" :positions="positions" :axis="horizontal ? 'y' : 'x'" :index="active" :content="tipContent" @pick="pick">
-    <svg
-      data-slot="bar-chart-svg"
-      role="img"
-      :aria-label="explicitName || summary"
-      :aria-labelledby="labelledby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <g v-if="gridMode !== 'none'" data-slot="bar-chart-grid" :data-grid="gridMode === 'value' ? undefined : gridMode">
+      <svg
+        data-slot="bar-chart-svg"
+        role="img"
+        :aria-label="explicitName || summary"
+        :aria-labelledby="labelledby"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
+      >
+        <g v-if="gridMode !== 'none'" data-slot="bar-chart-grid" :data-grid="gridMode === 'value' ? undefined : gridMode">
+          <line
+            v-for="g in gridLines"
+            :key="g.t"
+            :x1="g.line.x1" :x2="g.line.x2" :y1="g.line.y1" :y2="g.line.y2"
+            class="stroke-border"
+            stroke-width="1"
+            :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
+          />
+          <line
+            v-for="b in bandLines"
+            :key="`b${b.i}`"
+            data-slot="bar-chart-grid-band"
+            :x1="b.x1" :x2="b.x2" :y1="b.y1" :y2="b.y2"
+            class="stroke-border"
+            stroke-width="1"
+          />
+        </g>
+        <g v-if="showAxis" data-slot="bar-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
+          <text
+            v-for="g in gridLines"
+            :key="g.t"
+            data-slot="bar-chart-tick"
+            :x="g.text.x" :y="g.text.y" :text-anchor="g.text.anchor" dominant-baseline="middle"
+          >{{ g.label }}</text>
+          <text
+            v-for="l in catLabels"
+            :key="`c${l.ci}`"
+            data-slot="bar-chart-category"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
+        </g>
+        <line v-for="l in cursorLine ? [cursorLine] : []" :key="'cursor'" data-slot="bar-chart-cursor" v-bind="l" class="stroke-muted-foreground forced-colors:stroke-[CanvasText]" stroke-width="1" stroke-dasharray="3 3" />
+        <g data-slot="bar-chart-bars">
+          <rect
+            v-for="r in rects"
+            :key="r.key"
+            :data-slot="r.na ? 'bar-chart-bar-empty' : 'bar-chart-bar'"
+            :data-series="r.si"
+            :data-index="r.ci"
+            :x="r.x" :y="r.y" :width="r.w" :height="r.h"
+            :rx="r.rx"
+            :class="r.na ? 'fill-transparent' : r.tone"
+          ><title v-if="!tooltip">{{ r.title }}</title></rect>
+        </g>
+        <g v-if="valueLabels.length" data-slot="bar-chart-values" class="fill-foreground text-xs tabular-nums">
+          <text
+            v-for="l in valueLabels"
+            :key="l.key"
+            data-slot="bar-chart-value"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ l.text }}</text>
+        </g>
         <line
-          v-for="g in gridLines"
-          :key="g.t"
-          :x1="g.line.x1" :x2="g.line.x2" :y1="g.line.y1" :y2="g.line.y2"
-          class="stroke-border"
-          stroke-width="1"
-          :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
-        />
-        <line
-          v-for="b in bandLines"
-          :key="`b${b.i}`"
-          data-slot="bar-chart-grid-band"
-          :x1="b.x1" :x2="b.x2" :y1="b.y1" :y2="b.y2"
-          class="stroke-border"
+          v-if="showAxis"
+          data-slot="bar-chart-baseline"
+          :x1="zeroLine.x1" :x2="zeroLine.x2" :y1="zeroLine.y1" :y2="zeroLine.y2"
+          class="stroke-muted-foreground"
           stroke-width="1"
         />
-      </g>
-      <g v-if="showAxis" data-slot="bar-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
-        <text
-          v-for="g in gridLines"
-          :key="g.t"
-          data-slot="bar-chart-tick"
-          :x="g.text.x" :y="g.text.y" :text-anchor="g.text.anchor" dominant-baseline="middle"
-        >{{ g.label }}</text>
-        <text
-          v-for="l in catLabels"
-          :key="`c${l.ci}`"
-          data-slot="bar-chart-category"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
-      </g>
-      <line v-for="l in cursorLine ? [cursorLine] : []" :key="'cursor'" data-slot="bar-chart-cursor" v-bind="l" class="stroke-muted-foreground forced-colors:stroke-[CanvasText]" stroke-width="1" stroke-dasharray="3 3" />
-      <g data-slot="bar-chart-bars">
-        <rect
-          v-for="r in rects"
-          :key="r.key"
-          :data-slot="r.na ? 'bar-chart-bar-empty' : 'bar-chart-bar'"
-          :data-series="r.si"
-          :data-index="r.ci"
-          :x="r.x" :y="r.y" :width="r.w" :height="r.h"
-          :rx="r.rx"
-          :class="r.na ? 'fill-transparent' : r.tone"
-        ><title v-if="!tooltip">{{ r.title }}</title></rect>
-      </g>
-      <g v-if="valueLabels.length" data-slot="bar-chart-values" class="fill-foreground text-xs tabular-nums">
-        <text
-          v-for="l in valueLabels"
-          :key="l.key"
-          data-slot="bar-chart-value"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ l.text }}</text>
-      </g>
-      <line
-        v-if="showAxis"
-        data-slot="bar-chart-baseline"
-        :x1="zeroLine.x1" :x2="zeroLine.x2" :y1="zeroLine.y1" :y2="zeroLine.y2"
-        class="stroke-muted-foreground"
-        stroke-width="1"
-      />
-    </svg>
+      </svg>
     </ChartTooltip>
     <ChartLegend v-if="legendVisible" :items="legendItems" data-slot="bar-chart-legend" />
     <ChartDataTable :visible="showTable" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />

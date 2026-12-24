@@ -369,80 +369,80 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="line-chart" :class="cn('flex w-full flex-col gap-2', $props.class)">
     <ChartTooltip :enabled="tooltip" :name="explicitName || summary" :view-width="W" :positions="positions" :index="active" :content="tipContent" @pick="pick">
-    <svg
-      data-slot="line-chart-svg"
-      role="img"
-      :aria-label="explicitName || summary"
-      :aria-labelledby="labelledby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full [direction:ltr]"
-    >
-      <g v-if="gridMode !== 'none'" data-slot="line-chart-grid" :data-grid="gridMode === 'horizontal' ? undefined : gridMode">
-        <line
-          v-for="g in gridLines"
-          :key="g.t"
-          :x1="g.x1" :x2="g.x2" :y1="g.y" :y2="g.y"
-          class="stroke-border"
-          stroke-width="1"
-          :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
-        />
-        <line
-          v-for="v in verticalLines"
-          :key="`v${v.i}`"
-          data-slot="line-chart-grid-vertical"
-          :x1="v.x" :x2="v.x" :y1="v.y1" :y2="v.y2"
-          class="stroke-border"
-          stroke-width="1"
-        />
-      </g>
-      <g v-if="showAxis" data-slot="line-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
-        <text
-          v-for="g in gridLines"
-          :key="g.t"
-          data-slot="line-chart-tick"
-          :x="r2(g.x1 - 6)" :y="g.y" text-anchor="end" dominant-baseline="middle"
-        >{{ g.label }}</text>
-        <text
-          v-for="l in xLabels"
-          :key="`x${l.i}`"
-          data-slot="line-chart-category"
-          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
-        >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
-      </g>
-      <line v-for="x in cursorX === null ? [] : [cursorX]" :key="'cursor'" data-slot="line-chart-cursor" :x1="x" :x2="x" :y1="layout.y0" :y2="layout.y1" class="stroke-muted-foreground forced-colors:stroke-[CanvasText]" stroke-width="1" />
-      <g v-for="(ln, si) in lines" :key="si" data-slot="line-chart-series" :data-series="si">
-        <path v-if="ln.area" data-slot="line-chart-area" :d="ln.area" :class="[ln.tone.fillSoft, 'stroke-none']" />
-        <path
-          v-if="ln.d"
-          data-slot="line-chart-line"
-          :d="ln.d"
-          fill="none"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          :stroke-dasharray="ln.dash || undefined"
-          :class="ln.tone.stroke"
-        />
-        <template v-for="(p, di) in ln.dots" :key="di">
-          <circle
-            v-if="ln.marker === 'circle'"
-            data-slot="line-chart-dot"
-            :cx="p.x" :cy="p.y" r="3"
-            stroke-width="1.5"
-            :class="[ln.tone.fill, 'stroke-background']"
-          ><title v-if="!tooltip">{{ p.title }}</title></circle>
+      <svg
+        data-slot="line-chart-svg"
+        role="img"
+        :aria-label="explicitName || summary"
+        :aria-labelledby="labelledby"
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-auto w-full [direction:ltr]"
+      >
+        <g v-if="gridMode !== 'none'" data-slot="line-chart-grid" :data-grid="gridMode === 'horizontal' ? undefined : gridMode">
+          <line
+            v-for="g in gridLines"
+            :key="g.t"
+            :x1="g.x1" :x2="g.x2" :y1="g.y" :y2="g.y"
+            class="stroke-border"
+            stroke-width="1"
+            :stroke-dasharray="gridMode === 'dashed' ? '3 4' : undefined"
+          />
+          <line
+            v-for="v in verticalLines"
+            :key="`v${v.i}`"
+            data-slot="line-chart-grid-vertical"
+            :x1="v.x" :x2="v.x" :y1="v.y1" :y2="v.y2"
+            class="stroke-border"
+            stroke-width="1"
+          />
+        </g>
+        <g v-if="showAxis" data-slot="line-chart-axis" class="fill-muted-foreground text-xs tabular-nums">
+          <text
+            v-for="g in gridLines"
+            :key="g.t"
+            data-slot="line-chart-tick"
+            :x="r2(g.x1 - 6)" :y="g.y" text-anchor="end" dominant-baseline="middle"
+          >{{ g.label }}</text>
+          <text
+            v-for="l in xLabels"
+            :key="`x${l.i}`"
+            data-slot="line-chart-category"
+            :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+          >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
+        </g>
+        <line v-for="x in cursorX === null ? [] : [cursorX]" :key="'cursor'" data-slot="line-chart-cursor" :x1="x" :x2="x" :y1="layout.y0" :y2="layout.y1" class="stroke-muted-foreground forced-colors:stroke-[CanvasText]" stroke-width="1" />
+        <g v-for="(ln, si) in lines" :key="si" data-slot="line-chart-series" :data-series="si">
+          <path v-if="ln.area" data-slot="line-chart-area" :d="ln.area" :class="[ln.tone.fillSoft, 'stroke-none']" />
           <path
-            v-else
-            data-slot="line-chart-dot"
-            :data-marker="ln.marker"
-            :d="p.d"
-            stroke-width="1.5"
+            v-if="ln.d"
+            data-slot="line-chart-line"
+            :d="ln.d"
+            fill="none"
+            stroke-width="2"
+            stroke-linecap="round"
             stroke-linejoin="round"
-            :class="[ln.tone.fill, 'stroke-background']"
-          ><title v-if="!tooltip">{{ p.title }}</title></path>
-        </template>
-      </g>
-    </svg>
+            :stroke-dasharray="ln.dash || undefined"
+            :class="ln.tone.stroke"
+          />
+          <template v-for="(p, di) in ln.dots" :key="di">
+            <circle
+              v-if="ln.marker === 'circle'"
+              data-slot="line-chart-dot"
+              :cx="p.x" :cy="p.y" r="3"
+              stroke-width="1.5"
+              :class="[ln.tone.fill, 'stroke-background']"
+            ><title v-if="!tooltip">{{ p.title }}</title></circle>
+            <path
+              v-else
+              data-slot="line-chart-dot"
+              :data-marker="ln.marker"
+              :d="p.d"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+              :class="[ln.tone.fill, 'stroke-background']"
+            ><title v-if="!tooltip">{{ p.title }}</title></path>
+          </template>
+        </g>
+      </svg>
     </ChartTooltip>
     <ChartLegend v-if="legendVisible" data-slot="line-chart-legend" :items="legendItems" />
     <ChartDataTable :visible="showTable" :category-header="timed ? label('time') : undefined" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
