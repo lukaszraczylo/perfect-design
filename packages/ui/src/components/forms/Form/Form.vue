@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { FORM_CONTEXT_KEY } from './context'
 import { focusField } from './focusField'
+import { cloneValue } from './paths'
 import type { UseFormReturn } from './useForm'
 
 export interface FormProps<T extends object = any> {
@@ -60,14 +61,21 @@ async function submit() {
   }
 }
 
+// Controls answer a reset one task later with their own last loaded value. This capture listener is older than theirs,
+// so its task runs first and sees what the app set right after the reset.
+let settled: T | undefined
+function beforeControls() {
+  setTimeout(() => (settled = props.form && cloneValue(props.form.values)))
+}
+
 function reset(event: Event) {
   emit('reset', event)
   if (event.defaultPrevented || !props.form) return
   props.form.reset()
-  // Controls restore their own last loaded value one task later, so put the values back after that.
   setTimeout(async () => {
     await nextTick()
     props.form.reset()
+    Object.assign(props.form.values, settled)
   })
 }
 </script>
@@ -82,6 +90,7 @@ function reset(event: Event) {
     :data-submitting="form?.submitting ? '' : undefined"
     :class="cn('grid min-w-0 gap-4', props.class)"
     @submit.prevent="submit"
+    @reset.capture="beforeControls"
     @reset="reset"
   >
     <slot :form="props.form" :submitting="!!form?.submitting" />

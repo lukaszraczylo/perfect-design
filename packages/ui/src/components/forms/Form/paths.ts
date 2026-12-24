@@ -1,3 +1,5 @@
+import { toRaw } from 'vue'
+
 /** Dot paths into form values (`address.city`, `items.0.name`) and the copy and compare rules for those values. */
 
 // A path can come from a server response, so it must never walk into a prototype.
@@ -9,11 +11,16 @@ const isPlain = (value: unknown): value is Record<string, unknown> => {
   return proto === Object.prototype || proto === null
 }
 
-/** Copies arrays, plain objects and dates. Files and class instances are kept by reference. */
+const isSet = (value: unknown): value is Set<unknown> => value instanceof Set && Object.getPrototypeOf(value) === Set.prototype
+const isMap = (value: unknown): value is Map<unknown, unknown> => value instanceof Map && Object.getPrototypeOf(value) === Map.prototype
+
+/** Copies arrays, plain objects, dates, sets and maps. Files and class instances are kept by reference, without Vue's proxy. */
 export function cloneValue<T>(value: T): T {
   if (Array.isArray(value)) return value.map(cloneValue) as T
   if (value instanceof Date) return new Date(value.getTime()) as T
-  if (!isPlain(value)) return value
+  if (isSet(value)) return new Set([...value].map(toRaw)) as T
+  if (isMap(value)) return new Map([...value].map(([key, item]) => [toRaw(key), cloneValue(item)])) as T
+  if (!isPlain(value)) return toRaw(value)
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneValue(item)])) as T
 }
 
@@ -21,7 +28,9 @@ export function sameValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true
   if (a instanceof Date) return b instanceof Date && a.getTime() === b.getTime()
   if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((item, i) => sameValue(item, b[i]))
-  if (!isPlain(a) || !isPlain(b)) return false
+  if (isSet(a)) return isSet(b) && a.size === b.size && [...a].every((item) => b.has(item))
+  if (isMap(a)) return isMap(b) && a.size === b.size && [...a].every(([key, item]) => b.has(key) && sameValue(item, b.get(key)))
+  if (!isPlain(a) || !isPlain(b)) return toRaw(a) === toRaw(b)
   const keys = Object.keys(a)
   return keys.length === Object.keys(b).length && keys.every((key) => key in b && sameValue(a[key], b[key]))
 }
@@ -47,8 +56,8 @@ export function setPath(target: object, path: string, value: unknown): void {
   node[keys[keys.length - 1]!] = value
 }
 
-export function leafPaths(value: unknown, prefix = ''): string[] {
+/** The path of every value, containers included. */
+export function allPaths(value: unknown, prefix = ''): string[] {
   const entries = Array.isArray(value) || isPlain(value) ? Object.entries(value) : []
-  if (!entries.length) return prefix ? [prefix] : []
-  return entries.flatMap(([key, item]) => leafPaths(item, prefix ? `${prefix}.${key}` : key))
+  return [...(prefix ? [prefix] : []), ...entries.flatMap(([key, item]) => allPaths(item, prefix ? `${prefix}.${key}` : key))]
 }

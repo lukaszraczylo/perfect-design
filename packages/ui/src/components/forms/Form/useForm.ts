@@ -1,5 +1,5 @@
 import { computed, getCurrentInstance, reactive, shallowRef, useId, watch } from 'vue'
-import { cloneValue, getPath, leafPaths, sameValue, setPath } from './paths'
+import { allPaths, cloneValue, getPath, sameValue, setPath } from './paths'
 
 /** Field path to message. Empty, `null` and `undefined` messages count as no error. */
 export type FormErrors = Record<string, string | null | undefined>
@@ -149,7 +149,7 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseFormRe
         validatingSubmit = false
       }
       checked.value = found
-      for (const path of [...leafPaths(values), ...Object.keys(found)]) touched[path] = true
+      for (const path of [...allPaths(values), ...Object.keys(found)]) touched[path] = true
       if (Object.keys(found).length) return false
       // Click and event objects arrive here when `submit` is bound straight to a listener.
       const run = typeof handler === 'function' ? handler : options.onSubmit

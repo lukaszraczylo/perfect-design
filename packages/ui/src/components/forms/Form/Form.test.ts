@@ -172,6 +172,18 @@ describe('Form', () => {
     expect((input.element as HTMLInputElement).value).toBe('')
   })
 
+  it('keeps what the app sets right after a native reset', async () => {
+    const { wrapper, form } = render()
+    await wrapper.find('input').setValue('typed')
+    ;(wrapper.find('form').element as HTMLFormElement).reset()
+    form.values.email = 'prefill'
+    await settle()
+    await settle()
+    expect(form.values.email).toBe('prefill')
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('prefill')
+    expect(form.touched).toEqual({})
+  })
+
   it('keeps the values when a reset listener cancels', async () => {
     const { wrapper, form } = render({}, `<Form :form="form" @reset="$event.preventDefault()">${fields}</Form>`)
     await wrapper.find('input').setValue('kept')

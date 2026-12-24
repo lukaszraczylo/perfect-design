@@ -44,7 +44,7 @@ const doc: ComponentDoc = {
     'Use `useForm` with `Form` when a form validates values or waits for a server. Keep a plain `<form>` for a form with one control and no validation.',
     '`useForm({ initialValues, validate, onSubmit })` returns reactive `values`, `errors`, `touched`, `dirty`, `submitting` and `submitCount`, the bindings `field(path)` and `control(path)`, and `fieldId`, `setErrors`, `reset` and `submit`. Do not destructure `submitting` or `dirty`: they stop updating.',
     'Nothing is validated before the first submit. After it, every change of a value validates again. An older async result never replaces a newer one. A `setErrors` message stays until its value changes or the next submit. `errors` follow the order in which `validate` returns them.',
-    'Paths are dot paths (`address.city`, `items.0.name`). A key that contains a dot cannot be addressed. `validate` gets and `onSubmit` receives a copy: arrays, plain objects and dates are copied, files and class instances are shared. A schema library plugs in through `validate`.',
+    'Paths are dot paths (`address.city`, `items.0.name`). A key that contains a dot cannot be addressed. `validate` gets and `onSubmit` receives a copy: arrays, plain objects, dates, sets and maps are copied, files and class instances are shared, so `reset` cannot undo a change inside them. A submit that is still validating goes on when the component unmounts. A schema library plugs in through `validate`.',
   ].join('\n\n'),
   props: [
     { name: 'form', type: 'UseFormReturn<T>', required: true, description: 'The result of `useForm`.' },

@@ -189,3 +189,39 @@ describe('useForm', () => {
     expect(form.dirty).toBe(true)
   })
 })
+
+describe('useForm values that are not plain data', () => {
+  class Money {
+    #cents = 5
+    get cents() {
+      return this.#cents
+    }
+  }
+  it('hands class instances over unwrapped and starts clean', async () => {
+    let got = 0
+    const { form } = make({ initialValues: { price: new Money() }, onSubmit: (v) => void (got = v.price.cents) })
+    expect(form.dirty).toBe(false)
+    expect(await form.submit()).toBe(true)
+    expect(got).toBe(5)
+  })
+  it('copies Set and Map: the source stays, dirty follows and reset restores', () => {
+    const source = { tags: new Set(['x']), limits: new Map([['a', { max: 1 }]]) }
+    const { form } = make({ initialValues: source })
+    expect(form.dirty).toBe(false)
+    form.values.tags.add('y')
+    expect(form.dirty).toBe(true)
+    form.values.tags.delete('y')
+    expect(form.dirty).toBe(false)
+    form.values.limits.get('a')!.max = 9
+    expect(form.dirty).toBe(true)
+    expect(source.limits.get('a')!.max).toBe(1)
+    form.reset()
+    expect(form.values.limits.get('a')!.max).toBe(1)
+    expect(form.dirty).toBe(false)
+  })
+  it('a submit touches array and object fields as well as their parts', async () => {
+    const { form } = make({ initialValues: { tags: ['a'], range: { from: 1, to: 2 }, none: [] }, onSubmit: () => {} })
+    await form.submit()
+    expect(Object.keys(form.touched).sort()).toEqual(['none', 'range', 'range.from', 'range.to', 'tags', 'tags.0'])
+  })
+})
