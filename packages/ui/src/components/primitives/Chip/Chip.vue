@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, h, nextTick, onMounted, ref, type FunctionalComponent } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faXmark } from '../../../lib/icons'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
@@ -8,7 +8,14 @@ import { requireText, useRequireAccessibleName } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../Icon/Icon.vue'
+import { fillTemplate, mergeLabels } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { chipVariants, type ChipRounded, type ChipSize, type ChipTone, type ChipVariant } from './variants'
+
+export interface ChipLabels {
+  remove: string
+  removeUnnamed: string
+}
 
 export interface ChipProps extends BaseProps {
   /** Look. `soft`, `solid` and `outline` combine with `tone`; the others have fixed colours. */
@@ -28,6 +35,8 @@ export interface ChipProps extends BaseProps {
   selectable?: boolean
   /** Blocks selection, removal and keyboard shortcuts. */
   disabled?: boolean
+  /** Name of the remove button: `remove` with `{label}`, and `removeUnnamed` without a `label`. */
+  labels?: Partial<ChipLabels>
   as?: PrimitiveProps['as']
 }
 
@@ -48,7 +57,24 @@ const classes = computed(() =>
 )
 // A removable, non-selectable chip is itself the keyboard focus stop (the toggle button is it otherwise).
 const focusable = computed(() => props.removable && !props.selectable && !props.disabled)
-const removeLabel = computed(() => (props.label ? `Remove ${props.label}` : 'Remove'))
+const DEFAULT_LABELS: ChipLabels = { remove: 'Remove {label}', removeUnnamed: 'Remove' }
+const configLabels = useConfigLabels('chip', DEFAULT_LABELS)
+const removeLabel = computed(() => {
+  const text = mergeLabels({ ...configLabels.value }, props.labels)
+  return props.label ? fillTemplate(text.remove, { label: props.label }) : text.removeUnnamed
+})
+
+// A list item keeps its own role, so the focusable group moves to an inner element.
+const wrapped = computed(() => focusable.value && props.as === 'li')
+const groupAttrs = computed(() =>
+  focusable.value
+    ? { role: 'group', tabindex: 0, 'aria-label': props.label || undefined, 'aria-keyshortcuts': 'Delete Backspace' }
+    : {},
+)
+const Group: FunctionalComponent = (_, { slots }) =>
+  wrapped.value
+    ? h('span', { 'data-slot': 'chip-group', ...groupAttrs.value, class: cn('inline-flex min-w-0 items-center gap-1 rounded-[inherit]', focusRing) }, slots.default?.())
+    : slots.default?.()
 
 const toggleEl = ref<HTMLElement | null>(null)
 onMounted(async () => {
@@ -77,43 +103,42 @@ function onKeydown(e: KeyboardEvent) {
   <Primitive
     data-slot="chip"
     :as="as"
-    :role="focusable ? 'group' : undefined"
-    :aria-label="focusable && label ? label : undefined"
-    :aria-keyshortcuts="focusable ? 'Delete Backspace' : undefined"
-    :tabindex="focusable ? 0 : undefined"
+    v-bind="wrapped ? {} : groupAttrs"
     :data-disabled="disabled ? '' : undefined"
     :data-selectable="selectable ? '' : undefined"
     :data-selected="selectable && selected ? '' : undefined"
     :class="classes"
     @keydown="onKeydown"
   >
-    <span v-if="$slots.leading || icon" data-slot="chip-leading" class="inline-flex items-center">
-      <slot name="leading"><Icon v-if="icon" :icon="icon" size="xs" /></slot>
-    </span>
-    <button
-      v-if="selectable"
-      type="button"
-      ref="toggleEl"
-      data-slot="chip-toggle"
-      :aria-pressed="selected ? 'true' : 'false'"
-      :disabled="disabled"
-      :class="cn('relative rounded-full after:absolute after:inset-x-0 after:-inset-y-1', focusRing)"
-      @click="toggle"
-    >
-      <slot>{{ label }}</slot>
-    </button>
-    <span v-else data-slot="chip-label" class="truncate"><slot>{{ label }}</slot></span>
-    <button
-      v-if="removable"
-      type="button"
-      data-slot="chip-remove"
-      tabindex="-1"
-      :aria-label="removeLabel"
-      :disabled="disabled"
-      :class="cn('-my-1 -me-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-foreground/10', focusRing)"
-      @click.stop="remove"
-    >
-      <Icon :icon="faXmark" size="xs" />
-    </button>
+    <Group>
+      <span v-if="$slots.leading || icon" data-slot="chip-leading" class="inline-flex items-center">
+        <slot name="leading"><Icon v-if="icon" :icon="icon" size="xs" /></slot>
+      </span>
+      <button
+        v-if="selectable"
+        type="button"
+        ref="toggleEl"
+        data-slot="chip-toggle"
+        :aria-pressed="selected ? 'true' : 'false'"
+        :disabled="disabled"
+        :class="cn('relative rounded-full after:absolute after:inset-x-0 after:-inset-y-1', focusRing)"
+        @click="toggle"
+      >
+        <slot>{{ label }}</slot>
+      </button>
+      <span v-else data-slot="chip-label" class="truncate"><slot>{{ label }}</slot></span>
+      <button
+        v-if="removable"
+        type="button"
+        data-slot="chip-remove"
+        tabindex="-1"
+        :aria-label="removeLabel"
+        :disabled="disabled"
+        :class="cn('-my-1 -me-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-foreground/10', focusRing)"
+        @click.stop="remove"
+      >
+        <Icon :icon="faXmark" size="xs" />
+      </button>
+    </Group>
   </Primitive>
 </template>
