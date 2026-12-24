@@ -175,3 +175,7 @@ describe('formatTime', () => {
     expect([30_000, 3_600_000, 86_400_000, 30 * 86_400_000, 900 * 86_400_000].map((s) => trendUnit(s).unit)).toEqual(['second', 'minute', 'hour', 'day', 'year'])
   })
 })
+
+it.each(['+99:99', '+24:00', '-01:60'])('parseTime refuses the offset %s', (offset) => {
+  expect(parseTime(`2026-01-01T00:00${offset}`, 'UTC')).toBeNull()
+})

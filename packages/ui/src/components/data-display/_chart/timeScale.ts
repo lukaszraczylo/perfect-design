@@ -67,7 +67,9 @@ export function parseTime(value: unknown, zone: string): number | null {
   let shift = 0
   if (offset.toUpperCase() !== 'Z') {
     const digits = offset.slice(1).replace(':', '')
-    shift = (offset.startsWith('-') ? -1 : 1) * (Number(digits.slice(0, 2)) * HOUR + Number(digits.slice(2) || 0) * MINUTE)
+    const [hours, minutes] = [Number(digits.slice(0, 2)), Number(digits.slice(2) || 0)]
+    if (hours > 23 || minutes > 59) return null
+    shift = (offset.startsWith('-') ? -1 : 1) * (hours * HOUR + minutes * MINUTE)
   }
   return valid(Date.UTC(year, month - 1, day, hour, minute, second, ms) - shift)
 }
