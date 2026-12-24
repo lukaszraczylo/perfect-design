@@ -2,6 +2,7 @@
 /** Internal: accessible monthly/yearly switch (radiogroup) shared by PricingGrid and PricingTable. Not exported. */
 import { nextTick, ref } from 'vue'
 import { cn } from '../../../lib/cn'
+import { isRtl } from '../../../lib/direction'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import Badge from '../../primitives/Badge/Badge.vue'
@@ -31,8 +32,9 @@ function select(value: PricingBilling, focus = false) {
 function onKeydown(e: KeyboardEvent) {
   const i = options.indexOf(props.modelValue)
   let next: PricingBilling | undefined
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = options[(i + 1) % options.length]
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = options[(i + options.length - 1) % options.length]
+  const [back, forward] = isRtl(e.target as Element) ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']
+  if (e.key === forward || e.key === 'ArrowDown') next = options[(i + 1) % options.length]
+  else if (e.key === back || e.key === 'ArrowUp') next = options[(i + options.length - 1) % options.length]
   else if (e.key === 'Home') next = 'monthly'
   else if (e.key === 'End') next = 'yearly'
   if (!next) return
