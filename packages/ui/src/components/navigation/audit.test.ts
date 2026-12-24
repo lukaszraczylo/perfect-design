@@ -5,17 +5,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
+import { configureStrictMode } from '../../lib/contract'
+import { ConfigProvider } from '../layout/ConfigProvider'
 import { THEME_ACCENTS, useThemeStore } from '../../stores/theme'
 import AccentPicker from './AccentPicker/AccentPicker.vue'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './Accordion'
 import AppHeader from './AppHeader/AppHeader.vue'
 import BackToTop from './BackToTop/BackToTop.vue'
-import { Breadcrumb } from './Breadcrumb'
+import { Breadcrumb, BreadcrumbLink } from './Breadcrumb'
 import DocsSidebar from './DocsSidebar/DocsSidebar.vue'
 import { Menubar } from './Menubar'
 import MobileNav from './MobileNav/MobileNav.vue'
-import { NavigationMenu, NavigationMenuList, NavigationMenuViewport } from './NavigationMenu'
+import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuViewport } from './NavigationMenu'
+import { NAV_IS_ACTIVE_KEY } from './NavLink/context'
 import NavLink from './NavLink/NavLink.vue'
 import { navLinkVariants } from './NavLink/variants'
 import Pagination from './Pagination/Pagination.vue'
@@ -412,5 +415,384 @@ describe('NavigationMenu and Menubar', () => {
   it('Menubar scrolls inside itself on narrow screens', () => {
     wrapper = mount(Menubar, { attrs: { 'aria-label': 'Bar' } })
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['max-w-full', 'overflow-x-auto']))
+  })
+})
+
+describe('links, sheets, scroll containers and overflow', () => {
+  afterEach(() => {
+    configureStrictMode('off')
+    vi.unstubAllGlobals()
+    history.replaceState(null, '', '/')
+  })
+  const show = (component: unknown, options: Record<string, unknown> = {}) => (wrapper = mount(component as never, { attachTo: document.body, ...options }) as VueWrapper)
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => document.body.querySelector<T>(s)!
+  const all = <T extends HTMLElement = HTMLElement>(s: string) => [...document.body.querySelectorAll<T>(s)]
+
+  /** Behaves like vue-router's RouterLink on the current route: it sets `href` and `aria-current` on its own anchor. */
+  const RouteLink = defineComponent({
+    props: { to: { type: [String, Object], required: true } },
+    setup: (props, { slots }) => () => {
+      const href = typeof props.to === 'string' ? props.to : `/${String((props.to as { name?: string }).name)}`
+      return h('a', { href, 'aria-current': href === '/here' ? 'page' : undefined, class: 'route' }, slots.default?.())
+    },
+  })
+
+  describe('AppHeader sheet (N1, N3)', () => {
+    it('teleports the sheet and its overlay to body, outside the header', async () => {
+      show(AppHeader, { props: { mobileVariant: 'sheet', mobileOpen: true, sticky: true }, slots: { mobile: '<a href="/a">A</a>' } })
+      await flushPromises()
+      const panel = q('[data-slot="mobile-nav"]')
+      expect(panel.closest('header')).toBeNull()
+      expect(q('[data-slot="mobile-nav-overlay"]').parentElement).toBe(document.body)
+      expect(panel.parentElement).toBe(document.body)
+    })
+
+    it('keeps the dropdown inside the header', () => {
+      show(AppHeader, { props: { mobileOpen: true }, slots: { mobile: '<a href="/a">A</a>' } })
+      expect(q('[data-slot="mobile-nav"]').closest('header')).not.toBeNull()
+    })
+
+    it('a standalone MobileNav sheet stays in place unless `teleport` is set', async () => {
+      const w = show(MobileNav, { props: { open: true, variant: 'sheet' } })
+      expect((w.element.parentElement as Element).contains(q('[data-slot="mobile-nav"]'))).toBe(true)
+      await w.setProps({ teleport: true })
+      await flushPromises()
+      expect(q('[data-slot="mobile-nav"]').parentElement).toBe(document.body)
+    })
+  })
+
+  describe('router link state (N2)', () => {
+    const current = (s = 'a.route') => q(s).getAttribute('aria-current')
+
+    it('NavLink keeps the aria-current of the component rendered with `as`', () => {
+      show(NavLink, { props: { as: RouteLink, to: '/here' }, slots: { default: 'Here' } })
+      expect(current()).toBe('page')
+    })
+
+    it('NavLink keeps the aria-current of an `as-child` link', () => {
+      show(NavLink, { props: { asChild: true }, slots: { default: () => h(RouteLink, { to: '/here' }, () => 'Here') } })
+      expect(current()).toBe('page')
+    })
+
+    it('SidebarNav with a router `linkAs` keeps it', () => {
+      show(SidebarNav, { props: { linkAs: RouteLink, groups: [{ items: [{ label: 'Here', to: '/here' }] }] } })
+      expect(current()).toBe('page')
+    })
+
+    it('an explicit `active=false` still wins over the component', () => {
+      show(NavLink, { props: { as: RouteLink, to: '/here', active: false }, slots: { default: 'Here' } })
+      expect(current()).toBeNull()
+    })
+
+    const menu = (props: Record<string, unknown>, content: () => unknown) =>
+      defineComponent({
+        setup: () => () =>
+          h(NavigationMenu, { 'aria-label': 'Main' }, () => h(NavigationMenuList, null, () => h(NavigationMenuItem, null, () => h(NavigationMenuLink, props, content)))),
+      })
+
+    it('NavigationMenuLink as-child keeps it', async () => {
+      show(menu({ asChild: true }, () => h(RouteLink, { to: '/here' }, () => 'Here')))
+      await flushPromises()
+      expect(current()).toBe('page')
+      expect(q('a.route').getAttribute('data-slot')).toBe('navigation-menu-link')
+    })
+
+    it('NavigationMenuLink with a component `as` keeps it', async () => {
+      show(menu({ as: RouteLink, to: '/here' }, () => 'Here'))
+      await flushPromises()
+      expect(current()).toBe('page')
+      expect(q('a.route').textContent).toBe('Here')
+    })
+
+    it('NavigationMenuLink `active` still marks the child', async () => {
+      show(menu({ asChild: true, active: true }, () => h(RouteLink, { to: '/other' }, () => 'Other')))
+      await flushPromises()
+      expect(current()).toBe('page')
+    })
+  })
+
+  describe('SidebarNav (N4, prefix match, safeHref, F2)', () => {
+    const groups = [{ items: [{ label: 'Users', href: '/users', children: [{ label: 'List', href: '/users/list' }] }, { label: 'Projects', href: '/projects' }] }]
+    const activeLabels = () => all('[aria-current="page"]').map((e) => e.textContent?.trim())
+
+    it('opens the parent of a child the injected predicate marks active', () => {
+      show(SidebarNav, { props: { groups }, global: { provide: { [NAV_IS_ACTIVE_KEY as symbol]: (to: string) => to === '/users/list' } } })
+      expect(q('[data-slot="sidebar-nav-parent"]').getAttribute('aria-expanded')).toBe('true')
+      expect(activeLabels()).toEqual(['List'])
+    })
+
+    it('matches exactly by default', () => {
+      show(SidebarNav, { props: { groups, current: '/projects/3' } })
+      expect(activeLabels()).toEqual([])
+    })
+
+    it('`match="prefix"` marks the longest matching item only', async () => {
+      const items = [{ label: 'Home', href: '/' }, { label: 'Projects', href: '/projects' }, { label: 'New', href: '/projects/new' }, { label: 'Pro', href: '/pro' }]
+      const w = show(SidebarNav, { props: { groups: [{ items }], current: '/projects/3?tab=a', match: 'prefix' } })
+      expect(activeLabels()).toEqual(['Projects'])
+      await w.setProps({ current: '/projects/new' })
+      expect(activeLabels()).toEqual(['New'])
+      await w.setProps({ current: '/elsewhere' })
+      expect(activeLabels()).toEqual([])
+    })
+
+    it('drops script URLs from data-driven links', () => {
+      show(SidebarNav, { props: { groups: [{ items: [{ label: 'Bad', href: 'javascript:alert(1)' }, { label: 'Bad to', to: 'java\tscript:alert(1)' }] }] } })
+      show(DocsSidebar, { props: { sections: [{ title: 'S', items: [{ label: 'Bad', href: 'javascript:alert(1)' }] }] } })
+      show(Breadcrumb, { props: { items: [{ label: 'Bad', href: 'javascript:alert(1)' }, { label: 'Here' }] } })
+      for (const a of all('a')) expect(a.getAttribute('href') ?? '').not.toMatch(/script/i)
+    })
+
+    it('fills the AppShell sidebar and drops its own border there, unless the class sets them', () => {
+      const w = show(SidebarNav, { props: { groups } })
+      expect(w.classes()).toEqual(expect.arrayContaining(['w-60', 'border-e', 'in-data-[slot=app-shell-sidebar]:w-full', 'in-data-[slot=app-shell-sidebar]:border-e-0']))
+      w.unmount()
+      const own = show(SidebarNav, { props: { groups }, attrs: { class: 'w-40 border-e-2' } })
+      expect(own.classes().join(' ')).not.toContain('app-shell-sidebar')
+    })
+  })
+
+  describe('object `to` on a plain anchor (N10)', () => {
+    it.each([
+      ['NavLink', NavLink, 'NavLink'],
+      ['BreadcrumbLink', BreadcrumbLink, 'BreadcrumbLink'],
+    ])('%s raises requires-href', async (_n, component, owner) => {
+      configureStrictMode('throw')
+      const errors: unknown[] = []
+      show(component, { props: { to: { name: 'a' } }, slots: { default: 'A' }, global: { config: { errorHandler: (e: unknown) => errors.push(e) } } })
+      await flushPromises()
+      expect(errors.map(String).join()).toMatch(new RegExp(`${owner}.*href`))
+    })
+  })
+
+  describe('Menubar on touch (N5)', () => {
+    it('lets the bar grow around the 44px triggers', () => {
+      show(Menubar, { attrs: { 'aria-label': 'App' } })
+      expect(q('[data-slot="menubar"]').className).toContain('pointer-coarse:h-auto')
+    })
+  })
+
+  describe('Pagination (N6, link mode)', () => {
+    it('keeps the requested page while the total is still loading', async () => {
+      const w = show(Pagination, { props: { page: 3, total: 0 } })
+      expect(w.emitted('update:page')).toBeUndefined()
+      await w.setProps({ total: 100 })
+      expect(w.emitted('update:page')).toBeUndefined()
+      expect(q('[aria-current="page"]').textContent?.trim()).toBe('3')
+    })
+
+    const hrefFor = (p: number) => `/items?page=${p}`
+
+    it('renders pages and arrows as links', () => {
+      show(Pagination, { props: { total: 50, page: 2, hrefFor } })
+      expect(all('[data-slot="pagination-page"]').map((a) => [a.tagName, a.getAttribute('href')])).toContainEqual(['A', '/items?page=3'])
+      expect(q('[data-slot="pagination-prev"]').getAttribute('href')).toBe('/items?page=1')
+      expect(q('[data-slot="pagination-next"]').getAttribute('href')).toBe('/items?page=3')
+      expect(q('[data-slot="pagination-last"]').getAttribute('href')).toBe('/items?page=5')
+      expect(q('[aria-current="page"]').getAttribute('href')).toBe('/items?page=2')
+      expect(q('[data-slot="pagination-next"]').hasAttribute('type')).toBe(false)
+    })
+
+    it('leaves unavailable arrows as disabled buttons', () => {
+      show(Pagination, { props: { total: 50, page: 1, hrefFor } })
+      const prev = q<HTMLButtonElement>('[data-slot="pagination-prev"]')
+      expect(prev.tagName).toBe('BUTTON')
+      expect(prev.disabled).toBe(true)
+      wrapper!.unmount()
+      show(Pagination, { props: { total: 50, hrefFor, disabled: true } })
+      expect(all('a')).toEqual([])
+    })
+
+    it('emits on a plain click, not on a modified one', async () => {
+      const w = show(Pagination, { props: { total: 50, page: 2, hrefFor } })
+      const next = q('[data-slot="pagination-next"]')
+      const stop = (e: Event) => e.preventDefault()
+      document.addEventListener('click', stop)
+      next.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
+      next.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }))
+      expect(w.emitted('update:page')).toBeUndefined()
+      next.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      document.removeEventListener('click', stop)
+      expect(w.emitted('update:page')).toEqual([[3]])
+    })
+
+    it('passes `to` to `linkAs`', () => {
+      show(Pagination, { props: { total: 50, hrefFor, linkAs: RouteLink } })
+      expect(q('[data-slot="pagination-next"]').getAttribute('href')).toBe('/items?page=2')
+      expect(q('[data-slot="pagination-next"]').className).toContain('route')
+    })
+
+    it('drops a script URL', () => {
+      show(Pagination, { props: { total: 50, hrefFor: () => 'javascript:alert(1)' } })
+      for (const a of all('a')) expect(a.hasAttribute('href')).toBe(false)
+    })
+  })
+
+  describe('Stepper on narrow screens (N7)', () => {
+    it('wraps a horizontal list instead of widening the page', () => {
+      const w = show(Stepper, { props: { steps: [{ title: 'A' }, { title: 'B' }] } })
+      expect(w.classes()).toContain('max-sm:flex-wrap')
+    })
+  })
+
+  class FakeIO {
+    static instances: FakeIO[] = []
+    observed: Element[] = []
+    constructor(
+      _cb: unknown,
+      public opts?: IntersectionObserverInit,
+    ) {
+      FakeIO.instances.push(this)
+    }
+    observe(el: Element) {
+      this.observed.push(el)
+    }
+    unobserve() {}
+    disconnect() {}
+  }
+  const items = [{ id: 'a', label: 'A' }]
+  const heading = () => {
+    const el = document.createElement('h2')
+    el.id = 'a'
+    el.scrollIntoView = vi.fn()
+    document.body.appendChild(el)
+    return el
+  }
+  const tick = async () => {
+    await new Promise((r) => setTimeout(r, 0))
+    await flushPromises()
+  }
+
+  describe('TableOfContents (N8, N9, target)', () => {
+    it('starts tracking headings that render after mount and follows replaced ones', async () => {
+      FakeIO.instances = []
+      vi.stubGlobal('IntersectionObserver', FakeIO)
+      show(TableOfContents, { props: { items } })
+      await flushPromises()
+      const first = heading()
+      await tick()
+      expect(FakeIO.instances.at(-1)?.observed).toEqual([first])
+      first.remove()
+      const second = heading()
+      await tick()
+      expect(FakeIO.instances.at(-1)?.observed).toEqual([second])
+    })
+
+    it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }])('leaves a click with %o to the browser', async (init) => {
+      heading()
+      const w = show(TableOfContents, { props: { items } })
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+      // Read the component's decision, then stop jsdom from following the link in a later test.
+      let prevented: boolean | undefined
+      const record = (e: Event) => {
+        prevented = e.defaultPrevented
+        e.preventDefault()
+      }
+      document.addEventListener('click', record)
+      await settle()
+      q('a[href="#a"]').dispatchEvent(event)
+      document.removeEventListener('click', record)
+      expect(prevented).toBe(false)
+      expect(w.emitted('select')).toBeUndefined()
+    })
+
+    it('does not rewrite a hash route', async () => {
+      heading()
+      history.replaceState(null, '', '/#/guide')
+      show(TableOfContents, { props: { items } })
+      await settle()
+      q('a[href="#a"]').click()
+      await nextTick()
+      expect(location.hash).toBe('#/guide')
+    })
+
+    it('observes inside `target`', async () => {
+      FakeIO.instances = []
+      vi.stubGlobal('IntersectionObserver', FakeIO)
+      const box = document.body.appendChild(document.createElement('div'))
+      box.id = 'box'
+      box.appendChild(heading())
+      show(TableOfContents, { props: { items, target: '#box' } })
+      await flushPromises()
+      expect(FakeIO.instances.at(-1)?.opts?.root).toBe(box)
+    })
+  })
+
+  describe('BackToTop target', () => {
+    it('follows and scrolls the given container', async () => {
+      const box = document.body.appendChild(document.createElement('div'))
+      box.id = 'box'
+      box.scrollTo = vi.fn() as never
+      show(BackToTop, { props: { target: '#box', threshold: 10 } })
+      expect(document.body.querySelector('[data-slot="back-to-top"]')).toBeNull()
+      box.scrollTop = 100
+      box.dispatchEvent(new Event('scroll'))
+      await nextTick()
+      await settle()
+      q('[data-slot="back-to-top"]').click()
+      expect(box.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    })
+
+    it('accepts an element and ignores an invalid selector', async () => {
+      const box = document.body.appendChild(document.createElement('div'))
+      box.scrollTop = 500
+      const w = show(BackToTop, { props: { target: box } })
+      await nextTick()
+      expect(document.body.querySelector('[data-slot="back-to-top"]')).not.toBeNull()
+      await w.setProps({ target: '[' })
+      expect(document.body.querySelector('[data-slot="back-to-top"]')).toBeNull()
+    })
+  })
+
+  describe('Tabs overflow (N11)', () => {
+    it('scrolls the selected tab into the list', async () => {
+      const rect = (left: number, right: number) => ({ left, right }) as DOMRect
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.slot === 'tabs-list') return rect(0, 300)
+        return this.textContent === 'Last' ? rect(900, 980) : rect(0, 80)
+      })
+      const C = defineComponent({
+        setup: () => () =>
+          h(Tabs, { defaultValue: 'z' }, () => [
+            h(TabsList, { 'aria-label': 'Sections' }, () => [h(TabsTrigger, { value: 'a' }, () => 'First'), h(TabsTrigger, { value: 'z' }, () => 'Last')]),
+            h(TabsContent, { value: 'a' }, () => '1'),
+            h(TabsContent, { value: 'z' }, () => '2'),
+          ]),
+      })
+      show(C)
+      await tick()
+      expect(q('[data-slot="tabs-list"]').scrollLeft).toBe(680)
+    })
+  })
+
+  describe('Breadcrumb ellipsis (N12, F11)', () => {
+    const crumbs = [{ label: 'A', href: '/a' }, { label: 'B', href: '/b' }, { label: 'C', href: '/c' }, { label: 'D' }]
+
+    it('moves focus to the first revealed link', async () => {
+      show(Breadcrumb, { props: { items: crumbs, maxItems: 2 } })
+      await settle()
+      q('[data-slot="breadcrumb-ellipsis"]').click()
+      await flushPromises()
+      expect(document.activeElement?.textContent?.trim()).toBe('B')
+    })
+
+    it('takes plural forms from `labels` and from ConfigProvider', () => {
+      show(Breadcrumb, { props: { items: crumbs, maxItems: 2, labels: { showHidden: 'Reveal {count}' } } })
+      expect(q('[data-slot="breadcrumb-ellipsis"]').getAttribute('aria-label')).toBe('Reveal 2')
+      wrapper!.unmount()
+      const C = defineComponent({
+        setup: () => () =>
+          h(ConfigProvider, { locale: 'pl', labels: { 'breadcrumb.showHidden': 'other {count}', 'breadcrumb.showHiddenFew': 'few {count}' } }, () => h(Breadcrumb, { items: crumbs, maxItems: 2 })),
+      })
+      show(C)
+      expect(q('[data-slot="breadcrumb-ellipsis"]').getAttribute('aria-label')).toBe('few 2')
+    })
+
+    it('names a compound-mode ellipsis from ConfigProvider', async () => {
+      const { BreadcrumbEllipsis } = await import('./Breadcrumb')
+      const C = defineComponent({ setup: () => () => h(ConfigProvider, { labels: { 'breadcrumb.ellipsis': 'Mehr' } }, () => h(BreadcrumbEllipsis)) })
+      show(C)
+      expect(q('[data-slot="breadcrumb-ellipsis"]').getAttribute('aria-label')).toBe('Mehr')
+    })
   })
 })
