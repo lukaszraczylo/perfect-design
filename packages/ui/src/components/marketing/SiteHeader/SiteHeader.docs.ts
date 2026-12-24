@@ -59,6 +59,7 @@ const doc: ComponentDoc = {
     { name: 'openLabel', type: 'string', description: 'Optional. Name while closed. Setting it or `closeLabel` switches back to a name that changes with state; prefer `menuLabel`.' },
     { name: 'closeLabel', type: 'string', description: 'Optional. Name while open. See `openLabel`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `mobileNav` (`{label}` is `navLabel`). Also read from a ConfigProvider as `siteHeader.*`.' },
   ],
   slots: [
     { name: 'logo', description: 'Brand/logo; replaces `brand` text.' },
@@ -196,6 +197,15 @@ const doc: ComponentDoc = {
       script: `const groups = [{ title: 'Reference', links: [{ label: 'Components', href: '/components' }, ...] }, { title: 'Guides', links: [...] }]`,
       state: () => ({ groups: linkGroups }),
     },
+    {
+      title: 'Own links that close the menu',
+      description: 'Call `close` when a link in the `links` slot is followed.',
+      code: `<SiteHeader brand="Kestrel Freight" :sticky="false" :labels="{ mobileNav: '{label} (mobil)' }">
+  <template #links="{ close }">
+    <a href="/components" class="inline-flex min-h-6 items-center rounded-sm px-2 text-sm font-medium" @click="close">Components</a>
+  </template>
+</SiteHeader>`,
+    },
   ],
   requires: [
     'Throws a ContractError when a link has an empty `label` or `href`, or a link group has an empty `title` (the first one is named by location).',
@@ -215,6 +225,7 @@ const doc: ComponentDoc = {
   ],
   related: ['SiteFooter', 'Hero', 'Button', 'ScrollProgress', 'BrandLink'],
   llmNotes: [
+    'In the `links` slot call the `close` argument on click, so the mobile menu shuts.',
     'Use one SiteHeader per page. If a page shows several (docs, demos), give each a distinct `nav-label`.',
     'Pick by need: default for most sites, centered for brand-led, minimal for focused flows, transparent over a plain Hero, floating for a detached bar, with-announcement for real news, stacked for many links.',
     'Use `size` for density, `tone="inverted"` for a dark bar on a light page, `appearance="flat"` only with a tone that differs from the page surface.',

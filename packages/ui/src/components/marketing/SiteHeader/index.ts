@@ -1,5 +1,5 @@
 export { default as SiteHeader } from './SiteHeader.vue'
-export type { SiteHeaderProps, SiteLink, SiteLinkGroup } from './SiteHeader.vue'
+export type { SiteHeaderProps, SiteLink, SiteLinkGroup, SiteHeaderLabels } from './SiteHeader.vue'
 export {
   siteHeaderVariants,
   siteHeaderBarVariants,

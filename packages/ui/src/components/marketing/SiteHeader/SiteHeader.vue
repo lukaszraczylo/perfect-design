@@ -3,8 +3,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, w
 import { requireText, violation } from '../../../lib/contract'
 import { faBars, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { fillTemplate } from '../../../lib/plural'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { linkAttrs } from '../shared/motion'
 import { oneOf } from '../shared/pick'
@@ -43,6 +46,11 @@ export interface SiteLinkGroup {
   links: SiteLink[]
 }
 
+export interface SiteHeaderLabels {
+  /** Name of the navigation inside the mobile menu; `{label}` is `navLabel`. */
+  mobileNav: string
+}
+
 export interface SiteHeaderProps extends BaseProps {
   /** Look and layout. Unknown values fall back to `default`. */
   variant?: SiteHeaderVariant
@@ -79,6 +87,8 @@ export interface SiteHeaderProps extends BaseProps {
   openLabel?: string
   /** Optional: name of the menu button while open. See `openLabel`. */
   closeLabel?: string
+  /** Built-in strings. Also read from a ConfigProvider as `siteHeader.*`. */
+  labels?: Partial<SiteHeaderLabels>
 }
 
 const props = withDefaults(defineProps<SiteHeaderProps>(), {
@@ -98,6 +108,15 @@ const props = withDefaults(defineProps<SiteHeaderProps>(), {
 })
 const emit = defineEmits<{ 'update:modelValue': [open: boolean]; navigate: [link: SiteLink] }>()
 const slots = useSlots()
+defineSlots<{
+  logo?: () => unknown
+  announcement?: () => unknown
+  /** Replaces the links in both navigations; call `close` when one is followed to shut the mobile menu. */
+  links?: (props: { close: () => void }) => unknown
+  cta?: () => unknown
+}>()
+const configured = useConfigLabels('siteHeader', { mobileNav: '{label} (mobile)' })
+const mobileNavName = computed(() => fillTemplate(props.labels?.mobileNav ?? configured.value.mobileNav, { label: props.navLabel }))
 
 const uid = useId()
 const panelId = `${uid}-mobile-menu`
@@ -105,6 +124,9 @@ const inner = ref(false)
 const open = computed(() => props.modelValue ?? inner.value)
 const scrolled = ref(false)
 const toggle = ref<HTMLButtonElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+/** Height above the open panel, so a sticky header never pushes its last links off screen. */
+const above = ref(0)
 const root = ref<HTMLElement | null>(null)
 let stopTracking = () => {}
 
@@ -127,6 +149,10 @@ function setOpen(v: boolean) {
   emit('update:modelValue', v)
 }
 const isActive = (l: SiteLink) => l.active ?? (props.activeHref !== undefined && l.href === props.activeHref)
+
+const close = () => {
+  if (open.value) setOpen(false)
+}
 
 function onNavigate(l: SiteLink) {
   emit('navigate', l)
@@ -186,6 +212,18 @@ watch(
     stopTracking = sticky ? trackStickyOffset(root.value) : () => {}
   },
 )
+watch(
+  open,
+  async (isOpen) => {
+    above.value = 0
+    if (!isOpen || !props.sticky) return
+    await nextTick()
+    if (!panel.value || !root.value) return
+    const top = Number.parseFloat(getComputedStyle(root.value).top)
+    above.value = Math.ceil(panel.value.offsetTop + (Number.isFinite(top) ? top : 0))
+  },
+  { immediate: false },
+)
 /** Constant name by default; the old open/close pair is honoured when a consumer sets either label. */
 const toggleLabel = computed(() => (props.openLabel || props.closeLabel ? (open.value ? props.closeLabel || 'Close menu' : props.openLabel || 'Open menu') : props.menuLabel))
 
@@ -222,8 +260,8 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
     >
       <slot name="announcement">
         <component
-          :is="announcementHref ? 'a' : 'span'"
-          :href="announcementHref || undefined"
+          :is="safeHref(announcementHref) ? 'a' : 'span'"
+          :href="safeHref(announcementHref)"
           :class="cn('rounded-sm', announcementHref && 'underline underline-offset-4 hover:no-underline', focusRing)"
           >{{ announcement }}</component
         >
@@ -233,7 +271,7 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
     <div data-slot="site-header-bar" :class="barClass" :style="centered ? { gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)' } : undefined">
       <div data-slot="site-header-logo" :class="cn('flex min-w-0 shrink-0 items-center', centered && 'col-start-2 row-start-1 justify-self-center')">
         <slot name="logo">
-          <a v-if="brand" :href="brandHref" :class="brandClass">{{ brand }}</a>
+          <a v-if="brand" :href="safeHref(brandHref)" :class="brandClass">{{ brand }}</a>
         </slot>
       </div>
       <nav
@@ -242,7 +280,7 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
         :aria-label="navLabel"
         :class="cn('hidden min-w-0 flex-wrap items-center gap-1 md:flex', centered && 'col-start-1 row-start-1 flex-nowrap justify-self-start', stacked && cn('order-3 w-full border-t pt-1', rule))"
       >
-        <slot name="links">
+        <slot name="links" :close="close">
           <div
             v-for="(s, si) in sections"
             :key="si"
@@ -255,7 +293,7 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
               v-for="(l, i) in s.links"
               :key="i"
               data-slot="site-header-link"
-              :href="l.href"
+              :href="safeHref(l.href)"
               :aria-current="isActive(l) ? 'page' : undefined"
               :data-active="isActive(l) ? '' : undefined"
               :class="linkClass(l)"
@@ -288,11 +326,13 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
     <div
       v-if="open && hasNav"
       :id="panelId"
+      ref="panel"
+      :style="above > 0 ? { maxHeight: `calc(100dvh - ${above}px)` } : undefined"
       data-slot="site-header-mobile"
       :class="panelClass"
     >
-      <nav :aria-label="`${navLabel} (mobile)`" class="flex flex-col gap-1">
-        <slot name="links">
+      <nav :aria-label="mobileNavName" class="flex flex-col gap-1">
+        <slot name="links" :close="close">
           <div
             v-for="(s, si) in sections"
             :key="si"
@@ -308,7 +348,7 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
               v-for="(l, i) in s.links"
               :key="i"
               data-slot="site-header-mobile-link"
-              :href="l.href"
+              :href="safeHref(l.href)"
               :aria-current="isActive(l) ? 'page' : undefined"
               :class="cn(linkClass(l), 'text-base')"
               v-bind="linkAttrs(l.external)"

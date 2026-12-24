@@ -9,7 +9,9 @@ export function trackStickyOffset(el: HTMLElement | null | undefined): () => voi
   const previous = root.style.scrollPaddingTop
   const measure = () => {
     const top = Number.parseFloat(getComputedStyle(el).top)
-    const offset = Math.ceil(el.getBoundingClientRect().height + (Number.isFinite(top) ? top : 0))
+    // The open mobile menu closes when a link is followed, so it must not count.
+    const menu = el.querySelector(':scope > [data-slot="site-header-mobile"]')?.getBoundingClientRect().height ?? 0
+    const offset = Math.ceil(el.getBoundingClientRect().height - menu + (Number.isFinite(top) ? top : 0))
     root.style.scrollPaddingTop = `${offset}px`
   }
   measure()
