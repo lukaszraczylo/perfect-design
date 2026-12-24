@@ -358,7 +358,7 @@ describe('bad path and edge cases', () => {
     expect(lineEls(w)).toHaveLength(2000)
     expect(folded).toBeLessThan(10000) // smoke bound: generous so parallel workers and coverage instrumentation do not flake it
     const t2 = performance.now()
-    const open = make({ source, language: 'yaml' })
+    const open = make({ source, language: 'yaml', windowAfter: Infinity })
     expect(lineEls(open)).toHaveLength(10000)
     expect(performance.now() - t2).toBeLessThan(25000)
     expect(lineEls(open)[0].classes()).toEqual(expect.arrayContaining(['[content-visibility:auto]']))

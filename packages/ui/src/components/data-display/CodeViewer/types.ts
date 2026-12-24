@@ -27,6 +27,36 @@ export interface CodeViewerBaseProps extends BaseProps {
   size?: CodeViewerSize
   /** Overrides the accessible name of the code region. */
   label?: string
+  /** Above this many visible rows only the rows in view are in the DOM. Default 2000; `Infinity` renders every row. */
+  windowAfter?: number
+  /** Replaces built-in text. Keys also come from `ConfigProvider` as `codeViewer.<key>`. */
+  labels?: Partial<CodeViewerLabels>
+}
+
+export interface CodeViewerLabels {
+  copy: string
+  copied: string
+  copyFailed: string
+  /** `{language}` is filled in. */
+  source: string
+  plainText: string
+  highlighted: string
+  /** `{from}` and `{to}` are line numbers. */
+  fold: string
+  /** `{count}` lines in a folded region. */
+  hiddenLines: string
+  hiddenLinesOne?: string
+  hiddenLinesZero?: string
+  hiddenLinesTwo?: string
+  hiddenLinesFew?: string
+  hiddenLinesMany?: string
+  /** `{count}`, `{from}` and `{to}` are filled in. */
+  unfold: string
+  unfoldOne?: string
+  unfoldZero?: string
+  unfoldTwo?: string
+  unfoldFew?: string
+  unfoldMany?: string
 }
 
 export interface CodeViewerFoldEvent {

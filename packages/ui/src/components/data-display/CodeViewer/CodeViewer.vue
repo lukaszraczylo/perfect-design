@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import { faChevronDown, faChevronRight } from '../../../lib/icons'
 import { focusRing } from '../../../lib/styles'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import CopyButton from '../_shared/CopyButton.vue'
 import { useMountedCheck } from '../_shared/contract'
+import { useVirtualWindow } from '../_shared/useVirtualWindow'
 import { buildRows, computeFolds, type FoldRegion } from './fold'
 import { normaliseStartLine, parseLineSpec } from './lineSpec'
 import { normalizeLanguage, splitLines, tokenize, type CodeLanguage } from './tokenize'
-import type { CodeViewerBaseProps, CodeViewerFoldEvent } from './types'
+import type { CodeViewerBaseProps, CodeViewerFoldEvent, CodeViewerLabels } from './types'
 import { CODE_VIEWER_SIZES, CODE_VIEWER_VARIANTS, codeViewerTokenVariants, codeViewerVariants, type CodeViewerSize } from './variants'
 
 export interface CodeViewerProps extends CodeViewerBaseProps {
@@ -23,6 +26,23 @@ export interface CodeViewerProps extends CodeViewerBaseProps {
 const LANGUAGE_NAMES: Record<CodeLanguage, string> = { json: 'JSON', yaml: 'YAML', go: 'Go', toml: 'TOML', shell: 'Shell', plain: 'Plain text' }
 /** Above this many visible rows each row opts into `content-visibility: auto` so the browser skips off-screen layout and paint. */
 const LAZY_ROWS = 400
+const WINDOW_AFTER = 2000
+/** First guess for a row; the real height is measured. */
+const ROW_PX = 24
+
+const DEFAULT_LABELS: CodeViewerLabels = {
+  copy: 'Copy code',
+  copied: 'Code copied',
+  copyFailed: 'Copy failed',
+  source: '{language} source',
+  plainText: 'Plain text',
+  highlighted: 'Highlighted line',
+  fold: 'Fold lines {from} to {to}',
+  hiddenLines: '… {count} lines',
+  hiddenLinesOne: '… {count} line',
+  unfold: '{count} lines hidden. Unfold lines {from} to {to}',
+  unfoldOne: '{count} line hidden. Unfold lines {from} to {to}',
+}
 
 const props = withDefaults(defineProps<CodeViewerProps>(), {
   source: '',
@@ -56,6 +76,10 @@ useMountedCheck(() => {
 })
 
 const uid = useId()
+const config = useConfig()
+const configured = useConfigLabels('codeViewer', DEFAULT_LABELS, ['hiddenLines', 'unfold'])
+const t = computed<Record<string, string>>(() => mergeLabels({ ...configured.value }, props.labels as Record<string, string> | undefined, ['hiddenLines', 'unfold']) as Record<string, string>)
+const languageName = computed(() => (language.value === 'plain' ? t.value.plainText : LANGUAGE_NAMES[language.value]))
 const root = useTemplateRef<HTMLElement>('root')
 
 const text = computed(() => String(props.source ?? ''))
@@ -69,7 +93,7 @@ const highlighted = computed(() => (props.highlightLines === undefined || props.
 const gutterWidth = computed(() => `${String(lastNumber.value).length}ch`)
 const variant = computed(() => (CODE_VIEWER_VARIANTS.includes(props.variant) ? props.variant : 'bordered'))
 const size = computed<CodeViewerSize>(() => (CODE_VIEWER_SIZES.includes(props.size) ? props.size : 'md'))
-const regionLabel = computed(() => props.label || props.filename || `${LANGUAGE_NAMES[language.value]} source`)
+const regionLabel = computed(() => props.label || props.filename || fillTemplate(t.value.source!, { language: languageName.value! }))
 const showHeader = computed(() => !!props.filename || props.copy)
 
 function initialCollapsed(list: FoldRegion[]): Set<number> {
@@ -95,8 +119,45 @@ watch(
 )
 
 const rows = computed(() => buildRows(lines.value.length, regions.value, collapsed.value))
-const lazy = computed(() => rows.value.length > LAZY_ROWS)
 const number = (line: number) => first.value + line
+
+/* ---- windowing: a very long source keeps only the rows in view in the DOM */
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const code = useTemplateRef<HTMLElement>('code')
+const windowed = computed(() => rows.value.length > (typeof props.windowAfter === 'number' && props.windowAfter >= 0 ? props.windowAfter : WINDOW_AFTER))
+const viewportH = ref(0)
+const win = useVirtualWindow({ count: () => rows.value.length, rowHeight: () => undefined, estimate: () => ROW_PX, viewport: () => viewportH.value || 600, overscan: 20 })
+const lazy = computed(() => !windowed.value && rows.value.length > LAZY_ROWS)
+const visible = computed(() => {
+  const { start, end } = windowed.value ? win.range.value : { start: 0, end: rows.value.length }
+  return rows.value.slice(start, end).map((row, i) => ({ row, index: start + i }))
+})
+// Spacing lives on the first and last row, so the code element holds lines only.
+function spacing(index: number) {
+  if (!windowed.value) return undefined
+  const { start, end } = win.range.value
+  return { marginTop: index === start ? `${win.padTop.value}px` : undefined, marginBottom: index === end - 1 ? `${win.padBottom.value}px` : undefined }
+}
+// Keeps the sideways scroll width steady while rows come and go.
+const widest = computed(() => (windowed.value && !props.wrap ? `calc(${lines.value.reduce((n, line) => Math.max(n, line.length), 0)}ch + ${gutterWidth.value} + 5rem)` : undefined))
+watch([rows, () => props.wrap, () => props.size], () => win.reset())
+const measure = () => {
+  if (windowed.value) win.measure(code.value)
+}
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  viewportH.value = scroller.value?.clientHeight ?? 0
+  if (typeof ResizeObserver !== 'undefined' && scroller.value) {
+    observer = new ResizeObserver(() => (viewportH.value = scroller.value?.clientHeight ?? 0))
+    observer.observe(scroller.value)
+  }
+  measure()
+})
+onUpdated(measure)
+onBeforeUnmount(() => observer?.disconnect())
+function onScroll() {
+  if (windowed.value && scroller.value) win.scrollTop.value = scroller.value.scrollTop
+}
 
 function setCollapsed(start: number, value: boolean) {
   const region = regions.value.find((r) => r.start === start)
@@ -109,7 +170,7 @@ function setCollapsed(start: number, value: boolean) {
 }
 function toggle(start: number, refocus = false) {
   setCollapsed(start, !collapsed.value.has(start))
-  if (refocus) void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-slot="code-viewer-fold"][data-index="${start}"]`)?.focus())
+  if (refocus) void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-slot="code-viewer-fold"][data-fold="${start}"]`)?.focus())
 }
 function expandAll() {
   collapsed.value = new Set()
@@ -119,10 +180,10 @@ function collapseAll() {
 }
 defineExpose({ expandAll, collapseAll })
 
-const foldName = (r: FoldRegion) => `Fold lines ${number(r.start)} to ${number(r.end)}`
+const foldName = (r: FoldRegion) => fillTemplate(t.value.fold!, { from: String(number(r.start)), to: String(number(r.end)) })
 const hiddenCount = (r: FoldRegion) => r.end - r.start
-const placeholderText = (r: FoldRegion) => `… ${hiddenCount(r)} ${hiddenCount(r) === 1 ? 'line' : 'lines'}`
-const placeholderName = (r: FoldRegion) => `${hiddenCount(r)} ${hiddenCount(r) === 1 ? 'line' : 'lines'} hidden. Unfold lines ${number(r.start)} to ${number(r.end)}`
+const placeholderText = (r: FoldRegion) => pluralText(t.value, 'hiddenLines', hiddenCount(r), config.value.locale)
+const placeholderName = (r: FoldRegion) => pluralText(t.value, 'unfold', hiddenCount(r), config.value.locale, { from: String(number(r.start)), to: String(number(r.end)) })
 
 const classes = computed(() => cn(codeViewerVariants({ variant: variant.value, size: size.value }), props.class))
 </script>
@@ -130,22 +191,26 @@ const classes = computed(() => cn(codeViewerVariants({ variant: variant.value, s
 <template>
   <div ref="root" data-slot="code-viewer" :data-language="language" :data-variant="variant" :data-size="size === 'md' ? undefined : size" :class="classes">
     <div v-if="showHeader" data-slot="code-viewer-header" :class="cn('flex min-h-8 shrink-0 items-center justify-between gap-2 border-b bg-muted py-1 ps-3 pe-1.5 text-xs text-muted-foreground', variant === 'plain' && 'rounded-t-md')">
-      <span data-slot="code-viewer-title" class="min-w-0 truncate font-mono">{{ filename || LANGUAGE_NAMES[language] }}</span>
-      <CopyButton v-if="copy" :text="text" label="Copy code" copied-label="Code copied" class="ms-auto shrink-0" @copy="(t) => emit('copy', t)" />
+      <span data-slot="code-viewer-title" class="min-w-0 truncate font-mono">{{ filename || languageName }}</span>
+      <CopyButton v-if="copy" :text="text" :label="t.copy" :copied-label="t.copied" :failed-label="t.copyFailed" class="ms-auto shrink-0" @copy="(t) => emit('copy', t)" />
     </div>
     <div
+      ref="scroller"
       data-slot="code-viewer-scroll"
       role="region"
       tabindex="0"
       :aria-label="regionLabel"
       :style="maxHeight ? { maxHeight } : undefined"
-      :class="cn('min-h-0 min-w-0 flex-1 overflow-auto focus-visible:ring-inset', focusRing)"
+      :class="cn('min-h-0 min-w-0 flex-1 overflow-auto focus-visible:ring-inset', windowed && !maxHeight && 'max-h-screen', focusRing)"
+      @scroll.passive="onScroll"
     >
-      <div :id="`${uid}-code`" data-slot="code-viewer-code" :class="cn('py-2 font-mono', size === 'lg' ? 'leading-7' : 'leading-6', '[tab-size:4]', wrap ? 'w-full' : 'w-max min-w-full')">
+      <div :id="`${uid}-code`" ref="code" data-slot="code-viewer-code" :style="widest ? { minWidth: widest } : undefined" :class="cn('py-2 font-mono', size === 'lg' ? 'leading-7' : 'leading-6', '[tab-size:4]', wrap ? 'w-full' : 'w-max min-w-full')">
         <div
-          v-for="row in rows"
+          v-for="{ row, index } in visible"
           :key="row.line"
           data-slot="code-viewer-line"
+          :data-index="windowed ? index : undefined"
+          :style="spacing(index)"
           :data-line="number(row.line)"
           :data-highlighted="highlighted.has(number(row.line)) ? '' : undefined"
           :data-folded="row.folded ? '' : undefined"
@@ -159,13 +224,13 @@ const classes = computed(() => cn(codeViewerVariants({ variant: variant.value, s
           "
         >
           <span data-slot="code-viewer-gutter" class="flex shrink-0 select-none items-start">
-            <span v-if="highlighted.has(number(row.line))" class="sr-only select-none">Highlighted line</span>
+            <span v-if="highlighted.has(number(row.line))" class="sr-only select-none">{{ t.highlighted }}</span>
             <span v-if="foldable" data-slot="code-viewer-fold-cell" class="flex size-6 shrink-0 items-center justify-center pointer-coarse:size-11">
               <button
                 v-if="row.region"
                 type="button"
                 data-slot="code-viewer-fold"
-                :data-index="row.line"
+                :data-fold="row.line"
                 :aria-expanded="row.folded ? 'false' : 'true'"
                 :aria-controls="`${uid}-code`"
                 :aria-label="foldName(row.region)"

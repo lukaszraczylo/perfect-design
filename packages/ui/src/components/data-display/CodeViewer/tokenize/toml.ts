@@ -1,6 +1,7 @@
 import { at, push, splitLines, type Token, type TokenLines } from './types'
 
-const KEY = /(?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*"|'[^']*')(?:[ \t]*\.[ \t]*(?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*"|'[^']*'))*(?=[ \t]*=)/y
+const PATH = /(?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*"|'[^']*')(?:[ \t]*\.[ \t]*(?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*"|'[^']*'))*/y
+const ASSIGNS = /[ \t]*=/y
 const DATE = /\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?|\d{2}:\d{2}:\d{2}(?:\.\d+)?/y
 const NUMBER = /[+-]?(?:0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+|inf|nan|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?)/y
 const WORD = /[A-Za-z_][A-Za-z0-9_-]*/y
@@ -57,6 +58,8 @@ export function tokenizeToml(source: string): TokenLines {
         return out
       }
     }
+    // Inside a dotted run that is not a key, no later start can be one either.
+    let noKeyBefore = 0
     while (i < line.length) {
       const c = line[i]
       if (c === ' ' || c === '\t') {
@@ -70,11 +73,14 @@ export function tokenizeToml(source: string): TokenLines {
         push(out, 'comment', line.slice(i))
         break
       }
-      const key = at(KEY, line, i)
-      if (key) {
-        push(out, 'key', key)
-        i += key.length
-        continue
+      const path = i >= noKeyBefore ? at(PATH, line, i) : null
+      if (path) {
+        if (at(ASSIGNS, line, i + path.length) !== null) {
+          push(out, 'key', path)
+          i += path.length
+          continue
+        }
+        noKeyBefore = i + path.length
       }
       if (c === '"' || c === "'") {
         if (line.startsWith(c.repeat(3), i)) {

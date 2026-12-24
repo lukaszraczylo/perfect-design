@@ -13,12 +13,12 @@ interface Heredoc {
   strip: boolean
 }
 
-/** End (exclusive) of a quoted string whose body starts at `from`, or -1 when unterminated on this line. Single quotes have no escapes. */
+/** End (exclusive) of a quoted string whose body starts at `from`, or -1 when unterminated on this line. `'...'` has no escapes; `$'...'` does. */
 function closeQuote(line: string, from: number, q: string): number {
   let j = from
   while (j < line.length) {
-    if (q === '"' && line[j] === '\\') j += 2
-    else if (line[j] === q) return j + 1
+    if (q !== "'" && line[j] === '\\') j += 2
+    else if (line[j] === q[q.length - 1]) return j + 1
     else j++
   }
   return -1
@@ -26,7 +26,7 @@ function closeQuote(line: string, from: number, q: string): number {
 
 /** Shell (sh, bash, zsh) tokenizer: comments, quotes, variables, keywords, commands, flags, redirections and heredocs. */
 export function tokenizeShell(source: string): TokenLines {
-  let quote: '"' | "'" | null = null
+  let quote: '"' | "'" | "$'" | null = null
   let heredoc: Heredoc | null = null
   let continued = false
   return splitLines(source).map((line) => {
@@ -59,6 +59,8 @@ export function tokenizeShell(source: string): TokenLines {
     }
     let pending: Heredoc | null = null
     let afterAssign = false
+    // Open `((`: there `<<` is a shift, not a heredoc.
+    let arithmetic = 0
     while (i < line.length) {
       const c = line[i]
       if (c === ' ' || c === '\t') {
@@ -92,6 +94,20 @@ export function tokenizeShell(source: string): TokenLines {
         continue
       }
       if (c === '$') {
+        if (line[i + 1] === "'") {
+          const end = closeQuote(line, i + 2, "$'")
+          if (end < 0) {
+            push(out, 'string', line.slice(i))
+            quote = "$'"
+            break
+          }
+          push(out, 'string', line.slice(i, end))
+          i = end
+          if (afterAssign) afterAssign = false
+          else cmd = false
+          continue
+        }
+        if (line.startsWith('$((', i)) arithmetic++
         const v = at(VARIABLE, line, i)
         if (v) {
           push(out, 'constant', v)
@@ -107,7 +123,7 @@ export function tokenizeShell(source: string): TokenLines {
           continue
         }
       }
-      if (c === '<' && line[i + 1] === '<' && line[i + 2] !== '<') {
+      if (arithmetic === 0 && c === '<' && line[i + 1] === '<' && line[i + 2] !== '<') {
         const h = HEREDOC.exec(line.slice(i))
         if (h) pending = { delim: h[1] ?? h[2] ?? h[3], strip: h[0].startsWith('<<-') }
       }
@@ -119,6 +135,8 @@ export function tokenizeShell(source: string): TokenLines {
         continue
       }
       if ('(){}`'.includes(c)) {
+        if (line.startsWith('((', i) && line[i - 1] !== '$') arithmetic++
+        else if (arithmetic > 0 && line.startsWith('))', i)) arithmetic--
         push(out, 'punctuation', c)
         i++
         if (c === '(' || c === '{' || c === '`') cmd = true
@@ -135,7 +153,12 @@ export function tokenizeShell(source: string): TokenLines {
         }
       }
       let j = i
-      while (j < line.length && (j === i || !WORD_STOP.test(line[j]))) j++
+      while (j < line.length) {
+        // A backslash takes the next character with it, quote or not.
+        if (line[j] === '\\' && j + 1 < line.length) j += 2
+        else if (j === i || !WORD_STOP.test(line[j])) j++
+        else break
+      }
       const word = line.slice(i, j)
       i = j
       const wasAssign = afterAssign
