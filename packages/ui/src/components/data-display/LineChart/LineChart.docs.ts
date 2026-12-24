@@ -97,7 +97,7 @@ const doc: ComponentDoc = {
   time-zone="Asia/Tokyo"
   :times="['2026-03-02', '2026-03-09', '2026-03-16']"
   :series="[{ name: 'Sample total', data: [12, 18, 15] }]"
-  :time-formatter="(time, { timeZone }) => new Intl.DateTimeFormat('en', { timeZone, weekday: 'short', day: 'numeric' }).format(time)"
+  :time-formatter="(time, { timeZone }) => new Intl.DateTimeFormat('en', { timeZone, month: 'numeric', day: 'numeric' }).format(time)"
 />`,
     },
     {
