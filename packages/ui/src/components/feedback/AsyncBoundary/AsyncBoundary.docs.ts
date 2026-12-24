@@ -17,6 +17,7 @@ const doc: ComponentDoc = {
     { name: 'error', type: 'unknown', description: 'What went wrong: a string, an Error, an object with a `message`, a number. Rendered as plain text (never HTML), control characters removed, cut at 300 characters. Overrides the reason of a rejected promise.' },
     { name: 'variant', type: "'default' | 'card' | 'compact'", default: "'default'", description: '`default` has no surface. `card` draws a bordered surface with padding for the content. `compact` swaps in the dense forms of the built-in states: an inline loader, a single-row error, a compact empty state. Unknown values fall back to `default`. Non-default values add `data-variant`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Scale of the built-in loading, error and empty states. Your own content is not affected. Unknown values fall back to `md`. Non-default values add `data-size`.' },
+    { name: 'keepContent', type: 'boolean', default: 'false', description: 'Keep the content (or empty state) on screen while a refetch is pending, with `aria-busy` and the `refreshing` slot prop, instead of the loading state. A failed refetch still shows the error.' },
     { name: 'delay', type: 'number', default: '0', description: 'Milliseconds to wait before the loading state appears. Finished content stays on screen meanwhile. A load that ends sooner never shows the loader. Negative, NaN and Infinity count as 0; the maximum is 60000.' },
     { name: 'minDuration', type: 'number', default: '0', description: 'Milliseconds the loading state stays once it has appeared, so it does not flash. Counted from the moment it appeared. The same limits as `delay`.' },
     { name: 'loadingLabel', type: 'string', default: "'Loading…'", description: 'Text of the built-in loading state. Also announced when you supply your own `loading` slot.' },
@@ -33,10 +34,10 @@ const doc: ComponentDoc = {
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [
-    { name: 'default', props: '{ data: unknown }', description: 'The content. `data` is the value a followed promise fulfilled with.' },
+    { name: 'default', props: '{ data: unknown; refreshing: boolean }', description: 'The content. `data` is the value a followed promise fulfilled with; during a refetch it stays the previous value until the loader shows or the new promise settles.' },
     { name: 'loading', description: 'Replaces the built-in loading state.' },
     { name: 'error', props: '{ error: unknown, message: string, retry: () => void }', description: 'Replaces the built-in error state. `message` is the safe text; call `retry` to emit `retry`.' },
-    { name: 'empty', props: '{ data: unknown }', description: 'Replaces the built-in empty state.' },
+    { name: 'empty', props: '{ data: unknown; refreshing: boolean }', description: 'Replaces the built-in empty state.' },
     { name: 'empty-action', description: 'Button or link shown under the built-in empty state (the `action` slot of `EmptyState`).' },
     { name: 'idle', description: 'Shown before anything was requested (`state="idle"` or `:promise="null"`). Renders nothing when omitted.' },
   ],
@@ -158,6 +159,28 @@ const doc: ComponentDoc = {
   <p>Sample list</p>
 </AsyncBoundary>`,
     },
+    {
+      title: 'Keep the content while refetching',
+      description: '`keepContent` leaves the last value on screen until the new promise settles.',
+      script: `const load = (n) => new Promise((done) => setTimeout(() => done('Sample report ' + n), 800))
+const count = ref(1)
+const report = ref(load(1))
+const refetch = () => (report.value = load(++count.value))`,
+      code: `<div class="grid gap-2">
+  <Button variant="outline" size="sm" class="w-fit" @click="refetch">Fetch again</Button>
+  <AsyncBoundary :promise="report" keep-content variant="card" loading-label="Loading the sample report" @retry="refetch">
+    <template #default="{ data, refreshing }">
+      <p>{{ data }} <span v-if="refreshing" class="text-muted-foreground">(updating)</span></p>
+    </template>
+  </AsyncBoundary>
+</div>`,
+      state: () => {
+        const load = (n: number) => new Promise<string>((done) => setTimeout(() => done('Sample report ' + n), 800))
+        let count = 1
+        const report = ref(load(1))
+        return { report, refetch: () => (report.value = load(++count)) }
+      },
+    },
   ],
   a11y: [
     'The root carries `aria-busy="true"` while loading, including the time before a delayed loader appears.',
@@ -173,6 +196,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the retry button is on (`retryable`, the default) but there is no `@retry` handler and no `error` slot, because the button would do nothing.',
   ],
   llmNotes: [
+    'Set `keep-content` for refetches and polling so the content does not blank; show the `refreshing` slot prop if the person needs to know.',
     'Give the boundary one source of truth: `state` or `promise`, not both. `state` wins when both are set.',
     'Always handle `@retry` (start the load again) or set `:retryable="false"`.',
     'Create the promise once per load (in an event handler or a watcher). A promise created in the template runs on every render.',

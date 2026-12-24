@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, useTemplateRef, watch } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -41,6 +41,8 @@ export interface AsyncBoundaryProps extends BaseProps {
   size?: AsyncBoundarySize
   /** Milliseconds to wait before the loading state appears. A load that finishes sooner never shows it. 0 shows it at once. */
   delay?: number
+  /** Keep the content on screen while a refetch is pending, instead of the loading state. A failed refetch still shows the error. */
+  keepContent?: boolean
   /** Milliseconds the loading state stays once it has appeared, so it does not flash. 0 removes it as soon as the load ends. */
   minDuration?: number
   /** Text of the built-in loading state; also announced when a custom `loading` slot is used. */
@@ -71,6 +73,7 @@ const props = withDefaults(defineProps<AsyncBoundaryProps>(), {
   variant: 'default',
   size: 'md',
   delay: 0,
+  keepContent: false,
   minDuration: 0,
   loadingLabel: 'Loading…',
   loadingVariant: 'spinner',
@@ -106,17 +109,22 @@ const ms = (value: unknown): number => (typeof value === 'number' && Number.isFi
 
 // 1. Follow the promise. A token ties every callback to the promise that created it, so a swapped or unmounted one is ignored.
 const settled = ref<Settled | null>(null)
+/** The latest fulfilled value, shown until a newer promise settles. */
+const last = shallowRef<unknown>()
 let token = 0
 function follow(p: unknown) {
   const mine = ++token
   if (p === null || p === undefined || typeof (p as PromiseLike<unknown>).then !== 'function') {
     settled.value = null
+    last.value = undefined
     return
   }
   settled.value = { status: 'pending' }
   Promise.resolve(p as PromiseLike<unknown>).then(
     (value) => {
-      if (mine === token) settled.value = { status: 'fulfilled', value }
+      if (mine !== token) return
+      last.value = value
+      settled.value = { status: 'fulfilled', value }
     },
     (reason) => {
       if (mine === token) settled.value = { status: 'rejected', reason }
@@ -151,7 +159,11 @@ const target = computed<AsyncBoundaryState>(() => {
   if (s.status === 'rejected') return 'error'
   return looksEmpty(s.value) ? 'empty' : 'success'
 })
-const data = computed(() => (settled.value?.status === 'fulfilled' ? settled.value.value : undefined))
+const data = computed(() => {
+  const s = settled.value
+  if (s?.status === 'fulfilled') return s.value
+  return s?.status === 'pending' ? last.value : undefined
+})
 
 // 3. The state that is shown. It follows `target`, delayed so a quick load never flashes and a shown loader stays a minimum time.
 const initial = (): Display => (target.value === 'loading' && ms(props.delay) > 0 ? 'waiting' : target.value)
@@ -170,6 +182,7 @@ function followTarget(t: AsyncBoundaryState) {
   stopTimer()
   if (t === 'loading') {
     if (display.value === 'loading') return
+    if (props.keepContent && (display.value === 'success' || display.value === 'empty')) return
     const wait = ms(props.delay)
     if (wait === 0) return showLoader()
     // Keep finished content on screen while we wait; anything else shows nothing until the loader is due.
@@ -225,6 +238,17 @@ watch(display, (now, before) => {
 const resolvedVariant = computed<AsyncBoundaryVariant>(() => pick(props.variant, ASYNC_BOUNDARY_VARIANTS, 'default'))
 const resolvedSize = computed<AsyncBoundarySize>(() => pick(props.size, ASYNC_BOUNDARY_SIZES, 'md'))
 const compact = computed(() => resolvedVariant.value === 'compact')
+const refreshing = computed(() => target.value === 'loading' && (display.value === 'success' || display.value === 'empty'))
+const root = useTemplateRef('root')
+/** The retry button unmounts with the error state, so focus moves to the boundary first. */
+function retry() {
+  const el = root.value
+  if (el?.contains(document.activeElement)) {
+    el.setAttribute('tabindex', '-1')
+    el.focus()
+  }
+  emit('retry')
+}
 const busy = computed(() => target.value === 'loading' || display.value === 'loading' || display.value === 'waiting')
 const classes = computed(() => cn(asyncBoundaryVariants({ variant: resolvedVariant.value, size: resolvedSize.value }), props.class))
 const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: resolvedVariant.value }))
@@ -232,6 +256,7 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
 
 <template>
   <div
+    ref="root"
     data-slot="async-boundary"
     :data-state="display"
     :data-variant="resolvedVariant === 'default' ? undefined : resolvedVariant"
@@ -251,7 +276,7 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
       </slot>
     </template>
     <template v-else-if="display === 'error'">
-      <slot name="error" :error="errorSource" :message="shownMessage" :retry="() => emit('retry')">
+      <slot name="error" :error="errorSource" :message="shownMessage" :retry="retry">
         <ErrorState
           :title="errorTitle"
           :message="shownMessage"
@@ -260,12 +285,12 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
           :size="resolvedSize"
           :retryable="retryable"
           :retry-label="retryLabel"
-          @retry="emit('retry')"
+          @retry="retry"
         />
       </slot>
     </template>
     <template v-else-if="display === 'empty'">
-      <slot name="empty" :data="data">
+      <slot name="empty" :data="data" :refreshing="refreshing">
         <EmptyState
           :title="emptyTitle"
           :description="emptyDescription"
@@ -279,7 +304,7 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
     </template>
     <slot v-else-if="display === 'idle'" name="idle" />
     <div v-else-if="display === 'success'" data-slot="async-boundary-content" :class="contentClasses">
-      <slot :data="data" />
+      <slot :data="data" :refreshing="refreshing" />
     </div>
   </div>
 </template>
