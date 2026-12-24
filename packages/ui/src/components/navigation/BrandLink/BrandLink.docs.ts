@@ -29,6 +29,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Icon and name',
+      script: "import { faLightbulb } from '@fortawesome/free-solid-svg-icons'",
       code: `<div @click.prevent>
   <BrandLink name="Kestrel Freight" :icon="faLightbulb" />
 </div>`,
@@ -36,6 +37,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'In an AppHeader brand slot',
+      script: "import { faLightbulb } from '@fortawesome/free-solid-svg-icons'",
       code: `<div @click.prevent>
   <AppHeader nav-label="Sample main" class="rounded-lg border">
     <template #brand><BrandLink name="Orchard Mill" :icon="faLightbulb" /></template>
@@ -56,7 +58,8 @@ const doc: ComponentDoc = {
     {
       title: 'Router link',
       description: 'Pass `as` a RouterLink and `to`. The logo and name stay inside the link. The live demo uses a stand-in for RouterLink.',
-      script: `import { RouterLink } from 'vue-router'`,
+      script: `import { faLightbulb } from '@fortawesome/free-solid-svg-icons'
+import { RouterLink } from 'vue-router'`,
       code: `<div @click.prevent>
   <BrandLink :as="RouterLink" to="/" name="Brightwater Co" :icon="faLightbulb" />
 </div>`,
@@ -64,6 +67,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Sizes',
+      script: "import { faLightbulb } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-6" @click.prevent>
   <BrandLink v-for="size in ['sm', 'md', 'lg']" :key="size" :size="size" :name="'Halden Optics ' + size" :icon="faLightbulb" />
 </div>`,

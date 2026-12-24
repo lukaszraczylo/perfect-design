@@ -42,7 +42,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Vertical with error and icon',
-      script: `const steps = [{ title: 'Payment', status: 'error', description: 'Card declined' }, { title: 'Shipping', icon: faTruck }, { title: 'Review' }]`,
+      script: `const steps: StepperStep[] = [{ title: 'Payment', status: 'error', description: 'Card declined' }, { title: 'Shipping', icon: faTruck }, { title: 'Review' }]`,
       code: `<Stepper :steps="steps" :current="1" orientation="vertical" />`,
       state: () => ({ steps: [{ title: 'Payment', status: 'error', description: 'Card declined' }, { title: 'Shipping', icon: faTruck }, { title: 'Review' }] }),
     },

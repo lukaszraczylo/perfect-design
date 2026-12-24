@@ -20,7 +20,7 @@ const doc: ComponentDoc = {
   examples: [
     { title: 'All shapes', code: `<CornerPicker />` },
     { title: 'Custom label', description: 'Rename the group for the surrounding settings page.', code: `<CornerPicker label="Corner style" />` },
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('round')", code: `<CornerPicker v-model="chosen" label="Preview corner" />`, state: () => ({ chosen: ref('round') }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref<ThemeCorner>('round')", code: `<CornerPicker v-model="chosen" label="Preview corner" />`, state: () => ({ chosen: ref('round') }) },
     { title: 'Translated', code: `<CornerPicker :labels="{ label: 'Auswahl' }" />` },
   ],
   a11y: [

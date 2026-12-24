@@ -45,6 +45,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Items API',
+      script: "import { faHouse } from '@fortawesome/free-solid-svg-icons'",
       code: `<div @click.prevent>
   <Breadcrumb label="Items breadcrumb" :items="[
     { label: 'Home', href: '/', icon: faHouse },

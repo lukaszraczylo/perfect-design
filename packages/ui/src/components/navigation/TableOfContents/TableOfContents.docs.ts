@@ -8,6 +8,13 @@ const items = [
   { id: 'toc-demo-api', label: 'API', level: 2 },
 ]
 
+const itemsScript = `const items = [
+  { id: 'toc-demo-overview', label: 'Overview', level: 2 },
+  { id: 'toc-demo-install', label: 'Installation', level: 2 },
+  { id: 'toc-demo-usage', label: 'Usage', level: 3 },
+  { id: 'toc-demo-api', label: 'API', level: 2 },
+]`
+
 const doc: ComponentDoc = {
   name: 'TableOfContents',
   group: 'navigation',
@@ -34,6 +41,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
+      script: itemsScript,
       code: `<div class="w-56">
   <h2 id="toc-demo-overview" class="sr-only">Overview</h2>
   <h2 id="toc-demo-install" class="sr-only">Installation</h2>
@@ -45,6 +53,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Variants',
+      script: itemsScript,
       description: 'Gallery of `line`, `rail` and `boxed` with the second entry current.',
       code: `<div class="flex flex-wrap items-start gap-6">
   <TableOfContents v-for="variant in ['line', 'rail', 'boxed']" :key="variant" :items="items" model-value="toc-demo-install" :variant="variant" :title="'Variant ' + variant" class="w-52" />
@@ -53,6 +62,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Sizes',
+      script: itemsScript,
       description: 'Gallery of `sm`, `md` and `lg`.',
       code: `<div class="flex flex-wrap items-start gap-6">
   <TableOfContents v-for="size in ['sm', 'md', 'lg']" :key="size" :items="items" model-value="toc-demo-usage" :size="size" :title="'Size ' + size" class="w-52" />
@@ -61,7 +71,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Controlled active section',
-      script: `const active = ref('toc-demo-install')`,
+      script: `${itemsScript}\nconst active = ref('toc-demo-install')`,
       code: `<div class="space-y-3">
   <TableOfContents v-model="active" :items="items" title="Contents" class="w-56" />
   <p class="text-sm text-muted-foreground">Active: {{ active }}</p>

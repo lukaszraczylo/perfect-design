@@ -48,6 +48,7 @@ const doc: ComponentDoc = {
     {
       title: 'With mobile menu',
       description: 'Below the `md` breakpoint the nav slot is replaced by a menu button that opens the `mobile` slot.',
+      script: "import { faBell } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="h-64 overflow-hidden rounded-lg border" @click.prevent>
   <AppHeader sticky :bordered="false" nav-label="Compact main">
     <template #brand><span class="text-sm font-semibold">Sample app</span></template>

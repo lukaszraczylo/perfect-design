@@ -51,7 +51,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Controlled with icon',
-      script: `const open = ref(true)`,
+      script: `import { faChevronDown } from '@fortawesome/free-solid-svg-icons'
+const open = ref(true)`,
       code: `<Collapsible v-model:open="open" class="w-72 space-y-2">
   <CollapsibleTrigger class="flex w-full items-center justify-between text-sm font-medium">
     Advanced options

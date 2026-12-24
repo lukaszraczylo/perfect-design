@@ -112,7 +112,7 @@ const align = ref('left')`,
     {
       title: 'Vertical with icon-only buttons',
       description: '`orientation="vertical"` runs the bar as a column and moves focus with Up and Down. Icon-only buttons carry `aria-label`.',
-      script: `import { faPlus, faMinus, faRotateRight, faEye } from '@perfect-design/ui'`,
+      script: `import { faPlus, faMinus, faRotateRight, faEye } from '@fortawesome/free-solid-svg-icons'`,
       state: () => ({ faPlus, faMinus, faRotateRight, faEye }),
       code: `<Toolbar aria-label="Canvas controls" orientation="vertical" variant="floating">
   <ToolbarButton aria-label="Zoom in"><Icon :icon="faPlus" /></ToolbarButton>
@@ -180,7 +180,7 @@ const align = ref('left')`,
     {
       title: 'Links, icons and an action menu button',
       description: 'A `ToolbarLink` joins the same focus sequence. Icon buttons need `aria-label`; a button with a visible label and an icon is named by its text.',
-      script: `import { faCopy, faArrowUp, faArrowDown, faEllipsis } from '@perfect-design/ui'`,
+      script: `import { faCopy, faArrowUp, faArrowDown, faEllipsis } from '@fortawesome/free-solid-svg-icons'`,
       state: () => ({ faCopy, faArrowUp, faArrowDown, faEllipsis }),
       code: `<Toolbar aria-label="Row actions" variant="filled" size="sm">
   <ToolbarButton aria-label="Move up"><Icon :icon="faArrowUp" /></ToolbarButton>

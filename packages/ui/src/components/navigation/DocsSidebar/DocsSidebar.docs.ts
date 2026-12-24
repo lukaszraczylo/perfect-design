@@ -6,6 +6,11 @@ const sections = [
   { title: 'Guides', items: [{ label: 'Testing', href: '/guides/testing' }, { label: 'LLM usage', href: '/guides/llm', badge: 'new' }, { label: 'Components', href: '/components' }] },
 ]
 
+const sectionsScript = `const sections = [
+  { title: 'Getting started', items: [{ label: 'Introduction', href: '/guides/getting-started' }, { label: 'Customisation', href: '/guides/customisation' }] },
+  { title: 'Guides', items: [{ label: 'Testing', href: '/guides/testing' }, { label: 'LLM usage', href: '/guides/llm', badge: 'new' }, { label: 'Components', href: '/components' }] },
+]`
+
 const doc: ComponentDoc = {
   name: 'DocsSidebar',
   group: 'navigation',
@@ -27,6 +32,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Basic',
+      script: sectionsScript,
       code: `<div @click.prevent>
   <DocsSidebar :sections="sections" current="/guides/testing" label="Sample guides" class="w-56 max-w-full" />
 </div>`,
@@ -34,6 +40,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Compact and rail',
+      script: sectionsScript,
       description: 'Gallery of the `compact` and `rail` variants.',
       code: `<div class="flex flex-wrap items-start gap-8">
   <DocsSidebar :sections="sections" current="/guides/getting-started" variant="compact" size="sm" label="Compact guides" class="w-48 max-w-full" @navigate="(l, e) => e.preventDefault()" />
@@ -43,9 +50,9 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Driven by state',
-      script: `const current = ref('/guides/getting-started')`,
+      script: `${sectionsScript}\nconst current = ref('/guides/getting-started')`,
       code: `<div class="flex flex-wrap items-start gap-6">
-  <DocsSidebar :sections="sections" :current="current" label="Interactive guides" class="w-56 max-w-full" @navigate="(l, e) => { e.preventDefault(); current = l.href }" />
+  <DocsSidebar :sections="sections" :current="current" label="Interactive guides" class="w-56 max-w-full" @navigate="(l, e) => { e.preventDefault(); current = l.href ?? current }" />
   <p class="text-sm text-muted-foreground">Current: {{ current }}</p>
 </div>`,
       state: () => ({ sections, current: ref('/guides/getting-started') }),
