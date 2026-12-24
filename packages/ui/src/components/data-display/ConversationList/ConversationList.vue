@@ -186,7 +186,8 @@ function onKeydown(event: KeyboardEvent) {
 
 const itemClass = cn('line-clamp-2 min-h-9 min-w-0 flex-1 break-words rounded-md border border-transparent px-2 py-1.5 text-start pointer-coarse:min-h-11', focusRing)
 const actionsClass = 'flex shrink-0 items-center gap-1 pe-1 opacity-0 group-hover/conversation:opacity-100 group-focus-within/conversation:opacity-100 pointer-coarse:opacity-100 forced-colors:opacity-100'
-const hasActions = computed(() => !!slots.actions || props.renamable || props.deletable)
+// A plain function, not computed: slots are not reactive.
+const hasActions = () => !!slots.actions || props.renamable || props.deletable
 </script>
 
 <template>
@@ -217,7 +218,7 @@ const hasActions = computed(() => !!slots.actions || props.renamable || props.de
           >
             <bdi>{{ item.title }}</bdi>
           </button>
-          <div v-if="hasActions" data-slot="conversation-list-actions" :class="actionsClass">
+          <div v-if="hasActions()" data-slot="conversation-list-actions" :class="actionsClass">
             <slot name="actions" :item="item" :selected="item.id === current" :tabindex="item.id === tabId ? 0 : -1" :rename="() => emit('rename', item)" :remove="() => emit('delete', item)">
               <IconButton v-if="renamable" size="xs" :icon="renameIcon" :label="fillTemplate(text.rename, { title: item.title })" :tabindex="item.id === tabId ? 0 : -1" @click="emit('rename', item)" />
               <IconButton v-if="deletable" size="xs" :icon="deleteIcon" :label="fillTemplate(text.delete, { title: item.title })" :tabindex="item.id === tabId ? 0 : -1" @click="emit('delete', item)" />

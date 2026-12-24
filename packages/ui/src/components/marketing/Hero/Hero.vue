@@ -10,7 +10,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import MediaFrame from '../MediaFrame/MediaFrame.vue'
 import { mediaFrameVariantNames, type MediaFrameVariant } from '../MediaFrame/variants'
 import { headingTag, oneOf } from '../shared/pick'
-import { insetFocus, onPrimary } from '../shared/styles'
+import { bandPair, insetFocus, invertedPrimary, onPrimary } from '../shared/styles'
 import {
   heroBackgrounds,
   heroLeftVariants,
@@ -123,16 +123,17 @@ const frameContentClass = computed(() => {
   if (!isCode.value || frame.value === 'none') return undefined
   return kind.value === 'terminal' ? 'bg-foreground p-4 font-mono text-sm text-background' : 'bg-card p-4 font-mono text-sm'
 })
-const hasMedia = computed(() => !!slots.media || !!props.code)
+// Plain functions, not computed: slots are not reactive.
+const hasMedia = () => !!slots.media || !!props.code
 
 const validStats = computed(() =>
   (Array.isArray(props.stats) ? props.stats : []).filter((s) => s && typeof s === 'object' && s.value !== undefined && s.value !== null && !!s.label),
 )
-const showAnnouncement = computed(() => kind.value === 'announcement' && (!!props.announcement || !!slots.announcement))
-const showForm = computed(() => kind.value === 'with-form' && !!slots.form)
-const showStats = computed(() => kind.value === 'with-stats' && (!!slots.stats || validStats.value.length > 0))
-const showLogos = computed(() => kind.value === 'with-logos' && !!slots.logos)
-const showBento = computed(() => kind.value === 'bento' && !!slots.bento)
+const showAnnouncement = () => kind.value === 'announcement' && (!!props.announcement || !!slots.announcement)
+const showForm = () => kind.value === 'with-form' && !!slots.form
+const showStats = () => kind.value === 'with-stats' && (!!slots.stats || validStats.value.length > 0)
+const showLogos = () => kind.value === 'with-logos' && !!slots.logos
+const showBento = () => kind.value === 'bento' && !!slots.bento
 
 const rootClass = computed(() =>
   cn(
@@ -168,7 +169,7 @@ const mediaClass = computed(() =>
 </script>
 
 <template>
-  <Primitive data-slot="hero" :as="as" :data-variant="kind" :data-size="size" :class="rootClass">
+  <Primitive data-slot="hero" :as="as" :data-variant="kind" :data-size="size" :class="rootClass" :style="inverted ? bandPair : undefined">
     <slot name="decoration">
       <svg
         v-if="pattern"
@@ -197,7 +198,7 @@ const mediaClass = computed(() =>
       <div data-slot="hero-content" :class="contentClass">
         <component
           :is="safeHref(announcementHref) ? 'a' : 'div'"
-          v-if="showAnnouncement"
+          v-if="showAnnouncement()"
           data-slot="hero-announcement"
           :href="safeHref(announcementHref)"
           :class="
@@ -221,15 +222,15 @@ const mediaClass = computed(() =>
         <p v-if="subtitle || $slots.subtitle" data-slot="hero-subtitle" :class="subtitleClass">
           <slot name="subtitle">{{ subtitle }}</slot>
         </p>
-        <div v-if="showForm" data-slot="hero-form" class="mt-2 w-full max-w-md">
+        <div v-if="showForm()" data-slot="hero-form" class="mt-2 w-full max-w-md" :style="inverted ? invertedPrimary : undefined">
           <slot name="form" />
         </div>
-        <div v-if="$slots.actions" data-slot="hero-actions" :class="cn('mt-2 flex flex-wrap gap-3', !isLeft && 'justify-center')">
+        <div v-if="$slots.actions" data-slot="hero-actions" :class="cn('mt-2 flex flex-wrap gap-3', !isLeft && 'justify-center')" :style="inverted ? invertedPrimary : undefined">
           <slot name="actions" />
         </div>
         <slot />
       </div>
-      <div v-if="hasMedia" data-slot="hero-media" :class="mediaClass">
+      <div v-if="hasMedia()" data-slot="hero-media" :class="mediaClass">
         <MediaFrame v-if="frame !== 'none'" :variant="frame" :title="mediaTitle" :content-class="frameContentClass">
           <slot name="media">
             <pre data-slot="hero-code" tabindex="0" role="region" :aria-label="codeName" :class="codeClass"><code>{{ code }}</code></pre>
@@ -239,7 +240,7 @@ const mediaClass = computed(() =>
           <pre data-slot="hero-code" tabindex="0" role="region" :aria-label="codeName" :class="codeClass"><code>{{ code }}</code></pre>
         </slot>
       </div>
-      <div v-if="showStats" data-slot="hero-stats" class="w-full">
+      <div v-if="showStats()" data-slot="hero-stats" class="w-full">
         <slot name="stats">
           <dl class="flex flex-wrap items-start justify-center gap-x-12 gap-y-6">
             <div v-for="(s, i) in validStats" :key="i" data-slot="hero-stat" class="flex flex-col-reverse items-center gap-1">
@@ -249,7 +250,7 @@ const mediaClass = computed(() =>
           </dl>
         </slot>
       </div>
-      <div v-if="showLogos" data-slot="hero-logos" class="flex w-full flex-col items-center gap-4">
+      <div v-if="showLogos()" data-slot="hero-logos" class="flex w-full flex-col items-center gap-4">
         <p v-if="logosLabel" data-slot="hero-logos-label" :class="cn('text-sm', inverted ? 'text-current' : 'text-muted-foreground')">
           {{ logosLabel }}
         </p>
@@ -257,7 +258,7 @@ const mediaClass = computed(() =>
           <slot name="logos" />
         </div>
       </div>
-      <div v-if="showBento" data-slot="hero-bento" class="mx-auto grid w-full max-w-6xl gap-4 text-start sm:grid-cols-2 lg:grid-cols-3">
+      <div v-if="showBento()" data-slot="hero-bento" class="mx-auto grid w-full max-w-6xl gap-4 text-start sm:grid-cols-2 lg:grid-cols-3">
         <slot name="bento" />
       </div>
     </div>
