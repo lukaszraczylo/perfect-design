@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
 import { faList } from '@fortawesome/free-solid-svg-icons'
 import SegmentedControl from './SegmentedControl.vue'
+import { forcedChecked } from '../Field/field-styles'
 import { SegmentedControl as Exported, segmentedControlItemVariants, segmentedControlVariants } from './index'
 import { normalizeSegmentedOrientation, normalizeSegmentedSize, normalizeSegmentedTone, normalizeSegmentedVariant } from './variants'
 import { settle, useStrictHarness } from '../testing'
@@ -51,8 +52,8 @@ describe('SegmentedControl variations', () => {
     it('pins the exact default class strings of the root and the segments', () => {
       expect(segmentedControlVariants()).toBe('max-w-full flex-wrap items-center gap-1 rounded-lg border border-transparent bg-muted p-1 text-muted-foreground forced-colors:aria-invalid:border-dashed inline-flex')
       expect(segmentedControlVariants({ fullWidth: true })).toBe('max-w-full flex-wrap items-center gap-1 rounded-lg border border-transparent bg-muted p-1 text-muted-foreground forced-colors:aria-invalid:border-dashed flex w-full')
-      expect(segmentedControlItemVariants()).toBe('inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none transition-[color,box-shadow,background-color] motion-reduce:transition-none pointer-coarse:min-h-9 hover:text-foreground data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] disabled:pointer-events-none disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 h-7 px-3 text-sm')
-      expect(segmentedControlItemVariants({ fullWidth: true, size: 'lg' })).toBe('inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none transition-[color,box-shadow,background-color] motion-reduce:transition-none pointer-coarse:min-h-9 hover:text-foreground data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] disabled:pointer-events-none disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 h-9 px-4 text-base flex-1')
+      expect(segmentedControlItemVariants()).toBe(`inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none transition-[color,box-shadow,background-color] motion-reduce:transition-none pointer-coarse:min-h-9 hover:text-foreground data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm ${forcedChecked} disabled:pointer-events-none disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 h-7 px-3 text-sm`)
+      expect(segmentedControlItemVariants({ fullWidth: true, size: 'lg' })).toBe(`inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none transition-[color,box-shadow,background-color] motion-reduce:transition-none pointer-coarse:min-h-9 hover:text-foreground data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm ${forcedChecked} disabled:pointer-events-none disabled:opacity-50 outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 h-9 px-4 text-base flex-1`)
     })
 
     it('renders the pill look with horizontal orientation', () => {
