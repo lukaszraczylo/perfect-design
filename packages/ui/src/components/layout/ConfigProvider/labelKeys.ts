@@ -103,6 +103,6 @@ export const CONFIG_LABEL_KEYS = {
   tree: ['loading'],
   treeSelect: ['placeholder', 'search', 'empty', 'clearSelection', 'more', 'options', 'loading', 'required', 'results*'],
   trendBadge: ['noData', 'noChange', 'increase', 'decrease', 'increaseOf', 'decreaseOf'],
-  usageEstimator: ['included', 'graduated'],
+  usageEstimator: ['included', 'graduated', 'baseFee'],
   virtualList: ['empty'],
 } as const

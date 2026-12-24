@@ -29,15 +29,19 @@ export interface UsageEstimatorLabels {
   included: string
   /** Rate hint of a dimension with `tiers`. */
   graduated: string
+  /** Name of the `baseFee` row. */
+  baseFee: string
 }
 
-const DEFAULT_LABELS: UsageEstimatorLabels = { included: '{count} included', graduated: 'Graduated rates' }
+const DEFAULT_LABELS: UsageEstimatorLabels = { included: '{count} included', graduated: 'Graduated rates', baseFee: 'Base fee' }
 
 export interface UsageEstimatorProps {
   /** Metered dimensions, one row each. Every `id` and `label` is required and unique. */
   dimensions: UsageDimension[]
   /** Quantity per dimension id. Omit for uncontrolled use. A missing id counts as the dimension's `min` (or 0). */
   modelValue?: Record<string, number>
+  /** Fixed amount added to the total, in major units. Shown as its own row with the breakdown. */
+  baseFee?: number
   /** Initial quantities when uncontrolled. */
   defaultValue?: Record<string, number>
   /** ISO 4217 currency code. */
@@ -68,6 +72,7 @@ const ANNOUNCE_DELAY_MS = 600
 
 const props = withDefaults(defineProps<UsageEstimatorProps>(), {
   modelValue: undefined,
+  baseFee: 0,
   defaultValue: undefined,
   currency: undefined,
   locale: undefined,
@@ -103,7 +108,7 @@ const showSlider = computed(() => input.value !== 'number')
 const showNumber = computed(() => input.value !== 'slider')
 
 const quantity = (d: UsageDimension) => clampQuantity(d, model.value.value[d.id] ?? lowerBound(d))
-const total = computed(() => estimateTotal(dimensions.value, model.value.value))
+const total = computed(() => estimateTotal(dimensions.value, model.value.value, props.baseFee))
 
 function setQuantity(d: UsageDimension, next: unknown) {
   const n = clampQuantity(d, next)
@@ -210,6 +215,10 @@ const totalClasses = computed(() => usageEstimatorTotalVariants({ size: size.val
       </li>
     </ul>
     </FieldIsolate>
+    <div v-if="showBreakdown && baseFee > 0 && Number.isFinite(baseFee)" data-slot="usage-estimator-base" class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <span class="font-medium">{{ label('baseFee') }}</span>
+      <Price :amount="baseFee" :currency="currency" :locale="locale" size="sm" />
+    </div>
     <template v-if="name">
       <input v-for="(d, i) in dimensions" :key="`${i}-${d.id}`" type="hidden" data-slot="usage-estimator-input" :name="`${name}[${d.id}]`" :value="quantity(d)" :disabled="control.disabled.value || undefined" />
     </template>

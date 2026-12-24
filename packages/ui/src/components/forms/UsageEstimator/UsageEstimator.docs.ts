@@ -37,6 +37,7 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name. Each quantity is posted as `name[dimensionId]`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Spacing, text size and control size. Unknown values fall back to `md`.' },
     { name: 'variant', type: "'card' | 'plain'", default: "'card'", description: '`card` is a bordered panel; `plain` has no surface. Unknown values fall back to `card`.' },
+    { name: 'baseFee', type: 'number', default: '0', description: 'Fixed amount added to the total, in major units. Shown as its own row when `showBreakdown` is on. Label: `usageEstimator.baseFee`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element; wins over internal classes.' },
   ],
   slots: [{ name: 'note', description: 'Rich disclaimer under the total. Overrides the `note` prop.' }],
@@ -91,6 +92,10 @@ const doc: ComponentDoc = {
       code: `<UsageEstimator locale="de-DE" currency="EUR" period="/Monat" total-label="Geschätzter Gesamtbetrag" note="Beispielpreise. Nur eine Schätzung." :dimensions="dimensions" :default-value="{ requests: 50000, storage: 120, seats: 4 }" class="max-w-xl" />`,
       state: () => ({ dimensions }),
     },
+    {
+      title: 'With a base fee',
+      code: `<UsageEstimator :base-fee="20" note="Sample rates. Estimate only." :dimensions="[{ id: 'seats', label: 'Sample seats', unit: 'seats', unitSingular: 'seat', rate: 5, min: 1, max: 20 }]" />`,
+    },
   ],
   a11y: [
     'Every slider thumb and number field is named from the dimension `label` and `unit` ("Sample requests, requests"). The visible label is contained in that name.',
@@ -105,6 +110,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a dimension `rate` (or a tier `rate`) is not a finite number of at least 0.',
   ],
   llmNotes: [
+    'A fixed monthly charge goes in `base-fee`, not in a fake dimension.',
     'Set `name` to post quantities with a native form and `disabled` while a plan change saves.',
     'Use UsageEstimator for usage-based pricing; use PlanPicker to choose a plan and RateCard or TieredPricing to list the rates.',
     'Give every dimension a unique `id`, a `label`, a `unit`, a `rate` and a `max`; set `step` so the slider moves in useful jumps.',

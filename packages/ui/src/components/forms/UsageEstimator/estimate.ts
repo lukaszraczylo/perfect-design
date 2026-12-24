@@ -72,10 +72,10 @@ export function lineCost(dimension: UsageDimension, quantity: unknown): number {
   return cost + ((billable - from) / per) * lastRate
 }
 
-/** Sum of every dimension's `lineCost`. Missing values count as the dimension's `min` (or 0). */
-export function estimateTotal(dimensions: UsageDimension[], values: Record<string, number> | undefined): number {
+/** `baseFee` plus every dimension's `lineCost`. Missing values count as the dimension's `min` (or 0). */
+export function estimateTotal(dimensions: UsageDimension[], values: Record<string, number> | undefined, baseFee = 0): number {
   if (!Array.isArray(dimensions)) return 0
-  let total = 0
+  let total = nonNegative(baseFee)
   for (const d of dimensions) {
     if (!d || typeof d !== 'object') continue
     total += lineCost(d, values?.[d.id] ?? lowerBound(d))
