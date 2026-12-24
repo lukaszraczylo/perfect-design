@@ -79,7 +79,7 @@ const doc: ComponentDoc = {
   description:
     'Use `FlowCanvas` when people build or edit a graph: a workflow, a pipeline, a routing table. For a picture of a graph nobody edits, use `MermaidDiagram` or `NetworkGraph`. Bind `v-model:nodes` (`{ id, label?, x, y, width?, height?, shape?, tone?, ports? }`) and `v-model:edges` (`{ id, from, to, label?, fromPort?, toPort?, style? }`); without a binding the canvas keeps its own copy.\n\n' +
     '**Interaction.** Drag the background to pan (touch: one finger; two fingers pinch). Zoom with Ctrl or Command plus the wheel, the toolbar or the keys. Drag a node to move it (`grid` snaps). Drag from a port to another node to connect, or click a port and then a node. Shift plus drag, or the "Select area" toggle, draws a selection box. Every one of these has a keyboard path, see the accessibility notes. Undo and redo keep up to `historyLimit` steps.\n\n' +
-    '**Exposed methods** (template ref): `autoLayout()` arranges the nodes with the layered layout of `MermaidDiagram` in `direction`, `fit()`, `zoomIn()`, `zoomOut()`, `zoomTo(n)`, `undo()`, `redo()`, `deleteSelected()`, `selectAll()`, `clearSelection()`, `getViewport()` and `setViewport()`. They also work when `readonly` (the caller asked for them); `readonly` blocks the user only.\n\n' +
+    '**Exposed methods** (template ref): `autoLayout()` arranges the nodes with the layered layout of `MermaidDiagram` in `direction`, `fit()`, `zoomIn()`, `zoomOut()`, `zoomTo(n)`, `undo()`, `redo()`, `deleteSelected()`, `selectAll()`, `clearSelection()`, `clearHistory()` (forget undo and redo steps), `getViewport()` and `setViewport()`. They also work when `readonly` (the caller asked for them); `readonly` blocks the user only.\n\n' +
     '**Limits.** No nested groups. Custom nodes go through the `node` slot, which draws SVG in the node\'s own coordinates (no HTML inside the canvas). Undo works on the data this component changed; edits you make elsewhere are not tracked. With more than 120 nodes only the nodes and connections near the visible area are drawn (300 nodes stay interactive). The canvas keeps left to right coordinates in right to left pages; the toolbar and labels follow the page direction. The canvas captures touch gestures, so scroll the page from outside it.',
   status: 'beta',
   props: [
@@ -182,7 +182,10 @@ const nodes = ref(shapes.map((shape, i) => ({ id: shape, label: shape, shape, to
 const nodes = ref(['Booking', 'Check', 'Driver', 'Split', 'Depart'].map((label, i) => ({ id: 'n' + i, label, x: 20, y: 20 })))
 const edges = ref([['n0', 'n1'], ['n1', 'n2'], ['n1', 'n3'], ['n3', 'n2'], ['n2', 'n4']].map(([from, to], i) => ({ id: 'e' + i, from, to })))`,
       code: `<div class="flex flex-col gap-2">
-  <div><Button size="sm" variant="outline" @click="canvas.autoLayout()">Arrange from the page</Button></div>
+  <div class="flex flex-wrap gap-2">
+    <Button size="sm" variant="outline" @click="canvas.autoLayout()">Arrange from the page</Button>
+    <Button size="sm" variant="outline" @click="canvas.clearHistory()">Forget undo steps</Button>
+  </div>
   <FlowCanvas ref="canvas" v-model:nodes="nodes" v-model:edges="edges" label="Sample nodes to arrange" direction="TB" size="sm" :auto-fit="false" />
 </div>`,
       state: () => ({
@@ -274,6 +277,7 @@ const edges = ref([])`,
     'Pick `edge-style="orthogonal"` for flowcharts, `curved` for graphs, `straight` for dense maps. Pick `direction` for auto layout, not for display.',
     'Keep `ports` omitted unless the data has named inputs and outputs; then give each port an `id` and reference it with `fromPort` and `toPort`.',
     'For a static picture of a graph use `MermaidDiagram` or `NetworkGraph`; do not use FlowCanvas for charts.',
+    'Undo and redo revert only what the canvas changed, so nodes and edges you add meanwhile stay; call `clearHistory()` on a template ref after you load or save a document.',
     'Give the canvas room: it needs a width, and `size` sets its height. Do not wrap it in another scroll container.',
   ],
   related: ['MermaidDiagram', 'NetworkGraph', 'Tree', 'Sankey'],

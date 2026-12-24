@@ -15,7 +15,7 @@ import {
   nodeRect, normalizeEdges, normalizeNodes, normRect, outlinePath, pick, portPoints, readingOrder, rectsIntersect, routeFlowEdge, routeLoop, snap, visibleRect, zoomAt, zoomLimits,
   type Arrow, type NormEdge, type NormNode, type PortPoint,
 } from './flowGeometry'
-import { cloneSnapshot, createHistory, historyLimit } from './flowHistory'
+import { applyStep, cloneSnapshot, createHistory, historyLimit, type FlowStep } from './flowHistory'
 import type {
   FlowCanvasProps, FlowChangeEvent, FlowChangeReason, FlowConnectEvent, FlowDisconnectEvent, FlowEdge, FlowNode, FlowNodeMoveEvent, FlowNodeSlotProps, FlowSelection,
   FlowToolbarSlotProps, FlowViewport,
@@ -236,7 +236,8 @@ const canUndo = computed(() => !locked.value && (rev.value, history.undoSize > 0
 const canRedo = computed(() => !locked.value && (rev.value, history.redoSize > 0))
 
 function commit(reason: FlowChangeReason, label: string, next: { nodes?: FlowNode[]; edges?: FlowEdge[] }, key?: string) {
-  history.record(cloneSnapshot(nodes.value, edges.value), label, Date.now(), key)
+  const after = cloneSnapshot(next.nodes ?? nodes.value, next.edges ?? edges.value)
+  history.record(cloneSnapshot(nodes.value, edges.value), label, Date.now(), key, after)
   rev.value++
   if (next.nodes) nodes.value = next.nodes
   if (next.edges) edges.value = next.edges
@@ -730,12 +731,13 @@ function deleteSelected() {
   viewportEl.value?.focus({ preventScroll: true })
 }
 
-function applySnapshot(entry: { state: { nodes: FlowNode[]; edges: FlowEdge[] }; label: string } | null, reason: 'undo' | 'redo') {
+function applySnapshot(entry: FlowStep | null, reason: 'undo' | 'redo') {
   if (!entry) return announce(reason === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.')
   rev.value++
-  nodes.value = entry.state.nodes
-  edges.value = entry.state.edges
-  emit('change', { reason, nodes: entry.state.nodes, edges: entry.state.edges })
+  const state = entry.from ? applyStep(cloneSnapshot(nodes.value, edges.value), entry.from, entry.state) : entry.state
+  nodes.value = state.nodes
+  edges.value = state.edges
+  emit('change', { reason, nodes: state.nodes, edges: state.edges })
   announce(`${reason === 'undo' ? 'Undid' : 'Redid'}: ${entry.label}.`)
 }
 function undo() {
@@ -743,6 +745,10 @@ function undo() {
 }
 function redo() {
   if (!locked.value) applySnapshot(history.redo(cloneSnapshot(nodes.value, edges.value)), 'redo')
+}
+function clearHistory() {
+  history.clear()
+  rev.value++
 }
 
 /* ------------------------------------------------------------------ connecting */
@@ -1021,6 +1027,8 @@ defineExpose({
   autoLayout,
   undo,
   redo,
+  /** Forget every undo and redo step, for example after loading or saving a document. */
+  clearHistory,
   deleteSelected,
   selectAll,
   clearSelection,
