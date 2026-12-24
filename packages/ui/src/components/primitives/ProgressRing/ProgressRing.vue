@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, useAttrs } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireOneOf } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   PROGRESS_RING_SHAPES,
   PROGRESS_RING_SIZES,
@@ -49,6 +50,7 @@ const props = withDefaults(defineProps<ProgressRingProps>(), {
 })
 
 const attrs = useAttrs()
+const text = useConfigLabels('progressRing', { label: 'Progress' })
 onMounted(async () => {
   await nextTick()
   requireOneOf(
@@ -104,7 +106,7 @@ const arcClasses = computed(() =>
   <div
     data-slot="progress-ring"
     role="meter"
-    :aria-label="label || (attrs['aria-labelledby'] || attrs['aria-label'] ? undefined : 'Progress')"
+    :aria-label="label || (attrs['aria-labelledby'] || attrs['aria-label'] ? undefined : text.label)"
     :aria-valuenow="safeValue"
     aria-valuemin="0"
     :aria-valuemax="safeMax"

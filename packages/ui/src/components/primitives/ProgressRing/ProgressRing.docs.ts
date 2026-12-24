@@ -9,7 +9,7 @@ const doc: ComponentDoc = {
     'Use `ProgressRing` for scores, quotas and completion where a compact circular readout fits (dashboards, cards). It is pure and stateless: the arc animates with a CSS transition when `value` changes (disabled for reduced motion). Values are sanitised: NaN and negatives become 0, values above `max` become `max`, an invalid `max` falls back to 100. For linear bars use `Progress`.\n\nVariations:\n\n- `size`: a number of px (default 64) or a preset: `xs` 40, `sm` 48, `md` 64, `lg` 96, `xl` 128. A preset also sets a matching thickness (4, 5, 6, 8, 10px) unless you pass `strokeWidth`.\n- `variant`: `default` draws the muted track under the arc; `bare` draws the arc alone, for rings on tinted or busy surfaces.\n- `shape`: the line cap of the arc, `round` (default) or `butt` (flat ends, so the arc length is exact).\n- `tone`: colour of the arc.',
   status: 'stable',
   props: [
-    { name: 'label', type: 'string', description: 'Accessible name of the ring. Required: `label`, `aria-label` or `aria-labelledby` must say what is measured.' },
+    { name: 'label', type: 'string', description: 'Accessible name of the ring. Required: `label`, `aria-label` or `aria-labelledby` must say what is measured. The fallback name is the `ConfigProvider` key `progressRing.label`.' },
     { name: 'valueText', type: 'string', description: 'Text for `aria-valuetext`, e.g. `42 of 100 GB`. Defaults to the rounded percent.' },
     { name: 'value', type: 'number', default: '0', description: 'Current value, clamped to 0..max.' },
     { name: 'max', type: 'number', default: '100', description: 'Upper bound. Non-finite or <= 0 falls back to 100.' },
@@ -75,6 +75,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a ProgressRing has none of `label`, `aria-label` and `aria-labelledby`.',
   ],
   llmNotes: [
+    'The fallback name is translatable (`progressRing.label`), but still pass a `label`.',
     'Always pass `label` describing the metric.',
     'Use `size` (px or a preset such as `lg`) and `strokeWidth` props for dimensions, not CSS width/height.',
     'Put custom centre content in the `label` slot; it receives { value, percent }.',

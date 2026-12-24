@@ -15,7 +15,7 @@ const doc: ComponentDoc = {
     { name: 'max', type: 'number', default: '100', description: 'Upper bound. Non-finite or <= 0 falls back to 100.' },
     { name: 'tone', type: "'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info'", default: "'primary'", description: 'Colour of the filled bar. Unknown values fall back to primary.' },
     { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: 'Track height: 2px, 4px, 8px, 12px, 20px. Unknown values fall back to md.' },
-    { name: 'label', type: 'string', description: 'Accessible name (aria-label). Required unless `aria-label` or `aria-labelledby` is set. Also rendered as visible text when `valuePosition="top"`.' },
+    { name: 'label', type: 'string', description: 'Accessible name (aria-label). Required unless `aria-label` or `aria-labelledby` is set. Also rendered as visible text when `valuePosition="top"`. The fallback name is the `ConfigProvider` key `progress.label`.' },
     { name: 'showValue', type: 'boolean', default: 'false', description: 'Show the rounded percentage as text (determinate only). Placement set by `valuePosition`.' },
     { name: 'valuePosition', type: "'end' | 'inside' | 'top'", default: "'end'", description: 'end = beside the bar; inside = in the filled bar (use size lg/xl; segmented bars fall back to end); top = header row above the bar with label + percentage.' },
     { name: 'variant', type: "'slide' | 'sweep'", default: "'slide'", description: 'Indeterminate look: slide = the bar travels across the track; sweep = the bar grows, travels and shrinks. Static half-opacity full bar under prefers-reduced-motion. No effect when determinate or segmented. Unknown values fall back to slide.' },
@@ -128,6 +128,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a Progress has none of `label`, `aria-label` and `aria-labelledby`.',
   ],
   llmNotes: [
+    'The fallback name is translatable (`progress.label`), but still pass a `label` that says what is progressing.',
     'Omit modelValue (or pass null) for unknown duration; never fake a percentage.',
     'Always set `label` when more than one progress bar is on the page.',
     'Control width with the parent (e.g. `max-w-72`); the bar fills its container by default.',

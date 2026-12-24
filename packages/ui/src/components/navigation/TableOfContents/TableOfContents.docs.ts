@@ -19,7 +19,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'items', type: 'TocItem[]', required: true, description: 'Entries `{ id, label, level? }`. Items with a missing id or non-string label are skipped.' },
     { name: 'modelValue', type: 'string', description: 'Active section id (v-model). Tracked internally when omitted.' },
-    { name: 'title', type: 'string', default: "'On this page'", description: 'Heading above the list; empty string hides it.' },
+    { name: 'title', type: 'string', default: "'On this page'", description: 'Heading above the list; empty string hides it. `ConfigProvider` keys `tableOfContents.title` and, with an empty title, `tableOfContents.label` (the landmark name).' },
     { name: 'offset', type: 'number', default: '80', description: 'Pixels at the top of the viewport reserved for a sticky header.' },
     { name: 'variant', type: "'line' | 'rail' | 'boxed'", default: "'line'", description: '`line`: a thin rule with a marker on the current entry. `rail`: a thicker rule. `boxed`: a bordered card where the current entry is filled. Unknown values fall back to `line`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size of the title and entries. Unknown values fall back to `md`.' },
@@ -92,7 +92,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `items` is empty or not an array.',
     'Throws a ContractError when an item has a blank `id` or `label`, or two items share an `id`. Whether an id exists in the page is not checked, because routes render later.',
   ],
-  llmNotes: ['Every `id` must exist on an element in the page, otherwise that entry is not tracked.', 'Render it once the heading list is known: empty `items` throws.', 'Set `offset` to your sticky header height.', 'Pass `target` when the headings scroll inside a container, not the window.', 'Make it sticky with a class (`sticky top-20`), not inside the component.'],
+  llmNotes: ['A click or Enter scrolls to the section and moves focus into it.', 'Every `id` must exist on an element in the page, otherwise that entry is not tracked.', 'Render it once the heading list is known: empty `items` throws.', 'Set `offset` to your sticky header height.', 'Pass `target` when the headings scroll inside a container, not the window.', 'Make it sticky with a class (`sticky top-20`), not inside the component.'],
   replaces: ['hand-rolled TableOfContents markup in app code'],
 }
 export default doc

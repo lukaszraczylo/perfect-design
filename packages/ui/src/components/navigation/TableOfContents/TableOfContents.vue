@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { hasModifier } from '../../../lib/direction'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { duplicates, resolveElement } from '../contract'
 import {
   TOC_SIZES,
@@ -28,7 +29,7 @@ export interface TableOfContentsProps extends BaseProps {
   items: TocItem[]
   /** Active section id (v-model). Tracked automatically when omitted. */
   modelValue?: string
-  /** Heading shown above the list; empty string hides it. */
+  /** Heading shown above the list, "On this page" by default; empty string hides it. */
   title?: string
   /** Pixels reserved at the top of the viewport (sticky header height) when deciding which section is active. */
   offset?: number
@@ -42,8 +43,11 @@ export interface TableOfContentsProps extends BaseProps {
   target?: string | HTMLElement | null
 }
 
-const props = withDefaults(defineProps<TableOfContentsProps>(), { modelValue: undefined, title: 'On this page', offset: 80, smooth: true, variant: 'line', size: 'md' })
+const props = withDefaults(defineProps<TableOfContentsProps>(), { modelValue: undefined, title: undefined, offset: 80, smooth: true, variant: 'line', size: 'md' })
 const emit = defineEmits<{ 'update:modelValue': [id: string]; select: [id: string] }>()
+
+const text = useConfigLabels('tableOfContents', { title: 'On this page', label: 'Table of contents' })
+const heading = computed(() => props.title ?? text.value.title)
 
 const list = computed(() =>
   (Array.isArray(props.items) ? props.items : []).filter((i) => i && typeof i.id === 'string' && i.id !== '' && typeof i.label === 'string'),
@@ -154,6 +158,9 @@ function onClick(e: MouseEvent, item: TocItem) {
   if (el) {
     e.preventDefault()
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Focus moves with the view, so the next Tab continues inside the section.
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
+    el.focus({ preventScroll: true })
     el.scrollIntoView({ behavior: props.smooth && !reduce ? 'smooth' : 'auto', block: 'start' })
     try {
       // Under hash routing the hash is the route.
@@ -168,8 +175,8 @@ function onClick(e: MouseEvent, item: TocItem) {
 </script>
 
 <template>
-  <nav data-slot="table-of-contents" :aria-label="title || 'Table of contents'" :data-variant="variant" :data-size="size" :class="cn(tocVariants({ variant, size }), props.class)">
-    <p v-if="title" data-slot="table-of-contents-title" :class="cn(tocTitleVariants({ size }))">{{ title }}</p>
+  <nav data-slot="table-of-contents" :aria-label="heading || text.label" :data-variant="variant" :data-size="size" :class="cn(tocVariants({ variant, size }), props.class)">
+    <p v-if="heading" data-slot="table-of-contents-title" :class="cn(tocTitleVariants({ size }))">{{ heading }}</p>
     <ul :class="cn(tocListVariants({ variant }))">
       <li v-for="item in list" :key="item.id" data-slot="table-of-contents-item">
         <a

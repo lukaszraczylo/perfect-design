@@ -15,6 +15,7 @@ const doc: ComponentDoc = {
       props: [
         { name: 'placement', type: "'top-end' | 'top-start' | 'bottom-end' | 'bottom-start'", default: "'top-end'", description: 'Corner of the target the badge is centred on. Unknown values fall back to top-end.' },
         { name: 'as', type: 'string | Component', default: "'span'", description: 'Element to render.' },
+        { name: 'describe', type: 'boolean', default: 'false', description: 'On the anchor: point the anchored control at the badge with `aria-describedby`, so a screen reader reads the count with the control.' },
         { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
       ],
     },
@@ -43,6 +44,14 @@ const doc: ComponentDoc = {
   <span class="text-sm">Inbox</span>
   <CountBadge :count="3" label="3 unread messages" />
 </div>`,
+    },
+    {
+      title: 'Count read with the button',
+      description: '`describe` ties the badge to the button, so the count is part of its description.',
+      code: `<CountBadgeAnchor describe>
+  <Button variant="outline">Inbox</Button>
+  <template #badge><CountBadge :count="3" label="3 unread messages" /></template>
+</CountBadgeAnchor>`,
     },
     {
       title: 'Overflow and zero',
@@ -155,6 +164,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a rendered badge (a count above 0, `show-zero`, or a dot) has no non-empty `label`.',
   ],
   llmNotes: [
+    'Set `describe` on `CountBadgeAnchor` when the anchored button name does not already contain the count.',
     'Always pass `label` with the full phrase a screen reader should hear ("3 unread messages"), not just the number; keep it in sync with `count`.',
     'Do not guard with `v-if="count > 0"`: `CountBadge` already renders nothing at 0 unless `show-zero` is set.',
     'Use `max` for a cap (`99+`); do not format the number yourself.',

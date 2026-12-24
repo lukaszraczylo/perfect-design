@@ -11,7 +11,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'status', type: 'string | null', description: 'Raw status value. null/undefined/empty renders "Unknown" in the neutral tone.' },
     { name: 'tones', type: "Record<string, 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info'>", description: 'Overrides of the built-in map. Keys are normalised like the status; invalid tones are ignored.' },
-    { name: 'label', type: 'string', description: 'Text to show. Defaults to the humanised status (`in_progress` -> `In progress`).' },
+    { name: 'label', type: 'string', description: 'Text to show. Defaults to the humanised status (`in_progress` -> `In progress`). An empty or unknown status reads the `ConfigProvider` key `statusBadge.unknown`.' },
     { name: 'variant', type: "'soft' | 'outline' | 'solid' | 'plain' | 'tinted'", default: "'soft'", description: 'Look. soft = the original tinted/filled badges (danger filled); outline = border and tone text; solid = tone fill; plain = text and dot only; tinted = every tone tinted, danger included. Unknown values fall back to soft.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Badge text and padding size; the dot follows (4px, 6px, 8px). Unknown values fall back to md.' },
     { name: 'shape', type: "'pill' | 'rounded' | 'square'", default: "'rounded'", description: 'Corner radius: rounded-full, rounded-md or none. Unknown values fall back to rounded.' },
@@ -85,6 +85,7 @@ const doc: ComponentDoc = {
   ],
   related: ['Badge', 'StatusDot', 'Progress'],
   llmNotes: [
+    'Translate the empty-status text with the `ConfigProvider` key `statusBadge.unknown`; other statuses come from your data, so pass `label`.',
     'Pass the raw backend status to `status`; do not pre-map to variants.',
     'Add app-specific statuses via `tones`, not new components.',
     'Use `statusTone(status)` when you need the tone outside the badge (row colour, icon).',

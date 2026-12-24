@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { SPINNER_VARIANTS, type SpinnerVariant } from './variants'
 
 export interface SpinnerProps extends BaseProps {
-  /** Accessible label announced to screen readers. */
+  /** Accessible label announced to screen readers, "Loading" by default. */
   label?: string
   /** Purely visual (aria-hidden, no role). Use when the surrounding element already announces the busy state. */
   decorative?: boolean
@@ -14,8 +15,9 @@ export interface SpinnerProps extends BaseProps {
   variant?: SpinnerVariant
 }
 
-const props = withDefaults(defineProps<SpinnerProps>(), { label: 'Loading', size: 'md', variant: 'ring' })
+const props = withDefaults(defineProps<SpinnerProps>(), { label: undefined, size: 'md', variant: 'ring' })
 
+const text = useConfigLabels('spinner', { label: 'Loading' })
 const SIZES = { xs: 'size-3', sm: 'size-4', md: 'size-5', lg: 'size-6', xl: 'size-8' } as const
 const variant = computed<SpinnerVariant>(() => (SPINNER_VARIANTS.includes(props.variant) ? props.variant : 'ring'))
 // Tailwind only emits literal class strings, so each staggered delay is spelled out.
@@ -40,7 +42,7 @@ const classes = computed(() =>
     data-slot="spinner"
     :data-variant="variant === 'ring' ? undefined : variant"
     :role="decorative ? undefined : 'progressbar'"
-    :aria-label="decorative ? undefined : label"
+    :aria-label="decorative ? undefined : (label ?? text.label)"
     :aria-hidden="decorative ? 'true' : undefined"
     focusable="false"
     :class="classes"

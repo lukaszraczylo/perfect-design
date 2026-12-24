@@ -18,8 +18,8 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'numbered' | 'dots' | 'bar'", default: "'numbered'", description: '`numbered`: circles with the step number. `dots`: smaller circles with no numbers (a check marks complete and a cross marks error; `icon` is ignored). `bar`: one progress segment per step with a check or cross before the title. Unknown values fall back to `numbered`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Marker, title text and connector size. Unknown values fall back to `md`.' },
     { name: 'clickable', type: 'boolean', default: 'false', description: 'Render steps as buttons that emit update:current.' },
-    { name: 'label', type: 'string', default: "'Progress'", description: 'aria-label of the list.' },
-    { name: 'labels', type: 'Partial<Record<StepStatus, string>> & { optional?: string }', description: 'Screen-reader/status text overrides for i18n.' },
+    { name: 'label', type: 'string', default: "'Progress'", description: 'aria-label of the list. `ConfigProvider` key `stepper.label`.' },
+    { name: 'labels', type: 'Partial<Record<StepStatus, string>> & { optional?: string; label?: string }', description: 'Screen-reader/status text overrides for i18n. `ConfigProvider` keys `stepper.complete`, `.current`, `.upcoming`, `.error`, `.optional` and `.label`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge.' },
   ],
   slots: [{ name: 'step', description: 'Replaces the title/description block of each step.', props: '{ step: StepperStep, index: number, status: StepStatus }' }],
@@ -82,7 +82,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a step has no non-empty `title` (unless the `step` slot draws the step).',
     'Throws a ContractError when `label` is blank, because it names the list.',
   ],
-  llmNotes: ['`current` is 0-based, unlike Pagination `page`.', 'Stepper renders progress only; render the step body yourself with v-if/v-show.', 'Use `status: "error"` on a step to flag validation problems.'],
+  llmNotes: ['Translate the built-in text once with `ConfigProvider` `stepper.*` labels.', '`current` is 0-based, unlike Pagination `page`.', 'Stepper renders progress only; render the step body yourself with v-if/v-show.', 'Use `status: "error"` on a step to flag validation problems.'],
   replaces: ['hand-rolled Stepper markup in app code'],
 }
 export default doc

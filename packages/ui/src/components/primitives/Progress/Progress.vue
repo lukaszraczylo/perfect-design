@@ -4,6 +4,7 @@ import { ProgressIndicator, ProgressRoot, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireOneOf } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   progressIndicatorVariants,
   progressInsideValueVariants,
@@ -123,6 +124,7 @@ const segmentFillClasses = computed(() =>
   ),
 )
 const attrs = useAttrs()
+const text = useConfigLabels('progress', { label: 'Progress' })
 // The rendered fallback name "Progress" keeps the bar valid, but it does not say what is progressing: the caller must name it.
 onMounted(async () => {
   await nextTick()
@@ -134,7 +136,7 @@ onMounted(async () => {
 })
 // A progressbar always needs a name; an explicit aria-labelledby/aria-label from the consumer wins over the default.
 const labelAttrs = computed(() =>
-  props.label ? { 'aria-label': props.label } : attrs['aria-labelledby'] || attrs['aria-label'] ? {} : { 'aria-label': 'Progress' },
+  props.label ? { 'aria-label': props.label } : attrs['aria-labelledby'] || attrs['aria-label'] ? {} : { 'aria-label': text.value.label },
 )
 </script>
 

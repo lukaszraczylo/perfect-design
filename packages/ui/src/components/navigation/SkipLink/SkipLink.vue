@@ -2,7 +2,9 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText, useRequireAccessibleName, violation } from '../../../lib/contract'
+import { safeHref } from '../../../lib/safe-href'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { SKIP_LINK_SIZES, SKIP_LINK_VARIANTS, skipLinkVariants, type SkipLinkSize, type SkipLinkVariant } from './variants'
 
 export interface SkipLinkProps extends BaseProps {
@@ -18,6 +20,7 @@ const props = withDefaults(defineProps<SkipLinkProps>(), { href: '#main-content'
 const variant = computed<SkipLinkVariant>(() => (SKIP_LINK_VARIANTS.includes(props.variant as SkipLinkVariant) ? (props.variant as SkipLinkVariant) : 'solid'))
 const size = computed<SkipLinkSize>(() => (SKIP_LINK_SIZES.includes(props.size as SkipLinkSize) ? (props.size as SkipLinkSize) : 'md'))
 
+const text = useConfigLabels('skipLink', { text: 'Skip to main content' })
 const link = ref<HTMLElement | null>(null)
 useRequireAccessibleName('SkipLink', () => link.value, 'Keep the default text, or give the slot text such as "Skip to content".')
 onMounted(async () => {
@@ -58,12 +61,12 @@ function onClick(e: MouseEvent) {
   <a
     ref="link"
     data-slot="skip-link"
-    :href="href"
+    :href="safeHref(href)"
     :data-variant="variant"
     :data-size="size"
     :class="cn(skipLinkVariants({ variant, size }), props.class)"
     @click="onClick"
   >
-    <slot>Skip to main content</slot>
+    <slot>{{ text.text }}</slot>
   </a>
 </template>

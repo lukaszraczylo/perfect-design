@@ -6,6 +6,8 @@ import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { mergeLabels } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import {
   STEPPER_SIZES,
@@ -52,16 +54,16 @@ export interface StepperProps extends BaseProps {
   size?: StepperSize
   /** Render steps as buttons that emit `update:current`. */
   clickable?: boolean
-  /** Accessible name of the list. */
+  /** Accessible name of the list, "Progress" by default. */
   label?: string
-  /** Screen-reader text per status. */
-  labels?: Partial<Record<StepStatus, string>> & { optional?: string }
+  /** Built-in text: the screen-reader text per status, `optional` and the list name `label`. */
+  labels?: Partial<Record<StepStatus, string>> & { optional?: string; label?: string }
 }
 
 const STATUSES: readonly StepStatus[] = ['complete', 'current', 'upcoming', 'error']
-const DEFAULT_LABELS = { complete: 'Completed', current: 'Current step', upcoming: 'Upcoming', error: 'Error', optional: 'Optional' }
+const DEFAULT_LABELS = { complete: 'Completed', current: 'Current step', upcoming: 'Upcoming', error: 'Error', optional: 'Optional', label: 'Progress' }
 
-const props = withDefaults(defineProps<StepperProps>(), { current: undefined, defaultCurrent: 0, orientation: 'horizontal', variant: 'numbered', size: 'md', label: 'Progress' })
+const props = withDefaults(defineProps<StepperProps>(), { current: undefined, defaultCurrent: 0, orientation: 'horizontal', variant: 'numbered', size: 'md', label: undefined })
 const emit = defineEmits<{ 'update:current': [index: number] }>()
 defineSlots<{ step?: (p: { step: StepperStep; index: number; status: StepStatus }) => unknown }>()
 
@@ -79,11 +81,13 @@ onMounted(() => {
     const missing = steps.findIndex((s) => s && typeof s === 'object' && (typeof s.title !== 'string' || s.title.trim() === ''))
     if (missing >= 0) violation('Stepper', 'requires-title', `requires a non-empty \`title\` on every step (step ${missing + 1} has none). The title is the step's accessible name.`)
   }
-  requireText('Stepper', 'label', props.label, 'It names the list, for example "Checkout progress".')
+  requireText('Stepper', 'label', name.value, 'It names the list, for example "Checkout progress".')
 })
 
 const list = computed(() => (Array.isArray(props.steps) ? props.steps.filter((s) => s && typeof s === 'object') : []))
-const text = computed(() => ({ ...DEFAULT_LABELS, ...props.labels }))
+const configured = useConfigLabels('stepper', DEFAULT_LABELS)
+const text = computed(() => mergeLabels(configured.value, props.labels))
+const name = computed(() => props.label ?? text.value.label)
 
 const inner = ref<unknown>(props.current ?? props.defaultCurrent)
 watch(
@@ -139,7 +143,7 @@ function select(step: StepperStep, index: number) {
 <template>
   <ol
     data-slot="stepper"
-    :aria-label="label"
+    :aria-label="name"
     :data-orientation="orientation"
     :data-variant="variant"
     :data-size="size"

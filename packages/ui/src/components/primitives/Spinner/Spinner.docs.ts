@@ -9,7 +9,7 @@ const doc: ComponentDoc = {
     'Use `Spinner` for an indeterminate wait of unknown length inside a control or next to a label. By default it is a `progressbar` named by `label`. Set `decorative` when the surrounding element already announces the busy state (a loading button, a status region), so the spinner is hidden from assistive tech.\n\nUse `ProgressRing` when the progress is known. Use `LoadingState` for a whole region that is loading. `Button` with `loading` already draws a decorative spinner.',
   status: 'stable',
   props: [
-    { name: 'label', type: 'string', default: "'Loading'", description: 'Accessible name of the spinner. Ignored when `decorative`.' },
+    { name: 'label', type: 'string', default: "'Loading'", description: 'Accessible name of the spinner. Ignored when `decorative`. `ConfigProvider` key `spinner.label`.' },
     { name: 'decorative', type: 'boolean', default: 'false', description: 'Hide the spinner from assistive tech (`aria-hidden`, no role). Use it when a parent already announces the busy state.' },
     { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: 'Diameter: 12, 16, 20, 24 or 32px. Unknown values fall back to md.' },
     { name: 'variant', type: "'ring' | 'dots' | 'bars' | 'pulse' | 'orbit'", default: "'ring'", description: 'Animation shape. `ring` is a rotating arc, `dots` three dots fading in turn, `bars` an equaliser of four bars, `pulse` a solid dot with an expanding ring, `orbit` two arcs turning in opposite directions. Unknown values fall back to `ring`. Non-default values add `data-variant`. The names are exported as `SPINNER_VARIANTS`.' },
@@ -63,6 +63,7 @@ const doc: ComponentDoc = {
   ],
   related: ['ProgressRing', 'LoadingState', 'Button', 'Skeleton'],
   llmNotes: [
+    'Translate the default name once with the `ConfigProvider` key `spinner.label`.',
     'Choose `variant` for the look only (`ring`, `dots`, `bars`, `pulse`, `orbit`); semantics and sizes do not change.',
     'Pass `decorative` when the spinner sits inside a button or a status region that already announces the wait.',
     'Give a specific `label` when the spinner stands alone.',

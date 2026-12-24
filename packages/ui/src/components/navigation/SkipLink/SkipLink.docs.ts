@@ -57,7 +57,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `href` is a fragment (`#main-content`) and no element with that id exists in the document after mount.',
     'Throws a ContractError when `href` is blank, or the link has no text.',
   ],
-  llmNotes: ['Place it first inside <body>/#app, before the header.', 'Ensure the main element has the matching id and is rendered in the same layout: the id is checked shortly after the link mounts.', 'Do not hide it with display:none or visibility:hidden.'],
+  llmNotes: ['The default text is translatable with the `ConfigProvider` key `skipLink.text`. A script `href` is dropped.', 'Place it first inside <body>/#app, before the header.', 'Ensure the main element has the matching id and is rendered in the same layout: the id is checked shortly after the link mounts.', 'Do not hide it with display:none or visibility:hidden.'],
   replaces: ['hand-rolled SkipLink markup in app code'],
 }
 export default doc
