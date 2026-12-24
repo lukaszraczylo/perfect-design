@@ -25,7 +25,14 @@ const preview = (w: W) => w.find('[data-slot=color-picker-preview]')
 const field = (w: W) => w.find('[data-slot=color-picker-field]')
 const input = (w: W) => w.find('input[data-slot=color-picker-input]')
 const base = { modelValue: '#22c55e', swatches: ['#22c55e', '#ef4444', '#3b82f6'] }
-const make = (props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) => mount(ColorPicker, { props: { ...base, ...props }, attrs })
+// The parent accepts every change, as `v-model` does.
+const make = (props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) => {
+  const w: ReturnType<typeof mount<typeof ColorPicker>> = mount(ColorPicker, {
+    props: { ...base, ...props, 'onUpdate:modelValue': (v: string | null) => w.setProps({ modelValue: v }) },
+    attrs,
+  })
+  return w
+}
 
 describe('ColorPicker variations', () => {
   describe('defaults', () => {

@@ -5,6 +5,8 @@ import { useRequireAccessibleName } from '../../../lib/contract'
 import { fieldSurface, touchTarget } from '../../../lib/styles'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useRejectableModel } from '../Field/useControlledValue'
+import { useNativeValidation } from '../Field/useNativeValidation'
 import { COLOR_PICKER_SWATCHES, normalizeColorPickerHex } from './color'
 import {
   colorPickerFieldVariants,
@@ -68,6 +70,7 @@ onMounted(() => {
   hasFieldLabel.value = (inputEl.value?.labels?.length ?? 0) > 0
 })
 const swatchesEl = ref<HTMLElement | null>(null)
+useNativeValidation(inputEl)
 useRequireAccessibleName('ColorPicker', () => inputEl.value, 'The hex input has no name: leave `inputLabel` unset for the default or give it a non-empty string, or wrap the picker in `Field` with a `label`.')
 useRequireAccessibleName('ColorPicker', () => swatchesEl.value, 'The swatch group has no name: leave `swatchesLabel` unset for the default or give it a non-empty string.')
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
@@ -79,10 +82,15 @@ watch(
   () => props.modelValue,
   (v) => {
     value.value = normalizeColorPickerHex(v)
-    draft.value = value.value ?? ''
-    draftInvalid.value = false
   },
 )
+// Text that already means the value stays as typed, so `#123` can grow into `#123456`.
+watch(value, (v) => {
+  if (v !== null && normalizeColorPickerHex(draft.value) === v) return
+  draft.value = v ?? ''
+  draftInvalid.value = false
+})
+const settle = useRejectableModel(() => (props.modelValue === undefined ? undefined : normalizeColorPickerHex(props.modelValue)), value, null)
 
 const palette = computed(() => {
   const list = Array.isArray(props.swatches) ? props.swatches : []
@@ -95,6 +103,7 @@ function commit(next: string | null) {
   if (locked.value || next === value.value) return
   value.value = next
   emit('update:modelValue', next)
+  settle()
 }
 
 function pick(color: string) {

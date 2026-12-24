@@ -7,6 +7,13 @@ import Field from '../Field/Field.vue'
 import { COLOR_PICKER_SWATCHES, normalizeColorPickerHex } from './color'
 import { colorPickerSwatchVariants, colorPickerVariants } from './variants'
 
+/** Mounts ColorPicker under a parent that accepts every change, as `v-model` does. */
+const bound = (props: Record<string, unknown>) => {
+  const w: ReturnType<typeof mount<typeof ColorPicker>> = mount(ColorPicker, {
+    props: { ...props, 'onUpdate:modelValue': (v: string | null) => w.setProps({ modelValue: v }) },
+  })
+  return w
+}
 type W = ReturnType<typeof mount>
 const input = (w: W) => w.find('input[data-slot=color-picker-input]')
 const swatches = (w: W) => w.findAll('[data-slot=color-picker-swatch]')
@@ -115,7 +122,7 @@ describe('ColorPicker', () => {
     })
 
     it('emptying the input clears the colour (null) once', async () => {
-      const w = mount(ColorPicker, { props: { modelValue: '#ff0000' } })
+      const w = bound({ modelValue: '#ff0000' })
       await typeHex(w, '')
       expect(emitted(w)).toEqual([null])
       await typeHex(w, '  ')
@@ -236,7 +243,7 @@ describe('ColorPicker', () => {
     })
 
     it('submits the committed value through a hidden input, never the draft', async () => {
-      const w = mount(ColorPicker, { props: { name: 'brand', modelValue: '#112233' } })
+      const w = bound({ name: 'brand', modelValue: '#112233' })
       const hidden = () => w.find('input[type=hidden][name=brand]').element as HTMLInputElement
       expect(hidden().value).toBe('#112233')
       await typeHex(w, '#12')

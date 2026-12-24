@@ -110,6 +110,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the hex input has no name (`inputLabel` blank and no `Field` label) or the swatch group has none (`swatchesLabel` blank).',
   ],
   llmNotes: [
+    'The picker follows `modelValue`: a parent that keeps the old value keeps the colour.',
     'Model is a lowercase hex string or null; never pass colour names or rgb().',
     'Pass `swatches` as hex strings; use `[]` to offer only the text input.',
     'Use `shape` ("circle" for tags and avatars, "square" for brand tiles) and `layout` ("inline" or "compact" in toolbars and table cells); they never change behaviour.',
