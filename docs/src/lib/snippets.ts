@@ -3,7 +3,7 @@
 const OPEN = '<'
 export const SNIPPETS = {
   // GitHub is the primary channel: each tag publishes a GitHub Release with the packed tarball attached.
-  install: `# <version> is the latest tag on https://github.com/lukaszraczylo/perfect-design/releases (for example 0.1.10)
+  install: `# <version> is the latest tag on https://github.com/lukaszraczylo/perfect-design/releases
 pnpm add https://github.com/lukaszraczylo/perfect-design/releases/download/v<version>/perfect-design-ui-<version>.tgz
 pnpm add pinia tailwindcss vue                  # peers the tarball does not bundle
 pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass to <Icon>; no FontAwesome runtime needed`,
@@ -13,6 +13,7 @@ pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass t
 @import "@perfect-design/ui/theme.css";
 @import "@perfect-design/ui/themes/emerald.css"; /* optional accents */
 @import "@perfect-design/ui/palettes.css";        /* optional whole-interface palettes: data-palette="graphite" */
+@import "@perfect-design/ui/packs.css";           /* optional style packs: data-style="workbench" */
 @import "@perfect-design/ui/code-themes.css";     /* optional editor colours for code: data-code-theme="midnight" */
 @import "@perfect-design/ui/fonts.css";           /* optional font families: data-font="serif" */
 @import "@perfect-design/ui/corners.css";         /* optional corner shape: data-corner="squircle" */
@@ -35,6 +36,58 @@ app.mount('#app')`,
 import { themeBootScript } from '@perfect-design/ui'
 
 html = html.replace('</head>', \`${OPEN}script>\${themeBootScript}${OPEN}/script></head>\`)`,
+  bootSpa: `// vite.config.ts of a single page app: the same script, inlined into index.html at build time.
+import { themeBootScript } from '@perfect-design/ui'
+import vue from '@vitejs/plugin-vue'
+import { defineConfig, type Plugin } from 'vite'
+
+const themeBoot = (): Plugin => ({
+  name: 'theme-boot',
+  transformIndexHtml: () => [{ tag: 'script', children: themeBootScript, injectTo: 'head-prepend' }],
+})
+
+export default defineConfig({ plugins: [vue(), themeBoot()] })`,
+  global: `// tsconfig.json: only for apps that register components globally with app.component()
+{ "compilerOptions": { "types": ["@perfect-design/ui/global"] } }`,
+  ssrServer: `// entry-server.ts: one app and one Pinia per request
+import { createSSRApp } from 'vue'
+import { renderToString, type SSRContext } from 'vue/server-renderer'
+import { createPinia } from 'pinia'
+import { themeBootScript } from '@perfect-design/ui'
+import App from './App.vue'
+
+export async function render(template: string) {
+  const app = createSSRApp(App)
+  const pinia = createPinia()
+  app.use(pinia)
+  const context: SSRContext = {}
+  const html = await renderToString(app, context)
+  // Escape \`<\` so stored text cannot close the script element.
+  const state = JSON.stringify(pinia.state.value).replace(/</g, '\\\\u003c')
+  return template
+    .replace('</head>', () => \`${OPEN}script>\${themeBootScript}${OPEN}/script></head>\`)
+    // Teleported markup goes before the app root: after it, hydration reports a mismatch.
+    .replace('<div id="app"></div>', () => \`\${context.teleports?.body ?? ''}<div id="app">\${html}</div>\`)
+    .replace('</body>', () => \`${OPEN}script>window.__PINIA__=\${state}${OPEN}/script></body>\`)
+}`,
+  ssrClient: `// entry-client.ts
+import { createSSRApp } from 'vue'
+import { createPinia } from 'pinia'
+import { useThemeStore } from '@perfect-design/ui'
+import App from './App.vue'
+import './style.css'
+
+const app = createSSRApp(App)
+const pinia = createPinia()
+const state = (window as { __PINIA__?: typeof pinia.state.value }).__PINIA__
+if (state) pinia.state.value = state
+app.use(pinia)
+app.mount('#app')
+useThemeStore().init() // after mount, so the first client render matches the server HTML`,
+  ssrLocale: `${OPEN}!-- The same locale and time zone on the server and in the browser give the same text. -->
+${OPEN}ConfigProvider locale="en-GB" time-zone="Europe/London">
+  ${OPEN}RouterView />
+${OPEN}/ConfigProvider>`,
   use: `${OPEN}script setup lang="ts">
 import { Button, Card, CardHeader, CardTitle, CardContent, Input, Field } from '@perfect-design/ui'
 ${OPEN}/script>

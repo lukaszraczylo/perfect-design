@@ -6,6 +6,7 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { SNIPPETS } from '../docs/src/lib/snippets'
 import type { ComponentDoc } from '../packages/ui/src/docs-types'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -23,6 +24,23 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
+const fenced = (lang: string, code: string) => ['```' + lang, code, '```']
+
+const SETUP = [
+  '## Setup',
+  '',
+  'Peers: vue, pinia and tailwindcss. Do all of these, or components render unstyled.',
+  '',
+  ...fenced('sh', SNIPPETS.install),
+  ...fenced('css', SNIPPETS.css),
+  ...fenced('ts', SNIPPETS.main),
+  '',
+  'Apply the saved theme before first paint:',
+  '',
+  ...fenced('ts', SNIPPETS.bootSpa),
+  '',
+]
+
 export function renderIndex(docs: ComponentDoc[]): string {
   const lines = [
     '# Perfect Design (@perfect-design/ui)',
@@ -35,9 +53,11 @@ export function renderIndex(docs: ComponentDoc[]): string {
     '- Wrap form controls in `Field`; give icon-only buttons an aria-label; Dialogs need a DialogTitle.',
     '- Avoid the LLM tells in LLMSlop.md: no gradients, glass, glows, tracked all-caps eyebrows, hover lift, buzzwords, stock labels ("Get started", "Learn more"), emoji or invented people, quotes and numbers. Follow DESIGN.md.',
     '',
+    ...SETUP,
     '## Start here',
     '- [Getting started](/guides/getting-started): install, CSS wiring, first component',
     '- [Customisation contract](/guides/customisation): class, variant, size, as, data-slot',
+    '- [Server rendering](/guides/ssr): theme script, hydration order, teleports, locale and store state',
     '- [Using with LLMs](/guides/llm): prompt and rules for generating UI',
     '- [Colour tokens](/foundations/colors): every semantic token and its role',
     '- [Style packs](/foundations/styles): workbench, tactile, editorial, raw, contrast and terminal looks via data-style',
@@ -76,7 +96,7 @@ export function renderFull(docs: ComponentDoc[]): string {
       out.push('Parts:')
       for (const p of d.parts) {
         out.push(`- ${p.name} - ${p.description}`)
-        for (const pp of p.props ?? []) out.push(`    - ${pp.name}: ${pp.type}${pp.default ? ` = ${pp.default}` : ''} - ${pp.description}`)
+        for (const pp of p.props ?? []) out.push(`    - ${pp.name}${pp.required ? '*' : ''}: ${pp.type}${pp.default ? ` = ${pp.default}` : ''} - ${pp.description}`)
       }
       out.push('')
     }
@@ -101,6 +121,15 @@ export function sortDocs(docs: ComponentDoc[]): ComponentDoc[] {
   return [...docs].sort((a, b) => rank(a.group) - rank(b.group) || a.subgroup.localeCompare(b.subgroup) || a.name.localeCompare(b.name))
 }
 
+/** One record of the docs site's navigation index. */
+export function navEntry(d: ComponentDoc, file: string) {
+  return {
+    name: d.name, slug: slug(d.name), group: d.group, subgroup: d.subgroup, summary: d.summary, status: d.status ?? 'stable',
+    examples: d.examples.length, parts: d.parts?.length ?? 0, partNames: (d.parts ?? []).map((p) => p.name), replaces: d.replaces ?? [],
+    file,
+  }
+}
+
 async function main() {
   const files = walk(componentsDir)
   const docs: ComponentDoc[] = []
@@ -123,11 +152,7 @@ async function main() {
   const nav = sorted.map((d) => {
     const file = files.find((f) => f.endsWith(`/${d.name}.docs.ts`))
     if (!file) throw new Error(`${d.name}: no ${d.name}.docs.ts found; the docs file name must equal the doc name`)
-    return {
-      name: d.name, slug: slug(d.name), group: d.group, subgroup: d.subgroup, summary: d.summary, status: d.status ?? 'stable',
-      examples: d.examples.length, parts: d.parts?.length ?? 0, replaces: d.replaces ?? [],
-      file: file.slice(root.length + 1),
-    }
+    return navEntry(d, file.slice(root.length + 1))
   })
   mkdirSync(join(root, 'docs/src/generated'), { recursive: true })
   writeFileSync(join(root, 'docs/src/generated/nav.json'), JSON.stringify(nav))
