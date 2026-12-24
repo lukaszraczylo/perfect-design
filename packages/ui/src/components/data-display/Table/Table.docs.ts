@@ -66,7 +66,7 @@ const doc: ComponentDoc = {
     },
     {
       name: 'TableEmpty',
-      description: 'A <tr> with one <td> spanning the table; centred muted message. Default text "No results".',
+      description: 'A <tr> with one <td> spanning the table; centred muted message. Default text "No results"; a `ConfigProvider` translates it as `table.empty`.',
       props: [{ name: 'colspan', type: 'number', default: '1', description: 'Columns to span. Invalid values fall back to 1.' }, cls],
     },
   ],

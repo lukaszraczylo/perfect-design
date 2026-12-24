@@ -4,6 +4,7 @@ import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { VIRTUAL_LIST_VARIANTS, virtualListRowVariants, virtualListVariants, type VirtualListVariant } from './variants'
 import { classText, hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
 
@@ -53,6 +54,7 @@ defineSlots<{
   empty(): unknown
 }>()
 
+const labels = useConfigLabels('virtualList', { empty: 'No items' })
 const FALLBACK_HEIGHT = 32
 const rowHeight = computed(() => (Number.isFinite(props.itemHeight) && props.itemHeight > 0 ? props.itemHeight : FALLBACK_HEIGHT))
 const count = computed(() => props.items?.length ?? 0)
@@ -193,7 +195,7 @@ const classes = computed(() => cn(virtualListVariants({ variant: variant.value }
     @scroll.passive="onScroll"
   >
     <div v-if="count === 0" data-slot="virtual-list-empty" class="p-4 text-center text-sm text-muted-foreground">
-      <slot name="empty">No items</slot>
+      <slot name="empty">{{ labels.empty }}</slot>
     </div>
     <div v-else data-slot="virtual-list-spacer" role="presentation" class="relative w-full" :style="{ height: `${totalHeight}px` }">
       <div

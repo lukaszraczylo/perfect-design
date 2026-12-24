@@ -23,7 +23,7 @@ const doc: ComponentDoc = {
   ],
   slots: [
     { name: 'default', props: '{ item: T; index: number }', description: 'Row content; the row box is `itemHeight` tall and clips overflow.' },
-    { name: 'empty', description: 'Shown when `items` is empty (default "No items").' },
+    { name: 'empty', description: 'Shown when `items` is empty (default "No items", translatable through `ConfigProvider` as `virtualList.empty`).' },
   ],
   emits: [
     { name: 'scroll', payload: '[scrollTop: number]', description: 'Scroll offset in px, at most once per animation frame.' },

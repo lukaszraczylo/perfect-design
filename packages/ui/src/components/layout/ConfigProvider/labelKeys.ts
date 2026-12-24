@@ -72,6 +72,7 @@ export const CONFIG_LABEL_KEYS = {
   statGrid: ['up', 'down', 'flat'],
   stylePicker: ['label', 'quiet', 'workbench', 'tactile', 'editorial', 'raw', 'contrast', 'terminal'],
   surfacePicker: ['label', 'solid', 'glass'],
+  table: ['empty'],
   tagsInput: ['invalid'],
   testimonial: ['rating'],
   textarea: ['count', 'limit'],
@@ -85,4 +86,5 @@ export const CONFIG_LABEL_KEYS = {
   treeSelect: ['placeholder', 'search', 'empty', 'clearSelection', 'more', 'options', 'loading', 'required', 'results*'],
   trendBadge: ['noData', 'noChange', 'increase', 'decrease', 'increaseOf', 'decreaseOf'],
   usageEstimator: ['included', 'graduated'],
+  virtualList: ['empty'],
 } as const
