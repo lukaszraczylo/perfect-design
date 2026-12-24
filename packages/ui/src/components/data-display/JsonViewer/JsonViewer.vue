@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, re
 import { cn } from '../../../lib/cn'
 import { faCheck, faChevronRight, faCopy } from '../../../lib/icons'
 import { focusRing } from '../../../lib/styles'
+import { isRtl } from '../../../lib/direction'
 import { fillTemplate } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
@@ -13,6 +14,12 @@ import { JSON_VIEWER_MAX_AUTO_DEPTH, JSON_VIEWER_MAX_ROWS, buildRows, collectExp
 import { JSON_VIEWER_SIZES, JSON_VIEWER_VARIANTS, jsonViewerValueVariants, jsonViewerVariants, type JsonViewerSize, type JsonViewerVariant } from './variants'
 import { useStatusRegion } from './useStatusRegion'
 import { valueText } from './valueText'
+
+/** Methods on a `JsonViewer` template ref. */
+export interface JsonViewerExposed {
+  expandAll: () => void
+  collapseAll: () => void
+}
 
 export interface JsonViewerCopyEvent {
   /** The copied JSON path, e.g. `$.users[0].name`. */
@@ -206,7 +213,8 @@ function expandAll() {
 function collapseAll() {
   expanded.value = []
 }
-defineExpose({ expandAll, collapseAll })
+const exposed: JsonViewerExposed = { expandAll, collapseAll }
+defineExpose(exposed)
 
 async function copyFrom(path: string, kind: 'path' | 'value', text: () => string) {
   clearTimeout(failTimer)
@@ -247,7 +255,9 @@ function onKeydown(e: KeyboardEvent) {
   const hit = rowFromEvent(e)
   if (!hit || e.altKey || e.ctrlKey || e.metaKey) return
   const { row, index } = hit
-  switch (e.key) {
+  const rtl = isRtl(e.target as Element)
+  const key = rtl && e.key === 'ArrowLeft' ? 'ArrowRight' : rtl && e.key === 'ArrowRight' ? 'ArrowLeft' : e.key
+  switch (key) {
     case 'ArrowDown':
       focusIndex(index + 1)
       break
@@ -334,7 +344,7 @@ const classes = computed(() => cn(jsonViewerVariants({ variant: variant.value, s
     >
       <template v-if="row.kind === 'node'">
         <span data-slot="json-viewer-toggle" aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center self-center text-muted-foreground">
-          <Icon v-if="row.expandable" :icon="faChevronRight" size="xs" :class="cn('transition-transform motion-reduce:transition-none', row.expanded && 'rotate-90')" />
+          <Icon v-if="row.expandable" :icon="faChevronRight" size="xs" :class="cn('transition-transform motion-reduce:transition-none', row.expanded ? 'rotate-90' : 'rtl:rotate-180')" />
         </span>
         <template v-if="row.label !== undefined">
           <span data-slot="json-viewer-key" :class="row.indexLabel ? 'text-muted-foreground' : 'text-foreground'">{{ row.label }}</span>
