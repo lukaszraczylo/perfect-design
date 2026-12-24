@@ -30,10 +30,10 @@ export interface UsageEstimatorLabels {
   /** Rate hint of a dimension with `tiers`. */
   graduated: string
   /** Name of the `baseFee` row. */
-  baseFee: string
+  baseFee?: string
 }
 
-const DEFAULT_LABELS: UsageEstimatorLabels = { included: '{count} included', graduated: 'Graduated rates', baseFee: 'Base fee' }
+const DEFAULT_LABELS: Required<UsageEstimatorLabels> = { included: '{count} included', graduated: 'Graduated rates', baseFee: 'Base fee' }
 
 export interface UsageEstimatorProps {
   /** Metered dimensions, one row each. Every `id` and `label` is required and unique. */

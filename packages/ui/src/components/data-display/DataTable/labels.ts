@@ -1,6 +1,6 @@
 import type { PluralLabel } from '../../../lib/plural'
 
-export type DataTableLabels = PluralLabel<'pageSelected'> & {
+export interface DataTableLabels extends Partial<PluralLabel<'pageSelected'>> {
   /** Name of the pager landmark. */
   pagination: string
   /** `{from}`, `{to}` and `{total}`. */
@@ -26,12 +26,12 @@ export type DataTableLabels = PluralLabel<'pageSelected'> & {
   /** Shown by the cards-layout sort combobox when nothing matches. */
   noMatchingColumns: string
   /** `{count}` is the number of all matching rows. */
-  selectAllMatching: string
-  allSelected: string
-  clearSelection: string
+  selectAllMatching?: string
+  allSelected?: string
+  clearSelection?: string
 }
 
-export const DATA_TABLE_LABELS: DataTableLabels = {
+export const DATA_TABLE_LABELS: DataTableLabels & { pageSelected: string; selectAllMatching: string; allSelected: string; clearSelection: string } = {
   pagination: 'Pagination',
   summary: 'Showing {from}–{to} of {total}',
   page: 'Page {page} of {pages}',

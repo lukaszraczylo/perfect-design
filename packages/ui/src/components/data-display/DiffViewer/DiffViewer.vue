@@ -65,7 +65,7 @@ export interface DiffViewerLabels {
   emptyAdded: string
   emptyDeleted: string
   /** Marks a last line without a line ending (`showLineEndings`). */
-  noNewline: string
+  noNewline?: string
 }
 
 /** Methods on a `DiffViewer` template ref. */

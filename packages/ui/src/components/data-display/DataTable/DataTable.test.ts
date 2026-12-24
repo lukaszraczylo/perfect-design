@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import DataTable from './DataTable.vue'
+import type { DataTableLabels } from './labels'
+import type { DiffViewerLabels } from '../DiffViewer'
+import type { UsageEstimatorLabels } from '../../forms/UsageEstimator'
 import SortHeaderButton from './SortHeaderButton.vue'
 import type { DataTableColumn, SortState } from './types'
 
@@ -725,5 +728,15 @@ describe('SortHeaderButton', () => {
       const w = mount(DataTable as any, { props: { columns: cols, rows: [{ id: 1, name: 'x', age: null }] } }) as AnyWrapper
       expect(w.findAll('td')[0]!.text()).toBe('–')
     })
+  })
+})
+
+describe('label types', () => {
+  // vue-tsc is the assertion: a member added after a release must be optional.
+  it('accept a full object without the members added later', () => {
+    const table: Pick<DataTableLabels, 'pageSelected' | 'selectAllMatching' | 'allSelected' | 'clearSelection'> = {}
+    const diff: Pick<DiffViewerLabels, 'noNewline'> = {}
+    const estimator: Pick<UsageEstimatorLabels, 'baseFee'> = {}
+    expect([table, diff, estimator]).toHaveLength(3)
   })
 })
