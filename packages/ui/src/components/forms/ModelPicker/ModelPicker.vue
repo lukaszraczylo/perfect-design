@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
+import { computed, nextTick, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxCancel,
@@ -33,6 +33,8 @@ import { useComboboxSearch } from '../Combobox/useComboboxSearch'
 import { useOpenOnFocus } from '../Combobox/useOpenOnFocus'
 import { resolveGroups, searchText, usableOptions, useModelPickerContract, type ModelPickerGroup, type ModelPickerOption } from './options'
 import { modelPickerVariants } from './variants'
+import { useInheritedDirection } from '../../../lib/use-direction'
+import { useFormReset, useResetModel, type ResetTarget } from '../Field/useFormReset'
 
 export interface ModelPickerLabels {
   clearSelection: string
@@ -93,6 +95,8 @@ export interface ModelPickerProps {
   limit?: number
   /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
   labels?: Partial<ModelPickerLabels>
+  /** Reading direction. Defaults to the `ConfigProvider`, then the page. */
+  dir?: 'ltr' | 'rtl'
   /** Merged onto the root element (width/layout). Other attributes go to the `<input>`. */
   class?: HTMLAttributes['class']
 }
@@ -171,11 +175,32 @@ const inputClasses = computed(() =>
 )
 const statusIconClass = computed(() => (props.clearable ? 'end-16 pointer-coarse:end-24' : 'end-10 pointer-coarse:end-12'))
 
+const dir = useInheritedDirection(() => props.dir)
+// Uncontrolled, reka takes the value from here, so that a form reset can put it back.
+const rekaValue = computed(() => (props.modelValue === undefined ? (search.inner.value as string | undefined) : props.modelValue))
+
+const bound = useResetModel(() => props.modelValue)
 function onUpdate(v: unknown) {
   const value = v == null ? '' : String(v)
   search.select(value)
+  bound.sent()
   emit('update:modelValue', value)
 }
+
+const initial = props.modelValue ?? props.defaultValue
+useFormReset(
+  inputEl,
+  async (target: ResetTarget) => {
+    const start = ((target ? target.value : initial) ?? '') as string
+    if ((search.selected.value ?? '') !== start) onUpdate(start)
+    else search.reset()
+    await nextTick()
+    // The native reset rewrote the text box.
+    search.text.value = search.displayValue(search.selected.value)
+    if (inputEl.value) inputEl.value.value = search.text.value
+  },
+  bound,
+)
 function onOpen(open: boolean) {
   if (!open) search.reset()
   emit('update:open', open)
@@ -186,7 +211,8 @@ function onOpen(open: boolean) {
   <ComboboxRoot
     data-slot="model-picker"
     :class="cn('relative w-full', props.class)"
-    :model-value="modelValue"
+    :dir="dir"
+    :model-value="rekaValue"
     :default-value="defaultValue"
     :open="open"
     :disabled="control.disabled.value"
@@ -238,6 +264,7 @@ function onOpen(open: boolean) {
     <ComboboxPortal>
       <ComboboxContent
         data-slot="model-picker-content"
+        :dir="dir"
         position="popper"
         :side-offset="4"
         :class="

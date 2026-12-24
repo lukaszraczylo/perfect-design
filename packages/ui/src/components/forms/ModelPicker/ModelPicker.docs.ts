@@ -64,6 +64,7 @@ const doc: ComponentDoc = {
     { name: 'loadError', type: 'boolean', description: 'Show the load error text in place of the empty text.' },
     { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
     { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the input and the list. Defaults to the `ConfigProvider`, then the page.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element (width/layout); wins over internal classes.' },
   ],
   slots: [
@@ -202,6 +203,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `{ label, options }` group has no `label`.',
   ],
   llmNotes: [
+    'A form reset restores the initial value; no handler is needed.',
     'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
     'For hundreds of options set `limit`, for example 50.',
     'Pass `options` as data: `{ id, label, description?, badges?, disabled?, group? }`, or `{ label, options }` groups. Do not nest item components.',
