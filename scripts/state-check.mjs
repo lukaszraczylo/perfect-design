@@ -29,7 +29,8 @@ if (!routes.length) {
   process.exit(1)
 }
 
-const TOGGLES = ['[role=checkbox]', '[role=switch]', '[role=radio]', '[role=tab]', '[role=menuitemcheckbox]', 'button[aria-pressed]', 'input[type=checkbox]', 'input[type=radio]'].join(',')
+// `aria-hidden` inputs only mirror a value for form submit; nobody can click them.
+const TOGGLES = ['[role=checkbox]', '[role=switch]', '[role=radio]', '[role=tab]', '[role=menuitemcheckbox]', 'button[aria-pressed]', 'input[type=checkbox]:not([aria-hidden=true])', 'input[type=radio]:not([aria-hidden=true])'].join(',')
 const FOCUS_SELECTOR = 'a[href],button,input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"]),[role=checkbox],[role=switch],[role=radio],[role=tab],[role=slider],[role=combobox],[role=menuitem]'
 const STILL = '*, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }'
 const MAX_TOGGLES = 4
