@@ -2,6 +2,7 @@
 import { computed, useSlots, watchEffect } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { isDev } from '../../../lib/dev'
 import { mediaBlurSoftClass, useMediaBlur } from '../../../lib/media-blur'
 import type { BaseProps } from '../../../lib/types'
 import {
@@ -50,11 +51,6 @@ const hasRole = () => Boolean(roleText.value) || Boolean(slots.role)
 const hasAuthorRow = () => hasAvatar() || hasAuthorName() || hasRole()
 const hasCitation = () => Boolean(props.citation) || Boolean(slots.citation)
 
-function isDev(): boolean {
-  const env = (import.meta as { env?: { DEV?: boolean; PROD?: boolean } }).env
-  const node = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NODE_ENV
-  return !(env?.PROD === true || env?.DEV === false || node === 'production') && (env?.DEV === true || node === 'development' || node === 'test')
-}
 let warned = false
 watchEffect(() => {
   if (warned || props.authorRole !== undefined || props.role === undefined) return
