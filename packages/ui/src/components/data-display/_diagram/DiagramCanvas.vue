@@ -34,7 +34,8 @@ const markers = computed(() => {
   return MARKERS.filter((m) => used.has(m.id))
 })
 
-const classes = computed(() => cn('block', props.fit === 'width' ? 'h-auto max-w-full' : 'max-w-none shrink-0'))
+// Text anchors assume left to right; an inherited `rtl` would push labels out of their boxes.
+const classes = computed(() => cn('block [direction:ltr]', props.fit === 'width' ? 'h-auto max-w-full' : 'max-w-none shrink-0'))
 const lineHeight = (size: number) => size * 1.4
 const lineY = (y: number, size: number, i: number, n: number) => Math.round((y + (i - (n - 1) / 2) * lineHeight(size)) * 100) / 100
 </script>

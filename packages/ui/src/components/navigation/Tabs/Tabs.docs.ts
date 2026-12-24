@@ -39,7 +39,7 @@ const doc: ComponentDoc = {
     { name: 'fullWidth', type: 'boolean', default: 'false', description: 'Stretch a horizontal list across the container so the triggers share the width. Has no effect on vertical tabs.' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Layout and arrow-key axis.' },
     { name: 'activationMode', type: "'automatic' | 'manual'", default: "'automatic'", description: 'Activate on focus or only on Enter/Space/click.' },
-    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Defaults to the `ConfigProvider` direction, else the direction of the surrounding element, so the arrow keys follow a right-to-left page.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Root element.' },
     { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the single child as the root.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge.' },

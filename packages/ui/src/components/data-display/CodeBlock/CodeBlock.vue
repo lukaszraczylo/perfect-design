@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, Text, useId, useSlots } from 'vue'
 import { cn } from '../../../lib/cn'
+import { isRtl } from '../../../lib/direction'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { fillTemplate } from '../../../lib/plural'
@@ -169,7 +170,10 @@ function selectTab(index: number, focus = false) {
 }
 function onTabKeydown(e: KeyboardEvent, index: number) {
   const last = tabList.value.length - 1
-  const next = { ArrowRight: index >= last ? 0 : index + 1, ArrowLeft: index <= 0 ? last : index - 1, Home: 0, End: last }[e.key as 'Home']
+  const after = index >= last ? 0 : index + 1
+  const before = index <= 0 ? last : index - 1
+  const rtl = isRtl(e.currentTarget as Element)
+  const next = { ArrowRight: rtl ? before : after, ArrowLeft: rtl ? after : before, Home: 0, End: last }[e.key as 'Home']
   if (next === undefined) return
   e.preventDefault()
   selectTab(next, true)

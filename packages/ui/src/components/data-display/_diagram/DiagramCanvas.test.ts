@@ -25,6 +25,9 @@ const model = (over: Partial<RenderModel> = {}): RenderModel => ({
 const mountCanvas = (props: Record<string, unknown> = {}) => mount(DiagramCanvas, { props: { model: model(), variant: 'outline', fit: 'width', uid: 'u1', title: 'A title', ...props } as never })
 
 describe('DiagramCanvas', () => {
+  it('lays text out left to right inside a right-to-left page, so anchored labels stay in their boxes', () => {
+    expect(mountCanvas().find('svg').classes()).toContain('[direction:ltr]')
+  })
   it('draws one image sized to the model', () => {
     const w = mountCanvas()
     const svg = w.find('svg')
@@ -39,8 +42,8 @@ describe('DiagramCanvas', () => {
     expect(mountCanvas().find('desc').exists()).toBe(false)
   })
   it('fit width shrinks, fit scroll keeps the natural size', () => {
-    expect(mountCanvas().find('svg').classes()).toEqual(['block', 'h-auto', 'max-w-full'])
-    expect(mountCanvas({ fit: 'scroll' }).find('svg').classes()).toEqual(['block', 'max-w-none', 'shrink-0'])
+    expect(mountCanvas().find('svg').classes()).toEqual(['block', '[direction:ltr]', 'h-auto', 'max-w-full'])
+    expect(mountCanvas({ fit: 'scroll' }).find('svg').classes()).toEqual(['block', '[direction:ltr]', 'max-w-none', 'shrink-0'])
   })
   it('an unknown variant draws like outline', () => {
     expect(mountCanvas({ variant: 'neon' }).html()).toBe(mountCanvas({ variant: 'outline' }).html())
