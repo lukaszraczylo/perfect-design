@@ -334,6 +334,10 @@ function focusRow(id: string | null | undefined) {
   void nextTick(() => els.get(id)?.focus())
 }
 
+// reka-ui stamps `ltr` on portalled content, which would ignore a right-to-left page.
+const contentDir = ref<'rtl'>()
+const readDirection = () => (contentDir.value = isRtl(root.value) ? 'rtl' : undefined)
+
 /** Expands the ancestors of the first selected node. */
 function reveal() {
   const first = values.value.find((id) => index.value.has(id))
@@ -350,6 +354,7 @@ let typedTimer: ReturnType<typeof setTimeout> | undefined
 watch(isOpen, (open) => {
   if (open) {
     tabbedOut = false
+    readDirection()
     reveal()
   } else {
     query.value = ''
@@ -357,7 +362,11 @@ watch(isOpen, (open) => {
     activeId.value = null
   }
 })
-onMounted(() => isOpen.value && reveal())
+onMounted(() => {
+  if (!isOpen.value) return
+  readDirection()
+  reveal()
+})
 onBeforeUnmount(() => clearTimeout(typedTimer))
 
 function onOpenAutoFocus(event: Event) {
@@ -456,12 +465,14 @@ function onSearchKeydown(e: KeyboardEvent) {
   e.preventDefault()
 }
 
-// The popup is portalled, so Tab past its last control has to go on from the trigger.
+// The popup is portalled, so Tab past its last control has to go on from the trigger. Captured, because reka-ui's
+// focus loop would otherwise wrap and cancel the key first.
 function onContentKeydown(e: KeyboardEvent) {
   if (e.key !== 'Tab') return
   const inTree = !!treeEl.value?.contains(e.target as Node)
   const leaving = e.shiftKey ? !searchInput.value || e.target === searchInput.value : inTree || !rows.value.length
   if (!leaving) return
+  e.stopPropagation()
   if (e.shiftKey) e.preventDefault()
   else tabbedOut = true
   trigger.value?.focus()
@@ -578,6 +589,7 @@ const indent = (level: number) => `${level - 1 + 0.25}rem`
           data-slot="tree-select-content"
           side="bottom"
           align="start"
+          :dir="contentDir"
           :side-offset="4"
           :aria-label="labels.options"
           :class="
@@ -589,7 +601,7 @@ const indent = (level: number) => `${level - 1 + 0.25}rem`
           "
           @open-auto-focus="onOpenAutoFocus"
           @close-auto-focus="onCloseAutoFocus"
-          @keydown="onContentKeydown"
+          @keydown.capture="onContentKeydown"
         >
           <div v-if="searchable" data-slot="tree-select-search" class="relative mb-1">
             <Icon :icon="faMagnifyingGlass" size="sm" class="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />

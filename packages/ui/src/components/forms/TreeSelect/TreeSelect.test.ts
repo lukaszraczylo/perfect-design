@@ -290,6 +290,12 @@ describe('TreeSelect: keyboard', () => {
     await key(row('docs'), 'ArrowRight')
     expect(row('docs').getAttribute('aria-expanded')).toBe('false')
   })
+  it('the portalled popup takes the direction of the trigger', async () => {
+    wrapper = mount(TreeSelect, { props: { items: items() }, attachTo: document.body })
+    ;(wrapper.element as HTMLElement).style.direction = 'rtl'
+    await click(trigger())
+    expect(slot('tree-select-content')!.getAttribute('dir')).toBe('rtl')
+  })
   it('typeahead jumps to the next label', async () => {
     await open({ searchable: false })
     await key(row('docs'), 'm')
@@ -306,6 +312,16 @@ describe('TreeSelect: keyboard', () => {
     await key(row('docs'), 'Tab', { shiftKey: true })
     expect(slot('tree-select-content')).toBeNull()
     expect(document.activeElement).toBe(trigger())
+  })
+  it('Tab past the tree leaves the default move to the browser', async () => {
+    await open()
+    await key(slot('tree-select-search-input')!, 'ArrowDown')
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    row('docs').dispatchEvent(tab)
+    await tick()
+    expect(tab.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(trigger())
+    expect(slot('tree-select-content')).toBeNull()
   })
   it('typing on the closed trigger opens with that search', async () => {
     await open({ open: undefined })

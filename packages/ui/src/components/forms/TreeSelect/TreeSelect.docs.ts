@@ -130,6 +130,20 @@ function load(item) {
       },
     },
     {
+      title: 'Inside a dialog',
+      description: 'The tree opens above the dialog. Escape closes the tree first, then the dialog.',
+      script: foldersScript,
+      code: `<Dialog>
+  <DialogTrigger as-child><Button variant="outline">Move a sample file</Button></DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Move a sample file</DialogTitle>
+    <DialogDescription>Choose the folder that receives the file.</DialogDescription>
+    <Field label="Folder"><TreeSelect :items="folders" /></Field>
+  </DialogContent>
+</Dialog>`,
+      state: () => ({ folders }),
+    },
+    {
       title: 'Sizes',
       script: foldersScript,
       code: `<div class="grid max-w-sm gap-3">
