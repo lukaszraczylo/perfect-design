@@ -6,7 +6,7 @@ import { cn } from '../../../lib/cn'
 import { RequiredPartsProbe, requireText, useRequiredParts } from '../../../lib/contract'
 import { mergeLabels, pluralText, type PluralLabel } from '../../../lib/plural'
 import type { BaseProps } from '../../../lib/types'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import BreadcrumbEllipsis from './BreadcrumbEllipsis.vue'
 import BreadcrumbItem from './BreadcrumbItem.vue'
@@ -46,11 +46,12 @@ export interface BreadcrumbProps extends BaseProps {
 const DEFAULT_LABELS: BreadcrumbLabels = { showHidden: 'Show {count} hidden items', showHiddenOne: 'Show {count} hidden item' }
 
 useRequiredParts('Breadcrumb', [{ part: 'BreadcrumbPage', hint: 'The last item of `items` is the current page; in compound mode render it with BreadcrumbPage.' }])
-onMounted(() => requireText('Breadcrumb', 'label', props.label, 'It names the landmark, for example "Breadcrumb".'))
+onMounted(() => requireText('Breadcrumb', 'label', builtIn.value.label, 'It names the landmark, for example "Breadcrumb".'))
 
 type Entry = { kind: 'item'; item: BreadcrumbItemData; index: number } | { kind: 'ellipsis'; hidden: number }
 
-const props = withDefaults(defineProps<BreadcrumbProps>(), { maxItems: 0, label: 'Breadcrumb', size: 'md', separator: 'chevron' })
+const props = withDefaults(defineProps<BreadcrumbProps>(), { maxItems: 0, label: undefined, size: 'md', separator: 'chevron' })
+const builtIn = useConfigText('breadcrumb', props, { label: 'Breadcrumb' })
 defineSlots<{
   default?: () => unknown
   separator?: () => unknown
@@ -91,7 +92,7 @@ async function expand() {
 </script>
 
 <template>
-  <nav ref="root" data-slot="breadcrumb" :aria-label="label" :data-size="size" :data-separator="separatorKind" :class="cn(props.class)">
+  <nav ref="root" data-slot="breadcrumb" :aria-label="builtIn.label" :data-size="size" :data-separator="separatorKind" :class="cn(props.class)">
     <RequiredPartsProbe owner="Breadcrumb" />
     <BreadcrumbList v-if="list.length">
       <template v-for="(entry, i) in entries" :key="entry.kind === 'item' ? `i${entry.index}` : 'ellipsis'">

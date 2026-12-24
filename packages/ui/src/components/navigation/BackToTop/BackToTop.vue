@@ -7,6 +7,7 @@ import type { BaseProps } from '../../../lib/types'
 import { resolveElement } from '../contract'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   BACK_TO_TOP_BUTTON_SIZE,
   BACK_TO_TOP_SIZES,
@@ -31,7 +32,8 @@ export interface BackToTopProps extends BaseProps {
   target?: string | HTMLElement | null
 }
 
-const props = withDefaults(defineProps<BackToTopProps>(), { threshold: 300, label: 'Back to top', smooth: true, variant: 'button', size: 'md' })
+const props = withDefaults(defineProps<BackToTopProps>(), { threshold: 300, label: undefined, smooth: true, variant: 'button', size: 'md' })
+const text = useConfigText('backToTop', props, { label: 'Back to top' })
 defineSlots<{ default?: () => unknown }>()
 
 const { y: windowY } = useWindowScroll()
@@ -88,11 +90,11 @@ function toTop() {
     :data-variant="variant"
     :data-size="size"
     :size="buttonSize"
-    :aria-label="label"
-    :title="label"
+    :aria-label="text.label"
+    :title="text.label"
     :class="classes"
     @click="toTop"
   >
-    <slot><Icon :icon="faArrowUp" /><span v-if="variant === 'pill'" data-slot="back-to-top-label">{{ label }}</span></slot>
+    <slot><Icon :icon="faArrowUp" /><span v-if="variant === 'pill'" data-slot="back-to-top-label">{{ text.label }}</span></slot>
   </Button>
 </template>

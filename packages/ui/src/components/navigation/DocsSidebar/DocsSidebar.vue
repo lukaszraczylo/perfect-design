@@ -7,6 +7,7 @@ import type { BaseProps } from '../../../lib/types'
 import NavLink from '../NavLink/NavLink.vue'
 import type { NavLinkSize, NavLinkVariant } from '../NavLink/variants'
 import { checkNavItems, hasListener, isActionItem } from '../contract'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   DOCS_SIDEBAR_RAIL_LINK,
   DOCS_SIDEBAR_SIZES,
@@ -47,12 +48,13 @@ export interface DocsSidebarProps extends BaseProps {
   size?: DocsSidebarSize
 }
 
-const props = withDefaults(defineProps<DocsSidebarProps>(), { label: 'Documentation', linkAs: undefined, variant: 'default', size: 'md' })
+const props = withDefaults(defineProps<DocsSidebarProps>(), { label: undefined, linkAs: undefined, variant: 'default', size: 'md' })
+const text = useConfigText('docsSidebar', props, { label: 'Documentation' })
 const emit = defineEmits<{ navigate: [link: DocsSidebarLink, event: MouseEvent] }>()
 
 const hasAction = hasListener('navigate')
 onMounted(() => {
-  requireText('DocsSidebar', 'label', props.label, 'It names the navigation landmark, for example "Guides".')
+  requireText('DocsSidebar', 'label', text.value.label, 'It names the navigation landmark, for example "Guides".')
   const sections: unknown = props.sections
   if (!Array.isArray(sections) || sections.length === 0) {
     violation('DocsSidebar', 'requires-sections', 'requires `sections` with at least one section `{ title, items: [{ label, href | to }] }`. Render the sidebar once the navigation data is available.')
@@ -93,7 +95,7 @@ function isActive(link: DocsSidebarLink): boolean | undefined {
 </script>
 
 <template>
-  <nav data-slot="docs-sidebar" :aria-label="label" :data-variant="variant" :data-size="size" :class="cn(docsSidebarVariants({ variant }), props.class)">
+  <nav data-slot="docs-sidebar" :aria-label="text.label" :data-variant="variant" :data-size="size" :class="cn(docsSidebarVariants({ variant }), props.class)">
     <div v-for="(section, si) in safeSections" :key="section.id ?? section.title" data-slot="docs-sidebar-section">
       <p :id="`${uid}-${si}`" data-slot="docs-sidebar-title" :class="cn(docsSidebarTitleVariants({ variant }))">
         {{ section.title }}

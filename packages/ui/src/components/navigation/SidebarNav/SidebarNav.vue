@@ -6,7 +6,7 @@ import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { mergeLabels } from '../../../lib/plural'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { adapterFor, NAV_IS_ACTIVE_KEY, NAV_LINK_KEY } from '../NavLink/context'
 import type { NavLinkSize } from '../NavLink/variants'
 import { checkNavItems, hasListener } from '../contract'
@@ -66,7 +66,8 @@ export interface SidebarNavProps extends BaseProps {
 
 const DEFAULT_LABELS = { toggle: 'Links under {label}' }
 
-const props = withDefaults(defineProps<SidebarNavProps>(), { label: 'Sidebar', match: 'exact', linkAs: undefined, variant: 'default', size: 'md' })
+const props = withDefaults(defineProps<SidebarNavProps>(), { label: undefined, match: 'exact', linkAs: undefined, variant: 'default', size: 'md' })
+const builtIn = useConfigText('sidebarNav', props, { label: 'Sidebar' })
 const emit = defineEmits<{
   navigate: [item: SidebarNavItem, event: MouseEvent]
   'update:collapsed': [collapsed: boolean]
@@ -75,7 +76,7 @@ defineSlots<{ header?: (p: { collapsed: boolean }) => unknown; footer?: (p: { co
 
 const hasAction = hasListener('navigate')
 onMounted(() => {
-  requireText('SidebarNav', 'label', props.label, 'It names the navigation landmark, for example "Project".')
+  requireText('SidebarNav', 'label', builtIn.value.label, 'It names the navigation landmark, for example "Project".')
   const groups: unknown = props.groups
   if (!Array.isArray(groups) || groups.length === 0) {
     violation('SidebarNav', 'requires-groups', 'requires `groups` with at least one group `{ items: [{ label, href | to }] }`. Render the sidebar once the navigation data is available.')
@@ -199,7 +200,7 @@ provide(
 <template>
   <nav
     data-slot="sidebar-nav"
-    :aria-label="label"
+    :aria-label="builtIn.label"
     :data-collapsed="collapsed ? '' : undefined"
     :data-variant="variant"
     :data-size="size"

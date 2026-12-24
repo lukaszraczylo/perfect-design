@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { hasProp } from '../contract'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface MobileNavProps extends BaseProps {
   /** Open state (v-model:open). */
@@ -25,13 +26,14 @@ export interface MobileNavProps extends BaseProps {
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<MobileNavProps>(), { open: undefined, defaultOpen: false, variant: 'dropdown', label: 'Navigation', closeOnNavigate: true })
+const props = withDefaults(defineProps<MobileNavProps>(), { open: undefined, defaultOpen: false, variant: 'dropdown', label: undefined, closeOnNavigate: true })
+const text = useConfigText('mobileNav', props, { label: 'Navigation' })
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 defineSlots<{ default?: (p: { close: () => void }) => unknown }>()
 
 const controlled = hasProp('open')
 onMounted(() => {
-  requireText('MobileNav', 'label', props.label, 'Every panel needs its own name, for example "Site menu".')
+  requireText('MobileNav', 'label', text.value.label, 'Every panel needs its own name, for example "Site menu".')
   if (!controlled && !props.defaultOpen) {
     violation('MobileNav', 'requires-open', 'requires `v-model:open` (or `default-open`). The panel has no trigger of its own, so nothing else can open it; wire your menu button to `open`, or use AppHeader and its `mobile` slot.')
   }
@@ -181,7 +183,7 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
       :data-variant="variant"
       :role="isSheet ? 'dialog' : 'navigation'"
       :aria-modal="isSheet ? 'true' : undefined"
-      :aria-label="label"
+      :aria-label="text.label"
       v-bind="$attrs"
       tabindex="-1"
       :class="

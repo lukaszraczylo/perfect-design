@@ -7,6 +7,7 @@ import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import MobileNav from '../MobileNav/MobileNav.vue'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface AppHeaderProps extends BaseProps {
   /** Stick to the top of the viewport while scrolling. */
@@ -23,7 +24,8 @@ export interface AppHeaderProps extends BaseProps {
   menuLabel?: string
 }
 
-const props = withDefaults(defineProps<AppHeaderProps>(), { mobileOpen: undefined, bordered: true, mobileVariant: 'dropdown', navLabel: 'Main', menuLabel: 'Menu' })
+const props = withDefaults(defineProps<AppHeaderProps>(), { mobileOpen: undefined, bordered: true, mobileVariant: 'dropdown', navLabel: undefined, menuLabel: undefined })
+const text = useConfigText('appHeader', props, { navLabel: 'Main', menuLabel: 'Menu' })
 const emit = defineEmits<{ 'update:mobileOpen': [open: boolean] }>()
 defineSlots<{
   brand?: () => unknown
@@ -36,9 +38,9 @@ const slots = useSlots()
 onMounted(() => {
   if (slots.nav) {
     if (!slots.mobile) violation('AppHeader', 'requires-mobile', 'requires a `mobile` slot when a `nav` slot is given. The `nav` is hidden below `md`, so without a `mobile` slot its links cannot be reached on small screens.')
-    requireText('AppHeader', 'navLabel', props.navLabel, 'It names the desktop navigation landmark, for example "Main".')
+    requireText('AppHeader', 'navLabel', text.value.navLabel, 'It names the desktop navigation landmark, for example "Main".')
   }
-  if (slots.mobile) requireText('AppHeader', 'menuLabel', props.menuLabel, 'It is the accessible name of the menu button, for example "Menu".')
+  if (slots.mobile) requireText('AppHeader', 'menuLabel', text.value.menuLabel, 'It is the accessible name of the menu button, for example "Menu".')
 })
 
 const panelId = `${useId()}-mobile-nav`
@@ -85,7 +87,7 @@ onBeforeUnmount(() => wide?.removeEventListener?.('change', onWide))
   >
     <div class="mx-auto flex h-14 w-full max-w-screen-2xl items-center gap-4 px-4">
       <div v-if="$slots.brand" data-slot="app-header-brand" class="flex shrink-0 items-center gap-2"><slot name="brand" /></div>
-      <nav v-if="$slots.nav" data-slot="app-header-nav" :aria-label="navLabel" class="hidden min-w-0 flex-1 items-center gap-1 md:flex"><slot name="nav" /></nav>
+      <nav v-if="$slots.nav" data-slot="app-header-nav" :aria-label="text.navLabel" class="hidden min-w-0 flex-1 items-center gap-1 md:flex"><slot name="nav" /></nav>
       <div v-else class="flex-1" />
       <div v-if="$slots.actions" data-slot="app-header-actions" class="ms-auto flex shrink-0 items-center gap-2"><slot name="actions" /></div>
       <Button
@@ -94,7 +96,7 @@ onBeforeUnmount(() => wide?.removeEventListener?.('change', onWide))
         variant="ghost"
         size="icon"
         class="md:hidden"
-        :aria-label="menuLabel"
+        :aria-label="text.menuLabel"
         :aria-expanded="open"
         :aria-controls="open ? panelId : undefined"
         @click="open = !open"
