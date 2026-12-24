@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref } from 'vue'
+import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
@@ -92,6 +92,7 @@ const TONE_BUBBLE: Record<OverlayTone, string> = {
 
 const pending = ref(false)
 const errorMessage = ref('')
+watch(open, () => (errorMessage.value = ''))
 const busy = computed(() => pending.value || props.loading)
 const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
 const sizeKey = computed<AlertDialogSize>(() => pick(props.size, alertDialogSizes, 'sm'))
@@ -151,7 +152,8 @@ async function confirm() {
         <span v-if="toneIcon" data-slot="confirm-dialog-icon" aria-hidden="true" :class="toneBubble"><Icon :icon="toneIcon" /></span>
         <AlertDialogTitle data-slot="confirm-dialog-title" class="break-words">{{ heading }}</AlertDialogTitle>
         <AlertDialogDescription v-if="description" data-slot="confirm-dialog-description" class="break-words">{{ description }}</AlertDialogDescription>
-        <AlertDialogDescription v-else class="sr-only">{{ heading }}</AlertDialogDescription>
+        <!-- Empty: the dialog stays wired up without reading the title a second time. -->
+        <AlertDialogDescription v-else class="sr-only" />
       </AlertDialogHeader>
       <slot />
       <p v-if="errorMessage" data-slot="confirm-dialog-error" role="alert" class="text-sm break-words text-destructive">{{ errorMessage }}</p>

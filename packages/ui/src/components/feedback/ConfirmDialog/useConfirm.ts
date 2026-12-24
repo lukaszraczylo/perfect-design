@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref } from 'vue'
 import { violation } from '../../../lib/contract'
 import type { AlertDialogSize, AlertDialogVariant } from '../../overlays/AlertDialog'
 import type { OverlayTone } from '../../overlays/overlayTone'
@@ -41,16 +41,29 @@ export const useConfirmStore = defineStore('pd-confirm', () => {
   const current = computed(() => queue.value[0] ?? null)
 
   function confirm(options: ConfirmOptions): Promise<boolean> {
-    if (hosts.value === 0) {
-      violation('useConfirm', 'requires-ConfirmHost', 'requires a <ConfirmHost /> mounted once near the app root, otherwise the returned promise never settles.')
+    const needHost = () => {
+      if (hosts.value === 0) violation('useConfirm', 'requires-ConfirmHost', 'requires a <ConfirmHost /> mounted once near the app root, otherwise the returned promise never settles.')
     }
+    // Inside a component hook the host can still be about to mount (a page before it in the template), so look again after this tick.
+    const mounting = hosts.value === 0 && getCurrentInstance() !== null
+    if (!mounting) needHost()
     const id = ++counter
     const given = (options?.title ?? '').trim()
     if (!given) violation('useConfirm', 'requires-title', 'requires a non-empty `title` naming the action, for example "Delete 3 invoices?".')
     const title = given || DEFAULT_CONFIRM_TITLE
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean>((resolve, reject) => {
       resolvers.set(id, resolve)
       queue.value = [...queue.value, { ...options, title, id }]
+      if (!mounting) return
+      void nextTick(() => {
+        try {
+          needHost()
+        } catch (error) {
+          queue.value = queue.value.filter((r) => r.id !== id)
+          resolvers.delete(id)
+          reject(error)
+        }
+      })
     })
   }
 
