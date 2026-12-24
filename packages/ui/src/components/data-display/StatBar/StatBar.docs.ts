@@ -21,6 +21,8 @@ const doc: ComponentDoc = {
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: 'End caps of the track and fill: pill (default) or square. Unknown values fall back to `rounded`.' },
     { name: 'hideLabel', type: 'boolean', default: 'false', description: 'Hide the caption row (keep it when the surrounding UI already labels the bar).' },
     { name: 'markers', type: "Array<{ value: number; label: string; tone?: 'neutral' | 'warning' | 'danger' | 'primary'; valueText?: string }>", default: '[]', description: 'Vertical ticks on the track at `value / max`, clamped to the track (a limit, a pacing threshold). `tone` defaults to `neutral`. Each tick has `data-slot="stat-bar-marker"`, is `aria-hidden` and carries a `ring-1 ring-background` edge so it stays visible on a fill of the same tone; the meter is described by the list ("pacing 24, limit 30"), with each value formatted like the chart tooltips (`1,200,000`) or taken from the marker `valueText` (`1.2M`). A non-finite value is announced by its label alone, and `null` entries are ignored. Unset or empty renders the same markup as before.' },
+    { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   examples: [
@@ -76,6 +78,17 @@ const doc: ComponentDoc = {
   <StatBar label="Tokens" :value="1020000" :max="1200000" value-text="1.02M / 1.2M" :markers="[{ value: 1200000, label: 'limit' }]" />
 </div>`,
     },
+    {
+      title: 'Locale and number format',
+      description: 'German number format for the percentage and markers. Sample values.',
+      code: `<StatBar
+  label="Sample storage used"
+  :value="42.5"
+  :markers="[{ value: 80, label: 'limit' }]"
+  locale="de-DE"
+  :format-options="{ style: 'currency', currency: 'EUR' }"
+/>`,
+    },
   ],
   a11y: [
     'Uses `role="meter"` with `aria-valuemin` 0, `aria-valuemax` 100, `aria-valuenow` (clamped 0..100), `aria-valuetext` and the label as accessible name.',
@@ -95,6 +108,7 @@ const doc: ComponentDoc = {
     'Use `tone="auto"` for quotas; fixed tones only for categorical meaning.',
     'Pass `markers` for quota meters: one tick at the limit, optionally a `warning` tick where pacing starts. Keep the labels short; they are announced as the meter description.',
     'Do not use StatBar for loading progress.',
+    'Pass `locale` (or set it on `ConfigProvider`) so the percentage and marker values match the rest of the page.',
   ],
   replaces: ['hand-rolled StatBar markup in app code'],
 }

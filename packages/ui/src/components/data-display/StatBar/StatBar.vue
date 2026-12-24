@@ -2,9 +2,10 @@
 import { computed, useId } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
-import { trackSurface } from '../../../lib/styles'
+import { forcedMark, trackSurface } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import { clamp, formatNumber, isFiniteNumber } from '../_chart/chartMath'
+import { clamp, isFiniteNumber } from '../_chart/chartMath'
+import { useChartText } from '../_chart/useChartText'
 import { useMountedCheck } from '../_shared/contract'
 import { statBarMarkerVariants } from './variants'
 
@@ -42,6 +43,10 @@ export interface StatBarProps extends BaseProps {
   hideLabel?: boolean
   /** Vertical ticks on the track at `value / max` (clamped to the track), e.g. a limit or a pacing threshold. */
   markers?: StatBarMarker[]
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** `Intl.NumberFormat` options for every value the chart prints. A value formatter wins. */
+  formatOptions?: Intl.NumberFormatOptions
 }
 
 const props = withDefaults(defineProps<StatBarProps>(), {
@@ -69,7 +74,8 @@ const ratio = computed(() => {
   return clamp(props.value / props.max, 0, 1)
 })
 const percent = computed(() => Math.round(ratio.value * 100))
-const text = computed(() => props.valueText ?? `${percent.value}%`)
+const { number, percent: formatShare } = useChartText(props)
+const text = computed(() => props.valueText ?? formatShare(percent.value))
 
 const FILL = {
   primary: 'bg-primary',
@@ -92,11 +98,11 @@ const markerList = computed(() =>
     .filter((m): m is StatBarMarker => typeof m === 'object' && m !== null)
     .map((m) => {
       const p = markerPercent(m.value)
-      const value = m.valueText ?? (isFiniteNumber(m.value) ? formatNumber(m.value) : '')
+      const value = m.valueText ?? (isFiniteNumber(m.value) ? number(m.value) : '')
       return {
         description: value ? `${m.label} ${value}` : String(m.label),
         class: statBarMarkerVariants({ tone: MARKER_TONES.includes(m.tone as string) ? m.tone : 'neutral' }),
-        style: { left: `${p}%`, transform: `translateX(-${p}%)` },
+        style: { insetInlineStart: `${p}%`, '--marker-shift': `${p}%` },
       }
     }),
 )
@@ -125,10 +131,10 @@ const classes = computed(() => cn(inline.value ? 'flex flex-row items-center gap
       :aria-valuenow="percent"
       :aria-valuetext="text"
       :aria-describedby="markerList.length ? descId : undefined"
-      :class="cn('w-full overflow-hidden', square ? 'rounded-none' : 'rounded-full', trackSurface, SIZE[size], markerList.length > 0 && 'relative', inline && 'order-1 min-w-0 flex-1')"
+      :class="cn('w-full overflow-hidden', square ? 'rounded-none' : 'rounded-full', trackSurface, SIZE[size], 'forced-colors:border forced-colors:border-[CanvasText]', markerList.length > 0 && 'relative', inline && 'order-1 min-w-0 flex-1')"
     >
-      <div data-slot="stat-bar-fill" :class="cn('h-full', square ? 'rounded-none' : 'rounded-full', 'motion-safe:transition-[width]', fillClass)" :style="{ width: `${ratio * 100}%` }" />
-      <span v-for="(m, i) in markerList" :key="i" data-slot="stat-bar-marker" aria-hidden="true" :class="m.class" :style="m.style" />
+      <div data-slot="stat-bar-fill" :class="cn('h-full', square ? 'rounded-none' : 'rounded-full', 'motion-safe:transition-[width]', fillClass, forcedMark)" :style="{ width: `${ratio * 100}%` }" />
+      <span v-for="(m, i) in markerList" :key="i" data-slot="stat-bar-marker" aria-hidden="true" :class="[m.class, forcedMark, '-translate-x-(--marker-shift) rtl:translate-x-(--marker-shift)']" :style="m.style" />
     </div>
     <span v-for="d in descriptions" :key="d" :id="descId" class="sr-only">{{ d }}</span>
   </div>

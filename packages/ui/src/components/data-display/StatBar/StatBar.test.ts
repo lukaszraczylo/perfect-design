@@ -186,7 +186,7 @@ describe('StatBar', () => {
 
     it('renders identical markup when markers is unset or empty', () => {
       const pinned =
-        '<div data-slot="stat-bar" class="flex flex-col gap-1.5">\n  <div class="flex items-baseline justify-between gap-2 text-sm"><span data-slot="stat-bar-label" class="text-muted-foreground">Storage</span><span data-slot="stat-bar-value" class="font-medium tabular-nums text-foreground">42%</span></div>\n  <div data-slot="stat-bar-track" role="meter" aria-label="Storage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" aria-valuetext="42%" class="w-full overflow-hidden rounded-full bg-input/45 h-2.5">\n    <div data-slot="stat-bar-fill" class="h-full rounded-full motion-safe:transition-[width] bg-primary" style="width: 42%;"></div>\n  </div>\n</div>'
+        '<div data-slot="stat-bar" class="flex flex-col gap-1.5">\n  <div class="flex items-baseline justify-between gap-2 text-sm"><span data-slot="stat-bar-label" class="text-muted-foreground">Storage</span><span data-slot="stat-bar-value" class="font-medium tabular-nums text-foreground">42%</span></div>\n  <div data-slot="stat-bar-track" role="meter" aria-label="Storage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" aria-valuetext="42%" class="w-full overflow-hidden rounded-full bg-input/45 h-2.5 forced-colors:border forced-colors:border-[CanvasText]">\n    <div data-slot="stat-bar-fill" class="h-full rounded-full motion-safe:transition-[width] bg-primary forced-colors:forced-color-adjust-none" style="width: 42%;"></div>\n  </div>\n</div>'
       expect(mount(StatBar, { props: { label: 'Storage', value: 42 } }).html()).toBe(pinned)
       expect(mount(StatBar, { props: { label: 'Storage', value: 42, markers: [] } }).html()).toBe(pinned)
     })

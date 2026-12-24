@@ -18,8 +18,8 @@ describe('StatBar size, layout and shape dimensions', () => {
   it('default output is unchanged', () => {
     const w = mk()
     expect(w.attributes('class')).toBe('flex flex-col gap-1.5')
-    expect(track(w).attributes('class')).toBe('w-full overflow-hidden rounded-full bg-input/45 h-2.5')
-    expect(fill(w).attributes('class')).toBe('h-full rounded-full motion-safe:transition-[width] bg-primary')
+    expect(track(w).attributes('class')).toBe('w-full overflow-hidden rounded-full bg-input/45 h-2.5 forced-colors:border forced-colors:border-[CanvasText]')
+    expect(fill(w).attributes('class')).toBe('h-full rounded-full motion-safe:transition-[width] bg-primary forced-colors:forced-color-adjust-none')
     expect(w.attributes('data-layout')).toBeUndefined()
     expect(w.attributes('data-shape')).toBeUndefined()
   })
