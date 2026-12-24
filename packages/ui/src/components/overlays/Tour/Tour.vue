@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { FocusScope } from 'reka-ui'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { accessibleName, violation } from '../../../lib/contract'
+import { hasModifier, isRtl } from '../../../lib/direction'
 import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import { computeTourPosition, isTourPlacement, resolveTourTarget, type TourPlacement, type TourPosition, type TourRect } from './position'
@@ -217,7 +219,10 @@ async function showStep(refocus: boolean) {
   }
   await nextTick()
   measure()
-  if (refocus) focusCard()
+  if (refocus) {
+    focusCard()
+    waitForTarget()
+  }
 }
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
@@ -225,15 +230,13 @@ const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1
 function onKeydown(e: KeyboardEvent) {
   if (!visible.value || e.defaultPrevented) return
   if (e.key === 'Escape') {
-    if (!props.closeOnEscape) return
+    // Claimed even when it does not skip, so it never closes a dialog under the tour.
     e.preventDefault()
-    skip()
-  } else if (e.key === 'ArrowRight') {
+    if (props.closeOnEscape) skip()
+  } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !hasModifier(e)) {
     e.preventDefault()
-    next()
-  } else if (e.key === 'ArrowLeft') {
-    e.preventDefault()
-    prev()
+    if ((e.key === 'ArrowRight') !== isRtl(cardRef.value)) next()
+    else prev()
   } else if (e.key === 'Tab' && cardRef.value) {
     const items = Array.from(cardRef.value.querySelectorAll<HTMLElement>(FOCUSABLE))
     if (!items.length) return e.preventDefault()
@@ -262,6 +265,26 @@ function listen(on: boolean) {
   document[method]('keydown', onKeydown as EventListener)
 }
 
+// A target that mounts after its step (lazy content) is picked up as soon as it appears.
+let observer: MutationObserver | undefined
+function stopWaiting() {
+  observer?.disconnect()
+  observer = undefined
+}
+function waitForTarget() {
+  stopWaiting()
+  if (typeof MutationObserver === 'undefined' || !visible.value || !current.value.target || spotlight.value) return
+  observer = new MutationObserver((records) => {
+    const own = cardRef.value?.parentElement
+    if (records.every((r) => own?.contains(r.target)) || !resolveTourTarget(current.value.target)) return
+    measure()
+    if (!spotlight.value) return
+    stopWaiting()
+    void showStep(false)
+  })
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true })
+}
+
 function onOpen() {
   previousFocus = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null
   listen(true)
@@ -269,6 +292,7 @@ function onOpen() {
 }
 function onClose() {
   listen(false)
+  stopWaiting()
   const el = previousFocus
   previousFocus = null
   if (el && el.isConnected) el.focus({ preventScroll: true })
@@ -306,6 +330,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   listen(false)
+  stopWaiting()
   if (visible.value) onClose()
 })
 
@@ -318,7 +343,7 @@ defineExpose({ start, next, prev, skip, finish })
 
 <template>
   <Teleport to="body" :disabled="!teleport">
-    <div v-if="visible" v-bind="$attrs" data-slot="tour" :class="cn('fixed inset-0 z-(--z-overlay)', props.class)">
+    <div v-if="visible" v-bind="$attrs" data-slot="tour" :class="cn('pointer-events-auto fixed inset-0 z-[calc(var(--z-modal)+1)]', props.class)">
       <div data-slot="tour-backdrop" aria-hidden="true" :class="cn('fixed inset-0', !spotlight && 'bg-scrim')" @click="onBackdropClick">
         <template v-if="spotlight">
           <div v-for="(box, i) in scrimBoxes" :key="i" data-slot="tour-scrim" class="absolute bg-scrim" :style="box" />
@@ -331,49 +356,52 @@ defineExpose({ start, next, prev, skip, finish })
         class="pointer-events-none fixed rounded-md ring-2 ring-ring motion-safe:transition-[top,left,width,height] motion-safe:duration-200 forced-colors:outline-2 forced-colors:outline-solid"
         :style="{ top: `${spotlight.top}px`, left: `${spotlight.left}px`, width: `${spotlight.width}px`, height: `${spotlight.height}px` }"
       />
-      <div
-        ref="cardRef"
-        role="dialog"
-        aria-modal="true"
-        tabindex="-1"
-        data-slot="tour-card"
-        :data-placement="position.placement"
-        :data-step="index"
-        :data-variant="variantKey === 'default' ? undefined : variantKey"
-        :aria-labelledby="titleId"
-        :aria-describedby="describedBy"
-        :class="cn(tourCardVariants({ size: sizeKey, variant: variantKey }), cardClass)"
-        :style="{ top: `${position.top}px`, left: `${position.left}px` }"
-      >
-        <h2 :id="titleId" data-slot="tour-title" class="text-sm leading-snug font-semibold">
-          <slot name="title" v-bind="slotProps">{{ current.title }}</slot>
-        </h2>
-        <p v-if="hasDescription || $slots.description" :id="descId" data-slot="tour-description" class="text-sm text-muted-foreground">
-          <slot name="description" v-bind="slotProps">{{ current.description }}</slot>
-        </p>
-        <div data-slot="tour-footer" class="flex flex-wrap items-center justify-between gap-2">
-          <span v-if="showProgress" :id="progressId" data-slot="tour-progress" class="text-xs text-muted-foreground tabular-nums">
-            <template v-if="variantKey === 'dots'">
-              <span class="sr-only">{{ progressText }}</span>
-              <span aria-hidden="true" class="flex items-center gap-1.5">
-                <span
-                  v-for="n in total"
-                  :key="n"
-                  data-slot="tour-dot"
-                  :data-active="n - 1 === index ? '' : undefined"
-                  :class="n - 1 === index ? 'size-2 rounded-full border border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]' : 'size-2 rounded-full border border-muted-foreground'"
-                />
-              </span>
-            </template>
-            <template v-else>{{ progressText }}</template>
-          </span>
-          <div class="ms-auto flex items-center gap-2">
-            <Button v-if="showSkip && !isLast" data-slot="tour-skip" variant="ghost" size="sm" @click="skip">{{ skipLabel }}</Button>
-            <Button v-if="!isFirst" data-slot="tour-prev" variant="outline" size="sm" @click="prev">{{ prevLabel }}</Button>
-            <Button data-slot="tour-next" size="sm" @click="next">{{ isLast ? finishLabel : nextLabel }}</Button>
+      <!-- Takes over the focus trap of a dialog underneath; Tour moves and restores focus itself. -->
+      <FocusScope as-child trapped @mount-auto-focus.prevent @unmount-auto-focus.prevent>
+        <div
+          ref="cardRef"
+          role="dialog"
+          aria-modal="true"
+          tabindex="-1"
+          data-slot="tour-card"
+          :data-placement="position.placement"
+          :data-step="index"
+          :data-variant="variantKey === 'default' ? undefined : variantKey"
+          :aria-labelledby="titleId"
+          :aria-describedby="describedBy"
+          :class="cn(tourCardVariants({ size: sizeKey, variant: variantKey }), cardClass)"
+          :style="{ top: `${position.top}px`, left: `${position.left}px` }"
+        >
+          <h2 :id="titleId" data-slot="tour-title" class="text-sm leading-snug font-semibold">
+            <slot name="title" v-bind="slotProps">{{ current.title }}</slot>
+          </h2>
+          <p v-if="hasDescription || $slots.description" :id="descId" data-slot="tour-description" class="text-sm text-muted-foreground">
+            <slot name="description" v-bind="slotProps">{{ current.description }}</slot>
+          </p>
+          <div data-slot="tour-footer" class="flex flex-wrap items-center justify-between gap-2">
+            <span v-if="showProgress" :id="progressId" data-slot="tour-progress" class="text-xs text-muted-foreground tabular-nums">
+              <template v-if="variantKey === 'dots'">
+                <span class="sr-only">{{ progressText }}</span>
+                <span aria-hidden="true" class="flex items-center gap-1.5">
+                  <span
+                    v-for="n in total"
+                    :key="n"
+                    data-slot="tour-dot"
+                    :data-active="n - 1 === index ? '' : undefined"
+                    :class="n - 1 === index ? 'size-2 rounded-full border border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]' : 'size-2 rounded-full border border-muted-foreground'"
+                  />
+                </span>
+              </template>
+              <template v-else>{{ progressText }}</template>
+            </span>
+            <div class="ms-auto flex items-center gap-2">
+              <Button v-if="showSkip && !isLast" data-slot="tour-skip" variant="ghost" size="sm" @click="skip">{{ skipLabel }}</Button>
+              <Button v-if="!isFirst" data-slot="tour-prev" variant="outline" size="sm" @click="prev">{{ prevLabel }}</Button>
+              <Button data-slot="tour-next" size="sm" @click="next">{{ isLast ? finishLabel : nextLabel }}</Button>
+            </div>
           </div>
         </div>
-      </div>
+      </FocusScope>
     </div>
   </Teleport>
 </template>

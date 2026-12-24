@@ -15,7 +15,7 @@ export type TourVariant = (typeof tourVariantNames)[number]
  * Wrap the result in `cn()` when you use `tourCardVariants` outside the component.
  */
 export const tourCardVariants = cva(
-  'fixed z-(--z-overlay) grid max-w-[calc(100vw-1rem)] gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 motion-safe:animate-ds-pop-in',
+  'fixed z-(--z-overlay) grid max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 motion-safe:animate-ds-pop-in',
   {
     variants: {
       size: { sm: 'w-64', md: 'w-80', lg: 'w-96' },
