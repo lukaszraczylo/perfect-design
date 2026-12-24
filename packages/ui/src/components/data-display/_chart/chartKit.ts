@@ -27,7 +27,7 @@ export interface NormalizedChart {
  * Tolerant normalisation of `labels` + `series`: count = max(labels.length, longest series),
  * missing labels become '', non-finite values become null, invalid series entries are skipped.
  */
-export function normalizeSeries(labels: unknown, series: unknown): NormalizedChart {
+export function normalizeSeries(labels: unknown, series: unknown, seriesName: (n: number) => string = (n) => `Series ${n}`): NormalizedChart {
   const labelList = Array.isArray(labels) ? labels : []
   const seriesList = (Array.isArray(series) ? series : []).filter(
     (s): s is Partial<ChartSeries> => typeof s === 'object' && s !== null,
@@ -47,7 +47,7 @@ export function normalizeSeries(labels: unknown, series: unknown): NormalizedCha
       data.push(isFiniteNumber(v) ? v : null)
     }
     return {
-      name: typeof s.name === 'string' && s.name ? s.name : `Series ${i + 1}`,
+      name: typeof s.name === 'string' && s.name ? s.name : seriesName(i + 1),
       tone: seriesTone(i, s.tone),
       data,
     }
@@ -180,6 +180,13 @@ export function scaleSafe(d0: number, d1: number, r0: number, r1: number): (v: n
 
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
+}
+
+/** Largest of `values`, at least `floor`. A loop, since spreading a long series overflows the stack. */
+export function maxOf(values: readonly number[], floor = 0): number {
+  let max = floor
+  for (const v of values) if (v > max) max = v
+  return max
 }
 
 /** Positive finite number or the fallback. */

@@ -143,11 +143,12 @@ describe('tones', () => {
 
 describe('negative zero', () => {
   it('formatCompact and formatNumber never print -0', () => {
-    for (const n of [-0, -0.0001, -0.004]) {
+    for (const n of [-0, -1e-19]) {
       expect(formatNumber(n)).toBe('0')
       expect(formatCompact(n)).toBe('0')
     }
     expect(formatCompact(-0.04)).toBe('0')
+    expect(formatNumber(-0.004)).toBe('-0.004')
     expect(formatNumber(-0.01)).toBe('-0.01')
     expect(formatCompact(-1200)).toBe('-1.2K')
   })

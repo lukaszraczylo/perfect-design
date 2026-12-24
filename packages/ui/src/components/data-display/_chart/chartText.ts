@@ -22,3 +22,13 @@ export function wrapLabel(text: string, maxChars: number): string[] {
   const rest = words.slice(used).join(' ')
   return rest ? [first, truncateLabel(rest, max)] : [first]
 }
+
+const RTL_CHARS = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
+
+/** Characters whose place depends on the direction of the text around them. */
+const NEUTRAL_OR_LTR = /[A-Za-z0-9()\[\]{}<>.,:;!?%+\-/]/
+
+/** Mixed right to left text keeps its own order inside a drawing that is laid out left to right. */
+export function isolate(text: string): string {
+  return RTL_CHARS.test(text) && NEUTRAL_OR_LTR.test(text) ? `\u2068${text}\u2069` : text
+}

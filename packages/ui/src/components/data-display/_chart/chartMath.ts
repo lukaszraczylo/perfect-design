@@ -68,7 +68,7 @@ export function niceTicks(min: number, max: number, count = 5, integer = false):
   if (!isFiniteNumber(step) || step <= 0) return [lo, hi]
   const start = Math.floor(lo / step) * step
   const end = Math.ceil(hi / step) * step
-  const decimals = clamp(-Math.floor(Math.log10(step)) + 1, 0, 12)
+  const decimals = clamp(-Math.floor(Math.log10(step)) + 1, 0, 100)
   const total = Math.min(100, Math.round((end - start) / step))
   const ticks: number[] = []
   for (let i = 0; i <= total; i++) {
@@ -99,16 +99,52 @@ export function scaleLinear(d0: number, d1: number, r0: number, r1: number): (v:
 // ES2023 value that older lib typings do not list: a value that rounds to zero prints without a sign
 const NO_NEGATIVE_ZERO = 'negative' as Intl.NumberFormatOptions['signDisplay']
 
+/** Values this small would round to 0 at the default precision, so they keep two significant digits. Below the floor is float noise. */
+const precision = (n: number): Intl.NumberFormatOptions | undefined =>
+  Math.abs(n) < 0.01 && Math.abs(n) >= 1e-15 ? { maximumFractionDigits: undefined, maximumSignificantDigits: 2 } : undefined
+
+function numberFormat(locale: string, base: Intl.NumberFormatOptions, extra: Intl.NumberFormatOptions | undefined): Intl.NumberFormat {
+  // Caller options can clash with the default precision (more minimum than maximum digits), so each step drops more.
+  for (const options of [{ ...base, ...extra }, { signDisplay: NO_NEGATIVE_ZERO, ...extra }]) {
+    try {
+      return new Intl.NumberFormat(locale, options)
+    } catch {
+      continue
+    }
+  }
+  return new Intl.NumberFormat(locale, base)
+}
+
 /** `1200` → `1.2K`. Non-finite → `–`. A value that rounds to zero prints `0`, never `-0`. */
-export function formatCompact(n: number): string {
+export function formatCompact(n: number, locale = 'en', options?: Intl.NumberFormatOptions): string {
   if (!isFiniteNumber(n)) return '–'
-  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1, signDisplay: NO_NEGATIVE_ZERO }).format(n)
+  return numberFormat(locale, { notation: 'compact', maximumFractionDigits: 1, signDisplay: NO_NEGATIVE_ZERO, ...precision(n) }, options).format(n)
 }
 
 /** Full-precision-ish number for tooltips: `1234.5678` → `1,234.57`. Non-finite → `–`. */
-export function formatNumber(n: number): string {
+export function formatNumber(n: number, locale = 'en', options?: Intl.NumberFormatOptions): string {
   if (!isFiniteNumber(n)) return '–'
-  return new Intl.NumberFormat('en', { maximumFractionDigits: 2, signDisplay: NO_NEGATIVE_ZERO }).format(n)
+  return numberFormat(locale, { maximumFractionDigits: 2, signDisplay: NO_NEGATIVE_ZERO, ...precision(n) }, options).format(n)
+}
+
+/**
+ * Formatter for the labels of one axis: `formatCompact`, unless two ticks would then read the same. Then values below
+ * 10000 print in full, and the precision grows until every label differs.
+ */
+export function tickFormatter(ticks: readonly number[], locale = 'en', options?: Intl.NumberFormatOptions): (n: number) => string {
+  const distinct = new Set(ticks).size
+  const differs = (format: (n: number) => string) => new Set(ticks.map(format)).size === distinct
+  const short = (n: number) => formatCompact(n, locale, options)
+  if (differs(short)) return short
+  const small = ticks.every((t) => Math.abs(t) < 10_000)
+  let format = short
+  for (let digits = small ? 0 : 1; digits <= 20; digits++) {
+    const base: Intl.NumberFormatOptions = { maximumFractionDigits: digits, signDisplay: NO_NEGATIVE_ZERO, ...(small ? { useGrouping: 'min2' as never } : { notation: 'compact' as const }) }
+    const exact = numberFormat(locale, base, options)
+    format = (n: number) => (isFiniteNumber(n) ? exact.format(n) : '–')
+    if (differs(format)) break
+  }
+  return format
 }
 
 /** Split into runs of consecutive non-null points (gaps come from NaN/missing values). */
