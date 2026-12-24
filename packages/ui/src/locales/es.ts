@@ -971,6 +971,7 @@ const es: LocaleLabels = {
   'rating.name': 'Valoración',
   'rating.value': '{value} de {max}',
   'rating.required': 'Obligatorio',
+  'relativeTime.fallback': 'Hora desconocida',
   'resizableHandle.label': 'Cambiar el tamaño de los paneles',
   'scrollProgress.label': 'Progreso de lectura',
   'searchInput.clearLabel': 'Borrar la búsqueda',

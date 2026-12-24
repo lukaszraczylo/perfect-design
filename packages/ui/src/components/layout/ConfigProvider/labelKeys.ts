@@ -115,6 +115,7 @@ export const CONFIG_LABEL_KEYS = {
   rateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   RateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   rating: ['name', 'value', 'required'],
+  relativeTime: ['fallback'],
   resizableHandle: ['label'],
   scrollProgress: ['label'],
   searchInput: ['clearLabel', 'landmarkLabel'],

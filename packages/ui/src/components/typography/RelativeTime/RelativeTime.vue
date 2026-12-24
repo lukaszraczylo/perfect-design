@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText } from '../../layout/ConfigProvider/config'
 import { subscribeClock, normalizeInterval } from './clock'
 import {
   formatAbsolute,
@@ -71,11 +71,12 @@ const props = withDefaults(defineProps<RelativeTimeProps>(), {
   showTitle: true,
   dateStyle: 'medium',
   timeStyle: 'short',
-  fallback: 'Unknown time',
+  fallback: undefined,
   variant: 'plain',
   size: 'inherit',
   tone: 'default',
 })
+const builtIn = useConfigText('relativeTime', props, { fallback: 'Unknown time' })
 
 const mounted = ref(false)
 const clock = ref<number | null>(null)
@@ -107,7 +108,7 @@ const relative = computed(() =>
 )
 
 const state = computed(() => (!date.value ? 'invalid' : relative.value === null ? 'absolute' : 'relative'))
-const text = computed(() => (state.value === 'invalid' ? props.fallback : (relative.value ?? absolute.value)))
+const text = computed(() => (state.value === 'invalid' ? builtIn.value.fallback : (relative.value ?? absolute.value)))
 const iso = computed(() => date.value?.toISOString())
 const title = computed(() => (props.showTitle && date.value ? absolute.value : undefined))
 

@@ -1151,6 +1151,7 @@ const ar: LocaleLabels = {
   'rating.name': 'التقييم',
   'rating.value': '{value} من {max}',
   'rating.required': 'مطلوب',
+  'relativeTime.fallback': 'وقت غير معروف',
   'resizableHandle.label': 'تغيير حجم اللوحات',
   'scrollProgress.label': 'تقدم القراءة',
   'searchInput.clearLabel': 'مسح البحث',
