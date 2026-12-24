@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pluralText } from '../../../lib/plural'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { faCheck, faXmark } from '../../../lib/icons'
@@ -10,7 +11,7 @@ import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { checkAfterMount } from '../requireContent'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { subscribeClock } from '../../typography/RelativeTime/clock'
 import { toTone, type FeedbackTone } from '../tones'
 import { formatNotificationTime, type NotificationTime } from './time'
@@ -96,16 +97,18 @@ const props = withDefaults(defineProps<NotificationListProps>(), {
   showMarkAll: true,
   now: undefined,
   locale: undefined,
-  markAllLabel: 'Mark all as read',
-  showMoreLabel: 'Show more',
-  showLessLabel: 'Show less',
-  emptyLabel: 'No notifications',
-  dismissLabel: 'Dismiss',
-  label: 'Notifications',
-  loadingLabel: 'Loading notifications',
-  unreadItemLabel: 'Unread',
-  unreadLabel: (count: number) => (count > 0 ? `${count} unread` : 'All caught up'),
+  markAllLabel: undefined,
+  showMoreLabel: undefined,
+  showLessLabel: undefined,
+  emptyLabel: undefined,
+  dismissLabel: undefined,
+  label: undefined,
+  loadingLabel: undefined,
+  unreadItemLabel: undefined,
+  unreadLabel: undefined,
 })
+const countLabels = useConfigLabels('notificationList', { unreadCount: '{unread} unread', unreadCountOne: '{unread} unread', allRead: 'All caught up' }, ['unreadCount'])
+const text = useConfigText('notificationList', props, { markAllLabel: 'Mark all as read', showMoreLabel: 'Show more', showLessLabel: 'Show less', emptyLabel: 'No notifications', dismissLabel: 'Dismiss', label: 'Notifications', loadingLabel: 'Loading notifications', unreadItemLabel: 'Unread' })
 
 const emit = defineEmits<{
   'update:items': [items: NotificationItem[]]
@@ -118,10 +121,16 @@ const emit = defineEmits<{
 
 const uid = useId()
 
+function countText(count: number) {
+  if (props.unreadLabel) return props.unreadLabel(count)
+  if (count <= 0) return countLabels.value.allRead
+  return pluralText(countLabels.value, 'unreadCount', count, locale.value, { unread: String(count) })
+}
+
 // Contract: the list region is named, and every item has a non-empty title and an id that no other item uses
 // (items without an id, or with a repeated one, would otherwise be dropped without a trace).
 function checkList() {
-  requireText('NotificationList', 'label', props.label, 'It is the accessible name of the list region; give each list on a page its own name.')
+  requireText('NotificationList', 'label', text.value.label, 'It is the accessible name of the list region; give each list on a page its own name.')
   const seen = new Set<unknown>()
   for (const [i, item] of (Array.isArray(props.items) ? props.items : []).entries()) {
     const at = `item ${i + 1}`
@@ -274,12 +283,12 @@ const dismissButton = cn(
     :data-appearance="appearance === 'card' ? undefined : appearance"
     :data-shape="shape === 'circle' ? undefined : shape"
     :aria-busy="loading ? 'true' : undefined"
-    :aria-label="label"
+    :aria-label="text.label"
     role="region"
     :class="cn(notificationListVariants({ variant, appearance }), props.class)"
   >
     <div v-if="!loading" data-slot="notification-list-header" class="flex items-center justify-between gap-2 border-b px-4 py-2">
-      <p data-slot="notification-list-count" aria-live="polite" aria-atomic="true" class="font-medium tabular-nums">{{ unreadLabel(unreadCount) }}</p>
+      <p data-slot="notification-list-count" aria-live="polite" aria-atomic="true" class="font-medium tabular-nums">{{ countText(unreadCount) }}</p>
       <Button
         v-if="showMarkAll && unreadCount > 0"
         data-slot="notification-list-mark-all"
@@ -288,12 +297,12 @@ const dismissButton = cn(
         :icon-start="faCheck"
         @click="markAll"
       >
-        {{ markAllLabel }}
+        {{ text.markAllLabel }}
       </Button>
     </div>
 
     <template v-if="loading">
-      <span data-slot="notification-list-loading" role="status" class="sr-only">{{ loadingLabel }}</span>
+      <span data-slot="notification-list-loading" role="status" class="sr-only">{{ text.loadingLabel }}</span>
       <ul role="list" aria-hidden="true" class="m-0 list-none p-0">
         <li v-for="n in skeletons" :key="n" data-slot="notification-list-skeleton" role="listitem" :class="notificationItemVariants({ variant })">
           <span class="mt-1 size-2 shrink-0" />
@@ -307,7 +316,7 @@ const dismissButton = cn(
     </template>
 
     <div v-else-if="rows.length === 0" data-slot="notification-list-empty" role="status" class="px-4 py-8 text-center text-muted-foreground">
-      <slot name="empty">{{ emptyLabel }}</slot>
+      <slot name="empty">{{ text.emptyLabel }}</slot>
     </div>
 
     <template v-else>
@@ -347,7 +356,7 @@ const dismissButton = cn(
               </span>
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span data-slot="notification-list-title" :class="cn('truncate', row.read ? 'text-muted-foreground' : 'font-semibold text-foreground')">
-                  <span v-if="!row.read" class="sr-only">{{ unreadItemLabel }}: </span>{{ row.title }}
+                  <span v-if="!row.read" class="sr-only">{{ text.unreadItemLabel }}: </span>{{ row.title }}
                 </span>
                 <span
                   v-if="row.description"
@@ -372,7 +381,7 @@ const dismissButton = cn(
               v-if="dismissible"
               type="button"
               data-slot="notification-list-dismiss"
-              :aria-label="`${dismissLabel}: ${row.title}`"
+              :aria-label="`${text.dismissLabel}: ${row.title}`"
               :class="dismissButton"
               @click="dismiss(row)"
             >
@@ -383,7 +392,7 @@ const dismissButton = cn(
       </section>
       <div v-if="collapsible" data-slot="notification-list-footer" class="border-t p-1">
         <Button data-slot="notification-list-more" variant="ghost" size="sm" block :aria-expanded="expanded" @click="toggleExpanded">
-          {{ expanded ? showLessLabel : `${showMoreLabel} (${hiddenCount})` }}
+          {{ expanded ? text.showLessLabel : `${text.showMoreLabel} (${hiddenCount})` }}
         </Button>
       </div>
     </template>

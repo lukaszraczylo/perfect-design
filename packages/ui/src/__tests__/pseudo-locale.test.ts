@@ -20,10 +20,6 @@ const ATTRIBUTES = ['aria-label', 'aria-description', 'aria-roledescription', 'a
 
 /** Built-in strings that ignore the provider. The cause is in the component: remove the entry when it is fixed. */
 const KNOWN: Record<string, readonly string[]> = {
-  // feedback/AsyncBoundary/AsyncBoundary.vue:83 (`retryLabel`)
-  AsyncBoundary: ['Try again'],
-  // feedback/ErrorState/ErrorState.vue:71 (`retryLabel`)
-  ErrorState: ['Try again'],
   // FieldStatusIcon.vue:14 shows FIELD_STATUS_TEXT (forms/Field/field-variants.ts:85), which no provider reaches
   Combobox: ['Warning'],
   // marketing/ComparisonTable/ComparisonTable.vue:77, ComparisonCell.vue:10

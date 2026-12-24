@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { pick } from '../pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   PAGE_LOADING_BAR_SIZES,
   PAGE_LOADING_BAR_TONES,
@@ -32,8 +33,9 @@ const props = withDefaults(defineProps<PageLoadingBarProps>(), {
   minDuration: 300,
   tone: 'primary',
   size: 'sm',
-  label: 'Loading page',
+  label: undefined,
 })
+const text = useConfigText('pageLoadingBar', props, { label: 'Loading page' })
 
 type Phase = 'idle' | 'loading' | 'finishing' | 'fading'
 const FINISH_HOLD_MS = 150
@@ -131,7 +133,7 @@ const fillClasses = computed(() =>
     data-slot="page-loading-bar"
     :data-state="phase"
     :role="visible ? 'progressbar' : undefined"
-    :aria-label="visible ? label : undefined"
+    :aria-label="visible ? text.label : undefined"
     :aria-valuemin="visible ? 0 : undefined"
     :aria-valuemax="visible ? 100 : undefined"
     :aria-valuenow="phase === 'finishing' || phase === 'fading' ? 100 : undefined"

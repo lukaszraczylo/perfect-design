@@ -8,6 +8,7 @@ import type { SpinnerVariant } from '../../primitives/Spinner/variants'
 import { checkAfterMount } from '../requireContent'
 import { clampCount } from './count'
 import { pick } from '../pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   LOADING_STATE_LAYOUTS,
   LOADING_STATE_SHAPES,
@@ -45,13 +46,14 @@ export interface LoadingStateProps extends BaseProps {
   columns?: number
 }
 
-const props = withDefaults(defineProps<LoadingStateProps>(), { variant: 'spinner', size: 'md', layout: 'stacked', shape: 'rounded', label: 'Loading…', indicator: 'ring', fullPage: false, rows: 3, columns: 4 })
+const props = withDefaults(defineProps<LoadingStateProps>(), { variant: 'spinner', size: 'md', layout: 'stacked', shape: 'rounded', label: undefined, indicator: 'ring', fullPage: false, rows: 3, columns: 4 })
+const text = useConfigText('loadingState', props, { label: 'Loading…' })
 
 const slots = useSlots()
 // The label is the only thing a screen reader announces for this status region (it is visually hidden on skeletons).
 checkAfterMount(() => {
   if (slots.default) return
-  requireText('LoadingState', 'label', props.label, 'Say what is loading, for example "Loading invoices". The default slot also works.')
+  requireText('LoadingState', 'label', text.value.label, 'Say what is loading, for example "Loading invoices". The default slot also works.')
 })
 
 const resolvedVariant = computed<LoadingStateVariant>(() => (LOADING_STATE_VARIANTS.includes(props.variant) ? props.variant : 'spinner'))
@@ -81,10 +83,10 @@ const mediaBone = computed(() => cn(bone.value, resolvedShape.value === 'pill' &
   >
     <template v-if="resolvedVariant === 'spinner'">
       <span aria-hidden="true"><Spinner :size="SPINNER_SIZES[resolvedSize]" :variant="indicator" class="text-primary" /></span>
-      <span data-slot="loading-state-label"><slot>{{ label }}</slot></span>
+      <span data-slot="loading-state-label"><slot>{{ text.label }}</slot></span>
     </template>
     <template v-else>
-      <span class="sr-only" data-slot="loading-state-label"><slot>{{ label }}</slot></span>
+      <span class="sr-only" data-slot="loading-state-label"><slot>{{ text.label }}</slot></span>
       <div v-if="resolvedVariant === 'text'" aria-hidden="true" class="flex flex-col gap-2.5">
         <div v-for="i in rowList" :key="i" data-slot="loading-state-skeleton" :class="cn(bone, 'h-4', lineWidth(i, rowList.length))" />
       </div>

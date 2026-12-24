@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
+import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 import ConfirmHost from './ConfirmHost.vue'
 import { useConfirm, useConfirmStore } from './useConfirm'
 
@@ -95,6 +96,17 @@ describe('ConfirmHost', () => {
     await nextTick()
     expect(q('[data-slot="confirm-dialog-title"]')!.textContent).toBe('Are you sure?')
     store.clear()
+  })
+
+  it('takes the generic question from the provider', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const labels = { 'confirmDialog.defaultTitle': 'Sind Sie sicher?' }
+    wrapper = mount({ render: () => h(ConfigProvider, { labels }, () => h(ConfirmHost)) }, { global: { plugins: [pinia] }, attachTo: document.body })
+    void useConfirm().confirm({ title: '' })
+    await nextTick()
+    expect(q('[data-slot="confirm-dialog-title"]')!.textContent).toBe('Sind Sie sicher?')
+    useConfirmStore().clear()
   })
 
   it('store.clear() closes the dialog and resolves everything false', async () => {

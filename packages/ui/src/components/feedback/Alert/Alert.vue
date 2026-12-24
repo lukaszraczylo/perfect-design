@@ -11,6 +11,7 @@ import { checkAfterMount, useRequireContent } from '../requireContent'
 import { pick } from '../pick'
 import { focusAfterDismiss } from '../focusAfterDismiss'
 import { ALERT_LAYOUTS, alertActionsVariants, alertBodyVariants, alertIconVariants, alertVariants, type AlertAppearance, type AlertLayout, type AlertSize, type AlertVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface AlertProps extends BaseProps {
   /** Tone. `danger` is an alias of `destructive`. */
@@ -36,8 +37,9 @@ const props = withDefaults(defineProps<AlertProps>(), {
   appearance: 'soft',
   size: 'md',
   layout: 'default',
-  dismissLabel: 'Dismiss',
+  dismissLabel: undefined,
 })
+const text = useConfigText('alert', props, { dismissLabel: 'Dismiss' })
 const emit = defineEmits<{ dismiss: [] }>()
 
 /** Shown unless false (v-model:open). */
@@ -45,7 +47,7 @@ const open = defineModel<boolean>('open', { default: true })
 const root = useTemplateRef('root')
 useRequireContent('Alert', () => root.value, 'Put an `AlertTitle` and/or `AlertDescription` (or plain text) inside it.')
 checkAfterMount(() => {
-  if (props.dismissible) requireText('Alert', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
+  if (props.dismissible) requireText('Alert', 'dismissLabel', text.value.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
 })
 const resolvedVariant = computed<AlertVariant>(() =>
   props.variant === 'danger' ? 'destructive' : pick(props.variant, ['default', 'info', 'success', 'warning', 'destructive'] as const, 'default'),
@@ -99,7 +101,7 @@ function dismiss() {
       v-if="dismissible"
       type="button"
       data-slot="alert-dismiss"
-      :aria-label="dismissLabel"
+      :aria-label="text.dismissLabel"
       :class="dismissClasses"
       @click="dismiss"
     >

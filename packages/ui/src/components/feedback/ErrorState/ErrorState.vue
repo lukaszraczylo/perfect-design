@@ -10,7 +10,8 @@ import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { checkAfterMount } from '../requireContent'
 import { pick } from '../pick'
-import { getErrorStatePreset } from './presets'
+import { ERROR_STATE_PRESETS, getErrorStatePreset } from './presets'
+import { useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   errorStateActionsVariants,
   errorStateCodeVariants,
@@ -68,18 +69,36 @@ const props = withDefaults(defineProps<ErrorStateProps>(), {
   layout: 'center',
   tone: 'danger',
   retryable: undefined,
-  retryLabel: 'Try again',
-  detailsLabel: 'Technical details',
+  retryLabel: undefined,
+  detailsLabel: undefined,
   icon: () => faTriangleExclamation,
 })
+const text = useConfigText('errorState', props, { retryLabel: 'Try again', detailsLabel: 'Technical details' })
 const emit = defineEmits<{ retry: [] }>()
 
 const resolvedVariant = computed<ErrorStateVariant>(() => pick(props.variant, ERROR_STATE_VARIANTS, 'default'))
 const resolvedSize = computed<ErrorStateSize>(() => pick(props.size, ERROR_STATE_SIZES, 'md'))
 const resolvedLayout = computed<ErrorStateLayout>(() => pick(props.layout, ERROR_STATE_LAYOUTS, 'center'))
 const resolvedTone = computed<ErrorStateTone>(() => pick(props.tone, ERROR_STATE_TONES, 'danger'))
-const preset = computed(() => getErrorStatePreset(props.status))
-const heading = computed(() => props.title?.trim() || preset.value?.title || 'Something went wrong')
+const builtInText = useConfigLabels('errorState', {
+  title: 'Something went wrong',
+  forbiddenTitle: ERROR_STATE_PRESETS['403']!.title,
+  forbiddenMessage: ERROR_STATE_PRESETS['403']!.message,
+  notFoundTitle: ERROR_STATE_PRESETS['404']!.title,
+  notFoundMessage: ERROR_STATE_PRESETS['404']!.message,
+  serverErrorTitle: ERROR_STATE_PRESETS['500']!.title,
+  serverErrorMessage: ERROR_STATE_PRESETS['500']!.message,
+  unavailableTitle: ERROR_STATE_PRESETS['503']!.title,
+  unavailableMessage: ERROR_STATE_PRESETS['503']!.message,
+})
+const PRESET_LABELS = { '403': 'forbidden', '404': 'notFound', '500': 'serverError', '503': 'unavailable' } as const
+const preset = computed(() => {
+  const found = getErrorStatePreset(props.status)
+  if (!found) return undefined
+  const name = PRESET_LABELS[String(props.status) as keyof typeof PRESET_LABELS]
+  return { ...found, title: builtInText.value[`${name}Title`], message: builtInText.value[`${name}Message`] }
+})
+const heading = computed(() => props.title?.trim() || preset.value?.title || builtInText.value.title)
 const messageText = computed(() => props.message || preset.value?.message)
 const codeText = computed(() => {
   const c = props.code ?? props.status
@@ -132,18 +151,18 @@ function retry() {
     <div v-if="showRetry || $slots.actions" data-slot="error-state-actions" :class="errorStateActionsVariants({ variant: resolvedVariant, layout: resolvedLayout })">
       <Button v-if="showRetry" variant="outline" size="sm" :loading="retrying" focusable-while-loading :aria-busy="retrying ? 'true' : undefined" data-slot="error-state-retry" @click="retry">
         <Icon v-if="!retrying" :icon="faRotateRight" />
-        {{ retryLabel }}
+        {{ text.retryLabel }}
       </Button>
       <slot name="actions" />
     </div>
     <details v-if="hasDetails" data-slot="error-state-details" :class="errorStateDetailsVariants({ variant: resolvedVariant, layout: resolvedLayout })">
       <summary :class="cn('w-fit cursor-pointer rounded-sm text-xs font-medium text-muted-foreground select-none hover:text-foreground', focusRing)">
-        {{ detailsLabel }}
+        {{ text.detailsLabel }}
       </summary>
       <pre
         tabindex="0"
         role="region"
-        :aria-label="detailsLabel"
+        :aria-label="text.detailsLabel"
         :class="cn('mt-2 max-h-64 overflow-auto rounded-md border bg-muted p-3 text-start text-xs break-words whitespace-pre-wrap text-foreground', focusRing)"
       >{{ details }}</pre>
     </details>

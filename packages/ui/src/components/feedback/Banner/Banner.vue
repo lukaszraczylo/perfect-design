@@ -13,6 +13,7 @@ import { isBannerDismissed, persistBannerDismissal } from './storage'
 import { pick } from '../pick'
 import { focusAfterDismiss } from '../focusAfterDismiss'
 import { BANNER_LAYOUTS, BANNER_SIZES, bannerVariants, type BannerAppearance, type BannerLayout, type BannerPlacement, type BannerSize, type BannerVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface BannerProps extends BaseProps {
   /** Tone. `danger` is an alias of `destructive`. */
@@ -47,8 +48,9 @@ const props = withDefaults(defineProps<BannerProps>(), {
   appearance: 'solid',
   size: 'md',
   layout: 'default',
-  dismissLabel: 'Dismiss',
+  dismissLabel: undefined,
 })
+const text = useConfigText('banner', props, { dismissLabel: 'Dismiss' })
 const emit = defineEmits<{
   dismiss: []
   /** The built-in call-to-action (`actionLabel`) was activated. */
@@ -79,7 +81,7 @@ watch(
 const root = useTemplateRef('root')
 useRequireContent('Banner', () => root.value, 'Put the message in the default slot.')
 checkAfterMount(() => {
-  if (props.dismissible) requireText('Banner', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
+  if (props.dismissible) requireText('Banner', 'dismissLabel', text.value.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
 })
 const resolvedVariant = computed<BannerVariant>(() =>
   props.variant === 'danger' ? 'destructive' : pick(props.variant, ['default', 'info', 'success', 'warning', 'destructive'] as const, 'default'),
@@ -147,7 +149,7 @@ function dismiss() {
       v-if="dismissible"
       type="button"
       data-slot="banner-dismiss"
-      :aria-label="dismissLabel"
+      :aria-label="text.dismissLabel"
       :class="cn('-my-1 -me-2 inline-flex size-7 shrink-0 pointer-coarse:size-10 items-center justify-center rounded-md opacity-80 transition hover:bg-foreground/15 hover:opacity-100', focusRing)"
       @click="dismiss"
     >

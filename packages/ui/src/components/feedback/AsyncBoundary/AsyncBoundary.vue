@@ -11,6 +11,7 @@ import type { LoadingStateVariant } from '../LoadingState/variants'
 import { checkAfterMount } from '../requireContent'
 import { pick } from '../pick'
 import { describeError } from './describeError'
+import { useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   ASYNC_BOUNDARY_SIZES,
   ASYNC_BOUNDARY_STATES,
@@ -75,18 +76,20 @@ const props = withDefaults(defineProps<AsyncBoundaryProps>(), {
   delay: 0,
   keepContent: false,
   minDuration: 0,
-  loadingLabel: 'Loading…',
+  loadingLabel: undefined,
   loadingVariant: 'spinner',
   errorTitle: undefined,
   errorMessage: undefined,
   retryable: true,
-  retryLabel: 'Try again',
-  emptyTitle: 'Nothing to show',
+  retryLabel: undefined,
+  emptyTitle: undefined,
   emptyDescription: undefined,
   emptyIcon: undefined,
   isEmpty: undefined,
-  successLabel: 'Loaded.',
+  successLabel: undefined,
 })
+const fallbackText = useConfigLabels('asyncBoundary', { errorTitle: 'Something went wrong', loadFailed: 'The content could not be loaded.' })
+const text = useConfigText('asyncBoundary', props, { loadingLabel: 'Loading…', retryLabel: 'Try again', emptyTitle: 'Nothing to show', successLabel: 'Loaded.' })
 const emit = defineEmits<{ retry: [] }>()
 const slots = useSlots()
 const instance = getCurrentInstance()
@@ -223,15 +226,15 @@ onBeforeUnmount(() => {
 // 4. What a person hears. LoadingState and ErrorState announce themselves; this polite region covers the rest.
 const errorSource = computed(() => (props.error !== undefined && props.error !== null ? props.error : settled.value?.status === 'rejected' ? settled.value.reason : undefined))
 const errorText = computed(() => describeError(errorSource.value))
-const shownMessage = computed(() => props.errorMessage?.trim() || errorText.value || 'The content could not be loaded.')
+const shownMessage = computed(() => props.errorMessage?.trim() || errorText.value || fallbackText.value.loadFailed)
 const shownDetails = computed(() => (props.errorMessage?.trim() && errorText.value ? errorText.value : undefined))
 const announcement = ref('')
 watch(display, (now, before) => {
   const finished = before === 'loading' || before === 'waiting'
-  if (now === 'loading') announcement.value = slots.loading ? props.loadingLabel : ''
-  else if (now === 'error') announcement.value = slots.error ? `${props.errorTitle || 'Something went wrong'}. ${shownMessage.value}` : ''
-  else if (now === 'success') announcement.value = finished ? props.successLabel : ''
-  else if (now === 'empty') announcement.value = finished && props.successLabel ? props.emptyTitle : ''
+  if (now === 'loading') announcement.value = slots.loading ? text.value.loadingLabel : ''
+  else if (now === 'error') announcement.value = slots.error ? `${props.errorTitle || fallbackText.value.errorTitle}. ${shownMessage.value}` : ''
+  else if (now === 'success') announcement.value = finished ? text.value.successLabel : ''
+  else if (now === 'empty') announcement.value = finished && text.value.successLabel ? text.value.emptyTitle : ''
   else announcement.value = ''
 })
 
@@ -268,7 +271,7 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
     <template v-if="display === 'loading'">
       <slot name="loading">
         <LoadingState
-          :label="loadingLabel"
+          :label="text.loadingLabel"
           :variant="loadingVariant"
           :size="resolvedSize"
           :layout="compact ? 'inline' : 'stacked'"
@@ -284,7 +287,7 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
           :variant="compact ? 'inline' : 'default'"
           :size="resolvedSize"
           :retryable="retryable"
-          :retry-label="retryLabel"
+          :retry-label="text.retryLabel"
           @retry="retry"
         />
       </slot>
@@ -292,7 +295,7 @@ const contentClasses = computed(() => asyncBoundaryContentVariants({ variant: re
     <template v-else-if="display === 'empty'">
       <slot name="empty" :data="data" :refreshing="refreshing">
         <EmptyState
-          :title="emptyTitle"
+          :title="text.emptyTitle"
           :description="emptyDescription"
           :icon="emptyIcon"
           :variant="compact ? 'compact' : 'default'"

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { pick } from '../pick'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   TYPING_DOT_SIZES,
   TYPING_INDICATOR_SIZES,
@@ -23,12 +24,13 @@ export interface TypingIndicatorProps extends BaseProps {
   decorative?: boolean
 }
 
-const props = withDefaults(defineProps<TypingIndicatorProps>(), { label: 'Typing', size: 'md', variant: 'bubble', decorative: false })
+const props = withDefaults(defineProps<TypingIndicatorProps>(), { label: undefined, size: 'md', variant: 'bubble', decorative: false })
+const builtIn = useConfigLabels('typingIndicator', { label: 'Typing' })
 
 const DELAYS = ['', '[animation-delay:200ms]', '[animation-delay:400ms]'] as const
 const size = computed(() => pick(props.size, TYPING_INDICATOR_SIZES, 'md'))
 const variant = computed(() => pick(props.variant, TYPING_INDICATOR_VARIANTS, 'bubble'))
-const text = computed(() => (typeof props.label === 'string' && props.label.trim() ? props.label : 'Typing'))
+const text = computed(() => (typeof props.label === 'string' && props.label.trim() ? props.label : builtIn.value.label))
 const classes = computed(() => cn(typingIndicatorVariants({ variant: variant.value, size: size.value }), props.class))
 // Static, slightly faded dots under reduced motion: nothing moves.
 const dot = computed(() => cn('shrink-0 rounded-full bg-current animate-ds-dot motion-reduce:animate-none motion-reduce:opacity-60', TYPING_DOT_SIZES[size.value]))

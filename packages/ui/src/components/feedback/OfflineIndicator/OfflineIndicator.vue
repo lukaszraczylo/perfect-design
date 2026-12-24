@@ -8,6 +8,7 @@ import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { pick } from '../pick'
 import { OFFLINE_INDICATOR_VARIANTS, offlineIndicatorIconVariants, offlineIndicatorVariants, type OfflineIndicatorVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface OfflineIndicatorProps extends BaseProps {
   /** Look while offline: `default` (bordered box), `banner` (full-width filled strip), `pill` (small chip) or `inline` (icon and text only). */
@@ -21,10 +22,11 @@ export interface OfflineIndicatorProps extends BaseProps {
 
 const props = withDefaults(defineProps<OfflineIndicatorProps>(), {
   variant: 'default',
-  label: 'You are offline. Changes may not be saved.',
+  label: undefined,
   icon: () => faWifi,
   offline: undefined,
 })
+const text = useConfigText('offlineIndicator', props, { label: 'You are offline. Changes may not be saved.' })
 
 // The live region root stays mounted so screen readers announce the message when it appears.
 const online = useOnline()
@@ -43,7 +45,7 @@ const isOffline = computed(() => props.offline ?? !online.value)
   >
     <template v-if="isOffline">
       <Icon :icon="icon" :class="offlineIndicatorIconVariants({ variant: resolvedVariant })" />
-      <span data-slot="offline-indicator-message" class="min-w-0 break-words"><slot>{{ label }}</slot></span>
+      <span data-slot="offline-indicator-message" class="min-w-0 break-words"><slot>{{ text.label }}</slot></span>
     </template>
   </div>
 </template>

@@ -12,6 +12,7 @@ import { focusAfterDismiss } from '../focusAfterDismiss'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { exampleIcon, quoteIcon } from './icons'
 import { CALLOUT_APPEARANCES, CALLOUT_SIZES, calloutIconVariants, calloutVariants, type CalloutAppearance, type CalloutSize, type CalloutType } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface CalloutProps extends BaseProps {
   /** Semantic kind of the block: note, tip, important, warning, caution, danger, success, quote or example. */
@@ -32,7 +33,8 @@ export interface CalloutProps extends BaseProps {
   dismissLabel?: string
 }
 
-const props = withDefaults(defineProps<CalloutProps>(), { type: 'note', appearance: 'soft', size: 'md', dismissLabel: 'Dismiss' })
+const props = withDefaults(defineProps<CalloutProps>(), { type: 'note', appearance: 'soft', size: 'md', dismissLabel: undefined })
+const text = useConfigText('callout', props, { dismissLabel: 'Dismiss' })
 const emit = defineEmits<{ dismiss: [] }>()
 
 const DEFAULT_ICONS: Record<CalloutType, IconDefinition> = {
@@ -51,7 +53,7 @@ const root = useTemplateRef('root')
 useRequireContent('Callout', () => root.value, 'Pass a `title`, or put the text in the default slot.')
 
 checkAfterMount(() => {
-  if (props.dismissible) requireText('Callout', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
+  if (props.dismissible) requireText('Callout', 'dismissLabel', text.value.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
 })
 
 /** Shown unless false (v-model:open). */
@@ -103,7 +105,7 @@ function dismiss() {
         <slot name="actions" />
       </div>
     </div>
-    <button v-if="dismissible" type="button" data-slot="callout-dismiss" :aria-label="dismissLabel" :class="dismissClasses" @click="dismiss">
+    <button v-if="dismissible" type="button" data-slot="callout-dismiss" :aria-label="text.dismissLabel" :class="dismissClasses" @click="dismiss">
       <Icon :icon="faXmark" />
     </button>
   </div>

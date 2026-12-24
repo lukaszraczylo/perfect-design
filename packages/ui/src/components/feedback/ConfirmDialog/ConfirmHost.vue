@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useConfirmStore, type ConfirmRequest } from './useConfirm'
+import { DEFAULT_CONFIRM_TITLE, useConfirmStore, type ConfirmRequest } from './useConfirm'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import ConfirmDialog from './ConfirmDialog.vue'
 
 const store = useConfirmStore()
+const builtIn = useConfigLabels('confirmDialog', { defaultTitle: DEFAULT_CONFIRM_TITLE })
 onMounted(() => store.hosts++)
 onBeforeUnmount(() => store.hosts--)
 
@@ -36,7 +38,7 @@ function onOpenChange(next: boolean) {
     v-if="shown"
     :key="shown.id"
     :open="!!store.current"
-    :title="shown.title"
+    :title="shown.title === DEFAULT_CONFIRM_TITLE ? builtIn.defaultTitle : shown.title"
     :description="shown.description"
     :confirm-label="shown.confirmLabel"
     :cancel-label="shown.cancelLabel"
