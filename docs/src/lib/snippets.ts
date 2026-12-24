@@ -141,9 +141,7 @@ useThemeStore().init(themeOptions) // main.ts; with server rendering, call it af
 
 // The first paint needs the same options, inlined in <head> instead of themeBootScript.
 export const bootScript = createThemeBootScript(themeOptions)`,
-  themeRegion: `@import "@perfect-design/ui/themes/emerald.css";
-
-${OPEN}section data-theme="emerald">...${OPEN}/section>
+  themeRegion: `${OPEN}section data-theme="emerald">...${OPEN}/section>
 ${OPEN}section data-theme="emerald" class="dark bg-background text-foreground">...${OPEN}/section>`,
   toasts: `import { useToastStore } from '@perfect-design/ui' // render ${OPEN}Toaster /> once
 
