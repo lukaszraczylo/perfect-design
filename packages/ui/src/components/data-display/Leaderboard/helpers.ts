@@ -98,7 +98,13 @@ export function buildRows(entries: readonly LeaderboardEntry[], sort: Leaderboar
     })
   }
   const finite = items.map((i) => i.value).filter((v): v is number => v !== null)
-  const best = (v: number) => (lowFirst ? finite.filter((o) => o < v) : finite.filter((o) => o > v))
+  const competition = new Map<number, number>()
+  const dense = new Map<number, number>()
+  ;[...finite].sort((a, b) => (lowFirst ? a - b : b - a)).forEach((v, i) => {
+    if (competition.has(v)) return
+    competition.set(v, i + 1)
+    dense.set(v, dense.size + 1)
+  })
   const max = finite.reduce((m, v) => Math.max(m, v), 0)
 
   const used = new Set<string>()
@@ -109,8 +115,7 @@ export function buildRows(entries: readonly LeaderboardEntry[], sort: Leaderboar
     let computed: number | null = null
     if (item.value !== null) {
       if (ties === 'none') computed = index + 1
-      else if (ties === 'dense') computed = new Set(best(item.value)).size + 1
-      else computed = best(item.value).length + 1
+      else computed = (ties === 'dense' ? dense : competition).get(item.value)!
     }
     return {
       key,
