@@ -132,6 +132,12 @@ const groups = computed<Group[]>(() => {
 
 const own = ref<string | number | null>(null)
 const current = computed(() => (props.selected !== undefined ? props.selected : own.value))
+watch(
+  () => props.selected,
+  (selected) => {
+    if (selected === undefined) own.value = null
+  },
+)
 function select(item: Conversation) {
   own.value = item.id
   emit('update:selected', item.id)

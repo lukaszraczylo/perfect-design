@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, useAttrs } from 'vue'
+import { computed, provide, ref, useAttrs, watch } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
@@ -56,6 +56,12 @@ useRequireAccessibleName(
 
 const internal = ref(false)
 const isChecked = computed(() => props.modelValue ?? props.checked ?? internal.value)
+watch(
+  () => props.modelValue ?? props.checked,
+  (bound) => {
+    if (bound === undefined) internal.value = false
+  },
+)
 const layout = computed<CardLayout>(() => (props.layout === 'horizontal' ? 'horizontal' : 'vertical'))
 const size = computed<CardSize>(() => (CARD_SIZES.includes(props.size) ? props.size : 'md'))
 provide(CARD_LAYOUT_KEY, layout)
