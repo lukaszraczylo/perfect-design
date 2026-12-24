@@ -53,8 +53,8 @@ describe('searchDocs', () => {
     expect(searchDocs('sample', Array.from({ length: 20 }, (_, i) => entry(`Sample${i}`)))).toHaveLength(8)
   })
 
-  it.each([['modal', 'Dialog'], ['drawer', 'Sheet'], ['snackbar', 'Toaster'], ['autocomplete', 'Combobox'], ['otp', 'PinInput']])('finds %s under its other name', (query, name) => {
-    expect(searchDocs(query, [...entries, entry('Sheet'), entry('Toaster'), entry('Combobox'), entry('PinInput')])[0].label).toBe(name)
+  it.each([['modal', 'Dialog'], ['drawer', 'Sheet'], ['snackbar', 'Toaster'], ['autocomplete', 'Combobox'], ['otp', 'PinInput'], ['dual listbox', 'TransferList'], ['input mask', 'MaskedInput'], ['timestamp', 'DateTimePicker'], ['appearance', 'ThemeSettings']])('finds %s under its other name', (query, name) => {
+    expect(searchDocs(query, [...entries, ...['Sheet', 'Toaster', 'Combobox', 'PinInput', 'TransferList', 'MaskedInput', 'DateTimePicker', 'ThemeSettings'].map((n) => entry(n))])[0].label).toBe(name)
   })
 
   it('finds a component by a whole prop name, once', () => {
