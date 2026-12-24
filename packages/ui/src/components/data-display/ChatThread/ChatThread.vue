@@ -4,6 +4,7 @@ import { useDateLocale } from '../_shared/dateLocale'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { faArrowDown } from '../../../lib/icons'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
@@ -29,6 +30,15 @@ export interface ChatThreadLabels {
   empty: string
   /** Summary announced when messages arrive. */
   newMessages: (count: number) => string
+  /** Text of the divider above the first unread message. */
+  newDivider: string
+}
+
+export interface ChatThreadExposed {
+  scrollToBottom: () => void
+  scrollToTop: () => void
+  /** The scrolling log element. */
+  log: HTMLElement | null
 }
 
 export interface ChatThreadProps<T> extends BaseProps {
@@ -60,6 +70,10 @@ export interface ChatThreadProps<T> extends BaseProps {
   now?: ChatDateInput
   /** Text to announce politely (debounced), instead of the automatic "N new messages". */
   announcement?: string
+  /** Mark where the messages that arrived while the reader was scrolled up begin. Needs `messages` and `itemKey`. */
+  unreadDivider?: boolean
+  /** Key of the first unread message, for example from server read state. Puts the divider above it. */
+  unreadFrom?: string | number
   /** Replace any of the built-in texts, for translation. */
   labels?: Partial<ChatThreadLabels>
 }
@@ -80,6 +94,8 @@ const props = withDefaults(defineProps<ChatThreadProps<T>>(), {
   now: undefined,
   announcement: undefined,
   labels: undefined,
+  unreadDivider: false,
+  unreadFrom: undefined,
 })
 
 const emit = defineEmits<{
@@ -114,8 +130,17 @@ const DEFAULT_LABELS: ChatThreadLabels = {
   typingBy: (name) => `${name} is typing`,
   empty: 'No messages yet',
   newMessages: (n) => (n === 1 ? '1 new message' : `${n} new messages`),
+  newDivider: 'New messages',
 }
-const text = computed<ChatThreadLabels>(() => ({ ...DEFAULT_LABELS, ...(props.labels ?? {}) }))
+const provided = useConfigLabels('chatThread', {
+  jump: DEFAULT_LABELS.jump,
+  loadOlder: DEFAULT_LABELS.loadOlder,
+  loadingOlder: DEFAULT_LABELS.loadingOlder,
+  typing: DEFAULT_LABELS.typing,
+  empty: DEFAULT_LABELS.empty,
+  newDivider: DEFAULT_LABELS.newDivider,
+})
+const text = computed<ChatThreadLabels>(() => ({ ...DEFAULT_LABELS, ...provided.value, ...(props.labels ?? {}) }))
 const typingName = computed(() => (typeof props.typing === 'string' ? props.typing.trim() : ''))
 const isTyping = computed(() => props.typing === true || typingName.value !== '')
 const typingLabel = computed(() => (typingName.value ? text.value.typingBy(typingName.value) : text.value.typing))
@@ -193,6 +218,8 @@ const log = ref<HTMLElement | null>(null)
 const content = ref<HTMLElement | null>(null)
 const atBottom = ref(true)
 const unread = ref(0)
+const firstUnread = ref<string | number | null>(null)
+const dividerKey = computed(() => props.unreadFrom ?? (props.unreadDivider ? firstUnread.value : null))
 const following = computed(() => props.follow && atBottom.value)
 const showJump = computed(() => props.follow && !atBottom.value)
 
@@ -261,18 +288,36 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 // Keep the reader's place when older messages are added above, and stay at the bottom when new ones arrive.
+const NOT_A_MESSAGE = ['chat-thread-older', 'chat-thread-empty', 'chat-thread-typing']
+function firstMessage(): HTMLElement | undefined {
+  const children = Array.from(content.value?.children ?? []) as HTMLElement[]
+  return dataMode.value ? children.find((c) => c.dataset.slot === 'chat-thread-item') : children.find((c) => !NOT_A_MESSAGE.includes(c.dataset.slot ?? ''))
+}
+const olderControl = () => content.value?.querySelector(':scope > [data-slot="chat-thread-older"]')
 let heightBefore = 0
 let topBefore = 0
+let anchor: HTMLElement | undefined
+let anchorTop = 0
+let olderHadFocus = false
 let renderedFirst: string | number | undefined
 let renderedLast: string | number | undefined
 onBeforeUpdate(() => {
   heightBefore = log.value?.scrollHeight ?? 0
   topBefore = log.value?.scrollTop ?? 0
+  anchor = firstMessage()
+  anchorTop = anchor?.offsetTop ?? 0
+  olderHadFocus = !!olderControl()?.contains(document.activeElement)
 })
 onUpdated(() => {
   const el = log.value
-  const prepended = renderedFirst !== undefined && firstKey.value !== renderedFirst && lastKey.value === renderedLast
-  if (el && prepended) el.scrollTop = topBefore + (el.scrollHeight - heightBefore)
+  if (el) {
+    const moved = anchor?.isConnected && firstMessage() !== anchor ? anchor.offsetTop - anchorTop : 0
+    const prepended = renderedFirst !== undefined && firstKey.value !== renderedFirst && lastKey.value === renderedLast
+    if (moved) el.scrollTop = topBefore + moved
+    else if (prepended) el.scrollTop = topBefore + (el.scrollHeight - heightBefore)
+    if (olderHadFocus && !olderControl() && (!document.activeElement || document.activeElement === document.body)) el.focus()
+  }
+  anchor = undefined
   renderedFirst = firstKey.value
   renderedLast = lastKey.value
 })
@@ -299,14 +344,18 @@ function scheduleAnnouncement() {
 }
 
 watch(
-  () => rows.value.map((r) => r.key),
+  () => (dataMode.value ? rows.value.map((r) => r.key) : null),
   (keys, old) => {
-    const previousLast = old?.[old.length - 1]
-    if (!mounted.value || previousLast === undefined) return
-    const at = keys.lastIndexOf(previousLast)
-    const added = at === -1 ? 0 : keys.length - 1 - at
+    if (!mounted.value || !keys || !old) return
+    // An empty list is a previous state too: its first message counts as new.
+    const at = old.length ? keys.lastIndexOf(old[old.length - 1]!) : -1
+    const added = old.length && at === -1 ? 0 : keys.length - 1 - at
     if (added <= 0) return
-    if (!atBottom.value) unread.value += added
+    if (atBottom.value) firstUnread.value = null
+    else {
+      if (unread.value === 0) firstUnread.value = keys[at + 1]!
+      unread.value += added
+    }
     pending.added += added
     scheduleAnnouncement()
   },
@@ -372,7 +421,7 @@ const contentClasses = computed(() => chatThreadContentVariants({ density: densi
       <div ref="content" data-slot="chat-thread-content" :class="contentClasses">
         <div v-if="canLoadOlder" data-slot="chat-thread-older" class="flex justify-center">
           <slot name="load-older" :loading="loadingOlder" :load="requestOlder">
-            <Button variant="outline" size="sm" :disabled="loadingOlder" :aria-busy="loadingOlder ? 'true' : undefined" @click="requestOlder">{{ loadingOlder ? text.loadingOlder : text.loadOlder }}</Button>
+            <Button variant="outline" size="sm" :aria-disabled="loadingOlder ? 'true' : undefined" :aria-busy="loadingOlder ? 'true' : undefined" @click="requestOlder">{{ loadingOlder ? text.loadingOlder : text.loadOlder }}</Button>
           </slot>
         </div>
 
@@ -384,6 +433,11 @@ const contentClasses = computed(() => chatThreadContentVariants({ density: densi
                 <time :datetime="row.day.key" class="min-w-0 break-words font-medium">{{ row.day.label }}</time>
               </slot>
               <span aria-hidden="true" class="flex-1 border-t border-border" />
+            </div>
+            <div v-if="dividerKey === row.key" data-slot="chat-thread-unread" class="flex min-w-0 items-center gap-3 text-xs text-primary">
+              <span aria-hidden="true" class="flex-1 border-t border-primary" />
+              <span class="min-w-0 break-words font-medium">{{ text.newDivider }}</span>
+              <span aria-hidden="true" class="flex-1 border-t border-primary" />
             </div>
             <div data-slot="chat-thread-item" :data-index="row.index" class="min-w-0">
               <slot name="message" :message="row.item" :index="row.index" :id="row.key" />

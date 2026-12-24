@@ -41,13 +41,15 @@ const doc: ComponentDoc = {
     { name: 'typing', type: 'boolean | string', default: 'false', description: 'Show the typing or streaming indicator at the end (a `TypingIndicator` plus its text). A string names who is typing ("Mira" reads "Mira is typing"). Sets `aria-busy` and announces once when it appears.' },
     { name: 'density', type: "'compact' | 'default' | 'relaxed'", default: "'default'", description: 'Spacing between messages and around the thread. Unknown values fall back to `default`.' },
     { name: 'canLoadOlder', type: 'boolean', default: 'false', description: 'More history exists: shows the load-older control above the first message.' },
-    { name: 'loadingOlder', type: 'boolean', default: 'false', description: 'A load is running: disables the control and blocks repeated requests.' },
+    { name: 'loadingOlder', type: 'boolean', default: 'false', description: 'A load is running: marks the button `aria-disabled` (it keeps focus) and blocks repeated requests.' },
     { name: 'autoLoadOlder', type: 'boolean', default: 'false', description: 'Also emit `load-older` once when the reader scrolls to the top. It fires again only after `loadingOlder` ends or `canLoadOlder` changes, so it cannot loop.' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for day labels. Falls back to `ConfigProvider`, then `en` (not the runtime locale), so server and client print the same text.' },
     { name: 'timeZone', type: 'string', description: 'IANA time zone that decides which day a message belongs to (Falls back to `ConfigProvider`, then `UTC` (not the runtime zone).).' },
     { name: 'now', type: 'string | number | Date', description: 'The current time, for "Today" and "Yesterday". Defaults to the clock after mount (so a server render prints plain dates); pass it for tests or server rendering.' },
     { name: 'announcement', type: 'string', description: 'Text to announce politely (collected for one second) instead of the automatic "N new messages". Use it with the default slot, which cannot be counted.' },
-    { name: 'labels', type: 'Partial<ChatThreadLabels>', description: 'Replace any built-in text: `jump`, `unread(count)`, `loadOlder`, `loadingOlder`, `typing`, `typingBy(name)`, `empty`, `newMessages(count)`. Use it to translate.' },
+    { name: 'labels', type: 'Partial<ChatThreadLabels>', description: 'Replace any built-in text: `jump`, `unread(count)`, `loadOlder`, `loadingOlder`, `typing`, `typingBy(name)`, `empty`, `newMessages(count)`, `newDivider`. Use it to translate. The string keys also read `chatThread.*` from `ConfigProvider`.' },
+    { name: 'unreadDivider', type: 'boolean', default: 'false', description: 'Put a "New messages" divider above the first message that arrived while the reader was scrolled up. It stays until the next batch. Needs `messages` and `itemKey`.' },
+    { name: 'unreadFrom', type: 'string | number', description: 'Key of the first unread message (for example from server read state). Puts the divider above that message and wins over `unreadDivider`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge on the root; wins over internal classes.' },
   ],
   slots: [
@@ -114,6 +116,14 @@ const add = () => { messages.value = [...messages.value, { id: messages.value.le
       code: `<ChatThread label="Support chat" typing="Mira" class="h-56 rounded-md border">
   <ChatMessage role="user">Is the Orchard Mill export ready?</ChatMessage>
 </ChatThread>`,
+    },
+    {
+      title: 'Unread divider',
+      description: '`unread-from` marks the first unread message. `unread-divider` does it on its own for messages that arrive while the reader is scrolled up.',
+      code: `<ChatThread :messages="messages" item-key="id" label="Unread replies" unread-divider :unread-from="3" class="h-72 rounded-md border">
+    ${messageTemplate}
+</ChatThread>`,
+      state: () => ({ messages: seed() }),
     },
     {
       title: 'Load older messages',
@@ -188,6 +198,8 @@ const older = () => { /* fetch, then prepend with new ids */ }`,
     'Throws a ContractError when `messages` is set but there is no `message` slot to draw each item.',
   ],
   llmNotes: [
+    'Set `unread-divider` to show where new messages start, or `unread-from` when the server knows the first unread key.',
+    'Type a template ref with `ChatThreadExposed` (`useTemplateRef<ChatThreadExposed>`).',
     'Always name the thread with `label` and give the root a height (`class="h-96"`), otherwise nothing scrolls.',
     'Use `messages` with a `message` slot and set `item-key` to a stable id, so appended and prepended messages are told apart; set `item-date` for day separators.',
     'Do not add your own live region and never put streamed text in `announcement`; the thread announces counts only.',
