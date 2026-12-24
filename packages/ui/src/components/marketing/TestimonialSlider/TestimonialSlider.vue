@@ -9,7 +9,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { buttonVariants } from '../../primitives/Button/variants'
 import { checkItems, ItemsChecked } from '../shared/itemsContract'
 import { pickColumns, prefersReducedMotion } from '../shared/motion'
-import Testimonial from '../Testimonial/Testimonial.vue'
+import Testimonial, { type TestimonialLabels } from '../Testimonial/Testimonial.vue'
 import { testimonialProblem } from '../Testimonial/contract'
 import { resolveTestimonialShape, resolveTestimonialSize, resolveTestimonialTone, resolveTestimonialVariant, type TestimonialShape, type TestimonialSize, type TestimonialTone, type TestimonialVariant } from '../Testimonial/variants'
 import type { TestimonialItem } from '../TestimonialGrid/TestimonialGrid.vue'
@@ -28,6 +28,8 @@ export interface TestimonialSliderProps extends BaseProps {
   tone?: TestimonialTone
   /** Corners of every generated Testimonial: `rounded` (default) or `square`. */
   shape?: TestimonialShape
+  /** Built-in strings of every generated Testimonial. */
+  labels?: Partial<TestimonialLabels>
   /** Where the previous/next buttons sit: `start`, `center` or `end` (default). Unknown values fall back to `end`. */
   align?: TestimonialSliderAlign
   /** Show previous/next buttons. */
@@ -79,6 +81,7 @@ const canPrev = ref(false)
 const canNext = ref(false)
 const status = ref('')
 let resizeObserver: ResizeObserver | null = null
+let slideObserver: MutationObserver | null = null
 let settleTimer: number | undefined
 let settled = 0
 const fill = (template: string, n: number, total: number) => template.replace('{n}', String(n)).replace('{total}', String(total))
@@ -163,11 +166,17 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(measure)
     resizeObserver.observe(track.value)
   }
+  // Added or removed slides change the scroll width without resizing the track.
+  if (track.value) {
+    slideObserver = new MutationObserver(measure)
+    slideObserver.observe(track.value, { childList: true })
+  }
 })
 onBeforeUnmount(() => {
   window.clearTimeout(settleTimer)
   resizeObserver?.disconnect()
   resizeObserver = null
+  slideObserver?.disconnect()
 })
 </script>
 
@@ -195,7 +204,7 @@ onBeforeUnmount(() => {
           :aria-label="fill(slideLabel, i + 1, total)"
           :class="slideClass"
         >
-          <ItemsChecked><Testimonial v-bind="item" :variant="variant" :size="size" :tone="tone" :shape="shape" class="h-full" /></ItemsChecked>
+          <ItemsChecked><Testimonial v-bind="item" :variant="variant" :size="size" :tone="tone" :shape="shape" :labels="labels" class="h-full" /></ItemsChecked>
         </div>
       </slot>
     </div>

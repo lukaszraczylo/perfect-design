@@ -29,6 +29,7 @@ const doc: ComponentDoc = {
     { name: 'tone', type: "'default' | 'muted' | 'primary' | 'inverted'", default: "'default'", description: 'Testimonial `tone` for generated items. Exposed as `data-tone`.' },
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: 'Testimonial `shape` for generated items. Exposed as `data-shape`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`), passed to every Testimonial. Also read from a ConfigProvider as `testimonial.*`.' },
   ],
   slots: [{ name: 'default', description: 'Replaces `items`; place `Testimonial` components (the grid does not wrap them).' }],
   examples: [
@@ -58,6 +59,10 @@ const doc: ComponentDoc = {
   <Testimonial quote="Short sample." author="Second customer" role="Role" />
 </TestimonialGrid>`,
     },
+    {
+      title: 'Translated rating name',
+      code: `<TestimonialGrid :labels="{ rating: '{rating} von 5' }" :items="[{ quote: 'Sample quote', author: 'Sample name', rating: 4 }]" />`,
+    },
   ],
   a11y: [
     'Each generated Testimonial is a `<figure>` with blockquote and figcaption, so every quote stays tied to its author. With `items` the grid is a native `<ul>` of `<li>` (a screen reader announces "list, 4 items"); with the default slot or no items it is a plain `<div>` and adds no ARIA roles (`role` is a Testimonial prop, the job title).',
@@ -68,6 +73,7 @@ const doc: ComponentDoc = {
   ],
   related: ['Testimonial', 'TestimonialSlider', 'LogoCloud'],
   llmNotes: [
+    'Translate the screen-reader rating with `labels.rating`.',
     'Use `masonry` when quote lengths vary a lot, `grid` for uniform cards, `columns` for 2-3 headline quotes.',
     'Use `columns` prop only with `grid`/`masonry`.',
     'Give every item `author`; omit fabricated ratings.',

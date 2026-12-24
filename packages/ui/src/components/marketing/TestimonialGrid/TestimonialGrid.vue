@@ -4,7 +4,7 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { checkItems, ItemsChecked } from '../shared/itemsContract'
 import { pickColumns } from '../shared/motion'
-import Testimonial from '../Testimonial/Testimonial.vue'
+import Testimonial, { type TestimonialLabels } from '../Testimonial/Testimonial.vue'
 import { testimonialProblem } from '../Testimonial/contract'
 import { resolveTestimonialShape, resolveTestimonialSize, resolveTestimonialTone, resolveTestimonialVariant, type TestimonialShape, type TestimonialSize, type TestimonialTone, type TestimonialVariant } from '../Testimonial/variants'
 import { TESTIMONIAL_GRID_LAYOUTS, resolveTestimonialGridGap, testimonialGridVariants, type TestimonialGridColumns, type TestimonialGridGap, type TestimonialGridLayout } from './variants'
@@ -36,6 +36,8 @@ export interface TestimonialGridProps extends BaseProps {
   tone?: TestimonialTone
   /** Corners of every generated Testimonial: `rounded` (default) or `square`. */
   shape?: TestimonialShape
+  /** Built-in strings of every generated Testimonial. */
+  labels?: Partial<TestimonialLabels>
 }
 
 const props = withDefaults(defineProps<TestimonialGridProps>(), { items: () => [], layout: 'grid', columns: 3, variant: 'card', gap: 'md', size: 'md', tone: 'default', shape: 'rounded' })
@@ -61,7 +63,7 @@ const classes = computed(() => cn(testimonialGridVariants({ layout: layout.value
   <component :is="asList ? 'ul' : 'div'" data-slot="testimonial-grid" :role="asList ? 'list' : undefined" :data-layout="layout" :data-columns="cols" :data-variant="variant" :data-gap="gap" :data-size="size" :data-tone="tone" :data-shape="shape" :class="classes">
     <slot>
       <li v-for="(item, i) in items" :key="`${i}-${item.author ?? ''}`" data-slot="testimonial-grid-item">
-        <ItemsChecked><Testimonial v-bind="item" :variant="variant" :size="size" :tone="tone" :shape="shape" class="h-full" /></ItemsChecked>
+        <ItemsChecked><Testimonial v-bind="item" :variant="variant" :size="size" :tone="tone" :shape="shape" :labels="labels" class="h-full" /></ItemsChecked>
       </li>
     </slot>
   </component>

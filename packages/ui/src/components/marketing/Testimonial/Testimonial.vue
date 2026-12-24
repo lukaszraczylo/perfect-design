@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, useSlots } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { fillTemplate } from '../../../lib/plural'
 import { parentChecksItems, report } from '../shared/itemsContract'
 import { initialsOf } from '../shared/motion'
 import { testimonialProblem } from './contract'
@@ -26,6 +28,11 @@ import {
   type TestimonialVariant,
 } from './variants'
 
+export interface TestimonialLabels {
+  /** Name of the star rating; `{rating}` is replaced. */
+  rating: string
+}
+
 export interface TestimonialProps extends BaseProps {
   quote?: string
   author?: string
@@ -45,10 +52,14 @@ export interface TestimonialProps extends BaseProps {
   /** Corners of the card and the avatar: `rounded` (default) or `square`. Unknown values fall back to `rounded`. */
   shape?: TestimonialShape
   as?: PrimitiveProps['as']
+  /** Built-in strings. Also read from a ConfigProvider as `testimonial.*`. */
+  labels?: Partial<TestimonialLabels>
 }
 
 const props = withDefaults(defineProps<TestimonialProps>(), { as: 'figure', avatarAlt: '', variant: 'card', size: 'md', tone: 'default', shape: 'rounded' })
 const slots = useSlots()
+const config = useConfig()
+const configured = useConfigLabels('testimonial', { rating: '{rating} out of 5' })
 const quiet = parentChecksItems()
 onMounted(async () => {
   await nextTick()
@@ -93,7 +104,7 @@ const avatarClass = computed(() => cn(testimonialAvatarVariants({ variant: layou
       v-if="ratingValue !== null"
       data-slot="testimonial-rating"
       role="img"
-      :aria-label="`${ratingValue} out of 5`"
+      :aria-label="fillTemplate(props.labels?.rating ?? configured.rating, { rating: ratingValue }, config.locale)"
       :data-rating="ratingValue"
       class="inline-flex gap-0.5"
     >

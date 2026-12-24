@@ -41,6 +41,7 @@ const doc: ComponentDoc = {
     },
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: '`square` removes the radius of the card and of the avatar. Unknown values fall back to `rounded`. Exposed as `data-shape`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`). Also read from a ConfigProvider as `testimonial.*`.' },
   ],
   slots: [
     { name: 'default', description: 'Replaces the quote text (no curly quotes added).' },
@@ -115,6 +116,10 @@ const doc: ComponentDoc = {
   <template #avatar><span class="flex size-10 items-center justify-center rounded-full bg-muted text-sm">CN</span></template>
 </Testimonial>`,
     },
+    {
+      title: 'Translated rating name',
+      code: `<Testimonial quote="Sample quote" author="Sample name" :rating="4" :labels="{ rating: '{rating} von 5' }" />`,
+    },
   ],
   a11y: [
     'Semantic `<figure>` + `<blockquote>` + `<figcaption>` relate the quote to its author; the initials avatar is aria-hidden and an image avatar is decorative unless you pass `avatarAlt`.',
@@ -128,6 +133,7 @@ const doc: ComponentDoc = {
   ],
   related: ['TestimonialGrid', 'TestimonialSlider', 'LogoCloud', 'StatGrid'],
   llmNotes: [
+    'Translate the screen-reader rating with `labels.rating`.',
     'The avatar blur when a surrounding `ConfigProvider` sets `blurMedia` (privacy, not decoration); there is no prop on this component.',
     'Pass `quote` without surrounding quotation marks.',
     'Use real names, roles and ratings only; never fabricate testimonials. Examples use visibly sample text.',

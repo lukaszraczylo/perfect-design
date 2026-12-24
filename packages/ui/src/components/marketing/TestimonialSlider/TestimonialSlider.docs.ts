@@ -31,6 +31,7 @@ const doc: ComponentDoc = {
     { name: 'prevLabel', type: 'string', default: "'Previous testimonial'", description: 'aria-label of the previous button.' },
     { name: 'nextLabel', type: 'string', default: "'Next testimonial'", description: 'aria-label of the next button.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`), passed to every Testimonial. Also read from a ConfigProvider as `testimonial.*`.' },
   ],
   slots: [{ name: 'default', description: 'Replaces `items`. Each child should be a slide, e.g. `<div class="snap-start shrink-0 basis-full">`.' }],
   examples: [
@@ -50,6 +51,10 @@ const doc: ComponentDoc = {
   <div class="snap-start shrink-0 basis-full"><Testimonial quote="Two." author="Second customer" /></div>
 </TestimonialSlider>`,
     },
+    {
+      title: 'Translated rating name',
+      code: `<TestimonialSlider :labels="{ rating: '{rating} von 5' }" :items="[{ quote: 'Sample quote', author: 'Sample name', rating: 4 }]" />`,
+    },
   ],
   a11y: [
     'The wrapper is role="region" with aria-roledescription="carousel" and an accessible name from `label` (give each carousel on a page a different `label`). The track is a focusable `role="group"` named by `slidesLabel`; generated slides are role="group" aria-roledescription="slide" labelled "n of N".',
@@ -63,6 +68,7 @@ const doc: ComponentDoc = {
   ],
   related: ['Testimonial', 'TestimonialGrid', 'Marquee'],
   llmNotes: [
+    'Translate the screen-reader rating with `labels.rating`.',
     'Prefer TestimonialGrid when all quotes can be shown at once; use the slider when vertical space is tight.',
     'Always set a meaningful `label` when the page has more than one carousel.',
     'In custom slot content every slide needs `snap-start shrink-0` plus a basis class.',
