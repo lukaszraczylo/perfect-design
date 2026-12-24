@@ -89,6 +89,11 @@ const doc: ComponentDoc = {
   <NativeSelect model-value="a" invalid aria-label="Invalid" :options="[{ value: 'a', label: 'Invalid' }]" />
 </div>`,
     },
+    {
+      title: 'Uncontrolled with a preselected option',
+      description: 'Without `v-model` the browser keeps the `selected` option, or the first one.',
+      code: `<NativeSelect class="max-w-xs" aria-label="Sample size" name="size"><option value="s">Small</option><option value="m" selected>Medium</option></NativeSelect>`,
+    },
   ],
   a11y: [
     'Status is never colour alone: an icon appears for `success`, `warning` and `error`; `success` and `warning` add screen reader text referenced by `aria-describedby`, and `error` sets `aria-invalid="true"` (pair it with a visible message in `Field`). The chevron and the status icon are decorative and ignore pointer events.',
@@ -104,6 +109,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the select has no accessible name: no `Field` label, wrapping or `for` label, `aria-label` or `aria-labelledby` (a placeholder option does not count).',
   ],
   llmNotes: [
+    'A form reset restores the initial `v-model` value.',
     'Use `options` for simple lists, the default slot for `<optgroup>`. Do not mix a placeholder with a pre-selected value.',
     'Bind with `v-model`; the value is always a string.',
     'Put width classes (`w-48`) in `class` (applied to the wrapper); pass `name`/`autocomplete` as plain attributes.',

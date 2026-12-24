@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { faChevronDown } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
@@ -8,6 +8,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import { useInputGroupStatus } from '../InputGroup/context'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
+import { useFormReset } from '../Field/useFormReset'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { nativeSelectVariants } from './variants'
@@ -58,12 +59,28 @@ useNativeValidation(selectEl)
 useRequireAccessibleName('NativeSelect', () => selectEl.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. A placeholder option is not a name.')
 
 const model = ref(props.modelValue ?? '')
+// Uncontrolled, the `<select>` owns its value: binding one would discard the first or the `selected` option.
+const bound = ref(props.modelValue !== undefined)
+const initial = props.modelValue
 watch(
   () => props.modelValue,
   (v) => {
+    if (v !== undefined) bound.value = true
     model.value = v ?? ''
   },
 )
+onMounted(() => {
+  if (!bound.value) model.value = selectEl.value?.value ?? ''
+})
+useFormReset(selectEl, () => {
+  const el = selectEl.value
+  if (!el) return
+  // The native reset has already chosen the default option; a model keeps its own initial value instead.
+  if (bound.value) el.value = initial ?? ''
+  if (el.value === model.value) return
+  model.value = el.value
+  emit('update:modelValue', el.value)
+})
 const settle = useRejectableModel(() => props.modelValue, model, '')
 
 const showingPlaceholder = computed(() => !!props.placeholder && model.value === '')
@@ -85,7 +102,7 @@ const statusClass = computed(() => (variant.value === 'underline' ? 'end-6' : sh
 function selectAttrs() {
   const base = (attrs['aria-describedby'] as string | undefined) ?? control.describedBy.value
   const describedBy = [base, status.value === 'success' || status.value === 'warning' ? statusId : '', group.describedBy.value].filter(Boolean).join(' ') || undefined
-  return { ...attrs, 'aria-describedby': describedBy }
+  return { ...(bound.value ? { value: model.value } : {}), ...attrs, 'aria-describedby': describedBy }
 }
 
 function onChange(e: Event) {
@@ -102,7 +119,6 @@ function onChange(e: Event) {
       ref="selectEl"
       data-slot="native-select"
       :id="control.id.value"
-      :value="model"
       :disabled="control.disabled.value"
       :required="control.required.value || undefined"
       :aria-invalid="ariaInvalid"
@@ -111,7 +127,7 @@ function onChange(e: Event) {
       :class="classes"
       @change="onChange"
     >
-      <option v-if="placeholder" value="" disabled hidden>{{ placeholder }}</option>
+      <option v-if="placeholder" value="" disabled hidden :selected="!bound || undefined">{{ placeholder }}</option>
       <option v-for="o in options" :key="o.value" :value="o.value" :disabled="o.disabled">{{ o.label }}</option>
       <slot />
     </select>
