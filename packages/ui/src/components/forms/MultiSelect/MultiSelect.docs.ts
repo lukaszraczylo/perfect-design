@@ -40,7 +40,7 @@ const doc: ComponentDoc = {
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid="true"` and a destructive border. Also set by a Field with an error.' },
     { name: 'name', type: 'string', description: 'Form field name; one hidden input per selected value is rendered.' },
     { name: 'id', type: 'string', description: 'Trigger id. Falls back to the surrounding Field id, then a generated one.' },
-    { name: 'labels', type: 'Partial<MultiSelectLabels>', description: 'Built-in text: `more`, `clearSelection`, `selectAll`, `clear`, `options`, `selected`, `loading`, `loadError`, `available` and `moreOptions` (plural). Wins over `ConfigProvider` labels (`multiSelect.<key>`).' },
+    { name: 'labels', type: 'Partial<MultiSelectLabels>', description: 'Built-in text: `more`, `clearSelection`, `selectAll`, `clear`, `options`, `selected`, `loading`, `loadError`, `create` (`{value}`), `available` and `moreOptions` (plural). Wins over `ConfigProvider` labels (`multiSelect.<key>`).' },
     { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show the options as given, without the built-in filter.' },
     { name: 'loading', type: 'boolean', description: 'Show the loading text in place of the empty text.' },
     { name: 'loadingText', type: 'string', description: 'Text while `loading`. Defaults to the `loading` label, "Loading options".' },
@@ -48,6 +48,7 @@ const doc: ComponentDoc = {
     { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
     { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
     { name: 'portal', type: 'boolean', default: 'false', description: 'Render the panel in a portal on `<body>`, so a dialog or a scroll box cannot clip it.' },
+    { name: 'creatable', type: 'boolean', default: 'false', description: 'Offer a "Create" row for typed text that no option has as its label.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="multi-select"`); use it to set the width.' },
   ],
   slots: [
@@ -58,6 +59,7 @@ const doc: ComponentDoc = {
   emits: [
     { name: 'update:modelValue', payload: '[value: string[]]', description: 'Emitted with the new selection whenever the user changes it (toggle, select all, clear).' },
     { name: 'update:searchTerm', payload: '[term: string]', description: 'The typed search. `""` when a selection or a close clears it.' },
+    { name: 'create', payload: '[text: string]', description: 'The "Create" row was chosen. Add the option and select it.' },
     { name: 'update:open', payload: '[open: boolean]', description: 'Emitted when the panel opens or closes.' },
   ],
   examples: [
@@ -179,6 +181,21 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
   <MultiSelect portal aria-label="Sample tags" placeholder="Tags" :options="[{ value: 'a', label: 'Sample tag A' }, { value: 'b', label: 'Sample tag B' }]" />
 </div>`,
     },
+    {
+      title: 'Create a missing option',
+      description: 'Type a new name, then choose the "Create" row.',
+      script: "const tags = ref([{ value: 'alpha', label: 'alpha' }])\nconst chosen = ref([])\nconst add = (text) => {\n  tags.value = [...tags.value, { value: text, label: text }]\n  chosen.value = [...chosen.value, text]\n}",
+      code: `<MultiSelect v-model="chosen" class="max-w-xs" aria-label="Sample tag" placeholder="Tag" creatable :options="tags" @create="add" />`,
+      state: () => {
+        const tags = ref([{ value: 'alpha', label: 'alpha' }])
+        const chosen = ref<string[]>([])
+        const add = (text: string) => {
+          tags.value = [...tags.value, { value: text, label: text }]
+          chosen.value = [...chosen.value, text]
+        }
+        return { tags, chosen, add }
+      },
+    },
   ],
   a11y: [
     'The trigger is a `<button aria-haspopup="listbox" aria-expanded aria-controls>`; label it with a `Field` label, `aria-label` or `aria-labelledby` (attrs go to the trigger). An author name is combined with the visible chips or placeholder through `aria-labelledby` (WCAG 2.5.3 label in name), so the trigger never has an `aria-label` that hides its visible text.',
@@ -198,6 +215,7 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     'Throws a ContractError when an option `value` is missing, not a string, empty or used twice.',
   ],
   llmNotes: [
+    'With `creatable`, handle `create`: add the option, then set the model.',
     'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
     'For hundreds of options set `limit`, for example 50.',
     'Set `portal` when the control sits in a dialog or a scroll box.',

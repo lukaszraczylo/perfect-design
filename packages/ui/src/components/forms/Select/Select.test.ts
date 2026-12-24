@@ -430,7 +430,7 @@ describe('Select', () => {
       expect(item.classList.contains('ps-2')).toBe(true)
       expect(item.classList.contains('pe-8')).toBe(true)
       expect(item.className).not.toMatch(/\b(pr|pl)-/)
-      expect(item.className).toContain('forced-colors:data-[highlighted]:outline')
+      expect(item.className).toContain('forced-colors:data-[highlighted]:bg-[Highlight]')
       expect(item.classList.contains('pointer-coarse:min-h-11')).toBe(true)
       expect(item.querySelector('span.end-2')).not.toBeNull()
     })

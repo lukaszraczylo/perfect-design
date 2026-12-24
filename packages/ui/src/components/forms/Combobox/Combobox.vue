@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
+import { computed, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxCancel,
@@ -20,7 +20,8 @@ import { faCheck, faChevronDown, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { floatingSurface } from '../../../lib/styles'
-import { mergeLabels, pluralText } from '../../../lib/plural'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
+import { CREATE_VALUE, creatableText, forcedHighlighted } from './forced'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -49,6 +50,7 @@ export interface ComboboxLabels {
   empty: string
   loading: string
   loadError: string
+  create: string
   moreOptions: string
   moreOptionsZero?: string
   moreOptionsOne?: string
@@ -85,6 +87,8 @@ export interface ComboboxProps {
   /** Controlled open state (`v-model:open`). */
   open?: boolean
   id?: string
+  /** Offer a "Create" row for typed text that no option has as its label; it emits `create`. */
+  creatable?: boolean
   /** Server search: show the options as given, without the built-in filter. Pair it with `update:searchTerm`. */
   ignoreFilter?: boolean
   /** Show the loading text in place of the empty text. */
@@ -117,7 +121,7 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
   shape: 'rounded',
   status: 'default',
 })
-const configured = useConfigLabels('combobox', { clearSelection: 'Clear selection', toggleOptions: 'Toggle options', empty: 'No results', loading: 'Loading options', loadError: 'Could not load options', moreOptions: '{count} more options not shown', moreOptionsOne: '{count} more option not shown' }, ['moreOptions'])
+const configured = useConfigLabels('combobox', { clearSelection: 'Clear selection', toggleOptions: 'Toggle options', empty: 'No results', loading: 'Loading options', loadError: 'Could not load options', create: 'Create "{value}"', moreOptions: '{count} more options not shown', moreOptionsOne: '{count} more option not shown' }, ['moreOptions'])
 const labels = computed(() => mergeLabels(configured.value, props.labels as Record<string, string> | undefined, ['moreOptions']))
 const config = useConfig()
 const emptyMessage = computed(() => props.emptyText ?? labels.value.empty)
@@ -126,6 +130,8 @@ const emit = defineEmits<{
   'update:open': [value: boolean]
   /** The typed search. `''` when a selection or a close clears it. */
   'update:searchTerm': [term: string]
+  /** The "Create" row was chosen; add the option and set the model. */
+  create: [text: string]
 }>()
 
 const status = computed(() => normalizeStatus(props.status))
@@ -154,7 +160,7 @@ const cap = computed(() => normalizeLimit(props.limit))
 const { contains } = useFilter({ sensitivity: 'base' })
 const matches = computed(() => {
   const term = search.query.value
-  if (cap.value === undefined || props.ignoreFilter || !term) return groups.value
+  if ((cap.value === undefined && !props.creatable) || props.ignoreFilter || !term) return groups.value
   return groups.value.map((g) => ({ ...g, options: g.options.filter((o) => contains(o.label, term)) })).filter((g) => g.options.length > 0)
 })
 const shown = computed(() => limitGroups(matches.value, cap.value))
@@ -178,12 +184,30 @@ const inputClasses = computed(() =>
 // The status icon sits left of the toggle (and clear) button; touch pointers have larger buttons.
 const statusIconClass = computed(() => (props.clearable ? 'end-16 pointer-coarse:end-24' : 'end-10 pointer-coarse:end-12'))
 
+// reka reads the open state from here, so choosing "Create" can close the list.
+const openState = ref(props.open)
+watch(
+  () => props.open,
+  (open) => (openState.value = open),
+)
+const createText = computed(() =>
+  props.creatable && !props.loading ? creatableText(search.query.value, flattenOptions<ComboboxOption>(props.options).map((o) => o?.label)) : '',
+)
+function onCreate(event: Event) {
+  event.preventDefault()
+  const text = createText.value
+  onOpen(false)
+  search.text.value = search.displayValue(search.selected.value)
+  emit('create', text)
+}
+
 function onUpdate(v: unknown) {
   const value = v == null ? '' : String(v)
   search.select(value)
   emit('update:modelValue', value)
 }
 function onOpen(open: boolean) {
+  openState.value = open
   if (!open) search.reset()
   emit('update:open', open)
 }
@@ -195,11 +219,11 @@ function onOpen(open: boolean) {
     :class="cn('relative w-full', props.class)"
     :model-value="modelValue"
     :default-value="defaultValue"
-    :open="open"
+    :open="openState"
     :disabled="control.disabled.value"
     :name="name"
     :open-on-focus="openOnFocus"
-    :ignore-filter="ignoreFilter || cap !== undefined"
+    :ignore-filter="ignoreFilter || creatable || cap !== undefined"
     open-on-click
     reset-model-value-on-clear
     @update:model-value="onUpdate"
@@ -273,7 +297,7 @@ function onOpen(open: boolean) {
                 :value="o.value"
                 :text-value="o.label"
                 :disabled="o.disabled"
-                class="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline pointer-coarse:min-h-11"
+                :class="['relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
               >
                 <slot name="option" :option="o">{{ o.label }}</slot>
                 <ComboboxItemIndicator class="absolute end-2 flex size-3.5 items-center justify-center">
@@ -282,6 +306,14 @@ function onOpen(open: boolean) {
               </ComboboxItem>
             </component>
           </template>
+          <ComboboxItem
+            v-if="createText"
+            data-slot="combobox-create"
+            :value="CREATE_VALUE"
+            :text-value="createText"
+            :class="['flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm break-all outline-hidden select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
+            @select="onCreate"
+          >{{ fillTemplate(labels.create, { value: createText }) }}</ComboboxItem>
           <p v-if="hidden" data-slot="combobox-more" class="px-2 py-1.5 text-xs text-muted-foreground">{{ pluralText(labels, 'moreOptions', hidden, config.locale) }}</p>
         </ComboboxViewport>
       </ComboboxContent>

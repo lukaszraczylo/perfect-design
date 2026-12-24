@@ -26,13 +26,14 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name; a hidden input is rendered when inside a `<form>`.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (`v-model:open`).' },
     { name: 'id', type: 'string', description: 'Input id. Falls back to the surrounding Field id.' },
-    { name: 'labels', type: 'Partial<ComboboxLabels>', description: 'Built-in text: `clearSelection`, `toggleOptions`, `empty`, `loading`, `loadError`, `moreOptions` (plural). Wins over `ConfigProvider` labels (`combobox.<key>`).' },
+    { name: 'labels', type: 'Partial<ComboboxLabels>', description: 'Built-in text: `clearSelection`, `toggleOptions`, `empty`, `loading`, `loadError`, `create` (`{value}`), `moreOptions` (plural). Wins over `ConfigProvider` labels (`combobox.<key>`).' },
     { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show the options as given, without the built-in filter.' },
     { name: 'loading', type: 'boolean', description: 'Show the loading text in place of the empty text.' },
     { name: 'loadingText', type: 'string', description: 'Text while `loading`. Defaults to the `loading` label, "Loading options".' },
     { name: 'loadError', type: 'boolean', description: 'Show the load error text in place of the empty text.' },
     { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
     { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
+    { name: 'creatable', type: 'boolean', default: 'false', description: 'Offer a "Create" row for typed text that no option has as its label.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element (width/layout); wins over internal classes.' },
   ],
   slots: [
@@ -42,6 +43,7 @@ const doc: ComponentDoc = {
   emits: [
     { name: 'update:modelValue', payload: '[value: string]', description: 'Emitted when an option is selected (or `""` when cleared).' },
     { name: 'update:searchTerm', payload: '[term: string]', description: 'The typed search. `""` when a selection or a close clears it.' },
+    { name: 'create', payload: '[text: string]', description: 'The "Create" row was chosen. Add the option and select it.' },
     { name: 'update:open', payload: '[value: boolean]', description: 'Emitted when the list opens or closes.' },
   ],
   examples: [
@@ -151,6 +153,21 @@ const doc: ComponentDoc = {
       description: 'Give options a `group`, or pass `{ label, options }` entries.',
       code: `<Combobox class="max-w-xs" aria-label="Sample plan" placeholder="Pick a plan" :options="[{ label: 'Monthly', options: [{ value: 'm1', label: 'Sample plan A' }, { value: 'm2', label: 'Sample plan B' }] }, { value: 'y1', label: 'Sample plan C', group: 'Yearly' }]" />`,
     },
+    {
+      title: 'Create a missing option',
+      description: 'Type a new name, then choose the "Create" row.',
+      script: "const tags = ref([{ value: 'alpha', label: 'alpha' }])\nconst chosen = ref('')\nconst add = (text) => {\n  tags.value = [...tags.value, { value: text, label: text }]\n  chosen.value = text\n}",
+      code: `<Combobox v-model="chosen" class="max-w-xs" aria-label="Sample tag" placeholder="Tag" creatable :options="tags" @create="add" />`,
+      state: () => {
+        const tags = ref([{ value: 'alpha', label: 'alpha' }])
+        const chosen = ref('')
+        const add = (text: string) => {
+          tags.value = [...tags.value, { value: text, label: text }]
+          chosen.value = text
+        }
+        return { tags, chosen, add }
+      },
+    },
   ],
   a11y: [
     'Input has `role="combobox"` with `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `autocomplete="off"` and `aria-activedescendant`; the list is a `role="listbox"` of `role="option"` items. DOM focus stays on the input.',
@@ -168,6 +185,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an option `value` is missing, empty or used twice.',
   ],
   llmNotes: [
+    'With `creatable`, handle `create`: add the option, then set the model.',
     'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
     'For hundreds of options set `limit`, for example 50.',
     'Group with `group` on each option or `{ label, options }` entries.',

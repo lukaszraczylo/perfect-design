@@ -3,6 +3,7 @@ import { computed, inject, onMounted, type HTMLAttributes } from 'vue'
 import { SelectItem, SelectItemIndicator, SelectItemText } from 'reka-ui'
 import { faCheck } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
+import { forcedHighlighted } from '../Combobox/forced'
 import { requireText } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { normalizeSelectItemSize, SELECT_ITEM_SIZE_CLASSES, SELECT_ITEM_SIZE_KEY, type SelectItemSize } from './select-size'
@@ -37,7 +38,8 @@ onMounted(() => requireText('SelectItem', 'value', props.value, 'An empty value 
     :class="
       cn(
         'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none pointer-coarse:min-h-11',
-        'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline',
+        'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground',
+        forcedHighlighted,
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         SELECT_ITEM_SIZE_CLASSES[size],
         props.class,

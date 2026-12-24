@@ -443,7 +443,7 @@ describe('Combobox', () => {
       make({})
       await open()
       const item = options()[0]!
-      expect(item.className).toContain('forced-colors:data-[highlighted]:outline')
+      expect(item.className).toContain('forced-colors:data-[highlighted]:bg-[Highlight]')
       expect(item.classList.contains('pointer-coarse:min-h-11')).toBe(true)
     })
 

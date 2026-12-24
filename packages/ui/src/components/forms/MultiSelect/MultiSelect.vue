@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { floatingSurface } from '../../../lib/styles'
 import { faCheck, faChevronDown, faMagnifyingGlass, faXmark } from '../../../lib/icons'
+import { CREATE_VALUE, creatableText, forcedActive } from '../Combobox/forced'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { checkOptionValues } from '../CheckboxCard/contract-helpers'
 import { mergeLabels, fillTemplate, pluralText } from '../../../lib/plural'
@@ -37,6 +38,7 @@ export interface MultiSelectLabels {
   selected: string
   loading: string
   loadError: string
+  create: string
   available: string
   availableZero?: string
   availableOne?: string
@@ -87,6 +89,8 @@ export interface MultiSelectProps {
   invalid?: boolean
   /** Form field name; one hidden input per selected value is rendered. */
   name?: string
+  /** Offer a "Create" row for typed text that no option has as its label; it emits `create`. Needs `searchable`. */
+  creatable?: boolean
   /** Server search: show the options as given, without the built-in filter. Pair it with `update:searchTerm`. */
   ignoreFilter?: boolean
   /** Show the loading text in place of the empty text. */
@@ -135,6 +139,8 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
   /** The search box text. */
   'update:searchTerm': [term: string]
+  /** The "Create" row was chosen; add the option and select it. */
+  create: [text: string]
 }>()
 
 const uid = useId()
@@ -149,6 +155,7 @@ const configured = useConfigLabels('multiSelect', {
   selected: '{count} / {max} selected',
   loading: 'Loading options',
   loadError: 'Could not load options',
+  create: 'Create "{value}"',
   moreOptions: '{count} more options not shown',
   moreOptionsOne: '{count} more option not shown',
 }, ['available', 'moreOptions'])
@@ -248,10 +255,23 @@ const isSelected = (v: string) => selected.value.includes(v)
 const isLocked = (o: MultiSelectOption) => !!o.disabled || (!isSelected(o.value) && limitReached.value)
 const statusText = computed(() => {
   if (busyText.value) return busyText.value
-  if (filtered.value.length === 0) return props.emptyText
+  if (filtered.value.length === 0) return createText.value ? fillTemplate(labels.value.create, { value: createText.value }) : props.emptyText
   return query.value.trim() ? pluralText(labels.value, 'available', filtered.value.length, config.value.locale) : ''
 })
-const navigable = computed(() => shown.value.filter((o) => !o.disabled))
+const createText = computed(() =>
+  props.creatable && props.searchable && !props.loading && !limitReached.value ? creatableText(query.value, options.value.map((o) => o.label)) : '',
+)
+const createId = `${uid}-create`
+const navigable = computed(() => {
+  const list = shown.value.filter((o) => !o.disabled)
+  return createText.value ? [...list, { value: CREATE_VALUE, label: createText.value }] : list
+})
+function createOption() {
+  const text = createText.value
+  if (!text || control.disabled.value) return
+  query.value = ''
+  emit('create', text)
+}
 
 const visibleCount = computed(() => {
   const n = Number(props.maxVisible)
@@ -260,7 +280,11 @@ const visibleCount = computed(() => {
 const chips = computed(() => selected.value.slice(0, visibleCount.value))
 const hiddenCount = computed(() => Math.max(0, selected.value.length - visibleCount.value))
 const activeIndex = computed(() => options.value.findIndex((o) => o.value === activeValue.value))
-const activeDescendant = computed(() => (isOpen.value && activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined))
+const activeDescendant = computed(() => {
+  if (!isOpen.value) return undefined
+  if (activeValue.value === CREATE_VALUE) return createId
+  return activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined
+})
 
 function setOpen(next: boolean) {
   if (next === openState.value.value) return
@@ -367,6 +391,7 @@ function onPanelKeydown(e: KeyboardEvent) {
       // while a search query is being typed, Space is a normal character
       if (e.key === ' ' && props.searchable && query.value !== '') return
       e.preventDefault()
+      if (activeValue.value === CREATE_VALUE) return createOption()
       const o = options.value.find((x) => x.value === activeValue.value)
       if (o) toggle(o)
       return
@@ -581,7 +606,7 @@ onBeforeUnmount(() => {
         :aria-label="labels.options"
         :aria-activedescendant="searchable ? undefined : activeDescendant"
         :tabindex="searchable ? -1 : 0"
-        :hidden="filtered.length === 0"
+        :hidden="filtered.length === 0 && !createText"
         class="max-h-60 overflow-y-auto outline-hidden"
       >
         <component :is="g.label ? Group : PassThrough" v-for="(g, gi) in shownGroups" :key="`g${gi}`" :label="g.label || undefined" :id="g.label ? `${uid}-group-${gi}` : undefined">
@@ -595,7 +620,7 @@ onBeforeUnmount(() => {
             :aria-disabled="isLocked(o) || undefined"
             :data-active="o.value === activeValue ? '' : undefined"
             :data-state="isSelected(o.value) ? 'checked' : 'unchecked'"
-            class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none data-[active]:bg-accent data-[active]:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 forced-colors:data-[active]:outline pointer-coarse:min-h-11"
+            :class="['flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none data-[active]:bg-accent data-[active]:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 pointer-coarse:min-h-11', forcedActive]"
             @mousedown.prevent
             @pointermove="!o.disabled && (activeValue = o.value)"
             @click="toggle(o)"
@@ -604,7 +629,7 @@ onBeforeUnmount(() => {
               aria-hidden="true"
               :class="
                 cn(
-                  'inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-input bg-background text-transparent',
+                  'inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-input bg-background text-transparent forced-colors:forced-color-adjust-auto',
                   isSelected(o.value) && 'border-primary bg-primary text-primary-foreground',
                 )
               "
@@ -612,11 +637,23 @@ onBeforeUnmount(() => {
             <slot name="option" :option="o" :selected="isSelected(o.value)"><span class="truncate">{{ o.label }}</span></slot>
           </li>
         </component>
+        <li
+          v-if="createText"
+          :id="createId"
+          data-slot="multi-select-create"
+          role="option"
+          aria-selected="false"
+          :data-active="activeValue === CREATE_VALUE ? '' : undefined"
+          :class="['flex cursor-pointer items-center rounded-sm px-2 py-1.5 text-sm break-all select-none data-[active]:bg-accent data-[active]:text-accent-foreground pointer-coarse:min-h-11', forcedActive]"
+          @mousedown.prevent
+          @pointermove="activeValue = CREATE_VALUE"
+          @click="createOption"
+        >{{ fillTemplate(labels.create, { value: createText }) }}</li>
       </ul>
       <div v-if="hidden" data-slot="multi-select-more" class="px-2 py-1.5 text-xs text-muted-foreground">{{ pluralText(labels, 'moreOptions', hidden, config.locale) }}</div>
       <div v-if="loading" data-slot="multi-select-loading" aria-hidden="true" class="px-2 py-3 text-center text-sm text-muted-foreground">{{ busyText }}</div>
       <div v-else-if="loadError" data-slot="multi-select-load-error" aria-hidden="true" class="px-2 py-3 text-center text-sm text-destructive">{{ busyText }}</div>
-      <div v-else-if="filtered.length === 0" data-slot="multi-select-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">
+      <div v-else-if="filtered.length === 0 && !createText" data-slot="multi-select-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">
         <slot name="empty">{{ emptyText }}</slot>
       </div>
     </component>

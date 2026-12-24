@@ -680,7 +680,7 @@ describe('MultiSelect', () => {
     it('focus and active states have forced-colors fallbacks; check icon renders only when selected', async () => {
       const w = await open({ defaultValue: ['apple'] })
       expect(trigger(w).classes()).toContain('outline-hidden')
-      expect(opts(w)[0].classes()).toContain('forced-colors:data-[active]:outline')
+      expect(opts(w)[0].classes()).toContain('forced-colors:data-[active]:bg-[Highlight]')
       expect(opts(w)[0].find('svg').exists()).toBe(true)
       expect(opts(w)[1].find('svg').exists()).toBe(false)
     })

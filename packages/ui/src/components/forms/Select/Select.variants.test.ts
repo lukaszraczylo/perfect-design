@@ -291,7 +291,7 @@ describe('SelectContent and SelectItem size', () => {
     const c = cls(items()[0])
     expect(c.has('pointer-coarse:min-h-11')).toBe(true)
     expect(c.has('ps-2')).toBe(true)
-    expect(c.has('forced-colors:data-[highlighted]:outline')).toBe(true)
+    expect(c.has('forced-colors:data-[highlighted]:bg-[Highlight]')).toBe(true)
   })
   it('class on an item wins over the size classes', async () => {
     make({ content: { size: 'lg' }, items: [{ value: 'a', class: 'py-4' }] })

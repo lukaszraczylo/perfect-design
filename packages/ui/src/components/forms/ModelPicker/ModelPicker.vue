@@ -21,6 +21,7 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { floatingSurface } from '../../../lib/styles'
 import { mergeLabels, pluralText } from '../../../lib/plural'
+import { forcedHighlighted } from '../Combobox/forced'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -266,7 +267,7 @@ function onOpen(open: boolean) {
                 :text-value="searchText(o)"
                 :disabled="o.disabled"
                 :aria-disabled="o.disabled ? 'true' : undefined"
-                class="group/item relative flex w-full cursor-default flex-col items-start gap-0.5 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline pointer-coarse:min-h-11"
+                :class="['group/item relative flex w-full cursor-default flex-col items-start gap-0.5 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground pointer-coarse:min-h-11', forcedHighlighted]"
               >
                 <slot name="option" :option="o">
                   <span class="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -275,13 +276,13 @@ function onOpen(open: boolean) {
                       v-for="(b, bi) in badgesOf(o)"
                       :key="bi"
                       data-slot="model-picker-badge"
-                      class="inline-flex items-center rounded-sm border border-border px-1.5 text-xs leading-5 break-words"
+                      class="inline-flex items-center rounded-sm border border-border px-1.5 text-xs leading-5 break-words forced-colors:group-data-[highlighted]/item:border-[HighlightText]"
                     >{{ b }}</span>
                   </span>
                   <span
                     v-if="o.description"
                     data-slot="model-picker-item-description"
-                    class="w-full text-xs break-words text-muted-foreground group-data-[highlighted]/item:text-accent-foreground"
+                    class="w-full text-xs break-words text-muted-foreground group-data-[highlighted]/item:text-accent-foreground forced-colors:group-data-[highlighted]/item:text-[HighlightText]"
                   >{{ o.description }}</span>
                 </slot>
                 <ComboboxItemIndicator class="absolute end-2 top-2 flex size-3.5 items-center justify-center">
