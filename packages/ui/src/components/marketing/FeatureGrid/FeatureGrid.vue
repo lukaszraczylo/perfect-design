@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, useSlots } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import type { FeatureCardLabels } from '../FeatureCard/FeatureCard.vue'
 import type { FeatureCardAlign, FeatureCardShape, FeatureCardSize, FeatureCardTone, FeatureCardVariant } from '../FeatureCard/variants'
 import SectionHeading from '../SectionHeading/SectionHeading.vue'
 import { checkItems, isBlank } from '../shared/itemsContract'
@@ -39,6 +40,8 @@ export interface FeatureItem {
 }
 
 export interface FeatureGridProps extends BaseProps {
+  /** Built-in strings of every generated card. */
+  labels?: Partial<FeatureCardLabels>
   /** Arrangement of the items. Unknown values fall back to `grid`. */
   layout?: FeatureGridLayout
   /** Columns on large screens (2, 3 or 4). Invalid values fall back to 3. Always 1 column on mobile, 2 from `sm`. */
@@ -112,6 +115,7 @@ const wrapped = computed(() => layout.value === 'with-heading' || hasHeading.val
     </slot>
     <FeatureGridItems
       :root="false"
+      :labels="labels"
       :items="items"
       :layout="layout"
       :columns="cols"
@@ -130,6 +134,7 @@ const wrapped = computed(() => layout.value === 'with-heading' || hasHeading.val
   <FeatureGridItems
     v-else
     :root="true"
+    :labels="labels"
     :data-variant="cardVariant"
     :data-gap="gap"
     :data-size="size"

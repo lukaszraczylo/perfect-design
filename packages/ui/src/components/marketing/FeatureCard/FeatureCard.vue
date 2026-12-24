@@ -3,9 +3,12 @@ import { computed, nextTick, onMounted, useSlots } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faArrowUpRightFromSquare } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { fillTemplate } from '../../../lib/plural'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { isBlank, parentChecksItems } from '../shared/itemsContract'
 import { linkAttrs } from '../shared/motion'
@@ -28,6 +31,15 @@ import {
   type FeatureCardTone,
   type FeatureCardVariant,
 } from './variants'
+
+export interface FeatureCardLabels {
+  /** Link text when there is no `linkLabel`; `{title}` is replaced. */
+  readAbout: string
+  /** Link text without a `linkLabel` or a `title`. */
+  readMore: string
+  /** Screen-reader text after an external link. */
+  externalHint: string
+}
 
 export interface FeatureCardProps extends BaseProps {
   icon?: IconDefinition
@@ -52,11 +64,16 @@ export interface FeatureCardProps extends BaseProps {
   tone?: FeatureCardTone
   /** Corners: `rounded` (default) or `square`. Unknown values fall back to `rounded`. */
   shape?: FeatureCardShape
+  /** Built-in strings. Also read from a ConfigProvider as `featureCard.*`. */
+  labels?: Partial<FeatureCardLabels>
 }
 
 const props = withDefaults(defineProps<FeatureCardProps>(), { linkLabel: undefined, level: 3, variant: 'card', align: 'left', size: 'md', tone: 'default', shape: 'rounded' })
 
 const slots = useSlots()
+const config = useConfig()
+const configured = useConfigLabels('featureCard', { readAbout: 'Read about {title}', readMore: 'Read more', externalHint: '(opens in a new tab)' })
+const text = computed(() => ({ ...configured.value, ...props.labels }))
 const quiet = parentChecksItems()
 onMounted(async () => {
   await nextTick()
@@ -77,7 +94,7 @@ const descriptionClasses = computed(() => featureCardDescriptionVariants({ size:
 const linkClasses = computed(() =>
   cn('mt-auto inline-flex min-h-6 w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline pointer-coarse:min-h-11', featureCardLinkVariants({ tone: tone.value }), focusRing),
 )
-const linkText = computed(() => props.linkLabel || (props.title ? `Read about ${props.title}` : 'Read more'))
+const linkText = computed(() => props.linkLabel || (props.title ? fillTemplate(text.value.readAbout, { title: props.title }, config.value.locale) : text.value.readMore))
 const iconClasses = computed(() => featureCardIconVariants({ variant: variant.value, tone: tone.value, shape: shape.value, align: align.value }))
 const bodyClasses = computed(() => featureCardBodyVariants({ variant: variant.value, align: align.value }))
 </script>
@@ -97,13 +114,13 @@ const bodyClasses = computed(() => featureCardBodyVariants({ variant: variant.va
       <a
         v-if="href"
         data-slot="feature-card-link"
-        :href="href"
+        :href="safeHref(href)"
         v-bind="linkAttrs(external)"
         :class="linkClasses"
       >
         {{ linkText }}
         <Icon v-if="external" :icon="faArrowUpRightFromSquare" size="sm" />
-        <span v-if="external" class="sr-only">(opens in a new tab)</span>
+        <span v-if="external" class="sr-only">{{ text.externalHint }}</span>
       </a>
     </div>
   </div>

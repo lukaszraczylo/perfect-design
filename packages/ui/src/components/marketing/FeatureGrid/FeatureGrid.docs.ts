@@ -50,6 +50,7 @@ const doc: ComponentDoc = {
     { name: 'description', type: 'string', description: 'Built-in SectionHeading description.' },
     { name: 'headingLevel', type: '1 | 2 | 3 | 4 | 5 | 6', default: '2', description: 'Element level of the built-in heading title (cards use `level`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; lands on the root (the wrapper when a heading is shown).' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: passed to every generated card. Also read from a ConfigProvider as `featureCard.*`.' },
   ],
   slots: [
     { name: 'default', description: 'Custom cards; replaces `items` rendering (in every layout).' },
@@ -151,6 +152,10 @@ const doc: ComponentDoc = {
       code: `<FeatureGrid layout="with-heading" title="Each part works alone and with the others" description="Tokens connect them, so a theme change reaches every part." :columns="3" :items="items" />`,
       state: () => ({ items: items().map((item, i) => (i === 0 ? { ...item, variant: 'highlight' } : item)) }),
     },
+    {
+      title: 'Translated cards',
+      code: `<FeatureGrid :labels="{ readAbout: 'Mehr zu {title}' }" :items="[{ title: 'Protokolle', href: '/components' }]" />`,
+    },
   ],
   a11y: [
     'Generated items are a native `ul` with `li` children (cards, or rows in `alternating`), so axe `aria-required-children` and `aria-allowed-role` pass. Slot content is a plain grid `div` with no list role; wrap items in your own list element if you need list semantics.',
@@ -163,6 +168,7 @@ const doc: ComponentDoc = {
   ],
   related: ['FeatureCard', 'SectionHeading', 'NumberedSteps'],
   llmNotes: [
+    '`labels` applies to every generated card.',
     'Use `items` unless cards need custom content.',
     'Give the feature that matters more extra room with `span` or `variant: "highlight"` instead of repeating identical cards, or use the `list` layout.',
     'Give `alternating` images an `imageAlt` that describes the real screenshot.',

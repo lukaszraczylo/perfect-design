@@ -41,8 +41,9 @@ const doc: ComponentDoc = {
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: 'Corners: `rounded` is the original 8px radius, `square` has none (the cover image is clipped to the same shape). Unknown values fall back to `rounded`.' },
     { name: 'appearance', type: "'card' | 'plain' | 'filled'", default: "'card'", description: '`card` is the original bordered surface. `plain` has no fill and a transparent border (the content sits straight on the page; the border appears in forced-colors mode). `filled` uses the secondary surface with secondary-foreground text and no visible border. Unknown values fall back to `card`.' },
     { name: 'level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '3', description: 'Heading element level of the title; invalid values fall back to 3.' },
-    { name: 'locale', type: 'string', default: "'en-US'", description: 'BCP 47 locale used to format a valid `date` (always in UTC, so server and client agree). Unsupported locales fall back to `en-US`.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale of the date and read time; defaults to the ConfigProvider locale, else `en-US`. Dates are formatted in UTC (a date-time without a zone is read as UTC), so server and client agree. Unsupported locales fall back to `en-US`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `readTime` (`{count} min read`, plural forms `readTimeOne`, `readTimeFew`, ...). Also read from a ConfigProvider as `blogCard.*`.' },
   ],
   slots: [
     { name: 'image', description: 'Replaces the cover `<img>` (e.g. a responsive `<picture>` or NuxtImg). The image block renders when this slot is used.' },
@@ -112,6 +113,10 @@ const doc: ComponentDoc = {
   <BlogCard title="No link, no image" excerpt="Plain card without href." category="Note" />
 </div>`,
     },
+    {
+      title: 'Translated read time',
+      code: `<BlogCard title="Sample post" date="2026-03-05" :read-time="5" locale="de-DE" :labels="{ readTime: '{count} Min. Lesezeit' }" />`,
+    },
   ],
   a11y: [
     'Root is an `<article>`; the title is a heading (`level`, default 3: set it to fit the page outline) containing the only link, stretched over the card with a pseudo-element so the whole card is one focus target (well above 24px, and the card is one tab stop).',
@@ -127,6 +132,7 @@ const doc: ComponentDoc = {
   ],
   related: ['BlogGrid', 'Badge', 'FeatureCard', 'Testimonial'],
   llmNotes: [
+    'Translate a numeric `readTime` with `labels.readTime`; the date follows `locale` or the ConfigProvider.',
     'The cover image blur when a surrounding `ConfigProvider` sets `blurMedia` (privacy, not decoration); there is no prop on this component.',
     'Pass dates as ISO strings (`2024-03-01`) so `<time datetime>` is emitted.',
     'Do not nest interactive elements in the card: the title link is stretched over it.',

@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, useSlots } from 'vue'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import BlogCard, { type BlogPost } from '../BlogCard/BlogCard.vue'
+import BlogCard, { type BlogCardLabels, type BlogPost } from '../BlogCard/BlogCard.vue'
 import {
   BLOG_APPEARANCES,
   BLOG_SHAPES,
@@ -45,11 +45,13 @@ export interface BlogGridProps extends BaseProps {
   items?: BlogGridItem[]
   /** Heading level used by the generated cards. */
   level?: 1 | 2 | 3 | 4 | 5 | 6
-  /** BCP 47 locale forwarded to the cards for date formatting. */
+  /** BCP 47 locale forwarded to the cards for date formatting. Defaults to the ConfigProvider locale, else `en-US`. */
   locale?: string
+  /** Built-in strings of every generated card. */
+  labels?: Partial<BlogCardLabels>
 }
 
-const props = withDefaults(defineProps<BlogGridProps>(), { columns: 3, variant: 'vertical', layout: 'grid', gap: 'md', size: 'md', shape: 'rounded', appearance: 'card', items: () => [], level: 3, locale: 'en-US' })
+const props = withDefaults(defineProps<BlogGridProps>(), { columns: 3, variant: 'vertical', layout: 'grid', gap: 'md', size: 'md', shape: 'rounded', appearance: 'card', items: () => [], level: 3 })
 
 const slots = useSlots()
 onMounted(async () => {
@@ -99,7 +101,7 @@ function cardVariant(index: number): BlogCardVariant {
         data-slot="blog-grid-item"
         :class="cn(layout === 'featured' && i === 0 && 'col-span-full', !post.image && 'self-start')"
       >
-        <ItemsChecked><BlogCard v-bind="cardProps(post)" :variant="cardVariant(i)" :level="level" :locale="locale" class="h-full" /></ItemsChecked>
+        <ItemsChecked><BlogCard v-bind="cardProps(post)" :variant="cardVariant(i)" :level="level" :locale="locale" :labels="labels" class="h-full" /></ItemsChecked>
       </li>
       <div v-if="!posts.length && $slots.empty" data-slot="blog-grid-empty" class="col-span-full">
         <slot name="empty" />

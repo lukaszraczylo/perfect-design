@@ -31,8 +31,9 @@ const doc: ComponentDoc = {
     { name: 'appearance', type: "'card' | 'plain' | 'filled'", default: "'card'", description: 'BlogCard `appearance` forwarded to every generated card; a post\'s own `appearance` wins. Unknown values fall back to `card`.' },
     { name: 'items', type: 'BlogGridItem[]', default: '[]', description: 'Posts: `{ title, excerpt?, href?, image?, imageAlt?, category?, author?, date?, readTime?, size?, shape?, appearance? }`. `title` is required and `imageAlt` is required with `image` (empty string for a decorative cover). Non-array values and null entries are ignored.' },
     { name: 'level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '3', description: 'Heading level used by the generated cards.' },
-    { name: 'locale', type: 'string', default: "'en-US'", description: 'Locale forwarded to the cards for date formatting.' },
+    { name: 'locale', type: 'string', description: 'Locale forwarded to the cards; defaults to the ConfigProvider locale, else `en-US`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `readTime`, passed to every card. Also read from a ConfigProvider as `blogCard.*`.' },
   ],
   slots: [
     { name: 'default', description: 'Custom cards; replaces `items` rendering (and the list role).' },
@@ -98,6 +99,11 @@ const doc: ComponentDoc = {
   </BlogGrid>
 </section>`,
     },
+    {
+      title: 'Translated cards',
+      code: `<BlogGrid locale="de-DE" :labels="{ readTime: '{count} Min. Lesezeit' }" :items="items" />`,
+      state: () => ({ items: [{ title: 'Sample post', readTime: 3 }] }),
+    },
   ],
   a11y: [
     'In `items` mode the root is a real `<ul>` and every card sits in an `<li>`; with the default slot or no posts the root is a plain `<div>` (wrap your own cards in `<li>` inside a `<ul>` if you want list semantics).',
@@ -110,6 +116,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a post in `items` has no non-empty `title`, or has an `image` without an `imageAlt` string (the message names the first failing index). An empty `imageAlt` marks the cover decorative.',
   ],
   llmNotes: [
+    '`labels` and `locale` apply to every generated card.',
     'Use `items` unless cards need custom content.',
     'Use `layout="featured"` when the newest post deserves emphasis; otherwise leave `layout` as `grid`.',
     'Pick `columns` 3 for 3/6/9 posts, 2 for 2/4, 1 with `variant="horizontal"` for list-style indexes.',

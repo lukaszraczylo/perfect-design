@@ -10,6 +10,7 @@ import type { BaseProps } from '../../../lib/types'
 import FeatureCard from '../FeatureCard/FeatureCard.vue'
 import { ItemsChecked } from '../shared/itemsContract'
 import type { FeatureCardAlign, FeatureCardShape, FeatureCardSize, FeatureCardTone, FeatureCardVariant } from '../FeatureCard/variants'
+import type { FeatureCardLabels } from '../FeatureCard/FeatureCard.vue'
 import type { FeatureItem } from './FeatureGrid.vue'
 import { bentoSpanClass, featureGridRowVariants, featureGridVariants, type FeatureGridColumns, type FeatureGridGap, type FeatureGridLayout } from './variants'
 
@@ -27,6 +28,7 @@ interface Props extends BaseProps {
   shape: FeatureCardShape
   /** True when this element is the component root (data-slot="feature-grid"). */
   root: boolean
+  labels?: Partial<FeatureCardLabels>
 }
 
 const props = defineProps<Props>()
@@ -60,7 +62,7 @@ const entries = computed(() =>
           :data-reversed="e.index % 2 === 1 ? '' : undefined"
           :class="featureGridRowVariants({ media: e.media || !!$slots.media })"
         >
-          <ItemsChecked><FeatureCard v-bind="e.card" :variant="e.variant" :align="align" :size="size" :tone="tone" :shape="shape" :level="level" /></ItemsChecked>
+          <ItemsChecked><FeatureCard v-bind="e.card" :labels="labels" :variant="e.variant" :align="align" :size="size" :tone="tone" :shape="shape" :level="level" /></ItemsChecked>
           <div
             v-if="e.media || $slots.media"
             data-slot="feature-grid-media"
@@ -74,7 +76,7 @@ const entries = computed(() =>
       </template>
       <template v-else>
         <li v-for="e in entries" :key="e.key" data-slot="feature-grid-item" :class="cn('flex min-w-0', layout === 'bento' && bentoSpanClass(e.item.span, columns))">
-          <ItemsChecked><FeatureCard v-bind="e.card" :variant="e.variant" :align="align" :size="size" :tone="tone" :shape="shape" :level="level" class="w-full" /></ItemsChecked>
+          <ItemsChecked><FeatureCard v-bind="e.card" :labels="labels" :variant="e.variant" :align="align" :size="size" :tone="tone" :shape="shape" :level="level" class="w-full" /></ItemsChecked>
         </li>
       </template>
     </slot>

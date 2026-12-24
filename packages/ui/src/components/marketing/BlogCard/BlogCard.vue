@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useSlots, watch } from 'vue'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { mediaBlurClass, useMediaBlur } from '../../../lib/media-blur'
 import type { BaseProps } from '../../../lib/types'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { pluralText, type PluralLabel } from '../../../lib/plural'
 import Badge from '../../primitives/Badge/Badge.vue'
 import {
   BLOG_APPEARANCES,
@@ -42,6 +45,9 @@ export interface BlogPost {
   readTime?: string | number
 }
 
+/** `readTime` shows a numeric `readTime`; `{count}` is replaced. Plural forms: `readTimeOne`, `readTimeFew`, ... */
+export type BlogCardLabels = PluralLabel<'readTime'>
+
 export interface BlogCardProps extends BaseProps, BlogPost {
   /** Layout. Unknown values fall back to `vertical`. */
   variant?: BlogCardVariant
@@ -53,11 +59,16 @@ export interface BlogCardProps extends BaseProps, BlogPost {
   appearance?: BlogCardAppearance
   /** Heading level of the title (1-6). Invalid values fall back to 3. */
   level?: 1 | 2 | 3 | 4 | 5 | 6
-  /** BCP 47 locale used to format a valid `date`. */
+  /** BCP 47 locale for a valid `date` and the read time. Defaults to the ConfigProvider locale, else `en-US`. */
   locale?: string
+  /** Built-in strings. Also read from a ConfigProvider as `blogCard.*`. */
+  labels?: Partial<BlogCardLabels>
 }
 
-const props = withDefaults(defineProps<BlogCardProps>(), { variant: 'vertical', size: 'md', shape: 'rounded', appearance: 'card', level: 3, imageAlt: undefined, locale: 'en-US' })
+const props = withDefaults(defineProps<BlogCardProps>(), { variant: 'vertical', size: 'md', shape: 'rounded', appearance: 'card', level: 3, imageAlt: undefined, locale: undefined })
+const config = useConfig()
+const configured = useConfigLabels('blogCard', { readTime: '{count} min read' }, ['readTime'])
+const locale = computed(() => props.locale ?? config.value.locale ?? 'en-US')
 const blurred = useMediaBlur(() => undefined)
 const slots = useSlots()
 const quiet = parentChecksItems()
@@ -80,10 +91,10 @@ watch(
 const showImage = computed(() => !!props.image && !broken.value)
 
 const isoDate = computed(() => (isIsoDate(props.date) ? props.date.trim() : ''))
-const dateText = computed(() => (isoDate.value ? formatIsoDate(isoDate.value, props.locale) : (props.date ?? '').trim()))
+const dateText = computed(() => (isoDate.value ? formatIsoDate(isoDate.value, locale.value) : (props.date ?? '').trim()))
 const readTimeText = computed(() => {
   const r = props.readTime
-  if (typeof r === 'number') return Number.isFinite(r) && r > 0 ? `${r} min read` : ''
+  if (typeof r === 'number') return Number.isFinite(r) && r > 0 ? pluralText({ ...configured.value, ...props.labels }, 'readTime', r, locale.value) : ''
   return r ?? ''
 })
 const hasMeta = computed(() => !!(props.author || dateText.value || readTimeText.value))
@@ -124,7 +135,7 @@ const authorClass = computed(() => cn('font-medium [overflow-wrap:anywhere]', ap
         <a
           v-if="href"
           data-slot="blog-card-link"
-          :href="href"
+          :href="safeHref(href)"
           class="outline-none after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
         >{{ title }}</a>
         <template v-else>{{ title }}</template>

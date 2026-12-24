@@ -56,6 +56,7 @@ const doc: ComponentDoc = {
       description: '`square` removes the corner radius of the card and of the `icon-badge` tile. Unknown values fall back to `rounded`. Exposed as `data-shape`.',
     },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `readAbout` (`{title}`), `readMore`, `externalHint`. Also read from a ConfigProvider as `featureCard.*`.' },
   ],
   slots: [
     { name: 'icon', description: 'Replaces the icon (any element); still wrapped in the variant icon wrapper.' },
@@ -129,6 +130,10 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ faTable, faPalette, faKeyboard }),
     },
+    {
+      title: 'Translated link',
+      code: `<FeatureCard title="Protokolle" href="/components" external :labels="{ readAbout: 'Mehr zu {title}', externalHint: '(neuer Tab)' }" />`,
+    },
   ],
   a11y: [
     'Icons are decorative (aria-hidden). The title is a heading chosen by `level` (default h3); keep the heading order valid under the section heading.',
@@ -141,6 +146,7 @@ const doc: ComponentDoc = {
   ],
   related: ['FeatureGrid', 'NumberedSteps'],
   llmNotes: [
+    'Translate the default link text and new-tab hint with `labels` or a ConfigProvider.',
     'Always give `title`; keep descriptions under about 140 characters.',
     'Pass FontAwesome IconDefinition objects, not names, and only icons that depict the feature. Skip the icon when none fits.',
     'Name the link action in `linkLabel` ("Open the data table docs"). Never a generic invitation.',

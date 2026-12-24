@@ -16,7 +16,8 @@ export function isIsoDate(value: unknown): value is string {
  * an unsupported locale falls back to `en-US`.
  */
 export function formatIsoDate(value: string, locale = 'en-US'): string {
-  const date = new Date(value.trim().replace(' ', 'T'))
+  // A date-time without a zone would be read as local time and print another day than on the server.
+  const date = new Date(value.trim().replace(' ', 'T').replace(/(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/, '$1Z'))
   const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }
   try {
     return new Intl.DateTimeFormat(locale, options).format(date)
