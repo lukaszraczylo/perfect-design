@@ -38,9 +38,12 @@ const ids = () => Array.from(document.body.querySelectorAll('[id]'), (e) => e.id
 const duplicates = () => ids().filter((id, i, all) => all.indexOf(id) !== i)
 
 describe('Field ids', () => {
-  it('reports two controls that share the field id', async () => {
+  it('warns about two controls that share the field id, without an error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { w, errors } = await strict(() => h(Field, { label: 'Name' }, { default: () => [h(Input), h(Input, { 'aria-label': 'Second' })] }))
-    expect(errors.join()).toContain('one control')
+    expect(errors).toEqual([])
+    expect(warn.mock.calls.join()).toContain('one control')
+    warn.mockRestore()
     w.unmount()
   })
 

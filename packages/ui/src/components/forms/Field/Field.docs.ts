@@ -91,10 +91,10 @@ const doc: ComponentDoc = {
   requires: [
     'Throws a ContractError when the Field wraps a control that has no accessible name and the Field has no `label` (prop or slot) and no `aria-label` / `aria-labelledby`.',
     'Throws a ContractError when the Field has a label and wraps a native input, textarea or select whose `id` differs from the id the label points at (pass that id to `Field` instead of the control).',
-    'Throws a ContractError when several elements inside the Field take its id, for example two text inputs in one Field.',
   ],
   llmNotes: [
-    'Wrap every form control in `Field`; one control per Field.',
+    'Wrap every form control in `Field`; one control per Field. Two controls that take the field id log a console warning (not with strict mode `off`); a later version can raise it to a ContractError.',
+    'Form reset puts back the value of setup, or the last value the app set from outside (loaded data). A value set right after `form.reset()` wins.',
     'Show errors through the `error` prop, not custom markup. Do not validate on every keystroke; validate on blur or submit.',
     'Native `required`, `pattern` and `minlength` messages are shown automatically after interaction; `error` overrides them.',
     'Use `orientation="horizontal"` for Checkbox/Switch rows.',

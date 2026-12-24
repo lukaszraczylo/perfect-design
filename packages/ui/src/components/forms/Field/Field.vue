@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useAttrs, useId, useSlots, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
-import { accessibleName, violation } from '../../../lib/contract'
+import { accessibleName, getStrictMode, violation } from '../../../lib/contract'
 import Label from '../Label/Label.vue'
 import { provideFieldContext } from './useFieldContext'
 
@@ -67,9 +67,9 @@ onMounted(async () => {
   const controls = controlArea.value ? [...controlArea.value.querySelectorAll(CONTROLS)] : []
   if (!controls.length) return
   // The label, the description and the error belong to one element: a second one with the id is unreachable.
-  if (Array.from(controlArea.value!.querySelectorAll('[id]')).filter((e) => e.id === controlId.value).length > 1) {
-    violation('Field', 'duplicate-id', `wraps one control, but several elements inside took its id "${controlId.value}". Give each control its own \`Field\`, or group them with \`Fieldset\`.`)
-    return
+  // A warning, not a ContractError: apps already ship such a Field, and they must keep running.
+  if (getStrictMode() !== 'off' && Array.from(controlArea.value!.querySelectorAll('[id]')).filter((e) => e.id === controlId.value).length > 1) {
+    console.warn(`[perfect-design] Field: wraps one control, but several elements inside took its id "${controlId.value}". Give each control its own \`Field\`, or group them with \`Fieldset\`.`)
   }
   if (!hasLabel.value) {
     // Named some other way (aria-label on the Field, or on every wrapped control): nothing to enforce.
