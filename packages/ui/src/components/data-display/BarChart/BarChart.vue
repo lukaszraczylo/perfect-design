@@ -58,6 +58,10 @@ export interface BarChartProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   chartLabels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
+  /** Which rows of a series longer than 200 points the data table keeps. */
+  tableRows?: 'first' | 'last'
 }
 
 const props = withDefaults(defineProps<BarChartProps>(), {
@@ -430,6 +434,6 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
       />
     </svg>
     <ChartLegend v-if="legendVisible" :items="legendItems" data-slot="bar-chart-legend" />
-    <ChartDataTable :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
+    <ChartDataTable :visible="showTable" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
   </div>
 </template>

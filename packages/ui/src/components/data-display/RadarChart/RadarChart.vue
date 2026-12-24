@@ -69,6 +69,8 @@ export interface RadarChartProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
 }
 
 const props = withDefaults(defineProps<RadarChartProps>(), {
@@ -344,6 +346,6 @@ const rootClass = computed(() => cn(radarChartVariants({ size: sizeKey.value }),
     </svg>
     <ChartMarkerLegend v-if="legendVisible" data-slot="radar-chart-legend" :items="legendItems" />
     <span :id="ids.summary" data-slot="radar-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable :category-header="label('axis')" :labels="labels" :caption="tableCaption" :categories="axes" :series="series" :format="fmtTip" />
+    <ChartDataTable :visible="showTable" :category-header="label('axis')" :labels="labels" :caption="tableCaption" :categories="axes" :series="series" :format="fmtTip" />
   </figure>
 </template>

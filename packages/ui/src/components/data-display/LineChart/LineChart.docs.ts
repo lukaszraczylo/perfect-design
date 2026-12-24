@@ -60,6 +60,8 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'maxPoints', type: 'number', description: 'Draw at most this many points per series, keeping the ends, the extremes of each stretch and the gaps. The summary and the data table use all data.' },
+    { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tableRows', type: '\'first\' | \'last\'', default: "'first'", description: 'Which rows the data table keeps when there are more than 200. Use `last` for time series.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -216,6 +218,26 @@ const doc: ComponentDoc = {
   :max-points="4"
 />`,
     },
+    {
+      title: 'With the data table',
+      description: 'Sample values, printed under the chart.',
+      code: `<LineChart
+  label="Sample chart with its table"
+  :labels="['Jan', 'Feb', 'Mar']"
+  :series="[{ name: 'Sample cost', data: [1200, 1800, 1500] }]"
+  show-table
+/>`,
+    },
+    {
+      title: 'Long series in the table',
+      description: 'For more than 200 points, `tableRows="last"` keeps the newest rows.',
+      code: `<LineChart
+  label="Sample series"
+  :labels="['Jan', 'Feb', 'Mar']"
+  :series="[{ name: 'Sample cost', data: [1200, 1800, 1500] }]"
+  table-rows="last"
+/>`,
+    },
   ],
   a11y: [
     'The chart is `<svg role="img">` with an automatic `aria-label` (points, series, value range); override with `label`.',
@@ -244,6 +266,8 @@ const doc: ComponentDoc = {
     'Prefer `variant="area"` over the `area` boolean in new code. Use `markerShape="series"` when several series share a chart and must be told apart without colour.',
     'Use `locale` and `formatOptions` for numbers; translate built-in text with `chartLabels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
     'Set `maxPoints` for long series (more than about 1000 points); the data table still lists the first rows of the full data.',
+    'Turn on `showTable` when readers need exact values; do not build a second table from the same data.',
+    'Set `tableRows="last"` for time series longer than 200 points.',
   ],
   replaces: ['Chart.js line charts', 'recharts/vue-chartjs line usage in dashboards'],
 }

@@ -64,6 +64,8 @@ export interface FunnelChartProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
 }
 
 const props = withDefaults(defineProps<FunnelChartProps>(), {
@@ -349,6 +351,6 @@ const rootClass = computed(() => cn(funnelChartVariants({ size: sizeKey.value })
       </g>
     </svg>
     <span :id="ids.summary" data-slot="funnel-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable :category-header="label('stage')" :labels="labels" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
+    <ChartDataTable :visible="showTable" :category-header="label('stage')" :labels="labels" :caption="tableCaption" :categories="table.categories" :series="table.series" :format="fmtTip" :formats="table.formats" />
   </figure>
 </template>

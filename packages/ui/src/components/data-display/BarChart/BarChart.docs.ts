@@ -33,6 +33,8 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tableRows', type: '\'first\' | \'last\'', default: "'first'", description: 'Which rows the data table keeps when there are more than 200. Use `last` for time series.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -140,6 +142,26 @@ const doc: ComponentDoc = {
   :chartLabels="{ noData: 'Keine Daten' }"
 />`,
     },
+    {
+      title: 'With the data table',
+      description: 'Sample values, printed under the chart.',
+      code: `<BarChart
+  label="Sample chart with its table"
+  :labels="['Jan', 'Feb', 'Mar']"
+  :series="[{ name: 'Sample cost', data: [1200, 1800, 1500] }]"
+  show-table
+/>`,
+    },
+    {
+      title: 'Long series in the table',
+      description: 'For more than 200 points, `tableRows="last"` keeps the newest rows.',
+      code: `<BarChart
+  label="Sample series"
+  :labels="['Jan', 'Feb', 'Mar']"
+  :series="[{ name: 'Sample cost', data: [1200, 1800, 1500] }]"
+  table-rows="last"
+/>`,
+    },
   ],
   a11y: [
     'The chart is `<svg role="img">` with an automatic `aria-label` (category/series counts and value range); override with `label`.',
@@ -164,6 +186,8 @@ const doc: ComponentDoc = {
     'Prefer `variant="stacked"` over the `stacked` boolean in new code. Use `showValues` for few bars; labels that do not fit are dropped, so never rely on them as the only source of values.',
     '`rounded="full"` suits grouped bars; keep stacked segments `none` unless `gap="lg"` separates them.',
     'Use `locale` and `formatOptions` for numbers; translate built-in text with `chartLabels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
+    'Turn on `showTable` when readers need exact values; do not build a second table from the same data.',
+    'Set `tableRows="last"` for time series longer than 200 points.',
   ],
   replaces: ['Chart.js bar charts', 'recharts/vue-chartjs bar usage in dashboards'],
 }

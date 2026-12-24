@@ -24,6 +24,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   slots: [{ name: 'center', description: 'Replaces the default centre content (total + caption).', props: '{ total: number }' }],
@@ -105,6 +106,15 @@ const doc: ComponentDoc = {
   :labels="{ noData: 'Keine Daten' }"
 />`,
     },
+    {
+      title: 'With the data table',
+      description: 'Sample values, printed under the chart.',
+      code: `<DonutChart
+  label="Sample chart with its table"
+  :data="[{ label: 'Compute', value: 1200 }, { label: 'Storage', value: 300 }]"
+  show-table
+/>`,
+    },
   ],
   a11y: [
     'The ring is `<svg role="img">` with an automatic `aria-label` (segment count and total); override with `label`.',
@@ -126,6 +136,7 @@ const doc: ComponentDoc = {
     'Use `layout="stacked"` in narrow cards and `layout="inline"` only with short labels.',
     'Keep the legend on (default) so values are available as text, not only as arcs.',
     'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
+    'Turn on `showTable` when readers need exact values; do not build a second table from the same data.',
   ],
   replaces: ['Chart.js doughnut charts', 'custom CSS donut components'],
 }

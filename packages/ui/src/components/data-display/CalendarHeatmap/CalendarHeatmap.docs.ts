@@ -53,6 +53,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -192,6 +193,15 @@ const doc: ComponentDoc = {
   :labels="{ noData: 'Keine Daten' }"
 />`,
     },
+    {
+      title: 'With the data table',
+      description: 'Sample values, printed under the chart.',
+      code: `<CalendarHeatmap
+  label="Sample chart with its table"
+  :data="[{ date: '2025-03-05', value: 2 }, { date: '2025-03-20', value: 4 }]"
+  show-table
+/>`,
+    },
   ],
   a11y: [
     'The grid is one `role="img"` SVG named by `label`, `title`, `aria-label` or `aria-labelledby` (an automatic summary with the range and the total is the fallback when strict mode is off). It sits in a focusable `role="region"` with the same name, so a keyboard user can scroll a wide calendar.',
@@ -216,6 +226,7 @@ const doc: ComponentDoc = {
     'Translate the legend with `legendLabels` or the `ConfigProvider` labels `heatmap.less` / `heatmap.more`.',
     'Do not use it for a rows-by-columns matrix of unrelated labels (use Heatmap).',
     'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
+    'Turn on `showTable` when readers need exact values; do not build a second table from the same data.',
   ],
   replaces: ['GitHub-style contribution graph components', 'custom div-grid activity calendars'],
 }

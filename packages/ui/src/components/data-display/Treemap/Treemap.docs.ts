@@ -38,6 +38,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   emits: [{ name: 'select', payload: '[selection: TreemapSelection]', description: '{ label, path, value }. Listening makes the parts focusable buttons.' }],
@@ -218,6 +219,15 @@ const doc: ComponentDoc = {
   @select="(picked) => console.info(picked.path)"
 />`,
     },
+    {
+      title: 'With the data table',
+      description: 'Sample values, printed under the chart.',
+      code: `<Treemap
+  label="Sample chart with its table"
+  :data="[{ label: 'Compute', value: 60 }, { label: 'Storage', value: 40 }]"
+  show-table
+/>`,
+    },
   ],
   a11y: [
     'The drawing is an SVG `role="group"` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by an automatic summary (item count, top-level groups, total). It is a group, not an image, because its tiles are focusable.',
@@ -241,6 +251,7 @@ const doc: ComponentDoc = {
     'Do not use a treemap for exact comparison, negative values or time series. Use BarChart, LineChart or DonutChart.',
     'Use `locale` and `formatOptions` for numbers; translate built-in text with `chartLabels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
     'Listen to `select` to drill down; without a listener the chart stays a static image. Do not add click handlers to its internals.',
+    'Turn on `showTable` when readers need exact values; do not build a second table from the same data.',
   ],
   replaces: ['d3-hierarchy treemap wrappers', 'hand-rolled div treemaps'],
 }

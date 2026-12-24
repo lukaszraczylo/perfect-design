@@ -75,6 +75,8 @@ export interface TreemapProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   chartLabels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
 }
 
 const props = withDefaults(defineProps<TreemapProps>(), {
@@ -345,6 +347,6 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
     <ChartLegend v-if="legendVisible" :items="legendItems" data-slot="treemap-legend" />
     <p v-if="message" data-slot="treemap-message" class="text-xs text-muted-foreground">{{ message }}</p>
     <p :id="`${uid}-summary`" data-slot="treemap-summary" class="sr-only">{{ summary }}</p>
-    <ChartDataTable :caption="tableCaption" :category-header="builtin('item')" :labels="chartLabels" :categories="tableCategories" :series="tableSeries" :format="fmt" />
+    <ChartDataTable :visible="showTable" :caption="tableCaption" :category-header="builtin('item')" :labels="chartLabels" :categories="tableCategories" :series="tableSeries" :format="fmt" />
   </div>
 </template>

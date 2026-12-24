@@ -76,6 +76,8 @@ export interface ScatterChartProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
 }
 
 const props = withDefaults(defineProps<ScatterChartProps>(), {
@@ -487,6 +489,6 @@ const rootClass = computed(() => cn(scatterChartVariants({ size: sizeKey.value }
     </svg>
     <ChartMarkerLegend v-if="legendVisible" data-slot="scatter-chart-legend" :items="legendItems" />
     <span :id="ids.summary" data-slot="scatter-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable :category-header="label('point')" :labels="labels" :caption="tableCaption" :categories="tableSeries.categories" :series="tableSeries.series" :format="fmtY" :formats="tableSeries.formats" />
+    <ChartDataTable :visible="showTable" :category-header="label('point')" :labels="labels" :caption="tableCaption" :categories="tableSeries.categories" :series="tableSeries.series" :format="fmtY" :formats="tableSeries.formats" />
   </figure>
 </template>

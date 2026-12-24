@@ -43,6 +43,7 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'maxPoints', type: 'number', description: 'Draw at most about this many points, split over the series by size (two at least each), keeping the extremes. The summary, trend and data table use all points.' },
+    { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
@@ -168,6 +169,15 @@ const doc: ComponentDoc = {
   :max-points="4"
 />`,
     },
+    {
+      title: 'With the data table',
+      description: 'Sample values, printed under the chart.',
+      code: `<ScatterChart
+  label="Sample chart with its table"
+  :points="[{ x: 1, y: 2 }, { x: 2, y: 4 }]"
+  show-table
+/>`,
+    },
   ],
   a11y: [
     'The plot is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (point and series counts, x and y ranges, trend equations, skipped points).',
@@ -191,6 +201,7 @@ const doc: ComponentDoc = {
     'Provide `valueFormatter` and `xFormatter` for units and currency. Size with `class` and `size`, not `width` / `height`.',
     'Use `locale` and `formatOptions` for numbers; translate built-in text with `labels` or `ConfigProvider` `chart.*` keys, never by wrapping the component.',
     'Set `maxPoints` for large clouds instead of trimming the data yourself, so the summary and trend stay correct.',
+    'Turn on `showTable` when readers need exact values; do not build a second table from the same data.',
   ],
   replaces: ['Chart.js scatter and bubble charts', 'recharts ScatterChart usage in dashboards'],
 }

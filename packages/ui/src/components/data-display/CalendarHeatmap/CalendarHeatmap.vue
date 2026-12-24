@@ -71,6 +71,8 @@ export interface CalendarHeatmapProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
 }
 
 const props = withDefaults(defineProps<CalendarHeatmapProps>(), {
@@ -318,7 +320,7 @@ const radius = computed(() => (sizeKey.value === 'sm' ? 1.5 : 2))
       </svg>
     </div>
     <p v-for="(msg, i) in messages" :key="i" data-slot="calendar-heatmap-message" class="text-xs text-muted-foreground">{{ msg }}</p>
-    <ChartDataTable
+    <ChartDataTable :visible="showTable"
       :caption="text('monthCaption', { name: explicitName || builtin('calendar') })"
       :category-header="builtin('month')"
       :categories="months.map((m) => monthYear(m.label))"

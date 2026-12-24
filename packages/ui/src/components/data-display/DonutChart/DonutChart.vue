@@ -41,6 +41,8 @@ export interface DonutChartProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Show the data table under the chart, for readers who want the exact values. */
+  showTable?: boolean
 }
 
 const props = withDefaults(defineProps<DonutChartProps>(), {
@@ -206,8 +208,8 @@ const summary = computed(() => text('donutSummary', { chart: label('donutChart')
         <span data-slot="donut-chart-legend-percent" class="w-12 text-end tabular-nums text-muted-foreground">{{ formatShare(s.percent) }}</span>
       </li>
     </ul>
-    <ChartDataTable
-      v-else
+    <ChartDataTable :visible="showTable"
+      v-if="!showLegend || showTable"
       :caption="text('dataCaption', { name: explicitName || label('donutChart') })"
       :categories="segments.map((s) => s.label)"
       :series="[{ name: label('value'), data: segments.map((s) => s.given) }]"
