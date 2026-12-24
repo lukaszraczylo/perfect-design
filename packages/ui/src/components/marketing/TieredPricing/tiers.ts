@@ -1,8 +1,8 @@
 export type PricingMode = 'graduated' | 'volume'
 
 export interface PricingTier {
-  /** Highest unit count the tier covers (inclusive). `null` means "and above". */
-  upTo: number | null
+  /** Highest unit count the tier covers (inclusive). `null`, `Infinity` or omitted means "and above". */
+  upTo?: number | null
   /** Price per unit. */
   rate: number
   /** Fixed amount charged once when the tier applies. */
@@ -10,6 +10,7 @@ export interface PricingTier {
 }
 
 export interface NormalizedTier extends PricingTier {
+  upTo: number | null
   /** Exclusive lower bound: the previous tier's `upTo`, or 0. */
   from: number
   /** Index in the array the caller passed. */
@@ -21,23 +22,30 @@ const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFin
 export const resolvePricingMode = (m: unknown): PricingMode => (m === 'volume' ? 'volume' : 'graduated')
 
 /**
- * Valid tiers sorted by `upTo` (open-ended tier last). Dropped: entries without a finite `rate`, a non-null `upTo` that
+ * Valid tiers sorted by `upTo` (open-ended tier last). Dropped: entries without a finite `rate`, a bounded `upTo` that
  * is not a finite number above 0, a second open-ended tier. Equal `upTo` values keep their input order.
  */
 export function normalizeTiers(tiers: readonly PricingTier[] | null | undefined): NormalizedTier[] {
   if (!Array.isArray(tiers)) return []
   const valid = tiers
-    .map((t, source) => ({ t, source }))
-    .filter(({ t }) => t && isNum(t.rate) && (t.upTo === null || (isNum(t.upTo) && t.upTo > 0)))
-    .sort((a, b) => (a.t.upTo === null ? Infinity : a.t.upTo!) - (b.t.upTo === null ? Infinity : b.t.upTo!) || a.source - b.source)
+    .map((t, source) => ({ t, source, upTo: !t || t.upTo === undefined || t.upTo === Infinity ? null : t.upTo }))
+    .filter(({ t, upTo }) => t && isNum(t.rate) && (upTo === null || (isNum(upTo) && upTo > 0)))
+    .sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity) || a.source - b.source)
   const out: NormalizedTier[] = []
   let from = 0
-  for (const { t, source } of valid) {
-    if (t.upTo === null && out.some((o) => o.upTo === null)) continue
-    out.push({ upTo: t.upTo, rate: t.rate, ...(isNum(t.flat) ? { flat: t.flat } : {}), from, source })
-    if (t.upTo !== null) from = t.upTo
+  for (const { t, source, upTo } of valid) {
+    if (upTo === null && out.some((o) => o.upTo === null)) continue
+    out.push({ upTo, rate: t.rate, ...(isNum(t.flat) ? { flat: t.flat } : {}), from, source })
+    if (upTo !== null) from = upTo
   }
   return out
+}
+
+/** Indexes of the entries `normalizeTiers` drops. */
+export function skippedTiers(tiers: readonly PricingTier[] | null | undefined): number[] {
+  if (!Array.isArray(tiers)) return []
+  const kept = new Set(normalizeTiers(tiers).map((t) => t.source))
+  return tiers.map((_, i) => i).filter((i) => !kept.has(i))
 }
 
 const cleanUsage = (usage: unknown): number => (isNum(usage) && usage > 0 ? usage : 0)
@@ -68,7 +76,7 @@ export function activeTierIndexes(tiers: readonly NormalizedTier[], usage: unkno
   return tierUnits(tiers, u).flatMap((units, i) => (units > 0 ? [i] : []))
 }
 
-const round = (n: number) => Number(n.toFixed(10))
+const round = (n: number) => Number(n.toFixed(12))
 
 /**
  * Total price for `usage` units.

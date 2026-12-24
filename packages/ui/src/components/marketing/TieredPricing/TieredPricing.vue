@@ -5,10 +5,11 @@ import { requireOneOf } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatNumber } from '../../typography/FormattedNumber/format'
-import { formatPrice, significantFractionDigits, resolvePriceLocale, DEFAULT_PRICE_LOCALE } from '../../typography/Price/format'
+import { resolvePriceLocale, DEFAULT_PRICE_LOCALE } from '../../typography/Price/format'
 import Price from '../../typography/Price/Price.vue'
+import { formatTotal, rateDigits } from '../shared/fractionDigits'
 import TieredPricingMarker from './TieredPricingMarker.vue'
-import { activeTierIndexes, normalizeTiers, resolvePricingMode, tierTotal, tierUnits, type PricingMode, type PricingTier } from './tiers'
+import { activeTierIndexes, normalizeTiers, resolvePricingMode, skippedTiers, tierTotal, tierUnits, type PricingMode, type PricingTier } from './tiers'
 import {
   resolveTieredPricingSize,
   resolveTieredPricingVariant,
@@ -20,7 +21,7 @@ import {
 } from './variants'
 
 export interface TieredPricingProps extends BaseProps {
-  /** Tiers in any order: `{ upTo, rate, flat? }`. `upTo: null` means "and above". Invalid tiers are skipped. */
+  /** Tiers in any order: `{ upTo, rate, flat? }`. `upTo: null`, `Infinity` or omitted means "and above". Invalid tiers are skipped with a console warning. */
   tiers: PricingTier[]
   /** `graduated`: each tier's units cost that tier's rate. `volume`: all units cost the rate of the tier reached. Unknown values mean `graduated`. */
   mode?: PricingMode
@@ -62,6 +63,8 @@ const labels = useConfigLabels('TieredPricing', {
 
 onMounted(async () => {
   await nextTick()
+  const skipped = skippedTiers(props.tiers)
+  if (skipped.length) console.warn(`[perfect-design] TieredPricing: skipped ${skipped.map((i) => `tiers[${i}]`).join(', ')}. A tier needs a finite number \`rate\` and an \`upTo\` above 0, or an open end; only one tier can be open-ended.`)
   requireOneOf('TieredPricing', { caption: props.caption, 'aria-label': attrs['aria-label'], 'aria-labelledby': attrs['aria-labelledby'] }, 'Name the tiers, for example `caption="Sample request pricing"`, so screen reader users can tell tables apart.')
 })
 
@@ -93,8 +96,7 @@ function rangeLabel(i: number): string {
   if (t.upTo === null) return t.from === 0 ? labels.value.allUsage : fill(labels.value.over, { from: num(t.from) })
   return t.from === 0 ? fill(labels.value.upTo, { to: num(t.upTo) }) : fill(labels.value.between, { from: num(t.from), to: num(t.upTo) })
 }
-const rateDigits = (rate: number) => significantFractionDigits(rate)
-const money = (n: number) => formatPrice(n, { currency: props.currency, locale: locale.value })
+const money = (n: number) => formatTotal(n, props.currency, locale.value)
 const totalText = computed(() => (usage.value === undefined || total.value === undefined ? '' : `${fill(labels.value.total, { usage: withUnit(usage.value) })}: ${money(total.value)}`))
 const markerDetail = (i: number) => (mode.value === 'graduated' ? withUnit(units.value[i]) : undefined)
 
@@ -136,7 +138,7 @@ const priceSize = computed(() => (variant.value === 'steps' ? (size.value === 'l
               <span v-if="active.has(i)" class="ms-2"><TieredPricingMarker :label="labels.yourUsage" :detail="markerDetail(i)" /></span>
             </th>
             <td data-slot="tiered-pricing-rate" :class="cn(cell, 'text-end')">
-              <Price :amount="t.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(t.rate)" :maximum-fraction-digits="rateDigits(t.rate)" :size="priceSize" />
+              <Price :amount="t.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(t.rate, currency)" :maximum-fraction-digits="rateDigits(t.rate, currency)" :size="priceSize" />
             </td>
             <td v-if="hasFlat" data-slot="tiered-pricing-flat" :class="cn(cell, 'text-end')">
               <Price v-if="t.flat !== undefined" :amount="t.flat" :currency="currency" :locale="locale" :size="priceSize" />
@@ -156,7 +158,7 @@ const priceSize = computed(() => (variant.value === 'steps' ? (size.value === 'l
       >
         <span data-slot="tiered-pricing-range" class="font-medium"><bdi>{{ rangeLabel(i) }}</bdi></span>
         <span data-slot="tiered-pricing-rate">
-          <Price :amount="t.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(t.rate)" :maximum-fraction-digits="rateDigits(t.rate)" :size="priceSize" />
+          <Price :amount="t.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(t.rate, currency)" :maximum-fraction-digits="rateDigits(t.rate, currency)" :size="priceSize" />
         </span>
         <span v-if="t.flat !== undefined" data-slot="tiered-pricing-flat" class="text-muted-foreground">
           {{ labels.flat }} <Price :amount="t.flat" :currency="currency" :locale="locale" size="sm" tone="muted" />

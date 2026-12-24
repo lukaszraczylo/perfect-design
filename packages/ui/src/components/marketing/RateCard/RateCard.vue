@@ -5,8 +5,9 @@ import { requireOneOf } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Badge from '../../primitives/Badge/Badge.vue'
-import { DEFAULT_PRICE_LOCALE, resolvePriceLocale, significantFractionDigits } from '../../typography/Price/format'
+import { DEFAULT_PRICE_LOCALE, resolvePriceLocale } from '../../typography/Price/format'
 import Price from '../../typography/Price/Price.vue'
+import { rateDigits } from '../shared/fractionDigits'
 import { buildSections, type RateCardGroup, type RateCardItem } from './sections'
 import {
   rateCardCellVariants,
@@ -73,7 +74,6 @@ const rest = computed(() => {
 const name = computed(() => props.caption?.trim() || (attrs['aria-label'] as string | undefined) || (attrs['aria-labelledby'] ? undefined : labels.value.fallbackName))
 const labelledby = computed(() => attrs['aria-labelledby'] as string | undefined)
 
-const digits = (rate: number) => significantFractionDigits(rate)
 const priceSize = computed(() => (size.value === 'lg' ? 'md' : 'sm'))
 const rootClasses = computed(() => cn(rateCardVariants({ variant: variant.value, size: size.value }), props.class))
 const cell = computed(() => rateCardCellVariants({ size: size.value }))
@@ -122,7 +122,7 @@ const groupId = (i: number) => `${uid}-group-${i}`
             </th>
             <td data-slot="rate-card-unit" :class="cn(cell, 'text-muted-foreground')">{{ item.unit }}</td>
             <td data-slot="rate-card-rate" :class="cn(cell, 'text-end')">
-              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="digits(item.rate)" :maximum-fraction-digits="digits(item.rate)" :size="priceSize" />
+              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(item.rate, currency)" :maximum-fraction-digits="rateDigits(item.rate, currency)" :size="priceSize" />
               <span v-else class="font-medium">{{ item.rate }}</span>
             </td>
             <td v-if="hasIncluded" data-slot="rate-card-included" :class="cell">{{ item.included }}</td>
@@ -145,7 +145,7 @@ const groupId = (i: number) => `${uid}-group-${i}`
             </dt>
             <dd v-if="item.description" data-slot="rate-card-description" class="m-0 text-muted-foreground">{{ item.description }}</dd>
             <dd data-slot="rate-card-rate" class="m-0 flex flex-wrap items-baseline gap-x-1.5">
-              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="digits(item.rate)" :maximum-fraction-digits="digits(item.rate)" :size="priceSize" />
+              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(item.rate, currency)" :maximum-fraction-digits="rateDigits(item.rate, currency)" :size="priceSize" />
               <span v-else class="font-medium">{{ item.rate }}</span>
               <span data-slot="rate-card-unit" class="text-muted-foreground">{{ item.unit }}</span>
             </dd>

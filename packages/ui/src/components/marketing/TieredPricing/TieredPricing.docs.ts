@@ -19,7 +19,7 @@ const doc: ComponentDoc = {
     '`variant="table"` (default) is a semantic table in a focusable, named scroll region. `variant="steps"` is a ladder that runs side by side from `sm` and stacks below it. Pass a `caption` (or `aria-label` / `aria-labelledby`). Examples use labelled sample rates, not offers.',
   status: 'stable',
   props: [
-    { name: 'tiers', type: 'PricingTier[]', required: true, description: '`{ upTo: number | null; rate: number; flat?: number }`. `upTo` is inclusive; `null` means and above. Any order; tiers with a non-finite rate or a bad `upTo` are skipped.' },
+    { name: 'tiers', type: 'PricingTier[]', required: true, description: '`{ upTo?: number | null; rate: number; flat?: number }`. `upTo` is inclusive; omitted, `null` or `Infinity` means and above. Any order; tiers with a non-finite rate or a bad `upTo` are skipped with a console warning.' },
     { name: 'mode', type: "'graduated' | 'volume'", default: "'graduated'", description: '`graduated`: each tier prices its own units. `volume`: all units use the rate of the tier reached. Unknown values mean `graduated`. Exposed as `data-mode`.' },
     { name: 'usage', type: 'number', description: 'Units to price. Marks the tier(s) reached and shows the total. Negative counts as 0; NaN and Infinity show nothing.' },
     { name: 'unit', type: 'string', description: 'Plural unit name such as "requests", used in the column header, marker and total.' },
@@ -82,6 +82,11 @@ const doc: ComponentDoc = {
       title: 'Currency and locale',
       code: `<TieredPricing currency="EUR" locale="de-DE" caption="Sample tiers in euro" unit="Anfragen" :usage="2500" :tiers="${tiers}" />`,
     },
+    {
+      title: 'Metered rates',
+      description: 'Rates keep up to 12 fraction digits; a tier without `upTo` is open-ended.',
+      code: `<TieredPricing caption="Sample token rates" unit="tokens" :usage="1000" :tiers="[{ upTo: 100000, rate: 0.0000025 }, { rate: 0.00000015 }]" />`,
+    },
   ],
   a11y: [
     'The table variant is a real `<table>` with a `<caption>`, column headers and row headers, inside a `role="region"` scroll area that is focusable (`tabindex="0"`) and named, so it scrolls with the keyboard and never overflows the page at 375px.',
@@ -92,6 +97,7 @@ const doc: ComponentDoc = {
   ],
   requires: ['Throws a ContractError when none of `caption`, `aria-label` or `aria-labelledby` names the tiers.'],
   llmNotes: [
+    'Pass per-unit rates as they are (up to 12 decimals); omit `upTo`, or use `null` or `Infinity`, for the top tier.',
     'Always pass `caption`; the tiers need a name.',
     'Set `mode` on purpose: `graduated` prices each tier\'s own units, `volume` prices all units at the tier reached.',
     '`upTo` is inclusive and `null` means and above; do not pass a huge number for the last tier.',
