@@ -6,6 +6,7 @@ import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import Badge from '../../primitives/Badge/Badge.vue'
 import ComparisonCell from './ComparisonCell.vue'
+import { useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   comparisonTableCellVariants,
   comparisonTableVariants,
@@ -73,11 +74,12 @@ const props = withDefaults(defineProps<ComparisonTableProps>(), {
   size: 'md',
   stickyHeader: false,
   stickyFirstColumn: true,
-  cornerLabel: 'Features',
-  includedLabel: 'Included',
-  excludedLabel: 'Not included',
-  unavailableLabel: 'Not available',
+  cornerLabel: undefined,
+  includedLabel: undefined,
+  excludedLabel: undefined,
+  unavailableLabel: undefined,
 })
+const text = useConfigText('comparisonTable', props, { cornerLabel: 'Features', includedLabel: 'Included', excludedLabel: 'Not included', unavailableLabel: 'Not available' })
 
 const attrs = useAttrs()
 const slots = useSlots()
@@ -95,8 +97,9 @@ interface Section {
   rows: { row: ComparisonFeature; values: ComparisonValue[]; index: number }[]
 }
 
+const builtInText = useConfigLabels('comparisonTable', { fallbackName: 'Comparison table' })
 /** Fallback so the table is never unnamed in production; the contract below still reports the missing name. */
-const captionText = () => (props.caption?.trim() ? props.caption : null) || (attrs['aria-label'] || attrs['aria-labelledby'] ? undefined : 'Comparison table')
+const captionText = () => (props.caption?.trim() ? props.caption : null) || (attrs['aria-label'] || attrs['aria-labelledby'] ? undefined : builtInText.value.fallbackName)
 
 onMounted(async () => {
   await nextTick()
@@ -179,7 +182,7 @@ function cellClasses(highlighted: boolean | undefined, striped: boolean) {
             data-slot="comparison-table-corner"
             :class="cn(cell, 'text-start font-medium text-muted-foreground', cornerSticky)"
           >
-            <slot name="corner">{{ cornerLabel }}</slot>
+            <slot name="corner">{{ text.cornerLabel }}</slot>
           </th>
           <th
             v-for="(col, ci) in columns"
@@ -228,9 +231,9 @@ function cellClasses(highlighted: boolean | undefined, striped: boolean) {
             <slot name="cell" :value="r.values[ci]" :row="r.row" :column="col" :row-index="r.index" :column-index="ci">
               <ComparisonCell
                 :value="r.values[ci]"
-                :included-label="includedLabel"
-                :excluded-label="excludedLabel"
-                :unavailable-label="unavailableLabel"
+                :included-label="text.includedLabel"
+                :excluded-label="text.excludedLabel"
+                :unavailable-label="text.unavailableLabel"
               />
             </slot>
           </td>

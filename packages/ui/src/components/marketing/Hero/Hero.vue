@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fillTemplate } from '../../../lib/plural'
 import { computed, getCurrentInstance, nextTick, onMounted, useAttrs, useId, useSlots } from 'vue'
 import { violation } from '../../../lib/contract'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
@@ -11,6 +12,7 @@ import MediaFrame from '../MediaFrame/MediaFrame.vue'
 import { mediaFrameVariantNames, type MediaFrameVariant } from '../MediaFrame/variants'
 import { headingTag, oneOf } from '../shared/pick'
 import { bandPair, insetFocus, invertedPrimary, onPrimary } from '../shared/styles'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   heroBackgrounds,
   heroLeftVariants,
@@ -117,7 +119,8 @@ const frame = computed(() => {
   const fallback = kind.value === 'stacked-media' ? 'browser' : isCode.value ? 'window' : 'none'
   return oneOf(props.mediaFrame, [...mediaFrameVariantNames, 'none'] as const, fallback)
 })
-const codeName = computed(() => props.codeLabel || (props.mediaTitle ? `${props.mediaTitle} code` : 'Code sample'))
+const builtInText = useConfigLabels('hero', { codeSample: 'Code sample', mediaCode: '{title} code' })
+const codeName = computed(() => props.codeLabel || (props.mediaTitle ? fillTemplate(builtInText.value.mediaCode, { title: props.mediaTitle }) : builtInText.value.codeSample))
 const codeClass = cn('overflow-x-auto whitespace-pre text-start', insetFocus)
 const frameContentClass = computed(() => {
   if (!isCode.value || frame.value === 'none') return undefined

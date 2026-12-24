@@ -4,7 +4,7 @@ import { cn } from '../../../lib/cn'
 import { mediaBlurClass, useMediaBlur } from '../../../lib/media-blur'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import Lightbox, { type LightboxLabels } from '../Lightbox/Lightbox.vue'
 import { imageAltProblem } from '../Lightbox/contract'
 import MediaBlurToggle from '../_media/MediaBlurToggle.vue'
@@ -75,12 +75,13 @@ const props = withDefaults(defineProps<ImageGridProps>(), {
   aspect: undefined,
   ratio: undefined,
   lightbox: true,
-  viewLabel: 'View image',
+  viewLabel: undefined,
   blurred: undefined,
   revealable: false,
-  revealLabel: 'Show image',
-  hideLabel: 'Hide image',
+  revealLabel: undefined,
+  hideLabel: undefined,
 })
+const text = useConfigText('imageGrid', props, { viewLabel: 'View image', revealLabel: 'Show image', hideLabel: 'Hide image' })
 const emit = defineEmits<{ open: [index: number]; reveal: [index: number, revealed: boolean] }>()
 
 const variant = computed<ImageGridVariant>(() => (IMAGE_GRID_VARIANTS.includes(props.variant) ? props.variant : 'grid'))
@@ -137,7 +138,7 @@ function open(i: number) {
 }
 const broken = (img: GridImage) => !source(img) || failed.has(source(img))
 // A broken tile shows the fallback text, so the name has to contain it.
-const name = (img: GridImage, i: number) => `${props.viewLabel}: ${img.alt || img.caption || i + 1}${broken(img) && !img.alt ? `, ${unavailable.value}` : ''}`
+const name = (img: GridImage, i: number) => `${text.value.viewLabel}: ${img.alt || img.caption || i + 1}${broken(img) && !img.alt ? `, ${unavailable.value}` : ''}`
 const tileClass = (i: number) => cn(imageGridTileVariants({ aspect: aspect.value, shape: shape.value }), isHero(i) && ['aspect-auto h-full min-h-0', imageGridHeroMobileAspect[aspect.value]])
 const imgClass = (i: number) => cn(fixed(i) ? 'absolute inset-0 size-full object-cover' : 'block h-auto w-full', mediaBlurClass(itemBlurred(i), props.revealable))
 </script>
@@ -176,8 +177,8 @@ const imgClass = (i: number) => cn(fixed(i) ? 'absolute inset-0 size-full object
           {{ img.alt || unavailable }}
         </span>
       </component>
-      <MediaBlurToggle v-if="hasToggle(i)" :blurred="itemBlurred(i)" :reveal-label="revealLabel" :hide-label="hideLabel" @toggle="setRevealed(i, itemBlurred(i))" />
+      <MediaBlurToggle v-if="hasToggle(i)" :blurred="itemBlurred(i)" :reveal-label="text.revealLabel" :hide-label="text.hideLabel" @toggle="setRevealed(i, itemBlurred(i))" />
     </li>
-    <ItemsChecked v-if="lightbox"><Lightbox v-model:open="isOpen" v-model:index="index" :images="images" :blurred="itemBlurred(index)" :revealable="revealable && gridBlurred" :reveal-label="revealLabel" :hide-label="hideLabel" :labels="labels" @update:blurred="(v: boolean) => setRevealed(index, !v)" /></ItemsChecked>
+    <ItemsChecked v-if="lightbox"><Lightbox v-model:open="isOpen" v-model:index="index" :images="images" :blurred="itemBlurred(index)" :revealable="revealable && gridBlurred" :reveal-label="text.revealLabel" :hide-label="text.hideLabel" :labels="labels" @update:blurred="(v: boolean) => setRevealed(index, !v)" /></ItemsChecked>
   </ul>
 </template>

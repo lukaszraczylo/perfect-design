@@ -5,7 +5,7 @@ import { requireText } from '../../../lib/contract'
 import { faAngleLeft, faAngleRight } from '../../../lib/icons'
 import { mergeLabels } from '../../../lib/plural'
 import { focusRing } from '../../../lib/styles'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { buttonVariants } from '../../primitives/Button/variants'
@@ -68,22 +68,23 @@ const props = withDefaults(defineProps<TestimonialSliderProps>(), {
   shape: 'rounded',
   align: 'end',
   controls: true,
-  label: 'Testimonials',
-  prevLabel: 'Previous testimonial',
-  nextLabel: 'Next testimonial',
-  slideLabel: '{n} of {total}',
-  statusLabel: 'Slide {n} of {total}',
+  label: undefined,
+  prevLabel: undefined,
+  nextLabel: undefined,
+  slideLabel: undefined,
+  statusLabel: undefined,
 })
+const builtIn = useConfigText('testimonialSlider', props, { label: 'Testimonials', prevLabel: 'Previous testimonial', nextLabel: 'Next testimonial', slideLabel: '{n} of {total}', statusLabel: 'Slide {n} of {total}' })
 
 const slots = useSlots()
 const provided = useConfigLabels('testimonialSlider', { roleDescription: 'carousel', slideRoleDescription: 'slide', slides: 'Slides' })
 const text = computed(() => mergeLabels(provided.value, props.labels))
 onMounted(async () => {
   await nextTick()
-  requireText('TestimonialSlider', 'label', props.label, 'It names the carousel region; the default is "Testimonials".')
+  requireText('TestimonialSlider', 'label', builtIn.value.label, 'It names the carousel region; the default is "Testimonials".')
   if (props.controls) {
-    requireText('TestimonialSlider', 'prevLabel', props.prevLabel, 'It names the previous button.')
-    requireText('TestimonialSlider', 'nextLabel', props.nextLabel, 'It names the next button.')
+    requireText('TestimonialSlider', 'prevLabel', builtIn.value.prevLabel, 'It names the previous button.')
+    requireText('TestimonialSlider', 'nextLabel', builtIn.value.nextLabel, 'It names the next button.')
   }
   if (!slots.default) checkItems('TestimonialSlider', 'items', props.items, (item) => testimonialProblem(item))
 })
@@ -149,7 +150,7 @@ function settle() {
   if (!el) return
   const count = el.children.length
   const index = currentIndex(el)
-  if (index !== settled && count > 0) status.value = fill(props.statusLabel, index + 1, count)
+  if (index !== settled && count > 0) status.value = fill(builtIn.value.statusLabel, index + 1, count)
   settled = index
 }
 
@@ -193,7 +194,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section data-slot="testimonial-slider" role="region" :aria-roledescription="text.roleDescription" :aria-label="label" :data-per-view="view" :data-variant="variant" :data-size="size" :data-tone="tone" :data-shape="shape" :data-align="align" :class="classes">
+  <section data-slot="testimonial-slider" role="region" :aria-roledescription="text.roleDescription" :aria-label="builtIn.label" :data-per-view="view" :data-variant="variant" :data-size="size" :data-tone="tone" :data-shape="shape" :data-align="align" :class="classes">
     <div
       ref="track"
       data-slot="testimonial-slider-track"
@@ -213,7 +214,7 @@ onBeforeUnmount(() => {
           data-slot="testimonial-slider-slide"
           role="group"
           :aria-roledescription="text.slideRoleDescription"
-          :aria-label="fill(slideLabel, i + 1, total)"
+          :aria-label="fill(builtIn.slideLabel, i + 1, total)"
           :class="slideClass"
         >
           <ItemsChecked><Testimonial v-bind="item" :variant="variant" :size="size" :tone="tone" :shape="shape" :labels="labels" class="h-full" /></ItemsChecked>
@@ -222,10 +223,10 @@ onBeforeUnmount(() => {
     </div>
     <p data-slot="testimonial-slider-status" role="status" aria-live="polite" class="sr-only">{{ status }}</p>
     <div v-if="controls" data-slot="testimonial-slider-controls" :class="controlsClass">
-      <button type="button" data-slot="testimonial-slider-prev" :aria-label="prevLabel" :aria-disabled="canPrev ? undefined : 'true'" :class="buttonClass" @click="canPrev && page(-1)">
+      <button type="button" data-slot="testimonial-slider-prev" :aria-label="builtIn.prevLabel" :aria-disabled="canPrev ? undefined : 'true'" :class="buttonClass" @click="canPrev && page(-1)">
         <Icon :icon="faAngleLeft" class="rtl:-scale-x-100" />
       </button>
-      <button type="button" data-slot="testimonial-slider-next" :aria-label="nextLabel" :aria-disabled="canNext ? undefined : 'true'" :class="buttonClass" @click="canNext && page(1)">
+      <button type="button" data-slot="testimonial-slider-next" :aria-label="builtIn.nextLabel" :aria-disabled="canNext ? undefined : 'true'" :class="buttonClass" @click="canNext && page(1)">
         <Icon :icon="faAngleRight" class="rtl:-scale-x-100" />
       </button>
     </div>

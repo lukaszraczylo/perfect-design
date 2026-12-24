@@ -9,6 +9,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import MediaBlurToggle from '../_media/MediaBlurToggle.vue'
 import { clampNumber } from '../shared/motion'
 import { oneOf } from '../shared/pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   BEFORE_AFTER_APPEARANCES,
   BEFORE_AFTER_ORIENTATIONS,
@@ -85,25 +86,26 @@ const props = withDefaults(defineProps<BeforeAfterProps>(), {
   tone: 'default',
   appearance: 'knob',
   showLabels: true,
-  beforeLabel: 'Before',
-  afterLabel: 'After',
+  beforeLabel: undefined,
+  afterLabel: undefined,
   start: 50,
   step: 2,
   aspect: '16 / 9',
-  label: 'Image comparison slider',
+  label: undefined,
   blurred: undefined,
   defaultBlurred: undefined,
   revealable: false,
-  revealLabel: 'Show image',
-  hideLabel: 'Hide image',
+  revealLabel: undefined,
+  hideLabel: undefined,
 })
+const text = useConfigText('beforeAfter', props, { beforeLabel: 'Before', afterLabel: 'After', label: 'Image comparison slider', revealLabel: 'Show image', hideLabel: 'Hide image' })
 const emit = defineEmits<{ 'update:modelValue': [value: number]; 'update:blurred': [value: boolean] }>()
 const blur = useMediaBlurToggle(() => props.blurred, () => props.defaultBlurred, (v) => emit('update:blurred', v))
 const imageBlur = computed(() => mediaBlurClass(blur.blurred.value, props.revealable))
 
 onMounted(async () => {
   await nextTick()
-  requireText('BeforeAfter', 'label', props.label, 'It names the slider; the default is "Image comparison slider".')
+  requireText('BeforeAfter', 'label', text.value.label, 'It names the slider; the default is "Image comparison slider".')
   for (const [side, src, alt] of [['before', props.before, props.beforeAlt], ['after', props.after, props.afterAlt]] as const) {
     if (src && typeof alt !== 'string') {
       violation('BeforeAfter', `requires-${side}Alt`, `requires a \`${side}Alt\` string when \`${side}\` is set. Describe the ${side} image, or pass an empty string to mark it decorative.`)
@@ -209,20 +211,20 @@ const handlePos = computed(() => (vertical.value ? { top: `${pos.value}%` } : { 
     @pointerup="endDrag"
     @pointercancel="endDrag"
   >
-    <img v-if="before" data-slot="before-after-before" :src="before" :alt="beforeAlt ?? beforeLabel" draggable="false" :class="cn('absolute inset-0 size-full object-cover', imageBlur)" />
+    <img v-if="before" data-slot="before-after-before" :src="before" :alt="beforeAlt ?? text.beforeLabel" draggable="false" :class="cn('absolute inset-0 size-full object-cover', imageBlur)" />
     <div v-else data-slot="before-after-before" class="absolute inset-0 bg-muted" />
     <div data-slot="before-after-after-layer" class="absolute inset-0" :style="{ clipPath: afterClip }">
-      <img v-if="after" data-slot="before-after-after" :src="after" :alt="afterAlt ?? afterLabel" draggable="false" :class="cn('size-full object-cover', imageBlur)" />
+      <img v-if="after" data-slot="before-after-after" :src="after" :alt="afterAlt ?? text.afterLabel" draggable="false" :class="cn('size-full object-cover', imageBlur)" />
       <div v-else data-slot="before-after-after" class="size-full bg-accent" />
     </div>
     <template v-if="labels === 'overlay'">
-      <span data-slot="before-after-before-label" aria-hidden="true" :class="labelClass('before')">{{ beforeLabel }}</span>
-      <span data-slot="before-after-after-label" aria-hidden="true" :class="labelClass('after')">{{ afterLabel }}</span>
+      <span data-slot="before-after-before-label" aria-hidden="true" :class="labelClass('before')">{{ text.beforeLabel }}</span>
+      <span data-slot="before-after-after-label" aria-hidden="true" :class="labelClass('after')">{{ text.afterLabel }}</span>
     </template>
     <!-- The caption strip keeps the image sides physical (before left, after right) in right-to-left pages too. -->
     <div v-else-if="labels === 'bar'" data-slot="before-after-captions" aria-hidden="true" dir="ltr" :class="captionClass">
-      <span data-slot="before-after-before-label" dir="auto" class="min-w-0 truncate">{{ beforeLabel }}</span>
-      <span data-slot="before-after-after-label" dir="auto" class="min-w-0 truncate">{{ afterLabel }}</span>
+      <span data-slot="before-after-before-label" dir="auto" class="min-w-0 truncate">{{ text.beforeLabel }}</span>
+      <span data-slot="before-after-after-label" dir="auto" class="min-w-0 truncate">{{ text.afterLabel }}</span>
     </div>
     <div
       data-slot="before-after-handle"
@@ -232,8 +234,8 @@ const handlePos = computed(() => (vertical.value ? { top: `${pos.value}%` } : { 
       aria-valuemin="0"
       aria-valuemax="100"
       :aria-valuenow="rounded"
-      :aria-valuetext="`${rounded}% ${beforeLabel}, ${100 - rounded}% ${afterLabel}`"
-      :aria-label="label"
+      :aria-valuetext="`${rounded}% ${text.beforeLabel}, ${100 - rounded}% ${text.afterLabel}`"
+      :aria-label="text.label"
       :class="handleClass"
       :style="handlePos"
       @keydown="onKeydown"
@@ -246,6 +248,6 @@ const handlePos = computed(() => (vertical.value ? { top: `${pos.value}%` } : { 
         </template>
       </span>
     </div>
-    <MediaBlurToggle v-if="revealable && (blur.blurred.value || blur.hideable.value)" :blurred="blur.blurred.value" :reveal-label="revealLabel" :hide-label="hideLabel" @toggle="blur.toggle" />
+    <MediaBlurToggle v-if="revealable && (blur.blurred.value || blur.hideable.value)" :blurred="blur.blurred.value" :reveal-label="text.revealLabel" :hide-label="text.hideLabel" @toggle="blur.toggle" />
   </div>
 </template>

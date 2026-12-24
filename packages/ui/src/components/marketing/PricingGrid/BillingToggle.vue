@@ -7,6 +7,7 @@ import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import Badge from '../../primitives/Badge/Badge.vue'
 import type { PricingBilling } from '../PricingCard/pricing'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 interface Props extends BaseProps {
   modelValue: PricingBilling
@@ -18,7 +19,8 @@ interface Props extends BaseProps {
   discountLabel?: string
 }
 
-const props = withDefaults(defineProps<Props>(), { monthlyLabel: 'Monthly', yearlyLabel: 'Yearly', label: 'Billing period' })
+const props = withDefaults(defineProps<Props>(), { monthlyLabel: undefined, yearlyLabel: undefined, label: undefined })
+const text = useConfigText('billingToggle', props, { monthlyLabel: 'Monthly', yearlyLabel: 'Yearly', label: 'Billing period' })
 const emit = defineEmits<{ 'update:modelValue': [value: PricingBilling] }>()
 
 const group = ref<HTMLElement>()
@@ -52,7 +54,7 @@ const item =
     ref="group"
     data-slot="pricing-billing-toggle"
     role="radiogroup"
-    :aria-label="label"
+    :aria-label="text.label"
     :class="cn('inline-flex items-center gap-1 rounded-full border bg-muted p-1', props.class)"
     @keydown="onKeydown"
   >
@@ -67,7 +69,7 @@ const item =
       :class="cn(item, modelValue === 'monthly' ? 'border-border bg-background text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')"
       @click="select('monthly')"
     >
-      {{ monthlyLabel }}
+      {{ text.monthlyLabel }}
     </button>
     <button
       type="button"
@@ -80,7 +82,7 @@ const item =
       :class="cn(item, modelValue === 'yearly' ? 'border-border bg-background text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')"
       @click="select('yearly')"
     >
-      {{ yearlyLabel }}
+      {{ text.yearlyLabel }}
       <Badge v-if="discountLabel" data-slot="pricing-billing-discount" variant="success" class="bg-success text-success-foreground">{{ discountLabel }}</Badge>
     </button>
   </div>

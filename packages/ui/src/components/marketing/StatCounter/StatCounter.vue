@@ -3,7 +3,7 @@ import { computed, getCurrentInstance, inject, nextTick, onMounted } from 'vue'
 import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText } from '../../layout/ConfigProvider/config'
 import { oneOf } from '../shared/pick'
 import {
   STAT_COUNTER_ALIGNS,
@@ -48,12 +48,13 @@ const props = withDefaults(defineProps<StatCounterProps>(), {
   locale: undefined,
   formatOptions: undefined,
   animate: undefined,
-  fallback: 'n/a',
+  fallback: undefined,
   size: undefined,
   tone: 'default',
   align: undefined,
 })
 
+const builtIn = useConfigText('statCounter', props, { fallback: 'n/a' })
 const valid = computed(() => typeof props.value === 'number' && Number.isFinite(props.value))
 // StatGrid checks its items itself (and names the index), so a counter inside one stays quiet.
 const insideGrid = inject<boolean>('pd:stat-grid', false)
@@ -62,7 +63,7 @@ const self = getCurrentInstance()
 onMounted(async () => {
   await nextTick()
   if (!valid.value && !insideGrid && self?.vnode.props?.fallback === undefined) {
-    violation('StatCounter', 'requires-finite-value', `requires a finite number \`value\` (got ${String(props.value)}), or an explicit \`fallback\` text for a value that is not available. It would render "${props.fallback}" instead of a figure.`)
+    violation('StatCounter', 'requires-finite-value', `requires a finite number \`value\` (got ${String(props.value)}), or an explicit \`fallback\` text for a value that is not available. It would render "${builtIn.value.fallback}" instead of a figure.`)
   }
 })
 const config = useConfig()
@@ -81,7 +82,7 @@ function format(n: number): string {
   }
 }
 
-const text = computed(() => (valid.value ? `${props.prefix}${format(props.value)}${props.suffix}` : props.fallback))
+const text = computed(() => (valid.value ? `${props.prefix}${format(props.value)}${props.suffix}` : builtIn.value.fallback))
 
 /** `undefined` keeps the original inline figure that inherits size and colour. */
 const size = computed<StatCounterSize | undefined>(() => (STAT_COUNTER_SIZES as readonly unknown[]).includes(props.size) ? props.size : undefined)

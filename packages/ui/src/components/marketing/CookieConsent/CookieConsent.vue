@@ -12,6 +12,7 @@ import DialogDescription from '../../overlays/Dialog/DialogDescription.vue'
 import { headingTag, oneOf } from '../shared/pick'
 import { buildChoice, cleanCategories, resolveChoices, type ConsentCategory, type ConsentChoice } from './categories'
 import { COOKIE_CONSENT_VARIANTS, cookieConsentActionsVariants, cookieConsentBottomClass, cookieConsentVariants, type CookieConsentPlacement, type CookieConsentVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface CookieConsentProps extends BaseProps {
   /** Look: `banner` (full-width bar, categories behind a button), `modal` (dialog with a focus trap) or `inline` (card, categories always shown). Unknown values fall back to `banner`. */
@@ -46,17 +47,18 @@ const props = withDefaults(defineProps<CookieConsentProps>(), {
   categories: () => [],
   modelValue: undefined,
   open: undefined,
-  title: 'Cookie preferences',
+  title: undefined,
   level: 2,
-  description: 'We use cookies to run this site. Optional categories stay off until you turn them on.',
-  acceptLabel: 'Accept all',
-  rejectLabel: 'Reject all',
-  saveLabel: 'Save choices',
-  manageLabel: 'Choose categories',
-  alwaysOnLabel: 'Always on',
-  categoriesLabel: 'Cookie categories',
+  description: undefined,
+  acceptLabel: undefined,
+  rejectLabel: undefined,
+  saveLabel: undefined,
+  manageLabel: undefined,
+  alwaysOnLabel: undefined,
+  categoriesLabel: undefined,
   placement: 'static',
 })
+const builtIn = useConfigText('cookieConsent', props, { title: 'Cookie preferences', description: 'We use cookies to run this site. Optional categories stay off until you turn them on.', acceptLabel: 'Accept all', rejectLabel: 'Reject all', saveLabel: 'Save choices', manageLabel: 'Choose categories', alwaysOnLabel: 'Always on', categoriesLabel: 'Cookie categories' })
 const emit = defineEmits<{
   /** The user picked an action. Closing the dialog with Escape or the close button never emits this. */
   change: [choice: ConsentChoice]
@@ -74,7 +76,7 @@ const panelId = `${uid}-categories`
 
 onMounted(async () => {
   await nextTick()
-  const named = !!(typeof props.title === 'string' && props.title.trim()) || !!slots.title || !!attrs['aria-label'] || !!attrs['aria-labelledby']
+  const named = !!(typeof builtIn.value.title === 'string' && builtIn.value.title.trim()) || !!slots.title || !!attrs['aria-label'] || !!attrs['aria-labelledby']
   if (!named) {
     violation('CookieConsent', 'requires-accessible-name', 'needs an accessible name: set `title` (or the `title` slot), `aria-label` or `aria-labelledby`. It names the region and the dialog.')
   }
@@ -120,7 +122,7 @@ function onDialogOpen(value: boolean) {
 }
 
 function describe(category: ConsentCategory): string | undefined {
-  const text = [category.necessary ? props.alwaysOnLabel : '', category.description ?? ''].map((s) => s.trim()).filter(Boolean)
+  const text = [category.necessary ? builtIn.value.alwaysOnLabel : '', category.description ?? ''].map((s) => s.trim()).filter(Boolean)
   return text.length ? text.join('. ') : undefined
 }
 
@@ -130,8 +132,8 @@ const Shell = computed<Component>(() => (modal.value ? DialogContent : Bare))
 const Panel = computed(() => (modal.value ? 'div' : 'section'))
 const Heading = computed<Component | string>(() => (modal.value ? DialogTitle : tag.value))
 const Desc = computed<Component | string>(() => (modal.value ? DialogDescription : 'p'))
-const hasTitle = computed(() => !!(props.title?.trim() || slots.title))
-const hasDescription = computed(() => !!(props.description?.trim() || slots.description))
+const hasTitle = computed(() => !!(builtIn.value.title?.trim() || slots.title))
+const hasDescription = computed(() => !!(builtIn.value.description?.trim() || slots.description))
 // Without a visible title the dialog is still named: `aria-label` becomes a hidden title (DialogContent does not pass attributes on).
 const hiddenTitle = computed(() => (modal.value && !hasTitle.value && typeof attrs['aria-label'] === 'string' ? attrs['aria-label'].trim() : ''))
 
@@ -163,17 +165,17 @@ const choiceButton = 'w-full sm:w-auto'
             :as="modal ? tag : undefined"
             class="text-balance text-lg font-semibold leading-snug break-words"
           >
-            <slot name="title">{{ title }}</slot>
+            <slot name="title">{{ builtIn.title }}</slot>
           </component>
           <component :is="Desc" v-if="hasDescription" data-slot="cookie-consent-description" class="text-pretty text-sm text-muted-foreground break-words">
-            <slot name="description">{{ description }}</slot>
+            <slot name="description">{{ builtIn.description }}</slot>
           </component>
           <div v-if="$slots.policy" data-slot="cookie-consent-policy" class="text-sm break-words">
             <slot name="policy" />
           </div>
         </div>
 
-        <ul v-if="showCategories" :id="panelId" data-slot="cookie-consent-categories" :aria-label="categoriesLabel" class="m-0 grid list-none gap-3 p-0">
+        <ul v-if="showCategories" :id="panelId" data-slot="cookie-consent-categories" :aria-label="builtIn.categoriesLabel" class="m-0 grid list-none gap-3 p-0">
           <li
             v-for="category in cats"
             :key="category.id"
@@ -193,9 +195,9 @@ const choiceButton = 'w-full sm:w-auto'
         </ul>
 
         <div data-slot="cookie-consent-actions" :class="actionsClass">
-          <Button data-slot="cookie-consent-reject" variant="default" size="md" :class="choiceButton" @click="decide('reject-all')">{{ rejectLabel }}</Button>
-          <Button data-slot="cookie-consent-accept" variant="default" size="md" :class="choiceButton" @click="decide('accept-all')">{{ acceptLabel }}</Button>
-          <Button v-if="showCategories" data-slot="cookie-consent-save" variant="outline" size="md" :class="choiceButton" @click="decide('save')">{{ saveLabel }}</Button>
+          <Button data-slot="cookie-consent-reject" variant="default" size="md" :class="choiceButton" @click="decide('reject-all')">{{ builtIn.rejectLabel }}</Button>
+          <Button data-slot="cookie-consent-accept" variant="default" size="md" :class="choiceButton" @click="decide('accept-all')">{{ builtIn.acceptLabel }}</Button>
+          <Button v-if="showCategories" data-slot="cookie-consent-save" variant="outline" size="md" :class="choiceButton" @click="decide('save')">{{ builtIn.saveLabel }}</Button>
           <Button
             v-if="canManage"
             data-slot="cookie-consent-manage"
@@ -205,7 +207,7 @@ const choiceButton = 'w-full sm:w-auto'
             :aria-expanded="expanded"
             :aria-controls="expanded ? panelId : undefined"
             @click="expanded = !expanded"
-          >{{ manageLabel }}</Button>
+          >{{ builtIn.manageLabel }}</Button>
         </div>
       </component>
     </component>

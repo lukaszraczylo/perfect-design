@@ -4,7 +4,7 @@ import { requireText, violation } from '../../../lib/contract'
 import { faCheck, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText } from '../../layout/ConfigProvider/config'
 import Badge from '../../primitives/Badge/Badge.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { formatAmount, hasAmount, normalizeBilling, resolvePrice, type PricingBilling } from './pricing'
@@ -61,12 +61,13 @@ export interface PricingCardProps extends BaseProps {
 const props = withDefaults(defineProps<PricingCardProps>(), {
   features: () => [],
   level: 3,
-  excludedLabel: 'Not included',
+  excludedLabel: undefined,
   variant: 'default',
   size: 'md',
   shape: 'rounded',
   highlighted: false,
 })
+const text = useConfigText('pricingCard', props, { excludedLabel: 'Not included' })
 
 const slots = useSlots()
 const config = useConfig()
@@ -135,7 +136,7 @@ const classes = computed(() => cn(pricingCardVariants({ variant: variant.value, 
       >
         <Icon :icon="f.included ? faCheck : faXmark" :class="cn('mt-0.5', f.included ? 'text-success' : 'text-muted-foreground')" />
         <span :class="cn(!f.included && 'line-through')">{{ f.label }}</span>
-        <span v-if="!f.included" class="sr-only">({{ excludedLabel }})</span>
+        <span v-if="!f.included" class="sr-only">({{ text.excludedLabel }})</span>
       </li>
     </ul>
     <slot />

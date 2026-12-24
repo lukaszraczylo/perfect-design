@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, useAttrs, useSlots } from 'vue'
 import { requireOneOf, requireText } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigText, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Badge from '../../primitives/Badge/Badge.vue'
 import ComparisonTable from '../ComparisonTable/ComparisonTable.vue'
 import type {
@@ -83,16 +83,17 @@ const props = withDefaults(defineProps<PricingTableProps>(), {
   billing: undefined,
   defaultBilling: 'monthly',
   showToggle: undefined,
-  monthlyLabel: 'Monthly',
-  yearlyLabel: 'Yearly',
-  billingLabel: 'Billing period',
+  monthlyLabel: undefined,
+  yearlyLabel: undefined,
+  billingLabel: undefined,
   variant: 'default',
   size: 'md',
   stickyHeader: false,
   stickyFirstColumn: true,
-  cornerLabel: 'Features',
+  cornerLabel: undefined,
   repeatCta: false,
 })
+const text = useConfigText('pricingTable', props, { monthlyLabel: 'Monthly', yearlyLabel: 'Yearly', billingLabel: 'Billing period', cornerLabel: 'Features' })
 defineOptions({ inheritAttrs: false })
 const emit = defineEmits<{ 'update:billing': [value: PricingBilling] }>()
 const slots = useSlots()
@@ -124,16 +125,17 @@ const toggleVisible = computed(() => props.showToggle ?? plans.value.some((p) =>
 const ARIA_NAME = ['aria-label', 'aria-labelledby']
 const nameAttrs = () => Object.fromEntries(ARIA_NAME.filter((k) => k in attrs).map((k) => [k, attrs[k]]))
 const rootAttrs = () => Object.fromEntries(Object.entries(attrs).filter(([k]) => !ARIA_NAME.includes(k)))
+const builtInText = useConfigLabels('pricingTable', { fallbackName: 'Plan comparison' })
 /** Fallback so the table is never unnamed in production; the contract below still reports the missing name. */
-const tableCaption = () => (props.caption?.trim() ? props.caption : null) || (attrs['aria-label'] || attrs['aria-labelledby'] ? undefined : 'Plan comparison')
+const tableCaption = () => (props.caption?.trim() ? props.caption : null) || (attrs['aria-label'] || attrs['aria-labelledby'] ? undefined : builtInText.value.fallbackName)
 
 useBillingContract('PricingTable', {
   billing: () => props.billing,
   defaultBilling: () => props.defaultBilling,
   toggleVisible: () => toggleVisible.value,
-  billingLabel: () => props.billingLabel,
-  monthlyLabel: () => props.monthlyLabel,
-  yearlyLabel: () => props.yearlyLabel,
+  billingLabel: () => text.value.billingLabel,
+  monthlyLabel: () => text.value.monthlyLabel,
+  yearlyLabel: () => text.value.yearlyLabel,
 })
 onMounted(async () => {
   await nextTick()
@@ -148,9 +150,9 @@ onMounted(async () => {
     <BillingToggle
       v-if="toggleVisible"
       :model-value="billing"
-      :monthly-label="monthlyLabel"
-      :yearly-label="yearlyLabel"
-      :label="billingLabel"
+      :monthly-label="text.monthlyLabel"
+      :yearly-label="text.yearlyLabel"
+      :label="text.billingLabel"
       :discount-label="yearlyDiscountLabel"
       @update:model-value="set"
     />
@@ -164,7 +166,7 @@ onMounted(async () => {
       :class="tableClass"
       :sticky-header="stickyHeader"
       :sticky-first-column="stickyFirstColumn"
-      :corner-label="cornerLabel"
+      :corner-label="text.cornerLabel"
       :included-label="includedLabel"
       :excluded-label="excludedLabel"
       :unavailable-label="unavailableLabel"

@@ -6,6 +6,7 @@ import type { BaseProps } from '../../../lib/types'
 import Button from '../../primitives/Button/Button.vue'
 import Input from '../../forms/Input/Input.vue'
 import { oneOf } from '../shared/pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   NEWSLETTER_BUTTON_ROUNDED,
   NEWSLETTER_CONTROL_SIZES,
@@ -62,14 +63,15 @@ const props = withDefaults(defineProps<NewsletterSignupProps>(), {
   shape: 'rounded',
   status: 'idle',
   level: 2,
-  placeholder: 'Enter your email',
-  buttonLabel: 'Subscribe',
-  label: 'Email address',
-  successMessage: 'Thanks for subscribing!',
-  errorMessage: 'Something went wrong. Please try again.',
-  invalidMessage: 'Enter a valid email address.',
+  placeholder: undefined,
+  buttonLabel: undefined,
+  label: undefined,
+  successMessage: undefined,
+  errorMessage: undefined,
+  invalidMessage: undefined,
   resetOnSuccess: false,
 })
+const text = useConfigText('newsletterSignup', props, { placeholder: 'Enter your email', buttonLabel: 'Subscribe', label: 'Email address', successMessage: 'Thanks for subscribing!', errorMessage: 'Something went wrong. Please try again.', invalidMessage: 'Enter a valid email address.' })
 const emit = defineEmits<{
   /** Valid, trimmed email. The parent performs the request and drives `status`. */
   subscribe: [email: string]
@@ -85,8 +87,8 @@ onMounted(async () => {
   if (!listening) {
     violation('NewsletterSignup', 'requires-subscribe-handler', 'requires a `@subscribe` handler. The form only emits `subscribe` with the email and makes no request itself, so without a listener it submits nowhere.')
   }
-  requireText('NewsletterSignup', 'label', props.label, 'It is the accessible name of the email input.')
-  requireText('NewsletterSignup', 'buttonLabel', props.buttonLabel, 'It is the accessible name of the submit button.')
+  requireText('NewsletterSignup', 'label', text.value.label, 'It is the accessible name of the email input.')
+  requireText('NewsletterSignup', 'buttonLabel', text.value.buttonLabel, 'It is the accessible name of the submit button.')
 })
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -110,7 +112,7 @@ watch(
 
 const invalid = ref(false)
 const formEl = ref<HTMLFormElement | null>(null)
-const error = computed(() => (invalid.value ? props.invalidMessage : status.value === 'error' ? props.errorMessage : ''))
+const error = computed(() => (invalid.value ? text.value.invalidMessage : status.value === 'error' ? text.value.errorMessage : ''))
 
 watch(status, (s) => {
   if (s === 'success' && props.resetOnSuccess) {
@@ -181,7 +183,7 @@ const buttonRounded = computed(() => NEWSLETTER_BUTTON_ROUNDED[shape.value])
       :class="formClass()"
       @submit.prevent="onSubmit"
     >
-      <label data-slot="newsletter-signup-label" :for="inputId" class="sr-only">{{ label }}</label>
+      <label data-slot="newsletter-signup-label" :for="inputId" class="sr-only">{{ text.label }}</label>
       <Input
         :id="inputId"
         type="email"
@@ -190,16 +192,16 @@ const buttonRounded = computed(() => NEWSLETTER_BUTTON_ROUNDED[shape.value])
         :size="controlSize"
         :class="fieldClass"
         :model-value="email"
-        :placeholder="placeholder"
+        :placeholder="text.placeholder"
         :readonly="loading"
         :invalid="invalid"
         :aria-describedby="error ? errorId : undefined"
         @update:model-value="onInput"
       />
-      <Button type="submit" :size="controlSize" :rounded="buttonRounded" :loading="loading" focusable-while-loading :class="buttonClass">{{ buttonLabel }}</Button>
+      <Button type="submit" :size="controlSize" :rounded="buttonRounded" :loading="loading" focusable-while-loading :class="buttonClass">{{ text.buttonLabel }}</Button>
     </form>
     <p v-if="error" :id="errorId" data-slot="newsletter-signup-error" role="alert" :class="cn('text-sm text-destructive', sideClass())">{{ error }}</p>
     <!-- Persistent live region: announcements are more reliable when the region exists before its text changes. -->
-    <p data-slot="newsletter-signup-status" role="status" :class="cn('text-sm font-medium text-success empty:hidden', sideClass())"><template v-if="status === 'success' && !error">{{ successMessage }}</template></p>
+    <p data-slot="newsletter-signup-status" role="status" :class="cn('text-sm font-medium text-success empty:hidden', sideClass())"><template v-if="status === 'success' && !error">{{ text.successMessage }}</template></p>
   </div>
 </template>

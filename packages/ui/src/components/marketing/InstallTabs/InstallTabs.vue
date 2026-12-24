@@ -7,6 +7,7 @@ import { focusRing } from '../../../lib/styles'
 import { insetFocus } from '../shared/styles'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   INSTALL_TABS_SIZES,
   INSTALL_TABS_VARIANTS,
@@ -54,13 +55,14 @@ const props = withDefaults(defineProps<InstallTabsProps>(), {
   variant: 'default',
   size: 'md',
   modelValue: undefined,
-  copyLabel: 'Copy',
-  copiedLabel: 'Copied',
-  copyErrorLabel: 'Copy failed',
-  label: 'Install commands',
+  copyLabel: undefined,
+  copiedLabel: undefined,
+  copyErrorLabel: undefined,
+  label: undefined,
   resetAfter: 2000,
   storageKey: undefined,
 })
+const builtIn = useConfigText('installTabs', props, { copyLabel: 'Copy', copiedLabel: 'Copied', copyErrorLabel: 'Copy failed', label: 'Install commands' })
 const emit = defineEmits<{ 'update:modelValue': [index: number]; copy: [text: string]; 'copy-error': [error: unknown] }>()
 
 const uid = useId()
@@ -87,7 +89,7 @@ onMounted(async () => {
     const what = !props.tabs[i] || blank(props.tabs[i].label) ? 'label' : 'code'
     violation('InstallTabs', 'requires-tab-fields', `requires a non-empty \`${what}\` on every tab (tabs[${i}] has none). The label is the tab text and the code is what the copy button copies.`)
   }
-  requireText('InstallTabs', 'label', props.label, 'It is the accessible name of the tab list.')
+  requireText('InstallTabs', 'label', builtIn.value.label, 'It is the accessible name of the tab list.')
 })
 
 const count = computed(() => props.tabs.length)
@@ -198,7 +200,7 @@ function report(ok: boolean) {
   )
 }
 onBeforeUnmount(() => clearTimeout(timer))
-const message = computed(() => (copied.value ? props.copiedLabel : failed.value ? props.copyErrorLabel : ''))
+const message = computed(() => (copied.value ? builtIn.value.copiedLabel : failed.value ? builtIn.value.copyErrorLabel : ''))
 
 const variant = computed<InstallTabsVariant>(() => (INSTALL_TABS_VARIANTS.includes(props.variant) ? props.variant : 'default'))
 const size = computed<InstallTabsSize>(() => (INSTALL_TABS_SIZES.includes(props.size) ? props.size : 'md'))
@@ -213,7 +215,7 @@ const tabClass = (i: number) => cn(installTabsTabVariants({ variant: variant.val
 <template>
   <div data-slot="install-tabs" :data-variant="variant" :data-size="size" :class="classes">
     <div data-slot="install-tabs-header" :class="headerClass">
-      <div role="tablist" data-slot="install-tabs-list" :aria-label="label" :class="listClass">
+      <div role="tablist" data-slot="install-tabs-list" :aria-label="builtIn.label" :class="listClass">
         <button
           v-for="(tab, i) in tabs"
           :id="tabId(i)"
@@ -240,7 +242,7 @@ const tabClass = (i: number) => cn(installTabsTabVariants({ variant: variant.val
         @click="copy"
       >
         <Icon :icon="copied ? faCheck : faCopy" size="sm" :class="copied && 'text-success'" />
-        <span>{{ message || copyLabel }}</span>
+        <span>{{ message || builtIn.copyLabel }}</span>
       </button>
     </div>
     <div

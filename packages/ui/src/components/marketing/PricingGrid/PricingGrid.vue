@@ -10,6 +10,7 @@ import { pickColumns } from '../shared/motion'
 import BillingToggle from './BillingToggle.vue'
 import { useBillingContract, useBillingState } from './billing'
 import { pricingGridVariants, pricingGridWrapperVariants, type PricingGridColumns } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export type PricingPlan = Omit<PricingCardProps, 'class' | 'billing'>
 
@@ -48,10 +49,11 @@ const props = withDefaults(defineProps<PricingGridProps>(), {
   billing: undefined,
   defaultBilling: 'monthly',
   showToggle: undefined,
-  monthlyLabel: 'Monthly',
-  yearlyLabel: 'Yearly',
-  billingLabel: 'Billing period',
+  monthlyLabel: undefined,
+  yearlyLabel: undefined,
+  billingLabel: undefined,
 })
+const text = useConfigText('pricingGrid', props, { monthlyLabel: 'Monthly', yearlyLabel: 'Yearly', billingLabel: 'Billing period' })
 const emit = defineEmits<{ 'update:billing': [value: PricingBilling] }>()
 const slots = useSlots()
 
@@ -78,9 +80,9 @@ useBillingContract('PricingGrid', {
   billing: () => props.billing,
   defaultBilling: () => props.defaultBilling,
   toggleVisible: () => toggleVisible.value,
-  billingLabel: () => props.billingLabel,
-  monthlyLabel: () => props.monthlyLabel,
-  yearlyLabel: () => props.yearlyLabel,
+  billingLabel: () => text.value.billingLabel,
+  monthlyLabel: () => text.value.monthlyLabel,
+  yearlyLabel: () => text.value.yearlyLabel,
 })
 onMounted(async () => {
   await nextTick()
@@ -105,9 +107,9 @@ const asList = computed(() => !slots.default && list.value.length > 0)
   >
     <BillingToggle
       :model-value="billing"
-      :monthly-label="monthlyLabel"
-      :yearly-label="yearlyLabel"
-      :label="billingLabel"
+      :monthly-label="text.monthlyLabel"
+      :yearly-label="text.yearlyLabel"
+      :label="text.billingLabel"
       :discount-label="yearlyDiscountLabel"
       @update:model-value="set"
     />

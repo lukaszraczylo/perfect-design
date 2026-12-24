@@ -7,6 +7,7 @@ import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { linkAttrs } from '../shared/motion'
 import { headingTag, oneOf } from '../shared/pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   siteFooterAlignNames,
   siteFooterAlignVariants,
@@ -77,9 +78,10 @@ const props = withDefaults(defineProps<SiteFooterProps>(), {
   columns: () => [],
   links: undefined,
   legalLinks: () => [],
-  navLabel: 'Footer',
+  navLabel: undefined,
   headingLevel: 2,
 })
+const builtIn = useConfigText('siteFooter', props, { navLabel: 'Footer' })
 const slots = useSlots()
 
 const uid = useId()
@@ -131,7 +133,7 @@ onMounted(async () => {
   await nextTick()
   const bad = brokenPart()
   if (bad) violation('SiteFooter', 'requires-link-fields', `requires a non-empty \`label\` and \`href\` on every link and a \`title\` on every column (${bad}). A link without text or a target is an empty control, and an untitled column leaves its list unnamed.`)
-  if (showColumns.value || showFlat.value) requireText('SiteFooter', 'navLabel', props.navLabel, 'It names the footer navigation landmark.')
+  if (showColumns.value || showFlat.value) requireText('SiteFooter', 'navLabel', builtIn.value.navLabel, 'It names the footer navigation landmark.')
 })
 
 const muted = computed(() => (dark.value ? 'text-background/70' : 'text-muted-foreground'))
@@ -163,7 +165,7 @@ const legalClass = computed(() => cn(siteFooterLegalVariants({ variant: kind.val
             <slot name="social" />
           </div>
         </div>
-        <nav v-if="showColumns" data-slot="site-footer-nav" :aria-label="navLabel" :class="siteFooterColumnsVariants({ variant: kind })">
+        <nav v-if="showColumns" data-slot="site-footer-nav" :aria-label="builtIn.navLabel" :class="siteFooterColumnsVariants({ variant: kind })">
           <div v-for="(col, i) in cols" :key="i" data-slot="site-footer-column">
             <component :is="tag" :id="`${uid}-col-${i}`" data-slot="site-footer-column-title" :class="titleClass">{{ col.title }}</component>
             <ul :aria-labelledby="`${uid}-col-${i}`" role="list" class="mt-4 flex flex-col gap-1">
@@ -173,7 +175,7 @@ const legalClass = computed(() => cn(siteFooterLegalVariants({ variant: kind.val
             </ul>
           </div>
         </nav>
-        <nav v-if="showFlat" data-slot="site-footer-nav" :aria-label="navLabel">
+        <nav v-if="showFlat" data-slot="site-footer-nav" :aria-label="builtIn.navLabel">
           <ul role="list" :class="listClass">
             <li v-for="(l, i) in flat" :key="i">
               <a data-slot="site-footer-link" :href="safeHref(l.href)" :class="linkClass" v-bind="linkAttrs(l.external)">{{ l.label }}</a>

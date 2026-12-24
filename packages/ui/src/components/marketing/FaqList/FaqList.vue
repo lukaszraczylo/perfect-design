@@ -9,6 +9,7 @@ import TabsList from '../../navigation/Tabs/TabsList.vue'
 import TabsTrigger from '../../navigation/Tabs/TabsTrigger.vue'
 import FaqEntry from './FaqEntry.vue'
 import { faqGroupClass, faqListVariants, resolveFaqListVariant, type FaqCategoryMode, type FaqListVariant } from './variants'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 
 export interface FaqItem {
   /** Stable identity for the open state; without it `q` identifies the item. */
@@ -43,12 +44,13 @@ const props = withDefaults(defineProps<FaqListProps>(), {
   items: () => [],
   variant: 'bordered',
   categoryMode: 'headings',
-  uncategorizedLabel: 'Other',
-  categoriesLabel: 'Question categories',
+  uncategorizedLabel: undefined,
+  categoriesLabel: undefined,
   single: false,
   defaultOpen: () => [],
   headingLevel: 3,
 })
+const text = useConfigText('faqList', props, { uncategorizedLabel: 'Other', categoriesLabel: 'Question categories' })
 const slots = useSlots()
 const emit = defineEmits<{ toggle: [payload: { index: number; open: boolean }] }>()
 
@@ -112,7 +114,7 @@ const groups = computed<Group[]>(() => {
   const map = new Map<string, Group['entries']>()
   props.items.forEach((item, index) => {
     const category = typeof item.category === 'string' ? item.category.trim() : ''
-    const label = category || props.uncategorizedLabel
+    const label = category || text.value.uncategorizedLabel
     map.set(label, [...(map.get(label) ?? []), { item, index }])
   })
   return [...map].map(([label, entries]) => ({ label, entries }))
@@ -173,7 +175,7 @@ function onToggle(i: number, e: Event) {
     </template>
 
     <Tabs v-else :model-value="activeCategory" data-slot="faq-tabs" @update:model-value="picked = String($event)">
-      <TabsList class="h-auto flex-wrap" data-slot="faq-tabs-list" :aria-label="categoriesLabel">
+      <TabsList class="h-auto flex-wrap" data-slot="faq-tabs-list" :aria-label="text.categoriesLabel">
         <TabsTrigger v-for="g in groups" :key="g.label" :value="g.label">{{ g.label }}</TabsTrigger>
       </TabsList>
       <TabsContent v-for="g in groups" :key="g.label" :value="g.label" data-slot="faq-category">

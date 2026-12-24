@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { clampNumber, prefersReducedMotion } from '../shared/motion'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   MARQUEE_DEFAULT_DURATION,
   MARQUEE_DIRECTIONS,
@@ -64,10 +65,11 @@ const props = withDefaults(defineProps<MarqueeProps>(), {
   size: 'md',
   pausable: true,
   paused: undefined,
-  pauseLabel: 'Pause scrolling',
-  playLabel: 'Resume scrolling',
-  scrollLabel: 'Scrollable content',
+  pauseLabel: undefined,
+  playLabel: undefined,
+  scrollLabel: undefined,
 })
+const text = useConfigText('marquee', props, { pauseLabel: 'Pause scrolling', playLabel: 'Resume scrolling', scrollLabel: 'Scrollable content' })
 const slots = useSlots()
 const emit = defineEmits<{ 'update:paused': [paused: boolean] }>()
 
@@ -159,7 +161,7 @@ const buttonClass = cn('inline-flex min-h-6 items-center rounded-md border bg-ba
       data-slot="marquee-viewport"
       :class="viewportClass"
       :role="reduced ? 'group' : undefined"
-      :aria-label="reduced ? scrollLabel : undefined"
+      :aria-label="reduced ? text.scrollLabel : undefined"
       :tabindex="reduced ? 0 : undefined"
     >
       <div data-slot="marquee-track" :class="trackClass" :style="trackStyle">
@@ -177,7 +179,7 @@ const buttonClass = cn('inline-flex min-h-6 items-center rounded-md border bg-ba
     </div>
     <div v-if="pausable" data-slot="marquee-controls" class="flex shrink-0 justify-end motion-reduce:hidden">
       <button type="button" data-slot="marquee-toggle" :class="buttonClass" @click="toggle">
-        {{ isPaused ? playLabel : pauseLabel }}
+        {{ isPaused ? text.playLabel : text.pauseLabel }}
       </button>
     </div>
   </div>

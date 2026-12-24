@@ -6,7 +6,7 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { mediaBlurSoftClass, useMediaBlurToggle } from '../../../lib/media-blur'
 import { focusRing } from '../../../lib/styles'
-import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import MediaBlurToggle from '../_media/MediaBlurToggle.vue'
@@ -63,16 +63,17 @@ const props = withDefaults(defineProps<LightboxProps>(), {
   images: () => [],
   loop: true,
   closeOnBackdrop: true,
-  label: 'Image viewer',
-  closeLabel: 'Close',
-  prevLabel: 'Previous image',
-  nextLabel: 'Next image',
+  label: undefined,
+  closeLabel: undefined,
+  prevLabel: undefined,
+  nextLabel: undefined,
   blurred: undefined,
   defaultBlurred: undefined,
   revealable: false,
-  revealLabel: 'Show image',
-  hideLabel: 'Hide image',
+  revealLabel: undefined,
+  hideLabel: undefined,
 })
+const builtIn = useConfigText('lightbox', props, { label: 'Image viewer', closeLabel: 'Close', prevLabel: 'Previous image', nextLabel: 'Next image', revealLabel: 'Show image', hideLabel: 'Hide image' })
 const emit = defineEmits<{ 'update:open': [open: boolean]; 'update:index': [index: number]; 'update:blurred': [blurred: boolean]; close: [] }>()
 const blur = useMediaBlurToggle(() => props.blurred, () => props.defaultBlurred, (v) => emit('update:blurred', v))
 
@@ -223,7 +224,7 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
         data-slot="lightbox"
         :data-blurred="blur.blurred.value ? '' : undefined"
         aria-modal="true"
-        :aria-label="label"
+        :aria-label="builtIn.label"
         :aria-labelledby="undefined"
         :aria-describedby="undefined"
         tabindex="-1"
@@ -233,17 +234,17 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
         @close-auto-focus="(e: Event) => e.preventDefault()"
         @interact-outside="(e: Event) => e.preventDefault()"
       >
-        <DialogTitle class="sr-only">{{ label }}</DialogTitle>
+        <DialogTitle class="sr-only">{{ builtIn.label }}</DialogTitle>
         <div data-slot="lightbox-header" class="flex w-full shrink-0 items-center justify-end gap-2">
           <MediaBlurToggle
             v-if="revealable && (blur.blurred.value || blur.hideable.value)"
             placement="inline"
             :blurred="blur.blurred.value"
-            :reveal-label="revealLabel"
-            :hide-label="hideLabel"
+            :reveal-label="builtIn.revealLabel"
+            :hide-label="builtIn.hideLabel"
             @toggle="blur.toggle"
           />
-          <button ref="closeBtn" type="button" data-slot="lightbox-close" :aria-label="closeLabel" :class="btn" @click="setOpen(false)">
+          <button ref="closeBtn" type="button" data-slot="lightbox-close" :aria-label="builtIn.closeLabel" :class="btn" @click="setOpen(false)">
             <Icon :icon="faXmark" size="lg" />
           </button>
         </div>
@@ -267,7 +268,7 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
           <button
             type="button"
             data-slot="lightbox-prev"
-            :aria-label="prevLabel"
+            :aria-label="builtIn.prevLabel"
             :aria-disabled="canPrev ? undefined : 'true'"
             :class="btn"
             @click="prev"
@@ -280,7 +281,7 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
           <button
             type="button"
             data-slot="lightbox-next"
-            :aria-label="nextLabel"
+            :aria-label="builtIn.nextLabel"
             :aria-disabled="canNext ? undefined : 'true'"
             :class="btn"
             @click="next"

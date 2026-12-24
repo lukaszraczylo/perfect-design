@@ -6,7 +6,7 @@ import { cn } from '../../../lib/cn'
 import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfigLabels, useConfigText } from '../../layout/ConfigProvider/config'
 import { fillTemplate } from '../../../lib/plural'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { linkAttrs } from '../shared/motion'
@@ -101,11 +101,12 @@ const props = withDefaults(defineProps<SiteHeaderProps>(), {
   linkGroups: () => [],
   sticky: true,
   modelValue: undefined,
-  navLabel: 'Main',
-  menuLabel: 'Menu',
+  navLabel: undefined,
+  menuLabel: undefined,
   openLabel: undefined,
   closeLabel: undefined,
 })
+const text = useConfigText('siteHeader', props, { navLabel: 'Main', menuLabel: 'Menu' })
 const emit = defineEmits<{ 'update:modelValue': [open: boolean]; navigate: [link: SiteLink] }>()
 const slots = useSlots()
 defineSlots<{
@@ -115,8 +116,8 @@ defineSlots<{
   links?: (props: { close: () => void }) => unknown
   cta?: () => unknown
 }>()
-const configured = useConfigLabels('siteHeader', { mobileNav: '{label} (mobile)' })
-const mobileNavName = computed(() => fillTemplate(props.labels?.mobileNav ?? configured.value.mobileNav, { label: props.navLabel }))
+const configured = useConfigLabels('siteHeader', { mobileNav: '{label} (mobile)', openMenu: 'Open menu', closeMenu: 'Close menu' })
+const mobileNavName = computed(() => fillTemplate(props.labels?.mobileNav ?? configured.value.mobileNav, { label: text.value.navLabel }))
 
 const uid = useId()
 const panelId = `${uid}-mobile-menu`
@@ -194,9 +195,9 @@ onMounted(async () => {
   const bad = brokenLink()
   if (bad && !slots.links) violation('SiteHeader', 'requires-link-fields', `requires a non-empty \`label\` and \`href\` on every link and a \`title\` on every group (${bad}). A link without text or a target is an empty control.`)
   if (!hasNav.value) return
-  requireText('SiteHeader', 'navLabel', props.navLabel, 'It names the navigation landmark.')
+  requireText('SiteHeader', 'navLabel', text.value.navLabel, 'It names the navigation landmark.')
   // The open/close pair falls back to 'Open menu' / 'Close menu', so only `menuLabel` can leave the icon-only button unnamed.
-  if (!props.openLabel && !props.closeLabel) requireText('SiteHeader', 'menuLabel', props.menuLabel, 'It names the icon-only menu button.')
+  if (!props.openLabel && !props.closeLabel) requireText('SiteHeader', 'menuLabel', text.value.menuLabel, 'It names the icon-only menu button.')
 })
 
 const onScroll = () => (scrolled.value = window.scrollY > 8)
@@ -229,7 +230,7 @@ watch(
   { immediate: false },
 )
 /** Constant name by default; the old open/close pair is honoured when a consumer sets either label. */
-const toggleLabel = computed(() => (props.openLabel || props.closeLabel ? (open.value ? props.closeLabel || 'Close menu' : props.openLabel || 'Open menu') : props.menuLabel))
+const toggleLabel = computed(() => (props.openLabel || props.closeLabel ? (open.value ? props.closeLabel || configured.value.closeMenu : props.openLabel || configured.value.openMenu) : text.value.menuLabel))
 
 const classes = computed(() =>
   cn(
@@ -281,7 +282,7 @@ const ctaClass = computed(() => (hasNav.value ? 'hidden items-center gap-2 sm:fl
       <nav
         v-if="hasNav && !collapsed"
         data-slot="site-header-nav"
-        :aria-label="navLabel"
+        :aria-label="text.navLabel"
         :class="cn('hidden min-w-0 flex-wrap items-center gap-1 md:flex', centered && 'col-start-1 row-start-1 flex-nowrap justify-self-start', stacked && cn('order-3 w-full border-t pt-1', rule))"
       >
         <slot name="links" :close="close">

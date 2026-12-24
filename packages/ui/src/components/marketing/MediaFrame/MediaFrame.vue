@@ -6,6 +6,7 @@ import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import MediaBlurToggle from '../_media/MediaBlurToggle.vue'
 import { oneOf } from '../shared/pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   mediaFrameAppearanceNames,
   mediaFrameBarVariants,
@@ -53,7 +54,8 @@ export interface MediaFrameProps extends BaseProps {
   contentClass?: BaseProps['class']
 }
 
-const props = withDefaults(defineProps<MediaFrameProps>(), { variant: 'browser', size: 'md', shape: 'rounded', appearance: 'bordered', elevated: false, alt: undefined, blurred: undefined, defaultBlurred: undefined, revealable: false, revealLabel: 'Show image', hideLabel: 'Hide image' })
+const props = withDefaults(defineProps<MediaFrameProps>(), { variant: 'browser', size: 'md', shape: 'rounded', appearance: 'bordered', elevated: false, alt: undefined, blurred: undefined, defaultBlurred: undefined, revealable: false, revealLabel: undefined, hideLabel: undefined })
+const text = useConfigText('mediaFrame', props, { revealLabel: 'Show image', hideLabel: 'Hide image' })
 const emit = defineEmits<{ 'update:blurred': [value: boolean] }>()
 const slots = useSlots()
 const blur = useMediaBlurToggle(() => props.blurred, () => props.defaultBlurred, (v) => emit('update:blurred', v))
@@ -92,6 +94,6 @@ const hasBar = computed(() => kind.value === 'browser' || kind.value === 'window
         <img v-if="src" :src="src" :alt="alt ?? ''" class="block size-full object-cover" loading="lazy" decoding="async" />
       </slot>
     </div>
-    <MediaBlurToggle v-if="revealable && (blur.blurred.value || blur.hideable.value)" :blurred="blur.blurred.value" :reveal-label="revealLabel" :hide-label="hideLabel" @toggle="blur.toggle" />
+    <MediaBlurToggle v-if="revealable && (blur.blurred.value || blur.hideable.value)" :blurred="blur.blurred.value" :reveal-label="text.revealLabel" :hide-label="text.hideLabel" @toggle="blur.toggle" />
   </figure>
 </template>

@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { clampNumber } from '../shared/motion'
 import { oneOf } from '../shared/pick'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   SCROLL_PROGRESS_POSITIONS,
   SCROLL_PROGRESS_SIZES,
@@ -33,7 +34,8 @@ export interface ScrollProgressProps extends BaseProps {
   target?: string | HTMLElement | null
 }
 
-const props = withDefaults(defineProps<ScrollProgressProps>(), { position: 'top', variant: 'bar', size: 'md', tone: 'primary', label: 'Reading progress', target: undefined })
+const props = withDefaults(defineProps<ScrollProgressProps>(), { position: 'top', variant: 'bar', size: 'md', tone: 'primary', label: undefined, target: undefined })
+const text = useConfigText('scrollProgress', props, { label: 'Reading progress' })
 
 const progress = ref(0)
 const root = ref<HTMLElement | null>(null)
@@ -121,7 +123,7 @@ const barClass = computed(() => scrollProgressBarVariants({ tone: tone.value, va
     aria-valuemax="100"
     :aria-valuenow="percent"
     :aria-valuetext="`${percent}%`"
-    :aria-label="label"
+    :aria-label="text.label"
     :data-position="position"
     :data-variant="variant"
     :data-size="size"

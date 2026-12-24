@@ -20,18 +20,8 @@ const ATTRIBUTES = ['aria-label', 'aria-description', 'aria-roledescription', 'a
 
 /** Built-in strings that ignore the provider. The cause is in the component: remove the entry when it is fixed. */
 const KNOWN: Record<string, readonly string[]> = {
-  // marketing/ComparisonTable/ComparisonTable.vue:77, ComparisonCell.vue:10
-  ComparisonTable: ['Included', 'Not included'],
-  // marketing/CookieConsent/CookieConsent.vue:55
-  CookieConsent: ['Choose categories', 'Cookie categories'],
-  // marketing/FaqList/FaqList.vue:47
-  FaqList: ['Question categories'],
-  // marketing/Hero/Hero.vue:120
-  Hero: ['main.ts code', 'zsh code'],
   // render/flowchart.ts:115, render/state.ts:86 and :204, render/gantt.ts:196 (under data-display/MermaidDiagram)
   MermaidDiagram: ['Connections', 'End', 'Gantt chart with 5 tasks in 2 sections, from 2026-03-02 to 2026-04-09'],
-  // marketing/PricingTable (no useConfigLabels)
-  PricingTable: ['Included', 'Not included'],
 }
 
 /** Text an example composes itself, which reads like a label template. */
