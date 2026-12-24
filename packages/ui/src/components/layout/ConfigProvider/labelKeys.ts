@@ -36,6 +36,7 @@ export const CONFIG_LABEL_KEYS = {
   diffViewer: ['original', 'modified', 'title', 'summary', 'previous', 'next', 'expandAll', 'collapse', 'copy', 'copied', 'copyFailed', 'approximate', 'invalidPatch', 'noDifferences', 'status', 'unnamed', 'diff', 'unchanged', 'added', 'removed', 'changed', 'renamedFrom', 'copiedFrom', 'modeChanged', 'binary', 'emptyAdded', 'emptyDeleted', 'unchangedLines*', 'expandLines*'],
   editable: ['saving', 'saveFailed', 'invalid'],
   featureCard: ['readAbout', 'readMore', 'externalHint'],
+  errorSummary: ['title'],
   fileDropzone: ['prompt', 'dragging', 'remove', 'added', 'addedMany', 'removed', 'typeNotAllowed', 'tooLarge', 'onlyOne', 'atMost', 'accepts', 'upTo', 'maxFiles'],
   filterBar: ['group', 'add', 'clear', 'field', 'operator', 'value', 'apply', 'cancel', 'remove', 'yes', 'no', 'choose', 'valueRequired', 'added', 'removed', 'cleared'],
   'filterBar.operators': ['eq', 'neq', 'contains', 'not_contains', 'starts', 'ends', 'gt', 'gte', 'lt', 'lte', 'before', 'after', 'in', 'nin'],

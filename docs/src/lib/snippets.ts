@@ -109,6 +109,27 @@ ${OPEN}template>
     </CardContent>
   </Card>
 </template>`,
+  form: `${OPEN}script setup lang="ts">
+import { Button, ErrorSummary, Field, Form, Input, useForm } from '@perfect-design/ui'
+
+const form = useForm({
+  initialValues: { email: '' },
+  validate: (v) => ({ email: v.email.includes('@') ? '' : 'Enter an email address with an @' }),
+})
+
+async function save(values: { email: string }) {
+  const reply = await saveProfile(values)
+  if (reply.emailTaken) form.setErrors({ email: 'This email address is already in use' })
+}
+${OPEN}/script>
+
+${OPEN}template>
+  <Form :form="form" @submit="save" v-slot="{ submitting }">
+    <ErrorSummary />
+    <Field label="Email" v-bind="form.field('email')"><Input v-bind="form.control('email')" type="email" /></Field>
+    <Button type="submit" :loading="submitting" focusable-while-loading>Save profile</Button>
+  </Form>
+</template>`,
   override: `<!-- 1. class always wins (tailwind-merge); use tokens, never raw colours -->
 <Button class="rounded-full px-6">Pill</Button>
 
