@@ -14,6 +14,14 @@ const match = process.argv.includes('--match') ? process.argv[process.argv.index
 const names = JSON.parse(readFileSync(join(docsDir, 'src/generated/exports.json'), 'utf8'))
 const titles = new Map<string, string>()
 
+// Attributes that examples pass on purpose to the element that a component renders. `to` and `rows` go to an inner component.
+const ATTRIBUTES = new Set(['autocomplete', 'colspan', 'href', 'id', 'inputmode', 'min', 'name', 'placeholder', 'role', 'rows', 'tabindex', 'title', 'to'])
+function isAttribute(line: string): boolean {
+  const name = /error TS(?:2353|2561): .*? (?:and|but) '+([\w:-]+)'+ does not exist/.exec(line)?.[1]
+  // The compiler camelizes `data-*` on some elements.
+  return !!name && (/^(?:aria-|data-|data[A-Z])/.test(name) || ATTRIBUTES.has(name))
+}
+
 function typecheck(): string {
   const result = spawnSync('./node_modules/.bin/vue-tsc', ['--noEmit', '--pretty', 'false', '-p', 'src/_examples/tsconfig.json'], { cwd: docsDir, encoding: 'utf8', maxBuffer: 1 << 28 })
   const text = `${result.stdout}${result.stderr}`
@@ -29,6 +37,8 @@ writeFileSync(join(out, 'tsconfig.json'), JSON.stringify({
   // Relative to the `baseUrl` of docs/tsconfig.json, which is docs/.
   compilerOptions: { paths: { '@perfect-design/ui': ['../packages/ui/src/index.ts'], '@ui/*': ['../packages/ui/src/*'], '@/*': ['./src/*'] } },
   include: ['./*.vue', '../*.d.ts'],
+  // Finds an example that uses a prop which was renamed or never existed. `isAttribute` drops the wanted ones.
+  vueCompilerOptions: { checkUnknownProps: true },
 }))
 let log = ''
 try {
@@ -50,7 +60,8 @@ try {
   rmSync(out, { recursive: true, force: true })
 }
 
-const errors = log.split('\n').filter((line) => line.includes('error TS'))
+// The unknown-prop option also reports the library source, which `pnpm typecheck` covers without it.
+const errors = log.split('\n').filter((line) => line.startsWith('src/_examples/') && line.includes('error TS') && !isAttribute(line))
 for (const line of errors) console.log(line.replace(/^(?:src\/_examples)\/(\w+\.vue)/, (_, file: string) => titles.get(file) ?? file))
 console.log(`${titles.size} examples, ${errors.length} type errors`)
 process.exit(errors.length ? 1 : 0)
