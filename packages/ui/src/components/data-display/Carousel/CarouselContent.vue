@@ -7,11 +7,11 @@ import { useCarouselContext } from './context'
 import { carouselContentVariants } from './variants'
 
 export interface CarouselContentProps extends BaseProps {
-  /** Accessible name of the scrolling track. */
+  /** Accessible name of the scrolling track. Defaults to the Carousel `labels.track` (`Slides`). */
   label?: string
 }
 
-const props = withDefaults(defineProps<CarouselContentProps>(), { label: 'Slides' })
+const props = defineProps<CarouselContentProps>()
 const ctx = useCarouselContext('CarouselContent')
 useRegisterPart('Carousel', 'CarouselContent')
 const el = useTemplateRef<HTMLElement>('el')
@@ -29,7 +29,7 @@ const classes = computed(() => cn(carouselContentVariants({ orientation: ctx.ori
     data-slot="carousel-content"
     tabindex="0"
     role="group"
-    :aria-label="label"
+    :aria-label="label ?? ctx.text.value.track"
     :aria-live="ctx.live.value"
     :aria-atomic="false"
     :data-orientation="ctx.orientation.value"

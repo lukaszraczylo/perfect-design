@@ -28,7 +28,7 @@ const classes = computed(() => cn(carouselItemVariants({ orientation: ctx.orient
     ref="el"
     data-slot="carousel-item"
     role="group"
-    aria-roledescription="slide"
+    :aria-roledescription="ctx.text.value.slideRoleDescription"
     :aria-label="label"
     :data-active="active ? '' : undefined"
     :class="classes"

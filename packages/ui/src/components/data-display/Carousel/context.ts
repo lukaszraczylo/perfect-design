@@ -6,6 +6,12 @@ export interface CarouselLabels {
   slide: string
   /** Announced after the reader changes slide. */
   status: string
+  /** How screen readers name the region's role. Default `carousel`. */
+  roleDescription?: string
+  /** How screen readers name each slide's role. Default `slide`. */
+  slideRoleDescription?: string
+  /** Accessible name of the scrolling track. Default `Slides`. */
+  track?: string
 }
 
 export interface CarouselContext {

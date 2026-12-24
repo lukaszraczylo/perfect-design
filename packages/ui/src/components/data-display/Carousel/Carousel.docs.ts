@@ -14,7 +14,7 @@ const doc: ComponentDoc = {
       name: 'CarouselContent',
       description: 'The scroll-snap track: focusable `role="group"` named "Slides", aria-live region. Give it a fixed height for vertical carousels.',
       props: [
-        { name: 'label', type: 'string', default: "'Slides'", description: 'Accessible name of the track.' },
+        { name: 'label', type: 'string', description: 'Accessible name of the track. Defaults to the Carousel `labels.track` (`Slides`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
       ],
     },
@@ -69,7 +69,7 @@ const doc: ComponentDoc = {
     { name: 'live', type: "'auto' | 'off' | 'polite' | 'assertive'", default: "'auto'", description: '`aria-live` of the track. `auto` is off while autoplay runs (no chatter) and polite otherwise.' },
     { name: 'label', type: 'string', description: 'Accessible name of the carousel region. Required (or pass `aria-label` / `aria-labelledby`); there is no default, so several carousels on a page can be told apart.' },
     { name: 'pauseButton', type: 'boolean', default: 'true', description: 'Render the built-in pause/play button while `autoplay` is on.' },
-    { name: 'labels', type: 'Partial<CarouselLabels>', description: 'Built-in texts: `slide` and `status`, both with `{index}` and `{count}`. `ConfigProvider` keys: `carousel.*`.' },
+    { name: 'labels', type: 'Partial<CarouselLabels>', description: 'Built-in texts: `slide` and `status`, both with `{index}` and `{count}`; `roleDescription` (`carousel`), `slideRoleDescription` (`slide`) and `track` (`Slides`), the words screen readers say. `ConfigProvider` keys: `carousel.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'default', props: '{ index: number; count: number; goTo: (i: number) => void; next: () => void; prev: () => void }', description: 'Carousel parts and any custom controls.' }],
@@ -144,6 +144,16 @@ const tips = ['Press the arrow keys to move.', 'Hover to pause the rotation.', '
   <CarouselNext />
 </Carousel>`,
     },
+    {
+      title: 'Role names in another language',
+      description: '`labels` also replaces the words screen readers use for the carousel, each slide and the track.',
+      code: `<Carousel label="Beispielfolien" :labels="{ roleDescription: 'Karussell', slideRoleDescription: 'Folie', track: 'Folien' }">
+  <CarouselContent>
+    <CarouselItem>Erste Folie</CarouselItem>
+    <CarouselItem>Zweite Folie</CarouselItem>
+  </CarouselContent>
+</Carousel>`,
+    },
   ],
   a11y: [
     'Root is `role="region"` with `aria-roledescription="carousel"` and an `aria-label` (set `label`). The track is a focusable `role="group"` named "Slides"; each slide is `role="group"` with `aria-roledescription="slide"` and an "n of N" label.',
@@ -165,6 +175,7 @@ const tips = ['Press the arrow keys to move.', 'Hover to pause the rotation.', '
     'Use `basis-1/2`, `basis-1/3` on CarouselItem for multiple slides per view; vertical carousels need a fixed height class on CarouselContent.',
     'Keep autoplay off unless content is non-essential; never rely on it to reveal important information. Autoplay always renders a pause button: do not hide it.',
     'Slides register in DOM order; keep CarouselItem keys stable when reordering.',
+    'Translate `labels.roleDescription`, `slideRoleDescription` and `track` with the other carousel labels.',
   ],
 }
 export default doc

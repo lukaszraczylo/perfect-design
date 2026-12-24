@@ -11,6 +11,16 @@ import CarouselPlayPause from './CarouselPlayPause.vue'
 import { carouselKey, type CarouselLabels } from './context'
 import type { CarouselOrientation } from './variants'
 
+export interface CarouselExposed {
+  goTo: (index: number) => void
+  next: () => void
+  prev: () => void
+  /** Active slide index. */
+  current: number
+  /** Number of slides. */
+  count: number
+}
+
 export interface CarouselProps extends BaseProps {
   /** Scroll direction. A vertical carousel needs a fixed height on `CarouselContent`. */
   orientation?: CarouselOrientation
@@ -84,7 +94,7 @@ const live = computed<'off' | 'polite' | 'assertive'>(() => {
   return props.live === 'off' || props.live === 'assertive' ? props.live : 'polite'
 })
 
-const DEFAULT_LABELS: CarouselLabels = { slide: '{index} of {count}', status: 'Slide {index} of {count}' }
+const DEFAULT_LABELS: CarouselLabels = { slide: '{index} of {count}', status: 'Slide {index} of {count}', roleDescription: 'carousel', slideRoleDescription: 'slide', track: 'Slides' }
 const config = useConfig()
 const provided = useConfigLabels('carousel', DEFAULT_LABELS)
 const text = computed(() => mergeLabels(provided.value, props.labels))
@@ -277,7 +287,7 @@ const classes = computed(() => cn('relative', props.class))
   <div
     data-slot="carousel"
     role="region"
-    aria-roledescription="carousel"
+    :aria-roledescription="text.roleDescription"
     :aria-label="label"
     :data-orientation="orientation"
     :data-playing="running ? '' : undefined"
