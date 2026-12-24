@@ -48,7 +48,7 @@ describe('NativeSelect in a form', () => {
     const w = form('<NativeSelect name="n" aria-label="N" :options="options" v-model="v" />', { v: undefined })
     await w.find('select').setValue('b')
     expect(w.vm.v).toBe('b')
-    w.vm.v = undefined
+    ;(w.vm as unknown as { v?: string }).v = undefined
     await nextTick()
     expect(w.find('select').element.selectedIndex).toBe(-1)
   })
