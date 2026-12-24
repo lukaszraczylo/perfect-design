@@ -35,8 +35,12 @@ const doc: ComponentDoc = {
     { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'tableRows', type: '\'first\' | \'last\'', default: "'first'", description: 'Which rows the data table keeps when there are more than 200. Use `last` for time series.' },
+    { name: 'maxPoints', type: 'number', description: 'Draws at most this many categories, keeping the ends and the extremes (by category total) of each stretch. The summary and the data table still use all data.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box and crosshair for all series on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
+    { name: 'cursor', type: 'number | null', default: 'null', description: '`v-model:cursor`: category index under the crosshair. Bind one ref to several charts to keep them in step. Needs `tooltip`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
+  emits: [{ name: 'update:cursor', payload: 'number | null', description: 'The crosshair moved (`v-model:cursor`). Needs `tooltip`.' }],
   examples: [
     {
       title: 'Minimal',
@@ -162,8 +166,32 @@ const doc: ComponentDoc = {
   table-rows="last"
 />`,
     },
+    {
+      title: 'Value box',
+      description: '`tooltip` reads every series of one category on hover, tap and keyboard.',
+      code: `<BarChart
+  tooltip
+  label="Sample cost by month"
+  :labels="['Jan', 'Feb', 'Mar']"
+  :series="[{ name: 'Sample cost', data: [1200, 1800, 1500] }, { name: 'Sample budget', data: [1500, 1500, 1500] }]"
+/>`,
+    },
+    {
+      title: 'Capped number of bars',
+      description: '`maxPoints` thins a long series for drawing and keeps its extremes.',
+      code: `<BarChart
+  :max-points="60"
+  label="Sample series of 365 values"
+  :labels="labels"
+  :series="[{ name: 'Sample', data: values }]"
+/>`,
+      state: () => ({ labels: Array.from({ length: 365 }, (_, i) => `Day ${i + 1}`), values: Array.from({ length: 365 }, (_, i) => (i * 37) % 101) }),
+      script: `const labels = Array.from({ length: 365 }, (_, i) => \`Day \${i + 1}\`)
+const values = Array.from({ length: 365 }, (_, i) => (i * 37) % 101)`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End move the value box, Escape closes it, and one polite status region reads it. A chart that only follows a shared cursor does not announce.',
     'The chart is `<svg role="img">` with an automatic `aria-label` (category/series counts and value range); override with `label`.',
     'Every bar has a native `<title>` tooltip: "Category, Series: value" ("n/a" for missing values).',
     'A visually hidden data table (caption, category rows, one column per series) follows the chart, so every value is readable as text. It is cut at 200 rows.',
@@ -178,6 +206,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `labels` is not an array, `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.',
   ],
   llmNotes: [
+    'Use `tooltip` when readers need single values; set `maxPoints` for series longer than a few hundred values.',
     'Use `labels` for categories and `series[].data` for values (same index); never pass objects per bar.',
     'Use `stacked` only when series are parts of a total; otherwise group them.',
     'Provide a `valueFormatter` for currency, percentages and units.',

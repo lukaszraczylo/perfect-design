@@ -12,6 +12,9 @@ import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { checkCategorySeries, useChartContract } from '../_chart/chartContract'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartLegend from '../_chart/ChartLegend.vue'
+import ChartTooltip from '../_chart/ChartTooltip.vue'
+import { sampleIndices } from '../_chart/downsample'
+import { nearestIndex, type ChartTipContent } from '../_chart/tooltip'
 import { isolate } from '../_chart/chartText'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 
@@ -62,6 +65,10 @@ export interface BarChartProps extends BaseProps {
   showTable?: boolean
   /** Which rows of a series longer than 200 points the data table keeps. */
   tableRows?: 'first' | 'last'
+  /** Draws at most this many categories, keeping the ends and the extremes (by category total) of each stretch. The summary and the data table still use all data. */
+  maxPoints?: number
+  /** Value box and crosshair on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<BarChartProps>(), {
@@ -79,6 +86,8 @@ const props = withDefaults(defineProps<BarChartProps>(), {
 })
 
 defineOptions({ inheritAttrs: false })
+/** Category index under the crosshair, shared with other charts. Needs `tooltip`. */
+const cursor = defineModel<number | null>('cursor', { default: null })
 const { explicitName, labelledby, rootAttrs } = useChartContract('BarChart', props, () => checkCategorySeries('BarChart', props.labels, props.series), [() => props.labels, () => props.series])
 
 const FONT = 12 // px of axis text (text-xs); label width estimates use the same size
@@ -97,6 +106,14 @@ const { label, text, plural, number, compact, axis } = useChartText(props, () =>
 const emptyLabel = computed(() => props.emptyText ?? label('noData'))
 const norm = computed(() => normalizeSeries(props.labels, props.series, (n) => text('seriesName', { n })))
 const empty = computed(() => norm.value.count === 0 || !hasValues(norm.value))
+/** Category indices that are drawn. */
+const keep = computed(() => sampleIndices(Array.from({ length: norm.value.count }, (_, ci) => norm.value.series.reduce((sum, s) => sum + (s.data[ci] ?? 0), 0)), props.maxPoints))
+const drawn = computed(() => {
+  const { count, categories, series } = norm.value
+  const k = keep.value
+  if (k.length === count) return norm.value
+  return { count: k.length, categories: k.map((i) => categories[i]!), series: series.map((s) => ({ ...s, data: k.map((i) => s.data[i]!) })) }
+})
 const fmtTip = (n: number) => (props.valueFormatter ?? number)(n)
 const fmtAxis = (n: number) => (props.valueFormatter ?? compact)(n)
 const tickFormat = computed(() => props.valueFormatter ?? axis(ticks.value))
@@ -111,7 +128,7 @@ interface Cell {
 
 /** Bars in value space: grouped bars start at 0, stacked bars start at the running total of their sign. */
 const cells = computed<Cell[]>(() => {
-  const { count, series } = norm.value
+  const { count, series } = drawn.value
   const out: Cell[] = []
   for (let ci = 0; ci < count; ci++) {
     let pos = 0
@@ -148,7 +165,7 @@ const maxCatChars = 14
  */
 const rowLabels = computed(() => {
   const budget = Math.max(0, W.value * 0.4 - LABEL_GAP - LABEL_SAFETY)
-  return norm.value.categories.map((c) => fitText(truncateLabel(c, maxCatChars), budget, FONT))
+  return drawn.value.categories.map((c) => fitText(truncateLabel(c, maxCatChars), budget, FONT))
 })
 const layout = computed(() => {
   const w = W.value
@@ -193,7 +210,7 @@ const valueTags = computed<ValueTag[]>(() => {
     for (const c of cells.value) if (c.v !== null) out.push({ si: c.si, ci: c.ci, text: fmtAxis(c.v), tip: c.v, dir: c.v >= 0 ? 1 : -1 })
     return out
   }
-  for (let ci = 0; ci < norm.value.count; ci++) {
+  for (let ci = 0; ci < drawn.value.count; ci++) {
     const col = cells.value.filter((c) => c.ci === ci && c.v !== null)
     if (col.length === 0) continue
     const sum = col.reduce((a, c) => a + c.v!, 0)
@@ -222,7 +239,7 @@ const scale = computed(() => {
 
 const band = computed(() => {
   const { x0, x1, y0, y1 } = layout.value
-  return (horizontal.value ? y1 - y0 : x1 - x0) / Math.max(1, norm.value.count)
+  return (horizontal.value ? y1 - y0 : x1 - x0) / Math.max(1, drawn.value.count)
 })
 
 interface Rect {
@@ -240,7 +257,7 @@ interface Rect {
 }
 
 const rects = computed<Rect[]>(() => {
-  const { series, categories } = norm.value
+  const { series, categories } = drawn.value
   const { x0, x1, y0, y1 } = layout.value
   const inner = band.value * barFill(props.gap)
   const groups = isStacked.value ? 1 : Math.max(1, series.length)
@@ -259,7 +276,7 @@ const rects = computed<Rect[]>(() => {
     else [x, y, w, h] = na ? [start, y0, size, y1 - y0] : [start, lo, size, len]
     const value = na ? label('notAvailable') : fmtTip(c.v!)
     return {
-      key: `${c.si}-${c.ci}`, si: c.si, ci: c.ci, na, x: r2(x), y: r2(y), w: r2(w), h: r2(h), rx: r2(barRadius(props.rounded, isStacked.value, w, h)),
+      key: `${c.si}-${c.ci}`, si: c.si, ci: keep.value[c.ci]!, na, x: r2(x), y: r2(y), w: r2(w), h: r2(h), rx: r2(barRadius(props.rounded, isStacked.value, w, h)),
       tone: toneClasses[s.tone].fill,
       title: `${categories[c.ci]}, ${s.name}: ${value}`,
     }
@@ -281,7 +298,7 @@ const gridLines = computed(() => {
 const bandLines = computed(() => {
   if (gridMode.value !== 'full') return []
   const { x0, x1, y0, y1 } = layout.value
-  const n = norm.value.count
+  const n = drawn.value.count
   const every = Math.max(1, Math.ceil(n / 60))
   const out: { i: number; x1: number; x2: number; y1: number; y2: number }[] = []
   for (let i = 0; i <= n; i += every) {
@@ -294,7 +311,7 @@ const bandLines = computed(() => {
 const valueLabels = computed(() => {
   const { x0, y0 } = layout.value
   const inner = band.value * barFill(props.gap)
-  const groups = isStacked.value ? 1 : Math.max(1, norm.value.series.length)
+  const groups = isStacked.value ? 1 : Math.max(1, drawn.value.series.length)
   const size = inner / groups
   const room = groups === 1 ? band.value : size
   const sc = scale.value
@@ -319,7 +336,7 @@ const zeroLine = computed(() => {
 })
 
 const catLabels = computed(() => {
-  const { categories, count } = norm.value
+  const { categories, count } = drawn.value
   const { x0, y0, y1 } = layout.value
   const step = horizontal.value
     ? labelStep(band.value, FONT)
@@ -347,6 +364,36 @@ const summary = computed(() => {
   const ext = extent(series.flatMap((s) => s.data))!
   return text('barSummary', { chart: label('barChart'), categories: plural('categories', count), series: plural('series', series.length), min: fmtTip(ext[0]), max: fmtTip(ext[1]) })
 })
+const positions = computed(() => {
+  if (!props.tooltip) return []
+  const start = horizontal.value ? layout.value.y0 : layout.value.x0
+  return keep.value.map((_, i) => start + (i + 0.5) * band.value)
+})
+/** Position in `keep` of the drawn category nearest to the cursor. */
+const active = computed(() => {
+  const value = cursor.value
+  if (!props.tooltip || value === null || !Number.isFinite(value) || !keep.value.length) return null
+  return nearestIndex(keep.value, value)
+})
+const pick = (i: number | null) => {
+  cursor.value = i === null ? null : keep.value[i]!
+}
+function tipContent(i: number): ChartTipContent {
+  const { categories, series } = drawn.value
+  const tips = cells.value.filter((c) => c.ci === i && c.v !== null).map((c) => scale.value(c.to))
+  const across = tips.length ? (horizontal.value ? Math.max(...tips) : Math.min(...tips)) : scale.value(0)
+  return {
+    title: categories[i] ?? '',
+    rows: series.map((s) => ({ name: s.name, value: s.data[i] === null ? label('notAvailable') : fmtTip(s.data[i]!), swatch: toneClasses[s.tone].bg })),
+    at: across,
+  }
+}
+const cursorLine = computed(() => {
+  if (active.value === null) return null
+  const p = r2(positions.value[active.value]!)
+  const { x0, x1, y0, y1 } = layout.value
+  return horizontal.value ? { x1: x0, x2: x1, y1: p, y2: p } : { x1: p, x2: p, y1: y0, y2: y1 }
+})
 const legendItems = computed(() => norm.value.series.map((s) => ({ name: s.name, bg: toneClasses[s.tone].bg })))
 const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('barChart') }))
 const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.series.length > 1 : !!props.showLegend))
@@ -365,6 +412,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
     <span data-slot="bar-chart-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="bar-chart" :class="cn('flex w-full flex-col gap-2', $props.class)">
+    <ChartTooltip :enabled="tooltip" :name="explicitName || summary" :view-width="W" :positions="positions" :axis="horizontal ? 'y' : 'x'" :index="active" :content="tipContent" @pick="pick">
     <svg
       data-slot="bar-chart-svg"
       role="img"
@@ -405,6 +453,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
           :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
         >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
       </g>
+      <line v-for="l in cursorLine ? [cursorLine] : []" :key="'cursor'" data-slot="bar-chart-cursor" v-bind="l" class="stroke-muted-foreground forced-colors:stroke-[CanvasText]" stroke-width="1" stroke-dasharray="3 3" />
       <g data-slot="bar-chart-bars">
         <rect
           v-for="r in rects"
@@ -415,7 +464,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
           :x="r.x" :y="r.y" :width="r.w" :height="r.h"
           :rx="r.rx"
           :class="r.na ? 'fill-transparent' : r.tone"
-        ><title>{{ r.title }}</title></rect>
+        ><title v-if="!tooltip">{{ r.title }}</title></rect>
       </g>
       <g v-if="valueLabels.length" data-slot="bar-chart-values" class="fill-foreground text-xs tabular-nums">
         <text
@@ -433,6 +482,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
         stroke-width="1"
       />
     </svg>
+    </ChartTooltip>
     <ChartLegend v-if="legendVisible" :items="legendItems" data-slot="bar-chart-legend" />
     <ChartDataTable :visible="showTable" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
   </div>

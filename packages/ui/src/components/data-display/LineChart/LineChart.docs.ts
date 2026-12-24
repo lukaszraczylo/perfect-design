@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
 
 const TONE = "'chart-1' | 'chart-2' | 'chart-3' | 'chart-4' | 'chart-5' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'muted'"
@@ -65,8 +66,11 @@ const doc: ComponentDoc = {
     { name: 'maxPoints', type: 'number', description: 'Draw at most this many points per series, keeping the ends, the extremes of each stretch and the gaps. The summary and the data table use all data.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'tableRows', type: '\'first\' | \'last\'', default: "'first'", description: 'Which rows the data table keeps when there are more than 200. Use `last` for time series.' },
+    { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box and crosshair for all series on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
+    { name: 'cursor', type: 'number | null', default: 'null', description: '`v-model:cursor`: epoch milliseconds on a time axis, else the category index. Bind one ref to several charts to keep them in step. Needs `tooltip`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
+  emits: [{ name: 'update:cursor', payload: 'number | null', description: 'The crosshair moved (`v-model:cursor`). Needs `tooltip`.' }],
   examples: [
     {
       title: 'Time axis',
@@ -273,8 +277,19 @@ const doc: ComponentDoc = {
   table-rows="last"
 />`,
     },
+    {
+      title: 'Synchronised crosshair',
+      description: 'One `cursor` ref bound to two charts. Hover, tap or use the arrow keys on either.',
+      code: `<div class="flex flex-col gap-4">
+  <LineChart v-model:cursor="cursor" tooltip label="Sample requests" :labels="['Mon', 'Tue', 'Wed']" :series="[{ name: 'Requests', data: [12, 18, 15] }]" />
+  <LineChart v-model:cursor="cursor" tooltip label="Sample errors" :labels="['Mon', 'Tue', 'Wed']" :series="[{ name: 'Errors', data: [1, 4, 2] }]" />
+</div>`,
+      state: () => ({ cursor: ref<number | null>(null) }),
+      script: `const cursor = ref<number | null>(null)`,
+    },
   ],
   a11y: [
+    'With `tooltip`, the plot is one tab stop: arrow keys, Home and End move the value box, Escape closes it, and one polite status region reads it. A chart that only follows a shared cursor does not announce.',
     'On a time axis tooltips, the summary and the data table give the full date of each point, with the zone name where a clock time happens twice. Axis labels thin out to coarser round steps instead of overlapping.',
     'The chart is `<svg role="img">` with an automatic `aria-label` (points, series, value range); override with `label`.',
     'Dots carry native `<title>` tooltips: "Label, Series: value". Isolated points are always drawn so no data is invisible.',
@@ -291,6 +306,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `labels` is not an array (and there is no `times`), `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.',
   ],
   llmNotes: [
+    'Use `tooltip` when readers need single values from a long series; share one `v-model:cursor` ref across charts that share an x axis.',
     'Use `labels` for the x axis and `series[].data` for y values (same index).',
     'When the x values are moments, pass `times` instead of preformatted `labels`: gaps and uneven sampling are then drawn to scale. Do not format dates yourself.',
     'Set `timeZone` (or a `ConfigProvider` `timeZone`) to the zone readers think in; without it the axis is UTC.',

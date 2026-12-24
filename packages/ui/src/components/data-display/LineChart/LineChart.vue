@@ -13,6 +13,8 @@ import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { checkCategorySeries, checkTimes, useChartContract } from '../_chart/chartContract'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartLegend from '../_chart/ChartLegend.vue'
+import ChartTooltip from '../_chart/ChartTooltip.vue'
+import { nearestIndex, type ChartTipContent } from '../_chart/tooltip'
 import { isolate } from '../_chart/chartText'
 import { sampleIndices } from '../_chart/downsample'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
@@ -82,6 +84,8 @@ export interface LineChartProps extends BaseProps {
   showTable?: boolean
   /** Which rows of a series longer than 200 points the data table keeps. */
   tableRows?: 'first' | 'last'
+  /** Value box and crosshair on hover, tap and keyboard, instead of the native titles. */
+  tooltip?: boolean
 }
 
 const props = withDefaults(defineProps<LineChartProps>(), {
@@ -97,6 +101,9 @@ const props = withDefaults(defineProps<LineChartProps>(), {
   showLegend: 'auto',
   width: 480,
 })
+
+/** Shared position of the crosshair: epoch milliseconds on a time axis, else the category index. Needs `tooltip`. */
+const cursor = defineModel<number | null>('cursor', { default: null })
 
 const AUTO_DOT_LIMIT = 60
 defineOptions({ inheritAttrs: false })
@@ -322,6 +329,28 @@ const legendItems = computed(() =>
     ...(perSeriesMarkers.value && dotsOn.value ? { marker: markerFor(i), fill: toneClasses[s.tone].fill } : {}),
   })),
 )
+const positions = computed(() => (props.tooltip ? Array.from({ length: norm.value.count }, (_, i) => sx.value(i)) : []))
+const active = computed(() => {
+  const value = cursor.value
+  const n = norm.value.count
+  if (!props.tooltip || !isFiniteNumber(value) || !n) return null
+  return at.value ? nearestIndex(at.value, value) : Math.max(0, Math.min(n - 1, Math.round(value)))
+})
+const pick = (i: number | null) => {
+  cursor.value = i === null ? null : at.value ? at.value[i]! : i
+}
+function tipContent(i: number): ChartTipContent {
+  const { categories, series } = norm.value
+  let top: number | undefined
+  const rows = series.map((s, si) => {
+    const v = s.data[i]
+    const drawnAt = bands.value[si]?.upper[i] ?? v
+    if (typeof drawnAt === 'number') top = Math.min(top ?? Infinity, sy.value(drawnAt))
+    return { name: s.name, value: typeof v === 'number' ? fmtTip(v) : label('notAvailable'), swatch: toneClasses[s.tone].bg }
+  })
+  return { title: categories[i] ?? '', rows, at: top ?? layout.value.y0 }
+}
+const cursorX = computed(() => (active.value === null ? null : r2(sx.value(active.value))))
 const tableCaption = computed(() => text('dataCaption', { name: explicitName.value || label('lineChart') }))
 const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.series.length > 1 : !!props.showLegend))
 </script>
@@ -339,6 +368,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
     <span data-slot="line-chart-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="line-chart" :class="cn('flex w-full flex-col gap-2', $props.class)">
+    <ChartTooltip :enabled="tooltip" :name="explicitName || summary" :view-width="W" :positions="positions" :index="active" :content="tipContent" @pick="pick">
     <svg
       data-slot="line-chart-svg"
       role="img"
@@ -379,6 +409,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
           :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
         >{{ isolate(l.text) }}<title v-if="l.full">{{ l.full }}</title></text>
       </g>
+      <line v-for="x in cursorX === null ? [] : [cursorX]" :key="'cursor'" data-slot="line-chart-cursor" :x1="x" :x2="x" :y1="layout.y0" :y2="layout.y1" class="stroke-muted-foreground forced-colors:stroke-[CanvasText]" stroke-width="1" />
       <g v-for="(ln, si) in lines" :key="si" data-slot="line-chart-series" :data-series="si">
         <path v-if="ln.area" data-slot="line-chart-area" :d="ln.area" :class="[ln.tone.fillSoft, 'stroke-none']" />
         <path
@@ -399,7 +430,7 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
             :cx="p.x" :cy="p.y" r="3"
             stroke-width="1.5"
             :class="[ln.tone.fill, 'stroke-background']"
-          ><title>{{ p.title }}</title></circle>
+          ><title v-if="!tooltip">{{ p.title }}</title></circle>
           <path
             v-else
             data-slot="line-chart-dot"
@@ -408,10 +439,11 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
             stroke-width="1.5"
             stroke-linejoin="round"
             :class="[ln.tone.fill, 'stroke-background']"
-          ><title>{{ p.title }}</title></path>
+          ><title v-if="!tooltip">{{ p.title }}</title></path>
         </template>
       </g>
     </svg>
+    </ChartTooltip>
     <ChartLegend v-if="legendVisible" data-slot="line-chart-legend" :items="legendItems" />
     <ChartDataTable :visible="showTable" :category-header="timed ? label('time') : undefined" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
   </div>
