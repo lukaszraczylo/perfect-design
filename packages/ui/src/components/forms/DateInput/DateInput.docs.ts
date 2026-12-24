@@ -23,7 +23,7 @@ const doc: ComponentDoc = {
     { name: 'readonly', type: 'boolean', default: 'false', description: 'Shows the value but blocks changes.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'Native required attribute.' },
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Marks the field invalid regardless of min/max (no message is shown).' },
-    { name: 'messages', type: '{ min?: string; max?: string }', default: "'Must be on or after {min}' / 'Must be on or before {max}'", description: 'Custom out-of-range messages; `{min}` and `{max}` are replaced with the limits.' },
+    { name: 'messages', type: '{ min?: string; max?: string; overnight?: string }', default: "'Must be on or after {min}' / 'Must be on or before {max}'", description: 'Custom out-of-range messages; `{min}` and `{max}` are replaced with the limits. `overnight` covers a `time` range with `min` later than `max`. Also read from the ConfigProvider as `dateInput.<key>`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the <input>; wins over internal classes. Other attributes (name, id, aria-*) go to the <input>.' },
   ],
   emits: [
@@ -32,6 +32,11 @@ const doc: ComponentDoc = {
     { name: 'invalid', payload: "[result: { valid: false; reason: 'min' | 'max'; message: string; value: string }]", description: 'Fires only when the value is outside min/max.' },
   ],
   examples: [
+    {
+      title: 'Overnight hours',
+      description: 'A `time` field with `min` later than `max` accepts values on either side of midnight.',
+      code: `<DateInput type="time" min="22:00" max="06:00" model-value="23:30" aria-label="Night shift start" />`,
+    },
     {
       title: 'Date with range',
       script: `const date = ref('2024-06-15')`,
@@ -102,6 +107,8 @@ const month = ref('2024-05')`,
     'Throws a ContractError when the input has no accessible name: no `Field` label, wrapping or `for` label, `aria-label` or `aria-labelledby`.',
   ],
   llmNotes: [
+    'For `type="time"` a `min` later than `max` means an overnight range; out of range messages read `dateInput.min`, `dateInput.max` and `dateInput.overnight` from the ConfigProvider.',
+    'Inside a native form, a reset restores the initial value and emits it.',
     'v-model is an ISO string matching `type`, never a Date object.',
     'min/max must use the same ISO format as `type` (e.g. `08:00` for time, `2024-05` for month).',
     'Out-of-range values are still emitted. Block submission yourself using @invalid or the `validate` event.',

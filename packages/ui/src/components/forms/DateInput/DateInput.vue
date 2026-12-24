@@ -4,6 +4,8 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
+import { useFormReset } from '../Field/useFormReset'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { dateInputVariants } from './variants'
@@ -16,6 +18,8 @@ export interface DateInputMessages {
   min?: string
   /** Shown when the value is after `max`. `{max}` is replaced with the limit. */
   max?: string
+  /** Shown for an overnight `time` range (`min` later than `max`) when the value is between the two. `{min}` and `{max}` are replaced. */
+  overnight?: string
 }
 
 export interface DateInputValidation {
@@ -76,18 +80,49 @@ watch(
 )
 const settle = useRejectableModel(() => props.modelValue, model, '')
 
+const labels = useConfigLabels('dateInput', {
+  min: 'Must be on or after {min}',
+  max: 'Must be on or before {max}',
+  overnight: 'Must be on or after {min} or on or before {max}',
+})
+
+const TIME_PART = /^((?:\d{4,}-\d{2}-\d{2}T)?\d{2}:\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/
+/** Writes out omitted seconds, so `13:30` and `13:30:00` compare as equal. */
+const comparable = (v: string) => v.replace(TIME_PART, (_, start: string, s = '00', ms = '') => `${start}:${s}.${ms.padEnd(3, '0')}`)
+
 function check(value: string): DateInputValidation {
   // ISO date/time strings sort lexicographically, so plain string comparison is a correct range check.
   let reason: DateInputReason | null = null
+  let overnight = false
   if (value) {
-    if (props.min && value < props.min) reason = 'min'
-    else if (props.max && value > props.max) reason = 'max'
+    const v = comparable(value)
+    const below = !!props.min && v < comparable(props.min)
+    const above = !!props.max && v > comparable(props.max)
+    // A time range with `min` after `max` runs over midnight.
+    if (props.type === 'time' && props.min && props.max && comparable(props.min) > comparable(props.max)) {
+      overnight = below && above
+      if (overnight) reason = 'min'
+    } else if (below) reason = 'min'
+    else if (above) reason = 'max'
   }
   let message: string | null = null
-  if (reason === 'min') message = (props.messages?.min ?? 'Must be on or after {min}').replace('{min}', props.min!)
-  if (reason === 'max') message = (props.messages?.max ?? 'Must be on or before {max}').replace('{max}', props.max!)
+  if (reason) {
+    const key = overnight ? 'overnight' : reason
+    message = (props.messages?.[key] ?? labels.value[key]).replace('{min}', props.min ?? '').replace('{max}', props.max ?? '')
+  }
   return { valid: reason === null, reason, message, value }
 }
+
+const initial = props.modelValue ?? ''
+useFormReset(inputEl, () => {
+  const changed = model.value !== initial
+  model.value = initial
+  // The browser has already blanked the field, and an unchanged model does not render again.
+  if (inputEl.value) inputEl.value.value = initial
+  if (!changed) return
+  emit('update:modelValue', initial)
+  settle()
+})
 
 const result = computed(() => check(model.value))
 const uid = useId()
