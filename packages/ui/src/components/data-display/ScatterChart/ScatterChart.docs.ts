@@ -17,7 +17,8 @@ const doc: ComponentDoc = {
     'Use `ScatterChart` to show how two numbers relate across many items (price against rating, load against latency). Pass `points` as `{ x, y, size?, label?, series? }`; points with the same `series` name form one series. `variant` picks the mark: `scatter` plots markers, `bubble` scales the area of each marker with `size`, `connected` also joins the points of a series in the order given (a path over time). Series differ by marker shape as well as colour (`markerShape="series"`, the default), so the chart never relies on colour alone. Both axes are numeric with nice ticks, negative values draw a zero line, and the plot never leaves the container: the chart fills its container (1 unit = 1 CSS px) and thins tick labels instead of overflowing at 320px. `trend` adds the least squares line of each series (dotted) and states its equation in the text summary. Points with a non-finite x or y are skipped and counted in the summary. Every point is available to assistive technology through the hidden data table (cut at 200 rows); each marker also has a native tooltip. Use `LineChart` when x is an ordered category, `Heatmap` for dense two-dimensional counts and `Sparkline` for a tiny inline trend.',
   status: 'stable',
   props: [
-    { name: 'points', type: '{ x: number; y: number; size?: number; label?: string; series?: string }[]', required: true, description: 'The data. `series` groups points (points without one form the series `Points`), `label` names a point in the tooltip, the table and `showValues`, `size` is the bubble area. Non-finite coordinates are skipped; an empty array shows `emptyText`.' },
+    { name: 'points', type: '{ x: number | (Date | string with xType time); y: number; size?: number; label?: string; series?: string }[]', required: true, description: 'The data. `series` groups points (points without one form the series `Points`), `label` names a point in the tooltip, the table and `showValues`, `size` is the bubble area. Non-finite coordinates are skipped; an empty array shows `emptyText`.' },
+    { name: 'xType', type: "'number' | 'time'", default: "'number'", description: '`time` reads x as a Date, epoch milliseconds or ISO 8601 and draws a time axis with round date and clock steps. A date without time is that calendar day in every zone. A trend is then quoted as change per unit of time.' },
     { name: 'variant', type: "'scatter' | 'bubble' | 'connected'", default: "'scatter'", description: '`scatter` markers of one size, `bubble` markers whose area follows `size` (points without a size get the smallest), `connected` also draws a line per series in data order.' },
     { name: 'markerShape', type: "'circle' | 'square' | 'diamond' | 'triangle' | 'series'", default: "'series'", description: 'Marker shape. `series` gives each series its own shape (circle, square, diamond, triangle), which the legend repeats; a single series is drawn with circles. A fixed shape applies to every series.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Plot height 200 / 280 / 360 viewBox units, marker radius 3.5 / 4.5 / 6 (bubbles 3 to 12, 4 to 18, 5 to 24) and the spacing of the figure.' },
@@ -42,11 +43,25 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'timeZone', type: 'string', default: "'UTC'", description: 'IANA zone of the time axis, for example `Europe/Warsaw`. Without it the `ConfigProvider` zone, else UTC, never the device zone, so server and client agree.' },
+    { name: 'timeFormatter', type: '(time: Date, context: { kind: "tick" | "tooltip"; unit; locale; timeZone }) => string', description: 'Replaces the date text of ticks and of tooltips, the summary and the data table on a time axis. Format in `context.timeZone`.' },
     { name: 'maxPoints', type: 'number', description: 'Draw at most about this many points, split over the series by size (two at least each), keeping the extremes. The summary, trend and data table use all points.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
   examples: [
+    {
+      title: 'Time x axis',
+      description: 'Sample readings taken at uneven moments, with the trend quoted per unit of time.',
+      code: `<ScatterChart
+  x-type="time"
+  class="max-w-xl"
+  label="Sample data: readings over two weeks"
+  time-zone="Europe/Warsaw"
+  trend
+  :points="[{ x: '2026-03-02', y: 12 }, { x: '2026-03-03', y: 15 }, { x: '2026-03-07', y: 14 }, { x: '2026-03-12', y: 22 }, { x: '2026-03-15', y: 24 }]"
+/>`,
+    },
     {
       title: 'Minimal',
       description: 'Sample data: eight items with a label each.',
@@ -180,6 +195,7 @@ const doc: ComponentDoc = {
     },
   ],
   a11y: [
+    'On a time axis tooltips, the summary and the data table give the full date of each point, with the zone name where a clock time happens twice. Axis labels thin out to coarser round steps instead of overlapping.',
     'The plot is one `<svg role="img">` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by the visible `description` and a generated text summary (point and series counts, x and y ranges, trend equations, skipped points).',
     'A visually hidden data table follows the chart with one row per point (label, x, y and size), so every value is readable as text; it is cut at 200 rows and says so in its caption.',
     'Series are told apart by marker shape (and by dash pattern when connected), not by colour alone; the HTML legend repeats the shapes. A trend line is dotted and listed in the legend.',
@@ -189,10 +205,12 @@ const doc: ComponentDoc = {
   ],
   related: ['LineChart', 'BarChart', 'Heatmap', 'Sparkline', 'RadarChart'],
   requires: [
+    'Throws a ContractError when `xType` is `time` and an x cannot be read as a moment.',
     'Throws a ContractError when there is no `label` (or `title`, `aria-label` or `aria-labelledby`).',
     'Throws a ContractError when `points` is not an array or an entry has a non-numeric `x` or `y`. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'For moments on x, set `xType="time"` and pass ISO strings or epoch milliseconds; never print a timestamp as a number.',
     'Pass `points` as flat `{ x, y }` objects and group them with `series`, never as nested arrays per series.',
     'Always set `label` (or `title`) to say what the chart shows, and `xTitle` / `yTitle` with the units.',
     'Use `variant="bubble"` only when a third number matters and give every point a `size`; use `connected` only for points that have an order.',

@@ -10,12 +10,14 @@ import {
 } from '../_chart/chartKit'
 import { toneClasses, type ToneClasses } from '../_chart/tones'
 import { useChartText, type ChartLabels } from '../_chart/useChartText'
-import { checkCategorySeries, useChartContract } from '../_chart/chartContract'
+import { checkCategorySeries, checkTimes, useChartContract } from '../_chart/chartContract'
 import ChartDataTable from '../_chart/ChartDataTable.vue'
 import ChartLegend from '../_chart/ChartLegend.vue'
 import { isolate } from '../_chart/chartText'
 import { sampleIndices } from '../_chart/downsample'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
+import { useChartTime, type ChartTimeFormatter } from '../_chart/useChartTime'
+import type { ChartTime } from '../_chart/timeScale'
 
 export type LineChartSeries = ChartSeries & {
   /** In a stacked chart, `false` draws this series as a plain line at its own values (a comparison, a total). */
@@ -23,8 +25,14 @@ export type LineChartSeries = ChartSeries & {
 }
 
 export interface LineChartProps extends BaseProps {
-  /** X-axis category labels (one per point). */
-  labels: string[]
+  /** X-axis category labels, one per point. Required without `times`; with `times` they name the points in tooltips and the data table. */
+  labels?: string[]
+  /** Time of each point, oldest first: Date, epoch milliseconds or ISO 8601. Turns the x axis into a time axis. */
+  times?: ChartTime[]
+  /** IANA zone of the time axis. Without it the `ConfigProvider` zone, else UTC. */
+  timeZone?: string
+  /** Replaces the date text of ticks and tooltips on a time axis. */
+  timeFormatter?: ChartTimeFormatter
   series: LineChartSeries[]
   /** `line` draws lines only, `area` adds a soft fill under each line. Without it, `area` decides. */
   variant?: 'line' | 'area'
@@ -92,7 +100,16 @@ const props = withDefaults(defineProps<LineChartProps>(), {
 
 const AUTO_DOT_LIMIT = 60
 defineOptions({ inheritAttrs: false })
-const { explicitName, labelledby, rootAttrs } = useChartContract('LineChart', props, () => checkCategorySeries('LineChart', props.labels, props.series), [() => props.labels, () => props.series])
+const timed = computed(() => props.times !== undefined && props.times !== null)
+const { explicitName, labelledby, rootAttrs } = useChartContract(
+  'LineChart',
+  props,
+  () => {
+    checkCategorySeries('LineChart', timed.value ? (props.labels ?? []) : props.labels, props.series)
+    if (timed.value) checkTimes('LineChart', props.times, props.labels, props.series, time.parse)
+  },
+  [() => props.labels, () => props.series, () => props.times],
+)
 
 const FONT = 12 // px of axis text (text-xs); label width estimates use the same size
 /** Dash pattern per series index, so lines differ by more than colour (WCAG 1.4.1). */
@@ -118,9 +135,33 @@ const gridMode = computed<'none' | 'horizontal' | 'dashed' | 'full'>(() => {
 const perSeriesMarkers = computed(() => props.markerShape === 'series')
 const markerFor = (si: number): MarkerShape =>
   perSeriesMarkers.value ? seriesMarker(si) : (MARKER_SHAPES as readonly string[]).includes(props.markerShape) ? (props.markerShape as MarkerShape) : 'circle'
-const { label, text, plural, number, axis } = useChartText(props, () => props.chartLabels)
+const { locale, label, text, plural, number, axis } = useChartText(props, () => props.chartLabels)
+const time = useChartTime(props, () => locale.value)
 const emptyLabel = computed(() => props.emptyText ?? label('noData'))
-const norm = computed(() => normalizeSeries(props.labels, props.series, (n) => text('seriesName', { n })))
+/** Readable times with their input index, oldest first. `null` for a category axis. */
+const timeline = computed(() => {
+  if (!timed.value) return null
+  const list = Array.isArray(props.times) ? props.times : []
+  return list
+    .map((value, i) => ({ i, t: time.parse(value) }))
+    .filter((p): p is { i: number; t: number } => p.t !== null)
+    .sort((a, b) => a.t - b.t)
+})
+const at = computed(() => timeline.value?.map((p) => p.t))
+const precision = computed(() => time.precision(at.value ?? []))
+const norm = computed(() => {
+  const base = normalizeSeries(props.labels, props.series, (n) => text('seriesName', { n }))
+  const order = timeline.value
+  if (!order) return base
+  return {
+    count: order.length,
+    categories: order.map(({ i, t }) => {
+      const when = time.format(t, precision.value)
+      return base.categories[i] ? `${base.categories[i]}, ${when}` : when
+    }),
+    series: base.series.map((s) => ({ ...s, data: order.map(({ i }) => s.data[i] ?? null) })),
+  }
+})
 const empty = computed(() => norm.value.count === 0 || !hasValues(norm.value))
 const fmtTip = (n: number) => (props.valueFormatter ?? number)(n)
 const dotsOn = computed(() => (props.showDots === 'auto' ? Math.min(norm.value.count, props.maxPoints ?? Infinity) <= AUTO_DOT_LIMIT : !!props.showDots))
@@ -161,9 +202,19 @@ const layout = computed(() => {
   return { x0, x1, y0, y1, inset: axis ? Math.min(10, (x1 - x0) / 4) : 0 }
 })
 
+/** Pixel of an instant; a zero span sits in the middle. */
+const timeX = computed(() => {
+  const { x0, x1, inset } = layout.value
+  const first = at.value?.[0] ?? 0
+  const span = (at.value?.at(-1) ?? 0) - first
+  return (t: number) => (span > 0 ? x0 + inset + ((t - first) * (x1 - x0 - 2 * inset)) / span : (x0 + x1) / 2)
+})
+
 const sx = computed(() => {
   const { x0, x1, inset } = layout.value
   const n = norm.value.count
+  const times = at.value
+  if (times) return (i: number) => timeX.value(times[i]!)
   return (i: number) => (n === 1 ? (x0 + x1) / 2 : x0 + inset + (i * (x1 - x0 - 2 * inset)) / (n - 1))
 })
 const sy = computed(() => {
@@ -191,9 +242,9 @@ const lines = computed<Line[]>(() => {
   const baseY = Math.min(y1, Math.max(layout.value.y0, sy.value(0)))
   // Stacked bands share their points, taken from the top of the stack, so they stay aligned.
   const top0 = bands.value.findLast((b) => b)
-  const shared = top0 ? sampleIndices(top0.upper, props.maxPoints) : null
+  const shared = top0 ? sampleIndices(top0.upper, props.maxPoints, at.value) : null
   return norm.value.series.map((s, si) => {
-    const keep = shared ?? sampleIndices(s.data, props.maxPoints)
+    const keep = shared ?? sampleIndices(s.data, props.maxPoints, at.value)
     const band = bands.value[si]
     const top: (Point | null)[] | null = band ? band.upper.map((v, i) => ({ x: sx.value(i), y: sy.value(v) })) : null
     const all: (Point | null)[] = top ?? s.data.map((v, i) => (v === null ? null : { x: sx.value(i), y: sy.value(v) }))
@@ -228,6 +279,12 @@ const gridLines = computed(() => {
 const xLabels = computed(() => {
   const { categories, count } = norm.value
   const { x0, x1, y1 } = layout.value
+  const times = at.value
+  if (times) {
+    if (!times.length) return []
+    const { ticks } = time.ticks({ min: times[0]!, max: times.at(-1)!, position: timeX.value, viewWidth: W.value, plotWidth: x1 - x0, fontPx: FONT })
+    return ticks.map((tick, i) => ({ i, x: r2(tick.x), y: r2(y1 + 14), anchor: tick.anchor, text: tick.text, full: null }))
+  }
   const slot = count > 1 ? (x1 - x0) / (count - 1) : x1 - x0
   const longest = Math.min(80, categories.reduce((m, c) => Math.max(m, estimateTextWidth(c, FONT)), 0)) + 6
   const step = labelStep(slot, longest)
@@ -252,7 +309,9 @@ const verticalLines = computed(() => {
 const summary = computed(() => {
   const { count, series } = norm.value
   const ext = extent(series.flatMap((s) => s.data))!
-  return text('lineSummary', { chart: label('lineChart'), points: plural('points', count), series: plural('series', series.length), min: fmtTip(ext[0]), max: fmtTip(ext[1]) })
+  const out = text('lineSummary', { chart: label('lineChart'), points: plural('points', count), series: plural('series', series.length), min: fmtTip(ext[0]), max: fmtTip(ext[1]) })
+  const times = at.value
+  return times?.length ? text('timeSummary', { summary: out, start: time.format(times[0]!, precision.value), end: time.format(times.at(-1)!, precision.value) }) : out
 })
 const legendItems = computed(() =>
   norm.value.series.map((s, i) => ({
@@ -354,6 +413,6 @@ const legendVisible = computed(() => (props.showLegend === 'auto' ? norm.value.s
       </g>
     </svg>
     <ChartLegend v-if="legendVisible" data-slot="line-chart-legend" :items="legendItems" />
-    <ChartDataTable :visible="showTable" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
+    <ChartDataTable :visible="showTable" :category-header="timed ? label('time') : undefined" :keep="tableRows" :caption="tableCaption" :categories="norm.categories" :series="norm.series" :format="fmtTip" :labels="chartLabels" />
   </div>
 </template>

@@ -43,3 +43,27 @@ export function checkCategorySeries(component: string, labels: unknown, series: 
     }
   })
 }
+
+/** `times` of LineChart: one readable instant per point, oldest first. */
+export function checkTimes(component: string, times: unknown, labels: unknown, series: unknown, parse: (value: unknown) => number | null): void {
+  if (!Array.isArray(times)) {
+    violation(component, 'times-array', '`times` must be an array with one ISO 8601 string, epoch milliseconds value or Date per point.')
+    return
+  }
+  if (Array.isArray(labels) && labels.length !== times.length) violation(component, 'times-length', `\`labels\` has ${labels.length} entries and \`times\` has ${times.length}. Give one of each per point, or leave \`labels\` out.`)
+  if (Array.isArray(series)) {
+    series.forEach((s: unknown, i: number) => {
+      if (isRecord(s) && Array.isArray(s.data) && s.data.length !== times.length) violation(component, 'times-length', `series ${i + 1} has ${s.data.length} values and \`times\` has ${times.length}. Use NaN for a missing value.`)
+    })
+  }
+  let last = -Infinity
+  times.forEach((value: unknown, i: number) => {
+    const t = parse(value)
+    if (t === null) {
+      violation(component, 'times-parse', `time ${i + 1} cannot be read. Use a Date, epoch milliseconds or an ISO 8601 string such as \`2026-03-01\` or \`2026-03-01T10:00:00Z\`.`)
+      return
+    }
+    if (t < last) violation(component, 'times-order', `time ${i + 1} is earlier than the one before. Sort the points by time.`)
+    last = t
+  })
+}

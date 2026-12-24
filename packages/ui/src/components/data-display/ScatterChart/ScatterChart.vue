@@ -15,7 +15,9 @@ import ChartPlaceholder from '../_chart/ChartPlaceholder.vue'
 import { isolate } from '../_chart/chartText'
 import { sampleIndices } from '../_chart/downsample'
 import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
-import { axisTicks, linearRegression, normalizePoints, trendSegment, describeRegression, bubbleRadius, type ScatterPoint } from './scatterMath'
+import { useChartTime, type ChartTimeFormatter } from '../_chart/useChartTime'
+import { trendUnit, type ChartTime } from '../_chart/timeScale'
+import { axisTicks, linearRegression, normalizePoints, trendSegment, describeRegression, bubbleRadius, type Regression, type ScatterPoint } from './scatterMath'
 import {
   BUBBLE_RADIUS, SCATTER_GRIDS, SCATTER_HEIGHTS, SCATTER_RADIUS, SCATTER_SIZES, SCATTER_VARIANTS, scatterChartVariants,
   type ScatterChartSize, type ScatterChartVariant, type ScatterGrid,
@@ -23,9 +25,18 @@ import {
 
 export type { ScatterPoint } from './scatterMath'
 
+/** A point of `xType="time"`: x is a Date, epoch milliseconds or an ISO 8601 string. */
+export type TimeScatterPoint = Omit<ScatterPoint, 'x'> & { x: ChartTime }
+
 export interface ScatterChartProps extends BaseProps {
   /** Points `{ x, y, size?, label?, series? }`. Points with the same `series` name form one series. Non-finite coordinates are skipped. */
-  points: ScatterPoint[]
+  points: ScatterPoint[] | TimeScatterPoint[]
+  /** `time` reads x as an instant and draws a time axis. */
+  xType?: 'number' | 'time'
+  /** IANA zone of the time axis. Without it the `ConfigProvider` zone, else UTC. */
+  timeZone?: string
+  /** Replaces the date text of x ticks and tooltips on a time axis. Wins over `xFormatter`. */
+  timeFormatter?: ChartTimeFormatter
   /** `scatter` plots markers, `bubble` scales each marker's area with `size`, `connected` also joins the points of a series in the order given. */
   variant?: ScatterChartVariant
   /** Marker shape. `series` gives each series its own shape (circle, square, diamond, triangle), so series differ by more than colour. */
@@ -82,6 +93,7 @@ export interface ScatterChartProps extends BaseProps {
 
 const props = withDefaults(defineProps<ScatterChartProps>(), {
   variant: 'scatter',
+  xType: 'number',
   markerShape: 'series',
   size: 'md',
   grid: 'full',
@@ -95,6 +107,7 @@ const props = withDefaults(defineProps<ScatterChartProps>(), {
 
 defineOptions({ inheritAttrs: false })
 
+const timed = computed(() => props.xType === 'time')
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 function checkPoints() {
   if (!Array.isArray(props.points)) {
@@ -102,8 +115,11 @@ function checkPoints() {
     return
   }
   props.points.forEach((p: unknown, i: number) => {
-    if (!isRecord(p) || typeof p.x !== 'number' || typeof p.y !== 'number') {
+    const time = timed.value
+    if (!isRecord(p) || (!time && typeof p.x !== 'number') || typeof p.y !== 'number') {
       violation('ScatterChart', 'point-shape', `point ${i + 1} needs numeric \`x\` and \`y\`: \`{ x: 3, y: 12 }\`.`)
+    } else if (time && clock.parse(p.x) === null) {
+      violation('ScatterChart', 'point-time', `point ${i + 1} has a time that cannot be read. Use a Date, epoch milliseconds or an ISO 8601 string as \`x\`.`)
     }
   })
 }
@@ -121,15 +137,26 @@ const gridMode = computed(() => oneOf<ScatterGrid>(props.grid, SCATTER_GRIDS, 'f
 const perSeriesShape = computed(() => !(MARKER_SHAPES as readonly string[]).includes(props.markerShape))
 const shapeFor = (si: number): MarkerShape => (perSeriesShape.value ? seriesMarker(si) : (props.markerShape as MarkerShape))
 
-const { label, text, plural, number, axis } = useChartText(props, () => props.labels)
+const { locale, label, text, plural, number, axis } = useChartText(props, () => props.labels)
+const clock = useChartTime(props, () => locale.value)
 const emptyLabel = computed(() => props.emptyText ?? label('noData'))
 const loadingLabel = computed(() => props.loadingText ?? label('loading'))
-const norm = computed(() => normalizePoints(props.points, props.tones, label('defaultSeries')))
+/** Times become epoch ms; unreadable ones become NaN and are counted as skipped. */
+const source = computed(() => {
+  const points: unknown = props.points
+  if (!timed.value || !Array.isArray(points)) return points
+  return points.map((p: unknown) => (isRecord(p) ? { ...p, x: clock.parse(p.x) ?? Number.NaN } : p))
+})
+const norm = computed(() => normalizePoints(source.value, props.tones, label('defaultSeries')))
 const empty = computed(() => norm.value.count === 0)
 const fmtY = (n: number) => (props.valueFormatter ?? number)(n)
-const fmtX = (n: number) => (props.xFormatter ?? props.valueFormatter ?? number)(n)
+const fmtX = (n: number) => {
+  if (!timed.value) return (props.xFormatter ?? props.valueFormatter ?? number)(n)
+  return !props.timeFormatter && props.xFormatter ? props.xFormatter(n) : clock.format(n, precision.value)
+}
 
 const allPoints = computed(() => norm.value.series.flatMap((s) => s.points))
+const precision = computed(() => (timed.value ? clock.precision(allPoints.value.map((p) => p.x)) : 'day'))
 const maxSize = computed(() => allPoints.value.reduce((m, p) => Math.max(m, p.size ?? 0), 0))
 
 /** The series as drawn: thinned to `maxPoints`, in the order given. */
@@ -142,7 +169,8 @@ const drawnSeries = computed(() => {
     const order = s.points.map((_, i) => i)
     if (byX) order.sort((a, b) => s.points[a]!.x - s.points[b]!.x)
     const budget = Math.max(2, Math.floor((max * s.points.length) / count))
-    const keep = new Set(sampleIndices(order.map((i) => s.points[i]!.y), budget).map((k) => order[k]!))
+    const at = byX && timed.value ? order.map((i) => s.points[i]!.x) : undefined
+    const keep = new Set(sampleIndices(order.map((i) => s.points[i]!.y), budget, at).map((k) => order[k]!))
     return { ...s, points: s.points.filter((_, i) => keep.has(i)) }
   })
 })
@@ -169,15 +197,31 @@ function yTicksFor(h: number): number[] {
   return ext ? axisTicks(ext[0], ext[1], clamp(Math.floor((h - 50) / 40), 2, 7)) : [0, 1]
 }
 const yTicks = computed(() => yTicksFor(H.value))
-const xTicks = computed(() => {
-  const ext = extent(allPoints.value.map((p) => p.x))
+const xExtent = computed(() => extent(allPoints.value.map((p) => p.x)))
+/** Ends of the x scale: the data itself for time, round ticks for numbers. */
+const xDomain = computed<[number, number]>(() => {
+  const ext = xExtent.value
+  if (timed.value) return ext ?? [0, 0]
+  const ticks = numberTicks.value
+  return [ticks[0]!, ticks[ticks.length - 1]!]
+})
+const numberTicks = computed(() => {
+  const ext = xExtent.value
   const plotW = margins.value.x1 - margins.value.x0
   return ext ? axisTicks(ext[0], ext[1], clamp(Math.floor(plotW / 72), 2, 8)) : [0, 1]
 })
+const timeAxis = computed(() => {
+  const custom = !props.timeFormatter && props.xFormatter
+  return clock.ticks(
+    { min: xDomain.value[0], max: xDomain.value[1], position: sx.value, viewWidth: W.value, plotWidth: margins.value.x1 - margins.value.x0, fontPx: FONT },
+    custom || undefined,
+  ).ticks
+})
+const xTicks = computed(() => (timed.value ? timeAxis.value.map((t) => t.t) : numberTicks.value))
 
 /** Room kept between the plot edge and the outermost marker so markers are not cut off. */
 const inset = computed(() => Math.min(radius.value[1] + 2, (margins.value.x1 - margins.value.x0) / 6, (margins.value.y1 - margins.value.y0) / 6))
-const sx = computed(() => scaleSafe(xTicks.value[0]!, xTicks.value[xTicks.value.length - 1]!, margins.value.x0 + inset.value, margins.value.x1 - inset.value))
+const sx = computed(() => scaleSafe(xDomain.value[0], xDomain.value[1], margins.value.x0 + inset.value, margins.value.x1 - inset.value))
 const sy = computed(() => scaleSafe(yTicks.value[0]!, yTicks.value[yTicks.value.length - 1]!, margins.value.y1 - inset.value, margins.value.y0 + inset.value))
 
 interface Mark {
@@ -226,25 +270,38 @@ const lines = computed(() =>
         .filter((l) => l.d),
 )
 
+/** A time trend reads as change per unit of time; an intercept at 1970 says nothing. */
+function describeRate(reg: Regression): string {
+  const [first, last] = xExtent.value!
+  const { unit, ms } = trendUnit(last - first)
+  const name = new Intl.DisplayNames(clock.locale.value, { type: 'dateTimeField' }).of(unit) ?? unit
+  return text('timeTrend', { slope: number(reg.slope * ms), unit: name, fit: String(Math.round(reg.r2 * 100) / 100) })
+}
+
 const trends = computed(() => {
   if (!props.trend) return []
   const yt = yTicks.value
   const out: { si: number; name: string; x1: number; y1: number; x2: number; y2: number; stroke: string; text: string }[] = []
   norm.value.series.forEach((s, si) => {
-    const reg = linearRegression(s.points)
+    // Times are regressed from the first instant: epoch values would cost the intercept its precision.
+    const base = timed.value ? Math.min(...s.points.map((p) => p.x)) : 0
+    const points = base ? s.points.map((p) => ({ x: p.x - base, y: p.y })) : s.points
+    const reg = linearRegression(points)
     if (!reg) return
-    const xs = s.points.map((p) => p.x)
+    const xs = points.map((p) => p.x)
     const seg = trendSegment(reg, Math.min(...xs), Math.max(...xs), yt[0]!, yt[yt.length - 1]!)
     if (!seg) return
     out.push({
-      si, name: s.name, x1: r2(sx.value(seg[0])), y1: r2(sy.value(seg[1])), x2: r2(sx.value(seg[2])), y2: r2(sy.value(seg[3])),
-      stroke: toneClasses[s.tone].stroke, text: describeRegression(reg, number, label('trendEquation')),
+      si, name: s.name, x1: r2(sx.value(seg[0] + base)), y1: r2(sy.value(seg[1])), x2: r2(sx.value(seg[2] + base)), y2: r2(sy.value(seg[3])),
+      stroke: toneClasses[s.tone].stroke, text: timed.value ? describeRate(reg) : describeRegression(reg, number, label('trendEquation')),
     })
   })
   return out
 })
 
 const xLabels = computed(() => {
+  const { y1 } = margins.value
+  if (timed.value) return timeAxis.value.map((t) => ({ t: t.t, x: r2(t.x), y: r2(y1 + 14), text: t.text, anchor: t.anchor as string }))
   const ticks = xTicks.value
   const format = props.xFormatter ?? props.valueFormatter ?? axis(ticks)
   const labels = ticks.map((t) => format(t))
@@ -253,12 +310,11 @@ const xLabels = computed(() => {
   for (let i = 1; i < px.length; i++) minGap = Math.min(minGap, px[i]! - px[i - 1]!)
   const longest = Math.max(...labels.map((l) => estimateTextWidth(l, FONT))) + 8
   const step = labelStep(Number.isFinite(minGap) ? minGap : longest, longest)
-  const { y1 } = margins.value
-  const out: { t: number; x: number; y: number; text: string }[] = []
+  const out: { t: number; x: number; y: number; text: string; anchor: string }[] = []
   ticks.forEach((t, i) => {
     if (i % step !== 0) return
     const w = estimateTextWidth(labels[i]!, FONT)
-    out.push({ t, x: r2(clampCentre(px[i]!, w, W.value)), y: r2(y1 + 14), text: labels[i]! })
+    out.push({ t, x: r2(clampCentre(px[i]!, w, W.value)), y: r2(y1 + 14), text: labels[i]!, anchor: 'middle' })
   })
   return out
 })
@@ -271,7 +327,7 @@ const zeroLines = computed(() => {
   const xt = xTicks.value
   const yt = yTicks.value
   return {
-    x: xt[0]! < 0 && xt[xt.length - 1]! > 0 ? r2(sx.value(0)) : null,
+    x: !timed.value && xt[0]! < 0 && xt[xt.length - 1]! > 0 ? r2(sx.value(0)) : null,
     y: yt[0]! < 0 && yt[yt.length - 1]! > 0 ? r2(sy.value(0)) : null,
   }
 })
@@ -333,7 +389,7 @@ const tableSeries = computed(() => {
   const rows = norm.value.series.flatMap((s) => s.points.map((p) => ({ s, p })))
   const multi = norm.value.series.length > 1
   const cols = [
-    { name: label('xColumn'), data: rows.map((r) => r.p.x) as (number | null)[] },
+    { name: timed.value ? label('time') : label('xColumn'), data: rows.map((r) => r.p.x) as (number | null)[] },
     { name: label('yColumn'), data: rows.map((r) => r.p.y) as (number | null)[] },
   ]
   if (norm.value.hasSize) cols.push({ name: label('sizeColumn'), data: rows.map((r) => r.p.size) })
@@ -413,8 +469,8 @@ const rootClass = computed(() => cn(scatterChartVariants({ size: sizeKey.value }
           v-for="l in xLabels"
           :key="`x${l.t}`"
           data-slot="scatter-chart-tick-x"
-          :x="l.x" :y="l.y" text-anchor="middle" dominant-baseline="middle"
-        >{{ l.text }}</text>
+          :x="l.x" :y="l.y" :text-anchor="l.anchor" dominant-baseline="middle"
+        >{{ isolate(l.text) }}</text>
       </g>
       <g v-if="showAxis" data-slot="scatter-chart-axis-lines" class="stroke-muted-foreground" stroke-width="1" fill="none">
         <line :x1="margins.x0" :x2="margins.x1" :y1="margins.y1" :y2="margins.y1" />

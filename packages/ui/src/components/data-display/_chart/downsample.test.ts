@@ -58,3 +58,21 @@ describe('maxPoints', () => {
     expect(mount(ScatterChart, { props: { points: wave.map((y, x) => ({ x, y })), label: 'x' } }).findAll('[data-slot="scatter-chart-point"]')).toHaveLength(1000)
   })
 })
+
+describe('sampleIndices with positions', () => {
+  it('buckets by position, so a sparse stretch keeps its points', () => {
+    // 100 samples in the first second, then one every hour
+    const at = [...Array.from({ length: 100 }, (_, i) => i * 10), ...Array.from({ length: 10 }, (_, i) => (i + 1) * 3_600_000)]
+    const values = at.map((_, i) => i % 7)
+    const kept = sampleIndices(values, 12, at)
+    expect(kept.length).toBeLessThanOrEqual(12)
+    expect(kept[0]).toBe(0)
+    expect(kept.at(-1)).toBe(109)
+    expect(kept.filter((i) => i >= 100).length).toBeGreaterThan(kept.filter((i) => i < 100).length)
+    expect([...kept].sort((a, b) => a - b)).toEqual(kept)
+  })
+  it('falls back to index buckets on a zero span', () => {
+    const values = [1, 2, 3, 4, 5, 6, 7, 8]
+    expect(sampleIndices(values, 4, values.map(() => 5))).toEqual(sampleIndices(values, 4))
+  })
+})

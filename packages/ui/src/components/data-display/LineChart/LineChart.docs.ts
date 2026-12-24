@@ -32,10 +32,11 @@ const doc: ComponentDoc = {
   subgroup: 'Charts',
   summary: 'Dependency-free SVG line chart with multiple series, nice y ticks, linear, smooth or step curves, optional area fill and markers, grid styles, gaps for missing values and tooltips on dots.',
   description:
-    'Use `LineChart` for trends over an ordered axis (time, steps). Pass `labels` (x categories) and `series` (`{ name, data, tone? }`). The y domain is the nice-tick extent of the data. NaN / Infinity values break the line into separate segments; a point with no neighbours is drawn as a dot even when `showDots` is false. `curve` joins points with straight segments, a smooth curve that never overshoots the data, or steps that hold each value until the next point. Dots are on automatically up to 60 points (`showDots="auto"`); each dot has a native `<title>` tooltip. Crowded x labels are thinned. Renders 10,000 points quickly (dots stay off by default). Use `Sparkline` for tiny inline trends and `BarChart` for category comparison. Size with `class`; `width`/`height` set the viewBox proportions.',
+    'With `times` the x axis is a time axis: points sit at their true position and ticks fall on round seconds to years in `timeZone` (UTC unless set). Use `LineChart` for trends over an ordered axis (time, steps). Pass `labels` (x categories) and `series` (`{ name, data, tone? }`). The y domain is the nice-tick extent of the data. NaN / Infinity values break the line into separate segments; a point with no neighbours is drawn as a dot even when `showDots` is false. `curve` joins points with straight segments, a smooth curve that never overshoots the data, or steps that hold each value until the next point. Dots are on automatically up to 60 points (`showDots="auto"`); each dot has a native `<title>` tooltip. Crowded x labels are thinned. Renders 10,000 points quickly (dots stay off by default). Use `Sparkline` for tiny inline trends and `BarChart` for category comparison. Size with `class`; `width`/`height` set the viewBox proportions.',
   status: 'stable',
   props: [
-    { name: 'labels', type: 'string[]', required: true, description: 'X-axis labels, one per point.' },
+    { name: 'labels', type: 'string[]', description: 'X-axis category labels, one per point. Required without `times`. With `times` they name the points in tooltips and the data table, beside the time; the axis shows times.' },
+    { name: 'times', type: '(Date | number | string)[]', description: 'Time of each point, oldest first: Date, epoch milliseconds or ISO 8601. Turns the x axis into a time axis: points sit at their true position and ticks fall on round steps. A date without time is that calendar day in every zone; a time without offset is wall time in `timeZone`.' },
     { name: 'series', type: `{ name: string; data: number[]; tone?: ${TONE}; stack?: boolean }[]`, required: true, description: 'One line per entry. More than 5 series cycle through chart-1..5.' },
     { name: 'variant', type: "'line' | 'area'", default: "'line'", description: 'Lines only, or lines with a soft fill under each. When omitted, the `area` boolean decides.' },
     { name: 'area', type: 'boolean', default: 'false', description: 'Soft fill under each line. Same as `variant="area"`; `variant` wins when both are set.' },
@@ -59,12 +60,46 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'timeZone', type: 'string', default: "'UTC'", description: 'IANA zone of the time axis, for example `Europe/Warsaw`. Without it the `ConfigProvider` zone, else UTC, never the device zone, so server and client agree.' },
+    { name: 'timeFormatter', type: '(time: Date, context: { kind: "tick" | "tooltip"; unit; locale; timeZone }) => string', description: 'Replaces the date text of ticks and of tooltips, the summary and the data table on a time axis. Format in `context.timeZone`.' },
     { name: 'maxPoints', type: 'number', description: 'Draw at most this many points per series, keeping the ends, the extremes of each stretch and the gaps. The summary and the data table use all data.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
     { name: 'tableRows', type: '\'first\' | \'last\'', default: "'first'", description: 'Which rows the data table keeps when there are more than 200. Use `last` for time series.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
+    {
+      title: 'Time axis',
+      description: 'Uneven sample readings: the gap between points is the gap in time, and the date shows where the axis crosses midnight. A missing value stays a gap.',
+      code: `<LineChart
+  label="Sample data: queue length overnight"
+  time-zone="Europe/Warsaw"
+  :times="['2026-03-01T20:00', '2026-03-01T21:00', '2026-03-01T23:30', '2026-03-02T00:00', '2026-03-02T04:00']"
+  :series="[{ name: 'Sample queue', data: [4, 9, NaN, 6, 2] }]"
+/>`,
+    },
+    {
+      title: 'Time axis with calendar days and named points',
+      description: 'Date-only strings are calendar days and never shift with the zone. `labels` name points in tooltips and the data table. Sample data.',
+      code: `<LineChart
+  label="Sample data: stock level by day"
+  :times="['2026-01-05', '2026-02-02', '2026-02-09', '2026-04-06']"
+  :labels="['Opening count', '', 'Restock', '']"
+  :series="[{ name: 'Sample stock', data: [40, 22, 75, 31] }]"
+  show-table
+/>`,
+    },
+    {
+      title: 'Time formatter',
+      description: 'One function writes ticks and tooltips. Format in the zone it is given. Sample data.',
+      code: `<LineChart
+  label="Sample data: weekly totals"
+  time-zone="Asia/Tokyo"
+  :times="['2026-03-02', '2026-03-09', '2026-03-16']"
+  :series="[{ name: 'Sample total', data: [12, 18, 15] }]"
+  :time-formatter="(time, { timeZone }) => new Intl.DateTimeFormat('en', { timeZone, weekday: 'short', day: 'numeric' }).format(time)"
+/>`,
+    },
     {
       title: 'Minimal',
       description: 'Sample data.',
@@ -240,6 +275,7 @@ const doc: ComponentDoc = {
     },
   ],
   a11y: [
+    'On a time axis tooltips, the summary and the data table give the full date of each point, with the zone name where a clock time happens twice. Axis labels thin out to coarser round steps instead of overlapping.',
     'The chart is `<svg role="img">` with an automatic `aria-label` (points, series, value range); override with `label`.',
     'Dots carry native `<title>` tooltips: "Label, Series: value". Isolated points are always drawn so no data is invisible.',
     'A visually hidden data table (caption, one row per point, one column per series) follows the chart, so every value is readable as text. It is cut at 200 rows.',
@@ -250,11 +286,14 @@ const doc: ComponentDoc = {
   ],
   related: ['Sparkline', 'BarChart', 'DonutChart', 'Heatmap'],
   requires: [
+    'Throws a ContractError when `times` is not an array, its length differs from `labels` or from a series `data`, an entry cannot be read, or the entries are not sorted oldest first.',
     'Throws a ContractError when there is no `label` (or `aria-label` / `aria-labelledby`).',
-    'Throws a ContractError when `labels` is not an array, `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.',
+    'Throws a ContractError when `labels` is not an array (and there is no `times`), `series` is not an array, or a series has no `data` array. Empty arrays are valid and show `emptyText`.',
   ],
   llmNotes: [
     'Use `labels` for the x axis and `series[].data` for y values (same index).',
+    'When the x values are moments, pass `times` instead of preformatted `labels`: gaps and uneven sampling are then drawn to scale. Do not format dates yourself.',
+    'Set `timeZone` (or a `ConfigProvider` `timeZone`) to the zone readers think in; without it the axis is UTC.',
     'Use NaN (or a non-finite number) for missing points: the line breaks instead of interpolating.',
     'Provide `valueFormatter` for units and a `label` that states the takeaway.',
     'Large series: leave `showDots` on `auto` (off above 60 points).',
