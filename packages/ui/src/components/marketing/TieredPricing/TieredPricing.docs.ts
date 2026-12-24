@@ -29,6 +29,8 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'table' | 'steps'", default: "'table'", description: '`table` is a semantic table; `steps` is a ladder that stacks below `sm`. Unknown values fall back to `table`. Exposed as `data-variant`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size and spacing. Unknown values fall back to `md`. Exposed as `data-size`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'minimumFractionDigits', type: 'number', description: 'Fewest fraction digits of a unit rate (0 to 12). Automatic by default.' },
+    { name: 'maximumFractionDigits', type: 'number', description: 'Most fraction digits of a unit rate (0 to 12). Wins over a larger minimum. Automatic by default.' },
   ],
   examples: [
     {
@@ -87,6 +89,11 @@ const doc: ComponentDoc = {
       description: 'Rates keep up to 12 fraction digits; a tier without `upTo` is open-ended.',
       code: `<TieredPricing caption="Sample token rates" unit="tokens" :usage="1000" :tiers="[{ upTo: 100000, rate: 0.0000025 }, { rate: 0.00000015 }]" />`,
     },
+    {
+      title: 'Same precision for every rate',
+      description: 'Sample rates. All rates show four fraction digits.',
+      code: `<TieredPricing caption="Sample request pricing" unit="requests" :minimum-fraction-digits="4" :maximum-fraction-digits="4" :tiers="[{ upTo: 1000, rate: 0.01 }, { upTo: null, rate: 0.0004 }]" />`,
+    },
   ],
   a11y: [
     'The table variant is a real `<table>` with a `<caption>`, column headers and row headers, inside a `role="region"` scroll area that is focusable (`tabindex="0"`) and named, so it scrolls with the keyboard and never overflows the page at 375px.',
@@ -104,6 +111,7 @@ const doc: ComponentDoc = {
     'Use `tierTotal(tiers, usage, mode)` when you need the number outside the component.',
     'Pass `usage` to get the marker and total; do not render your own total next to the component.',
     'Only invented, labelled sample rates in examples; never real prices.',
+    'Set `minimum-fraction-digits` and `maximum-fraction-digits` when every rate must show the same precision.',
   ],
   related: ['RateCard', 'Price', 'PricingCard', 'PricingTable', 'UsageEstimator'],
   replaces: ['hand-rolled usage tier tables', 'hand-rolled Intl.NumberFormat price markup'],

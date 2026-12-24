@@ -26,6 +26,8 @@ const doc: ComponentDoc = {
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size and row padding. Unknown values fall back to `md`. Exposed as `data-size`.' },
     { name: 'groups', type: '{ group: string; description?: string }[]', description: 'Heading rows and their order. Items join a group through `item.group`; other group names follow in order of first appearance.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'minimumFractionDigits', type: 'number', description: 'Fewest fraction digits of a unit rate (0 to 12). Automatic by default.' },
+    { name: 'maximumFractionDigits', type: 'number', description: 'Most fraction digits of a unit rate (0 to 12). Wins over a larger minimum. Automatic by default.' },
   ],
   examples: [
     {
@@ -64,6 +66,11 @@ const doc: ComponentDoc = {
       description: 'Sample rates formatted for a German locale.',
       code: `<RateCard currency="EUR" locale="de-DE" caption="Sample rates in euro" :items="[{ name: 'Sample requests', unit: 'per 1.000 Anfragen', rate: 0.4 }, { name: 'Sample storage', unit: 'pro GB-Monat', rate: 0.02 }]" />`,
     },
+    {
+      title: 'Same precision for every rate',
+      description: 'Sample rates. All rates show four fraction digits.',
+      code: `<RateCard caption="Sample rates" :minimum-fraction-digits="4" :maximum-fraction-digits="4" :items="[{ name: 'Sample request', unit: 'request', rate: 0.0004 }, { name: 'Sample seat', unit: 'seat', rate: 5 }]" />`,
+    },
   ],
   a11y: [
     'The table variant is a real `<table>` with a `<caption>`, column headers (`scope="col"`), row headers (`scope="row"`) and group headers (`scope="rowgroup"`), wrapped in a `role="region"` scroll area that is focusable (`tabindex="0"`) and named, so keyboard users can scroll it with the arrow keys.',
@@ -80,6 +87,7 @@ const doc: ComponentDoc = {
     'Use `variant="list"` where a wide table would scroll in a narrow column.',
     'Use `group` on items for heading rows; do not render several RateCards to fake groups.',
     'Only invented, labelled sample rates in examples ("Sample requests"); never real prices or real company names.',
+    'Set `minimum-fraction-digits` and `maximum-fraction-digits` when every rate must show the same precision.',
   ],
   related: ['Price', 'TieredPricing', 'PricingCard', 'PricingTable', 'ComparisonTable'],
   replaces: ['hand-rolled usage price tables', 'hand-rolled Intl.NumberFormat price markup'],

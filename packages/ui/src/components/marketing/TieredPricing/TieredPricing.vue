@@ -7,7 +7,8 @@ import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatNumber } from '../../typography/FormattedNumber/format'
 import { resolvePriceLocale, DEFAULT_PRICE_LOCALE } from '../../typography/Price/format'
 import Price from '../../typography/Price/Price.vue'
-import { formatTotal, rateDigits } from '../shared/fractionDigits'
+import { formatTotal, rateDigitRange } from '../shared/fractionDigits'
+import { preferOwn } from '../shared/labelAlias'
 import TieredPricingMarker from './TieredPricingMarker.vue'
 import { activeTierIndexes, normalizeTiers, resolvePricingMode, skippedTiers, tierTotal, tierUnits, type PricingMode, type PricingTier } from './tiers'
 import {
@@ -38,6 +39,10 @@ export interface TieredPricingProps extends BaseProps {
   /** `table` is a semantic table in a scroll region; `steps` is a ladder that stacks below `sm`. Unknown values mean `table`. */
   variant?: TieredPricingVariant
   size?: TieredPricingSize
+  /** Fewest fraction digits of a unit rate (0-12). Automatic by default. */
+  minimumFractionDigits?: number
+  /** Most fraction digits of a unit rate (0-12); wins over a larger minimum. Automatic by default. */
+  maximumFractionDigits?: number
 }
 
 defineOptions({ inheritAttrs: false })
@@ -45,7 +50,7 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<TieredPricingProps>(), { mode: 'graduated', variant: 'table', size: 'md' })
 const attrs = useAttrs()
 const config = useConfig()
-const labels = useConfigLabels('TieredPricing', {
+const DEFAULT_LABELS = {
   usage: 'Usage',
   rate: 'Rate per unit',
   flat: 'Flat fee',
@@ -59,7 +64,10 @@ const labels = useConfigLabels('TieredPricing', {
   volumeNote: 'Every unit is priced at the rate of the tier your total reaches.',
   empty: 'No tiers defined.',
   fallbackName: 'Tiered pricing',
-})
+}
+const legacyLabels = useConfigLabels('TieredPricing', DEFAULT_LABELS)
+const ownLabels = useConfigLabels('tieredPricing', { usage: '', rate: '', flat: '', yourUsage: '', total: '', upTo: '', between: '', over: '', allUsage: '', graduatedNote: '', volumeNote: '', empty: '', fallbackName: '' })
+const labels = computed(() => preferOwn(legacyLabels.value, ownLabels.value))
 
 onMounted(async () => {
   await nextTick()
@@ -138,7 +146,7 @@ const priceSize = computed(() => (variant.value === 'steps' ? (size.value === 'l
               <span v-if="active.has(i)" class="ms-2"><TieredPricingMarker :label="labels.yourUsage" :detail="markerDetail(i)" /></span>
             </th>
             <td data-slot="tiered-pricing-rate" :class="cn(cell, 'text-end')">
-              <Price :amount="t.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(t.rate, currency)" :maximum-fraction-digits="rateDigits(t.rate, currency)" :size="priceSize" />
+              <Price :amount="t.rate" :currency="currency" :locale="locale" v-bind="rateDigitRange(t.rate, currency, minimumFractionDigits, maximumFractionDigits)" :size="priceSize" />
             </td>
             <td v-if="hasFlat" data-slot="tiered-pricing-flat" :class="cn(cell, 'text-end')">
               <Price v-if="t.flat !== undefined" :amount="t.flat" :currency="currency" :locale="locale" :size="priceSize" />
@@ -158,7 +166,7 @@ const priceSize = computed(() => (variant.value === 'steps' ? (size.value === 'l
       >
         <span data-slot="tiered-pricing-range" class="font-medium"><bdi>{{ rangeLabel(i) }}</bdi></span>
         <span data-slot="tiered-pricing-rate">
-          <Price :amount="t.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(t.rate, currency)" :maximum-fraction-digits="rateDigits(t.rate, currency)" :size="priceSize" />
+          <Price :amount="t.rate" :currency="currency" :locale="locale" v-bind="rateDigitRange(t.rate, currency, minimumFractionDigits, maximumFractionDigits)" :size="priceSize" />
         </span>
         <span v-if="t.flat !== undefined" data-slot="tiered-pricing-flat" class="text-muted-foreground">
           {{ labels.flat }} <Price :amount="t.flat" :currency="currency" :locale="locale" size="sm" tone="muted" />

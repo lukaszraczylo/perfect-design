@@ -7,7 +7,8 @@ import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Badge from '../../primitives/Badge/Badge.vue'
 import { DEFAULT_PRICE_LOCALE, resolvePriceLocale } from '../../typography/Price/format'
 import Price from '../../typography/Price/Price.vue'
-import { rateDigits } from '../shared/fractionDigits'
+import { rateDigitRange } from '../shared/fractionDigits'
+import { preferOwn } from '../shared/labelAlias'
 import { buildSections, type RateCardGroup, type RateCardItem } from './sections'
 import {
   rateCardCellVariants,
@@ -33,6 +34,10 @@ export interface RateCardProps extends BaseProps {
   /** `table` is a semantic table in a scroll region; `list` stacks each rate and reflows on narrow screens. Unknown values mean `table`. */
   variant?: RateCardVariant
   size?: RateCardSize
+  /** Fewest fraction digits of a unit rate (0-12). Automatic by default. */
+  minimumFractionDigits?: number
+  /** Most fraction digits of a unit rate (0-12); wins over a larger minimum. Automatic by default. */
+  maximumFractionDigits?: number
   /** Heading rows. Items join a group through `item.group`; groups appear in this order. */
   groups?: RateCardGroup[]
 }
@@ -43,7 +48,7 @@ const props = withDefaults(defineProps<RateCardProps>(), { variant: 'table', siz
 const attrs = useAttrs()
 const config = useConfig()
 const uid = useId()
-const labels = useConfigLabels('RateCard', {
+const DEFAULT_LABELS = {
   item: 'Item',
   unit: 'Unit',
   rate: 'Rate',
@@ -51,7 +56,10 @@ const labels = useConfigLabels('RateCard', {
   overage: 'Beyond included',
   empty: 'No rates listed.',
   fallbackName: 'Rates',
-})
+}
+const legacyLabels = useConfigLabels('RateCard', DEFAULT_LABELS)
+const ownLabels = useConfigLabels('rateCard', { item: '', unit: '', rate: '', included: '', overage: '', empty: '', fallbackName: '' })
+const labels = computed(() => preferOwn(legacyLabels.value, ownLabels.value))
 
 onMounted(async () => {
   await nextTick()
@@ -122,7 +130,7 @@ const groupId = (i: number) => `${uid}-group-${i}`
             </th>
             <td data-slot="rate-card-unit" :class="cn(cell, 'text-muted-foreground')">{{ item.unit }}</td>
             <td data-slot="rate-card-rate" :class="cn(cell, 'text-end')">
-              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(item.rate, currency)" :maximum-fraction-digits="rateDigits(item.rate, currency)" :size="priceSize" />
+              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" v-bind="rateDigitRange(item.rate, currency, minimumFractionDigits, maximumFractionDigits)" :size="priceSize" />
               <span v-else class="font-medium">{{ item.rate }}</span>
             </td>
             <td v-if="hasIncluded" data-slot="rate-card-included" :class="cell">{{ item.included }}</td>
@@ -145,7 +153,7 @@ const groupId = (i: number) => `${uid}-group-${i}`
             </dt>
             <dd v-if="item.description" data-slot="rate-card-description" class="m-0 text-muted-foreground">{{ item.description }}</dd>
             <dd data-slot="rate-card-rate" class="m-0 flex flex-wrap items-baseline gap-x-1.5">
-              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" :minimum-fraction-digits="rateDigits(item.rate, currency)" :maximum-fraction-digits="rateDigits(item.rate, currency)" :size="priceSize" />
+              <Price v-if="typeof item.rate === 'number'" :amount="item.rate" :currency="currency" :locale="locale" v-bind="rateDigitRange(item.rate, currency, minimumFractionDigits, maximumFractionDigits)" :size="priceSize" />
               <span v-else class="font-medium">{{ item.rate }}</span>
               <span data-slot="rate-card-unit" class="text-muted-foreground">{{ item.unit }}</span>
             </dd>
