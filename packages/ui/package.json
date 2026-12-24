@@ -39,18 +39,21 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./global": {
       "types": "./dist/global.d.ts"
     },
     "./lib/*": {
       "types": "./dist/lib/*.d.ts",
-      "import": "./dist/lib/*.js"
+      "import": "./dist/lib/*.js",
+      "default": "./dist/lib/*.js"
     },
     "./stores/*": {
       "types": "./dist/stores/*.d.ts",
-      "import": "./dist/stores/*.js"
+      "import": "./dist/stores/*.js",
+      "default": "./dist/stores/*.js"
     },
     "./theme.css": "./src/styles/theme.css",
     "./themes/*.css": "./src/styles/themes/*.css",

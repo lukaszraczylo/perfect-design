@@ -34,6 +34,8 @@ pnpm add https://github.com/lukaszraczylo/perfect-design/releases/download/v<ver
 @source "../node_modules/@perfect-design/ui/dist";  /* Tailwind must scan the component classes */
 ```
 
+The `@source` line makes Tailwind generate the classes of every component, including the ones the app does not import.
+
 ```ts
 // main.ts
 import { createApp } from 'vue'
