@@ -3,7 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'v
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
 import { faAngleLeft, faAngleRight } from '../../../lib/icons'
+import { mergeLabels } from '../../../lib/plural'
 import { focusRing } from '../../../lib/styles'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { buttonVariants } from '../../primitives/Button/variants'
@@ -14,6 +16,15 @@ import { testimonialProblem } from '../Testimonial/contract'
 import { resolveTestimonialShape, resolveTestimonialSize, resolveTestimonialTone, resolveTestimonialVariant, type TestimonialShape, type TestimonialSize, type TestimonialTone, type TestimonialVariant } from '../Testimonial/variants'
 import type { TestimonialItem } from '../TestimonialGrid/TestimonialGrid.vue'
 import { resolveTestimonialSliderAlign, testimonialSlideVariants, testimonialSliderControlsVariants, testimonialSliderTrackVariants, type TestimonialSliderAlign, type TestimonialSliderPerView } from './variants'
+
+export interface TestimonialSliderLabels {
+  /** How screen readers name the region's role. */
+  roleDescription: string
+  /** How screen readers name each slide's role. */
+  slideRoleDescription: string
+  /** Accessible name of the scrollable track; the `slidesLabel` prop wins. */
+  slides: string
+}
 
 export interface TestimonialSliderProps extends BaseProps {
   /** Convenience data source; for custom slides use the default slot (give each slide `snap-start shrink-0 basis-full`). */
@@ -28,8 +39,8 @@ export interface TestimonialSliderProps extends BaseProps {
   tone?: TestimonialTone
   /** Corners of every generated Testimonial: `rounded` (default) or `square`. */
   shape?: TestimonialShape
-  /** Built-in strings of every generated Testimonial. */
-  labels?: Partial<TestimonialLabels>
+  /** Built-in strings of the slider and of every generated Testimonial. */
+  labels?: Partial<TestimonialLabels & TestimonialSliderLabels>
   /** Where the previous/next buttons sit: `start`, `center` or `end` (default). Unknown values fall back to `end`. */
   align?: TestimonialSliderAlign
   /** Show previous/next buttons. */
@@ -40,7 +51,7 @@ export interface TestimonialSliderProps extends BaseProps {
   prevLabel?: string
   /** Label of the next button. */
   nextLabel?: string
-  /** Accessible name of the scrollable track (the group of slides). */
+  /** Accessible name of the scrollable track (the group of slides). Default `Slides`. */
   slidesLabel?: string
   /** Name of each generated slide; `{n}` and `{total}` are replaced. */
   slideLabel?: string
@@ -60,12 +71,13 @@ const props = withDefaults(defineProps<TestimonialSliderProps>(), {
   label: 'Testimonials',
   prevLabel: 'Previous testimonial',
   nextLabel: 'Next testimonial',
-  slidesLabel: 'Slides',
   slideLabel: '{n} of {total}',
   statusLabel: 'Slide {n} of {total}',
 })
 
 const slots = useSlots()
+const provided = useConfigLabels('testimonialSlider', { roleDescription: 'carousel', slideRoleDescription: 'slide', slides: 'Slides' })
+const text = computed(() => mergeLabels(provided.value, props.labels))
 onMounted(async () => {
   await nextTick()
   requireText('TestimonialSlider', 'label', props.label, 'It names the carousel region; the default is "Testimonials".')
@@ -181,12 +193,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section data-slot="testimonial-slider" role="region" aria-roledescription="carousel" :aria-label="label" :data-per-view="view" :data-variant="variant" :data-size="size" :data-tone="tone" :data-shape="shape" :data-align="align" :class="classes">
+  <section data-slot="testimonial-slider" role="region" :aria-roledescription="text.roleDescription" :aria-label="label" :data-per-view="view" :data-variant="variant" :data-size="size" :data-tone="tone" :data-shape="shape" :data-align="align" :class="classes">
     <div
       ref="track"
       data-slot="testimonial-slider-track"
       role="group"
-      :aria-label="slidesLabel"
+      :aria-label="slidesLabel ?? text.slides"
       tabindex="0"
       aria-live="off"
       :class="trackClass"
@@ -200,7 +212,7 @@ onBeforeUnmount(() => {
           :key="`${i}-${item.author ?? ''}`"
           data-slot="testimonial-slider-slide"
           role="group"
-          aria-roledescription="slide"
+          :aria-roledescription="text.slideRoleDescription"
           :aria-label="fill(slideLabel, i + 1, total)"
           :class="slideClass"
         >

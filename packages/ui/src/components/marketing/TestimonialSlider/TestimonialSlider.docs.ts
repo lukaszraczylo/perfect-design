@@ -25,13 +25,13 @@ const doc: ComponentDoc = {
     { name: 'perView', type: '1 | 2 | 3', default: '1', description: 'Slides visible at once on large screens (always 1 on mobile, 2 from `md` for 3). Invalid values fall back to 1.' },
     { name: 'controls', type: 'boolean', default: 'true', description: 'Show previous/next buttons. At the ends (or when everything fits) they are aria-disabled, not disabled, so a focused button keeps focus.' },
     { name: 'label', type: 'string', default: "'Testimonials'", description: 'Accessible name of the carousel region. Make it unique when a page has several carousels (identical region names fail the landmark-unique rule).' },
-    { name: 'slidesLabel', type: 'string', default: "'Slides'", description: 'Accessible name of the focusable, scrollable track (a group inside the region).' },
+    { name: 'slidesLabel', type: 'string', description: 'Accessible name of the focusable, scrollable track (a group inside the region). Defaults to `labels.slides` (`Slides`).' },
     { name: 'slideLabel', type: 'string', default: "'{n} of {total}'", description: 'Name of each generated slide; `{n}` and `{total}` are replaced (position in the original sequence).' },
     { name: 'statusLabel', type: 'string', default: "'Slide {n} of {total}'", description: 'Text announced in the polite live region once scrolling settles on a different slide. Silent on load.' },
     { name: 'prevLabel', type: 'string', default: "'Previous testimonial'", description: 'aria-label of the previous button.' },
     { name: 'nextLabel', type: 'string', default: "'Next testimonial'", description: 'aria-label of the next button.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
-    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`), passed to every Testimonial. Also read from a ConfigProvider as `testimonial.*`.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `rating` (`{rating} out of 5`), passed to every Testimonial; `roleDescription` (`carousel`), `slideRoleDescription` (`slide`) and `slides` (`Slides`) for the slider itself (`testimonialSlider.*`). Also read from a ConfigProvider as `testimonial.*`.' },
   ],
   slots: [{ name: 'default', description: 'Replaces `items`. Each child should be a slide, e.g. `<div class="snap-start shrink-0 basis-full">`.' }],
   examples: [
@@ -55,6 +55,11 @@ const doc: ComponentDoc = {
       title: 'Translated rating name',
       code: `<TestimonialSlider :labels="{ rating: '{rating} von 5' }" :items="[{ quote: 'Sample quote', author: 'Sample name', rating: 4 }]" />`,
     },
+    {
+      title: 'Role names in another language',
+      description: '`labels` replaces the words screen readers use for the slider, each slide and the track.',
+      code: `<TestimonialSlider label="Beispielstimmen" :labels="{ roleDescription: 'Karussell', slideRoleDescription: 'Folie', slides: 'Folien' }" :items="[{ quote: 'Sample quote', author: 'Sample name' }]" />`,
+    },
   ],
   a11y: [
     'The wrapper is role="region" with aria-roledescription="carousel" and an accessible name from `label` (give each carousel on a page a different `label`). The track is a focusable `role="group"` named by `slidesLabel`; generated slides are role="group" aria-roledescription="slide" labelled "n of N".',
@@ -72,6 +77,7 @@ const doc: ComponentDoc = {
     'Prefer TestimonialGrid when all quotes can be shown at once; use the slider when vertical space is tight.',
     'Always set a meaningful `label` when the page has more than one carousel.',
     'In custom slot content every slide needs `snap-start shrink-0` plus a basis class.',
+    'Translate `labels.roleDescription`, `slideRoleDescription` and `slides`.',
   ],
 }
 export default doc
