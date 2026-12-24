@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
+import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import type { FileRejection } from '../FileDropzone/FileDropzone.vue'
 import { stopIcon } from './icons'
@@ -108,6 +109,8 @@ watch(
   },
 )
 
+const settle = useRejectableModel(() => props.modelValue, model, '')
+
 const el = ref<HTMLTextAreaElement | null>(null)
 useRequireAccessibleName('PromptInput', () => el.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. A placeholder is not a name.')
 
@@ -167,6 +170,7 @@ function submit() {
   if (props.clearOnSubmit) {
     model.value = ''
     emit('update:modelValue', '')
+    settle()
   }
 }
 
@@ -174,6 +178,7 @@ function onInput(e: Event) {
   const v = (e.target as HTMLTextAreaElement).value
   model.value = v
   emit('update:modelValue', v)
+  settle()
 }
 
 function onKeydown(e: KeyboardEvent) {

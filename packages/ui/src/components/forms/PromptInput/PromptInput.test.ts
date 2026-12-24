@@ -89,7 +89,7 @@ describe('PromptInput good path', () => {
 
 describe('PromptInput submit', () => {
   it('Enter submits the trimmed text and clears the field', async () => {
-    make({ modelValue: '' })
+    make({ modelValue: '', 'onUpdate:modelValue': (v: string) => wrapper!.setProps({ modelValue: v }) })
     await type('  hello world \n ')
     const e = await key({ key: 'Enter' })
     expect(e.defaultPrevented).toBe(true)
@@ -181,7 +181,7 @@ describe('PromptInput submit', () => {
 
 describe('PromptInput loading, disabled and readonly', () => {
   it('loading swaps Send for a named Stop button, sets aria-busy and blocks submit but not typing', async () => {
-    make({ loading: true, modelValue: 'next one' })
+    make({ loading: true, modelValue: 'next one', 'onUpdate:modelValue': (v: string) => wrapper!.setProps({ modelValue: v }) })
     expect(send().exists()).toBe(false)
     expect(stop().attributes('aria-label')).toBe('Stop')
     expect(wrapper!.attributes('aria-busy')).toBe('true')
