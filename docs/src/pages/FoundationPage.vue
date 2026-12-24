@@ -7,6 +7,7 @@ import type { ThemeMode, ThemeStyle } from '@ui/index'
 import DocSection from '@/components/DocSection.vue'
 import PageShell from '@/components/PageShell.vue'
 import CodeSnippet from '@/components/CodeSnippet.vue'
+import { SNIPPETS } from '@/lib/snippets'
 import { ANIMATIONS, COLOR_GROUPS, RADII, SHADOWS, SPACING, TYPE_SCALE } from '@/lib/tokens'
 import { FOUNDATION_TOPICS } from '@/router'
 
@@ -77,6 +78,10 @@ const SURFACE_REGIONS = [
   { id: 'solid', title: 'Solid' },
   { id: 'glass', title: 'Glass' },
 ] as const
+const THEME_REGIONS = [
+  { title: 'Emerald region', accent: 'emerald', dark: false },
+  { title: 'Dark amber region', accent: 'amber', dark: true },
+]
 const SPECIMEN_TOKENS = ['primary', 'success', 'warning', 'info', 'destructive', 'foreground'] as const
 const modes: ThemeMode[] = ['light', 'dark', 'system']
 const replay = ref(0)
@@ -228,6 +233,16 @@ useThemeStore().setFont('serif')
         <div class="flex flex-wrap gap-2"><Button v-for="a in THEME_ACCENTS" :key="a" size="sm" :variant="shownAccent === a ? 'default' : 'outline'" class="capitalize" @click="theme.setAccent(a)">{{ a }}</Button></div>
         <CodeSnippet :code="ACCENT_SNIPPET" />
       </DocSection>
+      <DocSection title="Theme a region" description="data-theme works on any element. Add class=&quot;dark&quot; there for a dark region. Overlays portal to body, so they take the theme of the document element.">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <section v-for="r in THEME_REGIONS" :key="r.title" :data-theme="r.accent" :class="['space-y-3 rounded-lg border bg-background p-4 text-foreground', r.dark && 'dark']">
+            <h3 class="text-md font-semibold">{{ r.title }}</h3>
+            <div class="flex flex-wrap gap-2"><Button size="sm">Approve</Button><Button size="sm" variant="outline">Review</Button></div>
+          </section>
+        </div>
+        <CodeSnippet :code="SNIPPETS.themeRegion" />
+      </DocSection>
+      <DocSection title="Defaults and storage key" description="init() and createThemeBootScript() take the same options. A saved choice still wins over a default."><CodeSnippet :code="SNIPPETS.themeDefaults" label="theme.ts" /></DocSection>
       <DocSection title="Palettes" description="Whole-interface colour sets. Applies to this whole site and follows the light and dark toggle.">
         <PalettePicker class="mb-4" />
         <p class="max-w-prose text-sm text-muted-foreground">Palette: {{ shownPalette }}. Palettes adapt the GitHub, Ayu, Winter is Coming, Night Owl and Tokyo Night VS Code themes (all MIT-licensed). They follow the light and dark toggle, and choosing one replaces the accent preset because both set the primary colour.</p>

@@ -27,3 +27,19 @@ describe('server rendering snippets', () => {
     expect(SNIPPETS.ssrTheme).toContain('init(themeOptions)')
   })
 })
+
+describe('theme and toast snippets', () => {
+  it('passes the same options to the store and the boot script', () => {
+    expect(SNIPPETS.themeDefaults).toContain('init(themeOptions)')
+    expect(SNIPPETS.themeDefaults).toContain('createThemeBootScript(themeOptions)')
+  })
+
+  it('themes a region with data-theme', () => {
+    expect(SNIPPETS.themeRegion).toContain('<section data-theme="emerald"')
+  })
+
+  it('shows both toast update and promise', () => {
+    expect(SNIPPETS.toasts).toContain('toasts.promise(')
+    expect(SNIPPETS.toasts).toContain('toasts.update(')
+  })
+})

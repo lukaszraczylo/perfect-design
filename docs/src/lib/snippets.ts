@@ -132,6 +132,33 @@ it('blocks clicks while loading', async () => {
 Read /llms.txt first. Rules: import from '@perfect-design/ui'; use semantic tokens (bg-background, text-foreground,
 bg-primary, border-border …) and never raw colours; one variant="default" Button per view; wrap form controls in <Field>;
 override styling only with the class prop; icons are FontAwesome IconDefinitions passed to <Icon :icon="faX" />.`,
+  themeDefaults: `// Product defaults apply where nothing is saved. An own storage key keeps apps on one origin apart.
+import { createThemeBootScript, useThemeStore, type ThemeInitOptions } from '@perfect-design/ui'
+
+export const themeOptions: ThemeInitOptions = { defaults: { mode: 'dark', accent: 'emerald' }, storageKey: 'sample-theme' }
+
+useThemeStore().init(themeOptions) // main.ts; with server rendering, call it after app.mount()
+
+// The first paint needs the same options, inlined in <head> instead of themeBootScript.
+export const bootScript = createThemeBootScript(themeOptions)`,
+  themeRegion: `@import "@perfect-design/ui/themes/emerald.css";
+
+${OPEN}section data-theme="emerald">...${OPEN}/section>
+${OPEN}section data-theme="emerald" class="dark bg-background text-foreground">...${OPEN}/section>`,
+  toasts: `import { useToastStore } from '@perfect-design/ui' // render ${OPEN}Toaster /> once
+
+const toasts = useToastStore()
+
+// One toast from loading to outcome. promise() returns the promise of the work.
+toasts.promise(saveFile(), {
+  loading: 'Saving the sample file',
+  success: 'Sample file saved',
+  error: (reason) => ({ title: 'Could not save the sample file', description: String(reason) }),
+})
+
+// The same by hand: change a toast in place. update() returns false when the toast is gone.
+const id = toasts.push({ title: 'Uploading the sample file', duration: 0 })
+toasts.update(id, { title: 'Sample file uploaded', variant: 'success', duration: 5000 })`,
 }
 
 export const CONTRACT_SNIPPETS = {
