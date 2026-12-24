@@ -56,6 +56,8 @@ export interface PinInputProps {
   shape?: FieldShape
   /** Validation status of the whole code, shown with one icon after the last cell as well as colour. `error` also sets `aria-invalid` on every cell. */
   status?: FieldStatus
+  /** Cells per group, with a separator between groups (`3` draws `123-456`). Unset draws none. */
+  groupSize?: number
   /** Reading direction of the cells. Unset follows the ConfigProvider, then the page; `number` codes stay left to right. */
   dir?: 'ltr' | 'rtl'
   /** Extra classes for every cell (the `class` prop styles the root). */
@@ -64,7 +66,11 @@ export interface PinInputProps {
 }
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<PinInputProps>(), { length: 6, type: 'text', size: 'md', variant: 'outline', shape: 'rounded', status: 'default', dir: undefined })
+const props = withDefaults(defineProps<PinInputProps>(), { length: 6, type: 'text', size: 'md', variant: 'outline', shape: 'rounded', status: 'default', dir: undefined, groupSize: undefined })
+defineSlots<{
+  /** Content between two groups; `-` by default. Decorative. */
+  separator?: () => unknown
+}>()
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   /** Fires with the full joined code once every cell is filled. */
@@ -108,6 +114,8 @@ function toCells(value: string | null | undefined): Cell[] {
   if (props.type === 'number') return chars.filter((c) => /^\d$/.test(c)).slice(0, count.value).map(Number)
   return chars.slice(0, count.value)
 }
+
+const groups = computed(() => (Number.isInteger(props.groupSize) && props.groupSize! > 0 && props.groupSize! < count.value ? props.groupSize! : 0))
 
 const join = (cells: Cell[]) => cells.map((c) => c ?? '').join('')
 
@@ -228,16 +236,19 @@ const describedBy = computed(
     :aria-describedby="describedBy"
     @update:model-value="onUpdate"
   >
-    <PinInputInput
-      v-for="(_, i) in count"
-      :key="i"
-      :index="i"
-      data-slot="pin-input-cell"
-      :aria-label="cellName(i)"
-      :autocomplete="otp && i === 0 ? 'one-time-code' : 'off'"
-      :aria-invalid="control.invalid.value ? 'true' : undefined"
-      :class="cellClasses"
-    />
+    <template v-for="(_, i) in count" :key="i">
+      <span v-if="groups && i && i % groups === 0" data-slot="pin-input-separator" aria-hidden="true" class="shrink-0 text-muted-foreground select-none">
+        <slot name="separator">-</slot>
+      </span>
+      <PinInputInput
+        :index="i"
+        data-slot="pin-input-cell"
+        :aria-label="cellName(i)"
+        :autocomplete="otp && i === 0 ? 'one-time-code' : 'off'"
+        :aria-invalid="control.invalid.value ? 'true' : undefined"
+        :class="cellClasses"
+      />
+    </template>
     <FieldStatusIcon :status="fieldStatus" :id="statusId" class="relative end-auto top-auto shrink-0 translate-y-0" />
   </PinInputRoot>
 </template>

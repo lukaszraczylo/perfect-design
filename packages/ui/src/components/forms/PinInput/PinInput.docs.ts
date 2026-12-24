@@ -27,9 +27,11 @@ const doc: ComponentDoc = {
     { name: 'status', type: "'default' | 'success' | 'warning' | 'error'", default: "'default'", description: 'Validation status of the whole code. Colours every cell border and adds ONE icon after the last cell; `success` and `warning` also add hidden text that the group\'s `aria-describedby` points at. `error` also sets `aria-invalid="true"` on every cell. Unknown values fall back to `default`.' },
     { name: 'cellClass', type: 'string | object | array', description: 'Extra classes for every cell, merged last (e.g. `size-14 text-2xl`).' },
     { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the cells. Unset follows the ConfigProvider, then the page. `number` codes stay left to right unless this prop says otherwise.' },
+    { name: 'groupSize', type: 'number', description: 'Cells per group, with a separator between groups (`3` draws `123-456`). Unset, or a size that does not split the cells, draws none.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root group; wins over internal classes. Other attributes go to the root.' },
     { name: 'labels', type: 'Partial<{ cell, digit, character }>', default: "'{label} {index} of {count}', 'Digit', 'Character'", description: 'Translatable parts of the cell names. A ConfigProvider can set `pinInput.cell`, `pinInput.digit` and `pinInput.character`.' },
   ],
+  slots: [{ name: 'separator', description: 'Content between two groups of `groupSize` cells; `-` by default. Hidden from screen readers.' }],
   emits: [
     { name: 'update:modelValue', payload: '[value: string]', description: 'Fires on every change with the joined string (may be shorter than `length`).' },
     { name: 'complete', payload: '[value: string]', description: 'Fires with the joined code when all cells are filled.' },
@@ -98,6 +100,10 @@ const verified = ref('')`,
   <PinInput dir="rtl" :length="4" aria-label="Sample code" />
 </div>`,
     },
+    {
+      title: 'Grouped cells',
+      code: `<PinInput type="number" :group-size="3" aria-label="Sample code" />`,
+    },
   ],
   a11y: [
     'The root has role="group". Name it with `aria-label`, or put it in a `Field` with a label: the Field label then names the group through `aria-labelledby` (the Field `label for` points at a hidden input, which cannot name a group).',
@@ -116,6 +122,7 @@ const verified = ref('')`,
     'Throws a ContractError when `cellLabel` is set to a blank string.',
   ],
   llmNotes: [
+    'For a split code such as 123-456 set `:group-size="3"`; do not use two PinInputs.',
     'Text codes follow a right-to-left page; `number` codes stay left to right.',
     'v-model is ONE string, not an array. Do not pass arrays.',
     'Submit on `@complete`, not on every update.',
