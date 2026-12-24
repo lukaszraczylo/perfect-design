@@ -29,7 +29,7 @@ pnpm add @fortawesome/free-solid-svg-icons      # optional: icon data you pass t
 @import "@perfect-design/ui/fonts.css";           /* optional font families: data-font="serif" */
 @import "@perfect-design/ui/corners.css";         /* optional corner shape: data-corner="squircle" */
 @import "@perfect-design/ui/surfaces.css";        /* optional glass for floating layers: data-surface="glass" */
-@import "@perfect-design/ui/print.css";           /* optional print styles: light tokens, no overlays, whole tables */
+@import "@perfect-design/ui/print.css";           /* optional print styles: light tokens, no overlays, no clipped tables */
 @source "../node_modules/@perfect-design/ui/dist";  /* so Tailwind scans component classes */
 ```
 ```ts
@@ -4609,16 +4609,28 @@ Label keys by component. A name marked `*` is a plural label.
 
 - `accentPicker.label|default|indigo|emerald|rose|amber|lime|violet|cyan`
 - `activityFeed.empty|loadMore|loading|showDetails|hideDetails|detailsFor|undated|success|warning|danger|info|newEvents*`
+- `alert.dismissLabel`
+- `appHeader.navLabel|menuLabel`
 - `appShell.sidebar|sidebarEnd|skipLink`
+- `asyncBoundary.loadingLabel|retryLabel|emptyTitle|successLabel|errorTitle|loadFailed`
 - `avatar.neutral|primary|success|warning|danger|info`
 - `avatarGroup.more*`
+- `backToTop.label`
+- `banner.dismissLabel`
+- `beforeAfter.beforeLabel|afterLabel|label|revealLabel|hideLabel`
+- `billingToggle.monthlyLabel|yearlyLabel|label`
 - `blogCard.readTime*`
 - `boardCard.hint|menu|menuUntitled|moveUp|moveDown|moveLeft|moveRight`
-- `boardColumn.moved|cards*`
-- `breadcrumb.showHidden*|ellipsis`
+- `boardColumn.moved|cards*|emptyText`
+- `breadcrumb.showHidden*|ellipsis|label`
 - `calendar.previous|next|rangeStart|rangeBlocked|week|weekShort|month|year`
+- `callout.dismissLabel`
 - `carousel.slide|status|roleDescription|slideRoleDescription|track`
-- `chart.noData|loading|notAvailable|noValue|none|category|time|timeSummary|timeTrend|value|seriesName|dataCaption|truncatedCaption|truncatedLastCaption|bucketTitle|barChart|barSummary|series|lineChart|lineSummary|scatterChart|bubbleChart|connectedChart|scatterSummary|trendSummary|linearTrend|trendEquation|defaultSeries|pointName|point|xColumn|yColumn|sizeColumn|pointTitle|pointSizeTitle|radarChart|radarSummary|axis|donutChart|donutSummary|funnelChart|pyramidChart|funnelBarChart|funnelStepChart|funnelSummary|funnelCut|stage|stageName|ofPrevious|percentPrevious|percentFirst|waterfallChart|waterfallSummary|increase|decrease|total|increaseWord|decreaseWord|changeWord|startWord|subtotalWord|totalWord|runningTitle|bar|change|runningTotal|gauge|gaugeEmpty|heatmapSummary|heatmapRange|heatmapNoValues|rowName|columnName|calendar|calendarSummary|rangeCapped|monthCaption|month|activeDaysColumn|busiestDay|emptyDays|bulletChart|bulletSummary|measure|measureName|target|ranges|rangesLegend|scaleTitle|rangeTitle|targetTitle|upTo|beyondScale|measuresCut|scrollable|sankey|sankeySummary|flowTitle|flowCaption|from|to|treemap|treemapSummary|item|shareTitle|winLossSummary|trendPoints|noChecks|up|degraded|down|unknown|categories*|points*|pointsSkipped*|axes*|segments*|stages*|bars*|increases*|decreases*|rows*|columns*|days*|activeDays*|entriesSkipped*|measures*|measuresWithoutValue*|nodes*|flows*|layers*|flowsInvalid*|flowsSelf*|flowsCycle*|items*|groups*|entriesIgnored*|itemsHidden*|wins*|losses*|checks*|drillAll|drillLevel|drillInto`
+- `carouselDots.label|dot`
+- `carouselNext.label`
+- `carouselPlayPause.pauseLabel|playLabel`
+- `carouselPrevious.label`
+- `chart.noData|loading|notAvailable|noValue|none|category|time|timeSummary|timeTrend|value|seriesName|dataCaption|truncatedCaption|truncatedLastCaption|bucketTitle|barChart|barSummary|series|lineChart|lineSummary|scatterChart|bubbleChart|connectedChart|scatterSummary|trendSummary|linearTrend|trendEquation|defaultSeries|pointName|point|xColumn|yColumn|sizeColumn|pointTitle|pointSizeTitle|radarChart|radarSummary|axis|donutChart|donutSummary|funnelChart|pyramidChart|funnelBarChart|funnelStepChart|funnelSummary|funnelCut|stage|stageName|ofPrevious|percentPrevious|percentFirst|waterfallChart|waterfallSummary|increase|decrease|total|increaseWord|decreaseWord|changeWord|startWord|subtotalWord|totalWord|runningTitle|bar|change|runningTotal|gauge|gaugeEmpty|heatmapSummary|heatmapRange|heatmapNoValues|rowName|columnName|calendar|calendarSummary|rangeCapped|monthCaption|month|activeDaysColumn|busiestDay|emptyDays|bulletChart|bulletSummary|measure|measureName|target|ranges|rangesLegend|scaleTitle|rangeTitle|targetTitle|upTo|beyondScale|measuresCut|scrollable|sankey|sankeySummary|flowTitle|flowCaption|from|to|treemap|treemapSummary|item|shareTitle|winLossSummary|trendPoints|noChecks|up|degraded|down|unknown|categories*|points*|pointsSkipped*|axes*|segments*|stages*|bars*|increases*|decreases*|rows*|columns*|days*|activeDays*|entriesSkipped*|measures*|measuresWithoutValue*|nodes*|flows*|layers*|flowsInvalid*|flowsSelf*|flowsCycle*|items*|groups*|entriesIgnored*|itemsHidden*|wins*|losses*|checks*|drillAll|drillLevel|drillInto|itemName`
 - `chatMessage.youSaid|assistantSaid|systemMessage|toolResult|sending|sent|failed|responding|image|imageHint`
 - `chatReasoning.title|streaming|thoughtFor*`
 - `chatThread.jump|loadOlder|loadingOlder|typing|empty|newDivider`
@@ -4630,11 +4642,19 @@ Label keys by component. A name marked `*` is a plural label.
 - `colorPicker.swatches|input|invalid`
 - `combobox.clearSelection|toggleOptions|empty|loading|loadError|create|moreOptions*`
 - `command.noResults|loading|results*`
+- `commandDialog.title|description`
+- `commandInput.label`
+- `commandList.label`
+- `comparisonCell.includedLabel|excludedLabel|unavailableLabel`
+- `comparisonTable.cornerLabel|includedLabel|excludedLabel|unavailableLabel|fallbackName`
 - `confirmDialog.confirm|cancel|defaultTitle|error`
 - `conversationList.list|empty|today|yesterday|week|month|older|rename|delete`
+- `cookieConsent.title|description|acceptLabel|rejectLabel|saveLabel|manageLabel|alwaysOnLabel|categoriesLabel`
+- `copyButton.label|copiedLabel|failedLabel`
+- `copyField.label|copiedLabel|failedLabel`
 - `cornerPicker.label|round|squircle`
-- `dataGrid.selectAll|selectRow|loading|loaded|sortedAscending|sortedDescending|sortCleared|columnWidth|resizeColumn|editCell|changed|numberError|optionError|copyFailed|copied*`
-- `dataTable.pagination|summary|page|previous|next|selectAllRows|selectRow|row|select|rowDetails|detailsColumn|sortedAscending|sortedDescending|noMatchingColumns|pageSelected*|selectAllMatching|allSelected|clearSelection`
+- `dataGrid.selectAll|selectRow|loading|loaded|sortedAscending|sortedDescending|sortCleared|columnWidth|resizeColumn|editCell|changed|numberError|optionError|copyFailed|copied*|emptyText`
+- `dataTable.pagination|summary|page|previous|next|selectAllRows|selectRow|row|select|rowDetails|detailsColumn|sortedAscending|sortedDescending|noMatchingColumns|pageSelected*|selectAllMatching|allSelected|clearSelection|emptyText|sortByLabel|sortDirectionLabel|sortDefaultLabel|sortAscendingLabel|sortDescendingLabel|selectAllLabel`
 - `dateInput.min|max|overnight`
 - `datePicker.placeholder|clear|required|dialog|open|invalid|unavailable|yyyy|mm|dd`
 - `dateRangePicker.placeholder|clear|required|dialog|presets`
@@ -4643,61 +4663,91 @@ Label keys by component. A name marked `*` is a plural label.
 - `dialog.close`
 - `dialogBody.label`
 - `diffViewer.noNewline|original|modified|title|summary|previous|next|expandAll|collapse|copy|copied|copyFailed|approximate|invalidPatch|noDifferences|status|unnamed|diff|unchanged|added|removed|changed|renamedFrom|copiedFrom|modeChanged|binary|emptyAdded|emptyDeleted|unchangedLines*|expandLines*`
-- `editable.saving|saveFailed|invalid`
+- `docsSidebar.label`
+- `editable.saving|saveFailed|invalid|savedLabel|cancelledLabel`
+- `errorState.retryLabel|detailsLabel|title|forbiddenTitle|forbiddenMessage|notFoundTitle|notFoundMessage|serverErrorTitle|serverErrorMessage|unavailableTitle|unavailableMessage`
+- `faqList.uncategorizedLabel|categoriesLabel`
 - `featureCard.readAbout|readMore|externalHint`
 - `errorSummary.title`
+- `field.success|warning`
 - `fileDropzone.prompt|dragging|remove|added|addedMany|removed|typeNotAllowed|tooLarge|onlyOne|atMost|accepts|upTo|maxFiles|pending|uploading|done|failed|progress|status`
 - `filterBar.group|add|clear|field|operator|value|apply|cancel|remove|yes|no|choose|valueRequired|added|removed|cleared`
 - `filterBar.operators.eq|neq|contains|not_contains|starts|ends|gt|gte|lt|lte|before|after|in|nin`
-- `flowCanvas.canvas|toolbar|zoomOut|zoomIn|fit|autoLayout|undo|redo|delete|selectArea|empty|showList|hideList|listName|nodesHeading|connectionsHeading|listCut|listNode|edge|edgeLabelled|help|helpReadonly|selectedAll|selectedNodes|moveStep|movedTo|moved|nothingToArrange|arranged|topToBottom|bottomToTop|leftToRight|rightToLeft|nothingSelected|deletedNode|deletedNodes|deletedConnections|nothingToUndo|nothingToRedo|undone|redone|connectStep|connected|cancelled|connectByClick|connectByKeys|target|chooseTarget|noTargets|nodeGone|selfConnection|noSourcePort|noTargetPort|nodes*|connections*|skipped*`
+- `flowCanvas.canvas|toolbar|zoomOut|zoomIn|fit|autoLayout|undo|redo|delete|selectArea|empty|showList|hideList|listName|nodesHeading|connectionsHeading|listCut|listNode|edge|edgeLabelled|help|helpReadonly|selectedAll|selectedNodes|moveStep|movedTo|moved|nothingToArrange|arranged|topToBottom|bottomToTop|leftToRight|rightToLeft|nothingSelected|deletedNode|deletedNodes|deletedConnections|nothingToUndo|nothingToRedo|undone|redone|connectStep|connected|cancelled|connectByClick|connectByKeys|target|chooseTarget|noTargets|nodeGone|selfConnection|noSourcePort|noTargetPort|nodes*|connections*|skipped*|alreadyConnected`
 - `fontPicker.label|default|system|humanist|geometric|grotesque|rounded|serif|slab|mono`
+- `formattedNumber.fallback`
+- `goViewer.renderError`
 - `heatmap.less|more`
-- `imageGrid.unavailable`
+- `hero.codeSample|mediaCode`
+- `imageGrid.unavailable|viewLabel|revealLabel|hideLabel`
 - `infiniteScroll.loading|end|retry|error`
+- `installTabs.copyLabel|copiedLabel|copyErrorLabel|label`
 - `jsonViewer.copyPath|copyValue|pathCopied|valueCopied|copyFailed|more|left|truncated|circular|unreadable`
 - `kpiTile.loading|increase|decrease|noChange|progress|trend`
-- `lightbox.unavailable`
+- `leaderboard.highlightLabel|emptyText|rank|name|value|delta|notAvailable`
+- `lightbox.unavailable|label|closeLabel|prevLabel|nextLabel|revealLabel|hideLabel`
 - `link.externalHint`
+- `loadingState.label`
 - `logViewer.controls|filter|placeholder|previous|next|kept|levels|debug|info|warn|error|clearSelection|copyVisible|copied|copyFailed|selectLine|empty|noMatches|jump|newCount|match|noMatch|lineCount*|copySelected*|shown*|newLines*`
 - `markdown.newTab|sectionLink|copyCode|codeCopied|copyFailed|table|task|column|codeRegion|code|plainText|image`
+- `marquee.pauseLabel|playLabel|scrollLabel`
 - `maskedInput.incomplete`
-- `mermaidDiagram.errorUnsupported|errorEmpty|errorLimit|errorSyntax|errorLine|scrollable|showText|hideText|showSource|hideSource|sourceName|zoomControls|zoomIn|zoomOut|zoomReset|zoomable`
+- `mediaFrame.revealLabel|hideLabel`
+- `mermaidDiagram.errorUnsupported|errorEmpty|errorLimit|errorSyntax|errorLine|scrollable|showText|hideText|showSource|hideSource|sourceName|zoomControls|zoomIn|zoomOut|zoomReset|zoomable|link|dirTB|dirBT|dirLR|dirRL|summaryDirection|summaryIn|summaryAnd|summaryWith|nodeCountSingle|nodeCount|connectionCountSingle|connectionCount|groupCountSingle|groupCount|flowSummary|nodesTitle|connectionsTitle|groupsTitle|decision|database|inGroup|dashedLine|thickLine|layoutOnly|emptyGroup|classesTitle|relationshipsTitle|notesTitle|classCountSingle|classCount|relationshipCountSingle|relationshipCount|namespaceCountSingle|namespaceCount|classSummary|inherits|composed|aggregates|associated|linked|implements|depends|dashedTo|abstractMember|inNamespace|attributeList|methodList|cardinality|noteFor|note|entitiesTitle|entityCountSingle|entityCount|erSummary|noAttributes|cardOne|cardZeroOne|cardZeroMany|cardOneMany|identifying|nonIdentifying|tasksTitle|dependenciesTitle|dependsOn|dateRange|milestone|critical|done|active|taskCountSingle|taskCount|sectionCountSingle|sectionCount|ganttSummary|actorsTitle|actorCountSingle|actorCount|score|taskScore|actorList|journeySummary|outlineTitle|level|levelCountSingle|levelCount|mindmapSummary|slicesTitle|sliceCountSingle|sliceCount|pieSummary|participantsTitle|messagesTitle|participantCountSingle|participantCount|messageCountSingle|messageCount|sequenceSummary|actorName|reply|lost|async|noArrowhead|bothDirections|activates|deactivates|noteOver|noteLeft|noteRight|activate|deactivate|emptyBlock|start|end|startOf|endOf|compositeState|choice|fork|join|concurrentRegions|inside|region|barTitle|noteOnLeft|noteOnRight|statesTitle|transitionsTitle|stateCountSingle|stateCount|transitionCountSingle|transitionCount|compositeCountSingle|compositeCount|stateSummary|sectionsTitle|periodsTitle|noPeriods|periodCountSingle|periodCount|eventCountSingle|eventCount|timelineSummary`
+- `mobileNav.label`
 - `modelPicker.clearSelection|toggleOptions|empty|loading|loadError|moreOptions*`
-- `multiSelect.more|clearSelection|selectAll|clear|options|selected|loading|loadError|create|available*|moreOptions*`
+- `multiSelect.more|clearSelection|selectAll|clear|options|selected|loading|loadError|create|available*|moreOptions*|placeholder|searchPlaceholder|emptyText`
 - `networkGraph.empty|title|summary|node|nodeInGroup|neighbours|moreNeighbours|noGroup|nodesCaption|connectionsCaption|firstRows|nodeColumn|groupColumn|connectionsColumn|connectionColumn|weightColumn|labelColumn|none|notAvailable|directedPair|undirectedPair|weight|moreConnections|capped|nodes*|connections*|groups*|duplicates*|invalid*|skipped*|zoomControls|zoomIn|zoomOut|zoomReset|zoomable`
+- `newsletterSignup.placeholder|buttonLabel|label|successMessage|errorMessage|invalidMessage`
+- `notificationList.markAllLabel|showMoreLabel|showLessLabel|emptyLabel|dismissLabel|label|loadingLabel|unreadItemLabel|unreadCount*|allRead`
+- `numberInput.decrementLabel|incrementLabel|invalidLabel|adjustedLabel`
+- `offlineIndicator.label`
+- `pageHeader.backLabel|tabsLabel`
+- `pageLoadingBar.label`
 - `pagination.nav|first|previous|next|last|page|summary`
 - `palettePicker.label|default|graphite|saffron|glacier|nocturne|harbor`
 - `passwordInput.show|revealWarning`
 - `pinInput.cell|digit|character`
+- `planPicker.yearlyNote|customLabel|monthly|yearly|billingPeriod`
 - `price.was|now|noPrice`
 - `Price.was|now|noPrice`
+- `pricingCard.excludedLabel`
+- `pricingGrid.monthlyLabel|yearlyLabel|billingLabel`
+- `pricingTable.monthlyLabel|yearlyLabel|billingLabel|cornerLabel|fallbackName`
 - `progress.label`
 - `progressRing.label`
 - `promptAttachments.list|remove|retry|pending|uploading|done|error|progress|announcement`
-- `promptInput.attach|drop|added|addedMany|typeNotAllowed|tooLarge|onlyOne|atMost|pastedImage`
+- `promptInput.attach|drop|added|addedMany|typeNotAllowed|tooLarge|onlyOne|atMost|pastedImage|submitLabel|stopLabel|limitNearLabel|limitOverLabel`
 - `prose.code|table`
 - `rateCard.item|unit|rate|included|overage|empty|fallbackName`
 - `RateCard.item|unit|rate|included|overage|empty|fallbackName`
 - `rating.name|value|required`
+- `relativeTime.fallback`
 - `resizableHandle.label`
+- `scrollProgress.label`
+- `searchInput.clearLabel|landmarkLabel`
 - `sheetBody.label`
 - `shortcutsDialog.join|then|control|alt|option|shift|command|windows|escape|enter|tab|space|backspace|delete|insert|home|end|pageUp|pageDown|arrowUp|arrowDown|arrowLeft|arrowRight|questionMark|slash|period|comma|plus|minus|equals|leftBracket|rightBracket|backslash|semicolon|apostrophe|backtick|general|hotkeyLabel|emptyText`
-- `sidebarNav.toggle`
-- `siteHeader.mobileNav`
+- `showMore.moreLabel|lessLabel`
+- `sidebarNav.toggle|label`
+- `siteFooter.navLabel`
+- `siteHeader.mobileNav|navLabel|menuLabel|openMenu|closeMenu`
 - `skipLink.text`
 - `slider.thumb`
 - `spinner.label`
 - `staleNotice.label|staleLabel|refresh|justNow|unknown`
+- `statCounter.fallback`
 - `statGrid.up|down|flat`
 - `statusBadge.unknown`
 - `stepper.complete|current|upcoming|error|optional|label`
 - `stylePicker.label|quiet|workbench|tactile|editorial|raw|contrast|terminal`
 - `surfacePicker.label|solid|glass`
 - `table.empty`
+- `tableCardControls.sortByLabel|sortDirectionLabel|sortDefaultLabel|sortAscendingLabel|sortDescendingLabel|selectAllLabel`
 - `tableOfContents.title|label`
-- `tagsInput.invalid`
+- `tagsInput.invalid|addedLabel|removedLabel|duplicateLabel|maxLabel|removeTag`
 - `testimonial.rating`
-- `testimonialSlider.roleDescription|slideRoleDescription|slides`
+- `testimonialSlider.roleDescription|slideRoleDescription|slides|label|prevLabel|nextLabel|slideLabel|statusLabel`
 - `textarea.count|limit`
 - `themeSettings.label|mode|accent|palette|style|font|corner|surface|codeTheme`
 - `themeToggle.light|dark|system|announce|switchLabel|groupLabel`
@@ -4707,12 +4757,15 @@ Label keys by component. A name marked `*` is a plural label.
 - `timeline.success|warning|danger|info`
 - `timeRangePicker.placeholder|presets|from|to|date|time|apply|zone|clear|required|dialog|incomplete|order|min|max|last15Minutes|last30Minutes|lastHour|last6Hours|last24Hours|last7Days|last30Days|today|yesterday|custom`
 - `toaster.dismiss|label|actionsAvailable`
+- `tour.nextLabel|prevLabel|skipLabel|finishLabel`
 - `transferList.available|chosen|search|add|addAll|remove|removeAll|empty|noResults|required|added*|removed*`
 - `tree.loading`
 - `treeSelect.placeholder|search|empty|clearSelection|more|options|loading|required|results*`
 - `trendBadge.noData|noChange|increase|decrease|increaseOf|decreaseOf`
-- `usageEstimator.included|graduated|baseFee`
+- `typingIndicator.label`
+- `usageEstimator.included|graduated|baseFee|totalLabel`
 - `virtualList.empty`
+- `yamlViewer.renderError`
 
 import { ConfigProvider } from '@perfect-design/ui'
 
@@ -7939,7 +7992,7 @@ Props:
 - name: string - Form field name; one hidden input per selected id. A form reset restores the loaded value.
 - id: string - Trigger id. Falls back to the Field id, then a generated one.
 - labels: Partial<TreeSelectLabels> - Built-in text: `placeholder`, `search`, `empty`, `clearSelection`, `more` (`{count}`), `options`, `loading`, `required` and `results` (plural, `{count}`). Wins over `ConfigProvider` labels (`treeSelect.<key>`).
-- ignoreFilter: boolean = false - Server search: show `items` as given, without the built-in filter. Selected ids keep the label they last had.
+- ignoreFilter: boolean = false - Server search: show `items` as given, without the built-in filter. Selected ids keep the label they last had. With `cascade`, a branch id in the model stands for the leaves it had in the last `items` shown without a search.
 - virtual: boolean = false - Render only the rows near the scroll position. Use it for hundreds of open rows.
 - rowHeight: number = 32 - Row height in pixels for `virtual`. A taller rendered row (touch devices) wins.
 - class: string | object | array - Merged last on the root (`data-slot="tree-select"`). Other attributes go to the trigger.
@@ -8694,7 +8747,7 @@ Use `DatePicker` for one date in a form (birthday, due date, start date) when a 
 import { DatePicker } from '@perfect-design/ui'
 
 Props:
-- modelValue: Date | null - v-model. A local-midnight Date is that calendar day. A Date with a time of day is an instant: its day is read in the ConfigProvider `timeZone`, else the runtime zone. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.
+- modelValue: Date | null - v-model. A Date at local midnight or at the end of the local day (23:59:59 or later) is that calendar day. A Date with another time of day is an instant: its day is read in the ConfigProvider `timeZone`, else the runtime zone. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.
 - placeholder: string = 'Pick a date' - Text shown while empty.
 - timeZone: string - IANA zone for today and for the day of a value or preset with a time of day. Default: the ConfigProvider `timeZone`, else the device zone. Unknown names are ignored.
 - locale: string - BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else the browser locale (`en` in server render and hydration, then the browser locale after mount). Unknown tags fall back to the runtime default.
@@ -8737,7 +8790,7 @@ Enforced requirements (a ContractError is thrown when missing):
 
 Rules:
 - Set `editable` for dates people know by heart or enter in bulk.
-- Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; local-midnight Dates need no zone.
+- Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; Dates at local midnight or at the end of the local day (23:59:59 or later) need no zone.
 - With SSR, set `locale` (else the server renders English and the browser locale appears after mount) and pass date-only values, or set ConfigProvider `timeZone`: server and browser zones differ, so a Date with a time of day can render another day on each.
 - Use `v-model` with `Date | null`; never mutate the Date in place.
 - For a birth date set `captionLayout="dropdown"` with `max`; `numberOfMonths`, `weekNumbers` and `calendarLabels` configure the calendar.
@@ -8904,7 +8957,7 @@ Enforced requirements (a ContractError is thrown when missing):
 - Throws a ContractError when an entry of `presets` has a blank `label` or a `range` without two valid dates.
 
 Rules:
-- Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; local-midnight Dates need no zone.
+- Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; Dates at local midnight or at the end of the local day (23:59:59 or later) need no zone.
 - Translate with ConfigProvider `dateRangePicker.*` and `calendar.*` labels; `calendarLabels`, `weekNumbers` and `captionLayout` configure the calendar.
 - Inside a native form, a reset restores the initial value and emits it.
 - Use `v-model` with `{ start: Date, end: Date } | null`; the emitted range is always normalised (start <= end).
@@ -9024,7 +9077,7 @@ Example: Time zone
 group: forms / Date & time
 Button that opens a Calendar and a TimeInput to pick one instant, in a chosen time zone.
 
-Use `DateTimePicker` for one point in time (a meeting start, a publish time). Use `DatePicker` for a day, `TimeRangePicker` for a from and to pair, and `DateInput` with `type="datetime-local"` for the plain native control. v-model is `Date | null`, one instant. It is shown and picked in `timeZone` (prop, then ConfigProvider, then the device zone), and the zone is named under the calendar. A day picked before a time gets 00:00. The dropdown stays open until Done, Escape, an outside click or focus leaving. With server rendering set `timeZone`: the server and the browser can be in different zones. Inside a `Field` the trigger receives the label id, description and invalid state. `class` and extra attributes go to the trigger button.
+Use `DateTimePicker` for one point in time (a meeting start, a publish time). Use `DatePicker` for a day, `TimeRangePicker` for a from and to pair, and `DateInput` with `type="datetime-local"` for the plain native control. v-model is `Date | null`, one instant. It is shown and picked in `timeZone` (prop, then ConfigProvider, then the device zone), and the zone is named under the calendar. A day picked before a time gets 00:00. The dropdown stays open until Done, Escape, an outside click or focus leaving. With server rendering set `timeZone`: without one (prop or ConfigProvider) the server render and hydration show UTC, and the device zone follows after mount. Inside a `Field` the trigger receives the label id, description and invalid state. `class` and extra attributes go to the trigger button.
 
 import { DateTimePicker } from '@perfect-design/ui'
 
@@ -23665,7 +23718,7 @@ const messages = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, text: "Sampl
 </script>
 
 <ChatThread label="Sample conversation" class="h-64" item-key="id" :window-size="5" :messages="messages">
-  <template #message="{ message }"><ChatMessage role="user" :content="message.text" /></template>
+  <template #message="{ message }"><ChatMessage role="user" :markdown="message.text" /></template>
 </ChatThread>
 ```
 
@@ -26509,7 +26562,7 @@ Props:
 - label: string - Accessible name of the tree (`aria-label`). Required: set `label`, or pass `aria-label` or `aria-labelledby` as an attribute.
 - lines: boolean = false - Draw connector lines (also set by `variant="lines"`): a vertical rule per ancestor level that ends in an elbow at the last child.
 - labels: Partial<TreeLabels> - Built-in text: `loading`, announced with a node whose children are loading. A `ConfigProvider` sets it as `tree.loading`.
-- windowAfter: number = Infinity - Above this many visible nodes only the nodes in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. Browser find then sees only the nodes in view. The default renders every node.
+- windowAfter: number = Infinity - Above this many visible nodes only the nodes in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. Browser find then sees only the nodes in view, and a printed page holds only the nodes that are in the document. The default renders every node.
 - class: string | object | array - Merged last with tailwind-merge; wins over internal classes.
 
 Slots:
@@ -28895,9 +28948,9 @@ Props:
 - tableClass: string | object | array - Classes for the inner <table>.
 - caption: string - Visually hidden <caption> for assistive tech. Set `caption` or `label`: one of them is required.
 - label: string - aria-label for the <table>; also names the scroll region. Set `caption` or `label`: one of them is required.
-- windowAfter: number = Infinity - Above this many rows on the page only the rows in view (and the focused one) are in the DOM, and the table scrolls itself within the screen height (or `container-class`). Browser find then sees only the rows in view. Ignored with an `expanded` slot or `layout="cards"`.
-- selectAllMatching: boolean = false - With `selectable` and more than one page, a bar appears once the page is selected and offers to select every matching row. Client data: all row ids go into `selected`. With `manualPagination` only `v-model:all-matching` turns true and the app applies the action to its query.
-- allMatching: boolean = false - `v-model:all-matching`. True after the user chose every matching row; false again after they unselect a row or clear.
+- windowAfter: number = Infinity - Above this many rows on the page only the rows in view (and the focused one) are in the DOM, and the table scrolls itself within the screen height (or `container-class`). Browser find then sees only the rows in view, and a printed page holds only the rows that are in the document. Ignored with an `expanded` slot or `layout="cards"`.
+- selectAllMatching: boolean = false - With `selectable` and more than one page, a bar appears once the page is selected and offers to select every matching row. Client data: all row ids go into `selected`. With `manualPagination` only `v-model:all-matching` turns true and the app applies the action to its query. The app must set it to false when its filter changes.
+- allMatching: boolean = false - `v-model:all-matching`. True after the user chose every matching row; false again after they unselect a row or clear, and with `manualPagination` when `totalRows` changes. Two queries can have equal totals, so set it to false yourself when the filter changes.
 - class: string | object | array - Merged last on the root wrapper (`data-slot="data-table"`). Other attributes also fall through to it.
 
 Parts:
@@ -28952,6 +29005,7 @@ Enforced requirements (a ContractError is thrown when missing):
 Rules:
 - For thousands of rows without paging set `window-after` (for example 200) and bound the height with `container-class`.
 - For bulk actions across pages set `select-all-matching` and read `v-model:all-matching`; with `manualPagination` apply the action to the query, not to `selected`.
+- With `manual-pagination` set `allMatching` to false whenever the filter or search changes: the table only sees a change of `total-rows`.
 - Give `columns` stable unique `key`s and rows a unique `id` (or pass rowKey) when using selectable.
 - Use v-model:sort / v-model:selected / v-model:page; do not mutate props.
 - Use `cell-<key>` slots for badges/actions; put buttons inside cells (clicks on them do not trigger row-click).
@@ -28999,6 +29053,31 @@ const allMatching = ref(false)
 </script>
 
 <DataTable v-model:selected="selected" v-model:all-matching="allMatching" label="Sample items to select" :columns="columns" :rows="rows" :page-size="5" selectable select-all-matching />
+```
+
+Example: Select all matching rows on the server
+```vue
+<script setup lang="ts">
+const columns = [{ key: 'name', header: 'Name' }]
+const all = Array.from({ length: 30 }, (_, i) => ({ id: i, name: 'Sample item ' + i }))
+const filter = ref('')
+const page = ref(1)
+const selected = ref<(string | number)[]>([])
+const allMatching = ref(false)
+const found = computed(() => all.filter((row) => row.name.includes(filter.value)))
+const rows = computed(() => found.value.slice((page.value - 1) * 5, page.value * 5))
+function setFilter(value: string | number) {
+  filter.value = String(value)
+  page.value = 1
+  selected.value = []
+  allMatching.value = false
+}
+</script>
+
+<div class="space-y-3">
+  <Input :model-value="filter" aria-label="Filter sample items by name" @update:model-value="setFilter" />
+  <DataTable v-model:selected="selected" v-model:all-matching="allMatching" v-model:page="page" label="Filtered sample items" :columns="columns" :rows="rows" :total-rows="found.length" :page-size="5" selectable select-all-matching manual-pagination :labels="{ pagination: 'Filtered sample pages' }" />
+</div>
 ```
 
 Example: Basic sortable
