@@ -18,6 +18,8 @@ export const CHART_LABELS = {
   seriesName: 'Series {n}',
   dataCaption: '{name}: data',
   truncatedCaption: '{caption} (first {shown} of {total} rows)',
+  truncatedLastCaption: '{caption} (last {shown} of {total} rows)',
+  bucketTitle: '{title} (worst of {checks})',
   barChart: 'Bar chart',
   barSummary: '{chart}: {categories}, {series}, values from {min} to {max}',
   categories: '{count} categories',
