@@ -1,7 +1,7 @@
 name: Release
 
 # GitHub is the primary distribution channel: every tag produces a GitHub Release with the packed
-# npm tarball attached. The npm registry publish is best-effort and never fails the release.
+# npm tarball attached. The npm publish comes last: its failure turns the run red but keeps the release.
 on:
   push:
     tags:
@@ -15,11 +15,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.26.2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           # No automatic dependency cache in the release workflow: a poisoned cache must not reach the publish job.
@@ -27,6 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @perfect-design/ui typecheck
       - run: pnpm --filter @perfect-design/ui test
+      - run: pnpm --filter @perfect-design/ui build
+      - run: pnpm check:consumer
 
   release:
     needs: verify
@@ -37,13 +41,15 @@ jobs:
       # Trusted publishing: npmjs.com accepts this workflow's OIDC identity as the publish credential.
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.26.2
       # No registry-url: it would write an _authToken placeholder into .npmrc, which disables the
       # OIDC exchange that trusted publishing relies on.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           # No automatic dependency cache in the release workflow: a poisoned cache must not reach the publish job.
@@ -82,7 +88,7 @@ jobs:
           fi
 
       - name: Attach the tarball to the workflow run
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perfect-design-ui-${{ github.ref_name }}
           path: packages/ui/${{ env.TARBALL }}
@@ -90,10 +96,9 @@ jobs:
 
       # Optional mirror through trusted publishing: npmjs.com has this workflow registered as the
       # package's trusted publisher, so the run's OIDC identity is the credential and no secret is
-      # needed. A registry rejection never fails the release: GitHub already has the tarball.
-      - name: Publish to npm (trusted publishing, optional mirror)
+      # needed. This step stays last, so a registry rejection fails the run without losing the release.
+      - name: Publish to npm (trusted publishing)
         working-directory: packages/ui
-        continue-on-error: true
         run: |
           # OIDC publishing needs npm 11.5 or newer; the Node 22 toolchain ships npm 10.
           npm install -g npm@11.21.2
