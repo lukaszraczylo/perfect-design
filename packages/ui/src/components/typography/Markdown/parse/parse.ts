@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_LENGTH, type ParseOptions, type Root } from './ast'
+import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_LENGTH, DEFAULT_MAX_PADDED_CELLS, type ParseOptions, type Root } from './ast'
 import { parseBlocks } from './block'
 import { parseInline } from './inline'
 
@@ -6,7 +6,7 @@ function plainRoot(text: string): Root {
   return { type: 'root', plain: true, children: [{ type: 'paragraph', children: [{ type: 'text', value: text }] }] }
 }
 
-function limit(value: unknown, fallback: number, min: number, max: number): number {
+export function limit(value: unknown, fallback: number, min: number, max: number): number {
   const n = Math.trunc(Number(value))
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback
 }
@@ -25,7 +25,8 @@ export function parseMarkdown(source: unknown, options: ParseOptions = {}): Root
       const flat = text.replace(/\r\n?/g, '\n').replace(/\0/g, '\ufffd').trim()
       return { type: 'root', children: [{ type: 'paragraph', children: parseInline(flat, new Map(), { maxDepth, streaming: !!options.streaming }) }] }
     }
-    return parseBlocks(text, { maxDepth, streaming: !!options.streaming })
+    const maxPaddedCells = limit(options.maxPaddedCells, DEFAULT_MAX_PADDED_CELLS, 0, Number.MAX_SAFE_INTEGER)
+    return parseBlocks(text, { maxDepth, streaming: !!options.streaming, maxPaddedCells })
   } catch {
     return plainRoot(text)
   }

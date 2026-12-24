@@ -170,7 +170,7 @@ const doc: ComponentDoc = {
   subgroup: 'Prose',
   summary: 'Renders Markdown text (CommonMark plus GFM tables, task lists and strikethrough) as styled, accessible elements without v-html.',
   description:
-    'Use `Markdown` for text you do not author element by element: README files, release notes, help text, user comments and LLM replies. The source is parsed by a small built-in parser into a tree and drawn with Vue render functions, so raw HTML in the source is shown as literal text and `v-html` is never involved. Use `Prose` when you already have trusted HTML to style, and `Heading`, `Text` and friends for hand-written pages.\n\nSupported: ATX and setext headings, paragraphs, block quotes, ordered and bullet lists (nested, start numbers, tight and loose), task items, fenced and indented code, thematic breaks, GFM tables with alignment, link reference definitions, hard and soft breaks, emphasis, strong, strikethrough (`~~`), inline code, inline and reference links, `<url>` autolinks, bare http and https URLs, images, backslash escapes and character references (numeric plus a small named set). Not supported: raw HTML (shown as text), footnotes, math, emoji shortcodes, single-tilde strikethrough, `www.` autolinks.\n\nSafety: link targets must be http, https, mailto, tel, a relative path or a `#fragment`; images may use http, https, relative paths and `data:image/png|jpeg|gif|webp` (never SVG). Anything else, including obfuscated `javascript:` variants, renders the label as plain text. `allowedProtocols` can only narrow the list. Input longer than `maxLength` renders as plain text and nesting beyond `maxDepth` stays literal.\n\nStreaming: set `streaming` while text is still arriving. The whole source is parsed again on every change (the parser is linear time, a 200 KB document takes a few milliseconds), and in the last block unfinished emphasis, code spans, links, images and table rows are closed or hidden instead of showing raw syntax. Turn it off when the text is complete.\n\nNo existing app component was verified as replaced.',
+    'Use `Markdown` for text you do not author element by element: README files, release notes, help text, user comments and LLM replies. The source is parsed by a small built-in parser into a tree and drawn with Vue render functions, so raw HTML in the source is shown as literal text and `v-html` is never involved. Use `Prose` when you already have trusted HTML to style, and `Heading`, `Text` and friends for hand-written pages.\n\nSupported: ATX and setext headings, paragraphs, block quotes, ordered and bullet lists (nested, start numbers, tight and loose), task items, fenced and indented code, thematic breaks, GFM tables with alignment, link reference definitions, hard and soft breaks, emphasis, strong, strikethrough (`~~`), inline code, inline and reference links, `<url>` autolinks, bare http and https URLs, images, backslash escapes and character references (numeric plus a small named set). Not supported: raw HTML (shown as text), footnotes, math, emoji shortcodes, single-tilde strikethrough, `www.` autolinks.\n\nSafety: link targets must be http, https, mailto, tel, a relative path or a `#fragment`; images may use http, https, relative paths and `data:image/png|jpeg|gif|webp` (never SVG). Anything else, including obfuscated `javascript:` variants, renders the label as plain text. `allowedProtocols` can only narrow the list. Input longer than `maxLength` renders as plain text and nesting beyond `maxDepth` stays literal.\n\nStreaming: set `streaming` while text is still arriving. While text is only appended, finished top-level blocks are kept and only the rest is parsed and drawn again (a source with a reference definition is parsed whole), and in the last block unfinished emphasis, code spans, links, images and table rows are closed or hidden instead of showing raw syntax. Turn it off when the text is complete.\n\nNo existing app component was verified as replaced.',
   status: 'stable',
   props: [
     { name: 'source', type: 'string', description: 'Markdown text. When omitted, the text of the default slot is used (the Vue compiler collapses whitespace in slot text, so use `source` for multi-line documents).' },
@@ -192,6 +192,9 @@ const doc: ComponentDoc = {
     { name: 'maxDepth', type: 'number', default: '32', description: 'Maximum nesting of block quotes, lists and inline emphasis (clamped to 1..100). Deeper markers stay literal text.' },
     { name: 'maxLength', type: 'number', default: '1000000', description: 'Longer sources render as one unformatted plain-text paragraph.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge. The default measure is `max-w-prose`; override it with e.g. `max-w-none`.' },
+    { name: 'images', type: '\'load\' | \'link\' | \'none\'', default: '\'load\'', description: 'What an image becomes. `load` requests it when the text renders; `link` shows a link to it; `none` shows the `alt` text. A remote image URL can carry data to another server without a click, so use `link` or `none` for untrusted text such as LLM replies.' },
+    { name: 'maxPaddedCells', type: 'number', default: '10000', description: 'Empty cells that padding short table rows may add across the whole document. A row over the budget, and the rows after it, show as plain text.' },
+    { name: 'labels', type: 'Partial<MarkdownLabels>', description: 'Replaces built-in text: `newTab`, `sectionLink`, `copyCode`, `codeCopied`, `copyFailed`, `table`, `task`, `column` (`{n}`), `codeRegion` (`{language}`), `code`, `plainText`, `image`. Also read from `ConfigProvider` as `markdown.<key>`.' },
   ],
   slots: [{ name: 'default', description: 'Markdown text used when `source` is not set. Only text nodes count; elements are ignored.' }],
   emits: [{ name: 'headings', payload: '[headings: { level: number; text: string; id: string }[]]', description: 'The heading outline when it first renders and whenever it changes (text, ids, or levels after `headingOffset`). Feed it to TableOfContents.' }],
@@ -308,6 +311,23 @@ function reset() {
       code: '<Markdown :source="doc" :heading-offset="3" external-target="_blank" base-url="https://docs.example.com/v1/" :allowed-protocols="[\'https\']" />',
       state: () => ({ doc: links }),
     },
+    {
+      title: 'Untrusted text without image requests',
+      description: 'With images="link" nothing is fetched until the reader follows the link.',
+      code: `<Markdown images="link" source="Sample reply with an image: ![Sample chart](https://images.example.com/chart.png)" />`,
+    },
+    {
+      title: 'Table padding budget',
+      description: 'Rows that would need more empty cells than the budget allows stay readable as plain text.',
+      script: 'const table = "| a | b | c |\\n|---|---|---|\\n| 1 |\\n| 2 |\\n| 3 |"',
+      state: () => ({ table: '| a | b | c |\n|---|---|---|\n| 1 |\n| 2 |\n| 3 |' }),
+      code: `<Markdown :max-padded-cells="2" :source="table" />`,
+    },
+    {
+      title: 'Translated built-in text',
+      description: 'labels replaces the text the component writes itself.',
+      code: `<Markdown source="- [ ]" :labels="{ task: 'Aufgabe' }" />`,
+    },
   ],
   a11y: [
     'Renders native elements only: h1 to h6, p, ul/ol/li, blockquote, table with th scope="col", figure/figcaption, hr, a, img, code and pre. No ARIA roles are added to prose.',
@@ -329,6 +349,9 @@ function reset() {
     'Do not widen `allowedProtocols`; it only narrows. Put custom link or image components in `components`, they receive already-checked URLs.',
     'Raw HTML, footnotes, math and emoji shortcodes are not supported; tell users to write plain Markdown.',
     'Give each document on a page distinct heading text or an idPrefix so ids and region names stay unique.',
+    'Set `images="link"` (or `none`) when the text comes from a user or a model; the default loads remote images.',
+    'Keep `maxPaddedCells` at its default for untrusted text; it bounds the cells that short table rows create.',
+    'Translate built-in text with `labels` or `ConfigProvider` keys `markdown.*`.',
   ],
   replaces: [],
 }

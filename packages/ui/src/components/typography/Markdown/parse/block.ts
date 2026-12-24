@@ -582,10 +582,13 @@ function endsWithBlank(block: B): boolean {
 export interface BlockOptions {
   maxDepth: number
   streaming: boolean
+  maxPaddedCells: number
 }
 
 interface Ctx extends BlockOptions {
   refs: RefMap
+  /** Padded table cells still allowed. */
+  budget: number
 }
 
 function lastLeaf(b: B): B {
@@ -640,7 +643,8 @@ function convertCode(b: B): CodeNode {
   return { type: 'code', info, lang, meta, value: b.content, closed: b.closed }
 }
 
-function convertTable(b: B, ctx: Ctx, last: boolean): TableNode {
+/** The table, then the rows over the padding budget as one plain paragraph. */
+function convertTable(b: B, ctx: Ctx, last: boolean): Block[] {
   const width = b.align.length
   const fit = (cells: string[]) => {
     const out = cells.slice(0, width)
@@ -650,9 +654,23 @@ function convertTable(b: B, ctx: Ctx, last: boolean): TableNode {
   // The first stored line is the already consumed delimiter row (empty); body rows follow.
   const lines = b.content.split('\n').slice(1)
   lines.pop()
-  const rows = lines.map((line, i) => fit(splitRow(line)).map((cell) => inline(cell, ctx, last && i === lines.length - 1)))
+  const rows: Inline[][][] = []
+  const rest: string[] = []
+  for (let i = 0; i < lines.length; i += 1) {
+    const cells = splitRow(lines[i])
+    const padding = Math.max(0, width - cells.length)
+    if (padding > ctx.budget) {
+      rest.push(...lines.slice(i))
+      break
+    }
+    ctx.budget -= padding
+    rows.push(fit(cells).map((cell) => inline(cell, ctx, last && i === lines.length - 1)))
+  }
   const head = fit(splitRow(b.header)).map((cell) => inline(cell, ctx, false))
-  return { type: 'table', align: b.align, head, rows }
+  const table: TableNode = { type: 'table', align: b.align, head, rows }
+  if (!rest.length) return [table]
+  const text: Inline[] = rest.flatMap((value, i): Inline[] => (i ? [{ type: 'break' }, { type: 'text', value }] : [{ type: 'text', value }]))
+  return [table, { type: 'paragraph', children: text }]
 }
 
 function convertBlocks(blocks: B[], ctx: Ctx, last: boolean): Block[] {
@@ -679,20 +697,51 @@ function convertBlocks(blocks: B[], ctx: Ctx, last: boolean): Block[] {
         out.push({ type: 'thematicBreak' })
         break
       case 'table':
-        out.push(convertTable(b, ctx, isLast))
+        out.push(...convertTable(b, ctx, isLast))
         break
     }
   })
   return out
 }
 
+/** A point where parsing can resume: the blocks before it can no longer change as text is appended. */
+export interface Boundary {
+  /** Characters of `source` before the boundary. */
+  offset: number
+  /** Blocks of the result that lie before it. */
+  blocks: number
+  /** Padding budget left at that point. */
+  budget: number
+}
+
+/** Index of the last top-level block that starts a complete line after a blank one, or 0. */
+function stableFrom(blocks: B[], lines: string[], complete: number): number {
+  for (let i = blocks.length - 1; i > 0; i -= 1) {
+    const { line } = blocks[i]
+    if (line >= 2 && line <= complete && isBlank(lines[line - 2])) return i
+  }
+  return 0
+}
+
+function lineOffset(source: string, line: number): number {
+  const breaks = /\r\n|\r|\n/g
+  for (let n = 1; n < line; n += 1) breaks.exec(source)
+  return breaks.lastIndex
+}
+
 /** Parse block structure, then inline content, of `source`. */
-export function parseBlocks(source: string, options: BlockOptions): Root {
+export function parseBlocks(source: string, options: BlockOptions, onBoundary?: (boundary: Boundary) => void): Root {
   const parser = new BlockParser(options.maxDepth)
   const lines = source.replace(/\0/g, '\ufffd').split(/\r\n|\r|\n/)
+  const complete = lines.length - 1
   if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop()
   for (const line of lines) parser.incorporate(line)
   const doc = parser.finish()
   if (options.streaming) trimPendingTable(doc)
-  return { type: 'root', children: convertBlocks(doc.children, { ...options, refs: parser.refs }, true) }
+  const ctx: Ctx = { ...options, refs: parser.refs, budget: options.maxPaddedCells }
+  const split = onBoundary ? stableFrom(doc.children, lines, complete) : 0
+  if (!split) return { type: 'root', children: convertBlocks(doc.children, ctx, true) }
+  const before = convertBlocks(doc.children.slice(0, split), ctx, false)
+  onBoundary!({ offset: lineOffset(source, doc.children[split].line), blocks: before.length, budget: ctx.budget })
+  return { type: 'root', children: [...before, ...convertBlocks(doc.children.slice(split), ctx, true)] }
 }

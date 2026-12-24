@@ -1,13 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, useSlots, watch } from 'vue'
 import { cn } from '../../../lib/cn'
-import { headingMap, parseMarkdown, type HeadingInfo } from './parse'
-import { createContext, renderRoot, type ResolvedOptions } from './render'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { createStreamingParser, headingMap, type HeadingInfo } from './parse'
+import { createContext, renderRoot, type BlockCache, type ResolvedOptions } from './render'
 import { dedent, vnodesToText } from './source'
-import type { MarkdownProps } from './types'
+import type { MarkdownLabels, MarkdownProps } from './types'
 import { MARKDOWN_SIZES, MARKDOWN_TONES, markdownVariants } from './variants'
 
 export type { MarkdownProps } from './types'
+
+const DEFAULT_LABELS: MarkdownLabels = {
+  newTab: '(opens in a new tab)',
+  sectionLink: 'Link to this section',
+  copyCode: 'Copy code',
+  codeCopied: 'Code copied',
+  copyFailed: 'Copy failed',
+  table: 'Table',
+  task: 'Task',
+  column: 'Column {n}',
+  codeRegion: '{language} code',
+  code: 'Code',
+  plainText: 'Plain text',
+  image: 'Image',
+}
 
 const props = withDefaults(defineProps<MarkdownProps>(), {
   source: undefined,
@@ -28,6 +44,9 @@ const props = withDefaults(defineProps<MarkdownProps>(), {
   components: undefined,
   maxDepth: 32,
   maxLength: 1_000_000,
+  images: 'load',
+  maxPaddedCells: 10_000,
+  labels: undefined,
 })
 const emit = defineEmits<{
   /** The heading outline (`{ level, text, id }[]`, levels after `headingOffset`) changed. Feed it to `TableOfContents`. */
@@ -36,7 +55,19 @@ const emit = defineEmits<{
 const slots = useSlots()
 
 const text = computed(() => (typeof props.source === 'string' ? props.source : dedent(vnodesToText(slots.default?.()))))
-const ast = computed(() => parseMarkdown(text.value, { maxDepth: props.maxDepth, maxLength: props.maxLength, streaming: props.streaming, inline: props.inline }))
+const parse = createStreamingParser()
+const ast = computed(() => parse(text.value, { maxDepth: props.maxDepth, maxLength: props.maxLength, maxPaddedCells: props.maxPaddedCells, streaming: props.streaming, inline: props.inline }))
+const configured = useConfigLabels('markdown', DEFAULT_LABELS)
+const labels = computed<MarkdownLabels>(() => ({ ...configured.value, ...props.labels }))
+const codeLabels = computed(() => {
+  const { copyCode, codeCopied, copyFailed, plainText } = labels.value
+  return {
+    ...(copyCode !== DEFAULT_LABELS.copyCode && { copy: copyCode }),
+    ...(codeCopied !== DEFAULT_LABELS.codeCopied && { copied: codeCopied }),
+    ...(copyFailed !== DEFAULT_LABELS.copyFailed && { copyFailed }),
+    ...(plainText !== DEFAULT_LABELS.plainText && { plainText }),
+  }
+})
 const size = computed(() => (MARKDOWN_SIZES.includes(props.size) ? props.size : 'md'))
 const tone = computed(() => (MARKDOWN_TONES.includes(props.tone) ? props.tone : 'default'))
 const nodes = computed(() => headingMap(ast.value, { headingOffset: props.headingOffset, idPrefix: props.idPrefix }))
@@ -54,6 +85,9 @@ const options = computed<ResolvedOptions>(() => ({
   codeFold: props.codeFold,
   size: size.value,
   components: props.components ?? {},
+  images: props.images === 'link' || props.images === 'none' ? props.images : 'load',
+  labels: labels.value,
+  codeLabels: codeLabels.value,
 }))
 
 // Emitted after mount (not during setup) so a parent handler sees the rendered document, then on every real change.
@@ -65,7 +99,8 @@ onMounted(() => {
   })
 })
 
-const Rendered = () => renderRoot(ast.value, createContext(nodes.value, options.value), props.inline)
+const blockCache: BlockCache = new WeakMap()
+const Rendered = () => renderRoot(ast.value, createContext(nodes.value, options.value), props.inline, props.streaming && !props.inline ? blockCache : undefined)
 const classes = computed(() => cn(markdownVariants({ size: size.value, tone: tone.value, inline: props.inline }), props.class))
 </script>
 

@@ -698,19 +698,22 @@ function linkifyText(value: string): Inline[] | null {
       let end = at + 3
       while (end < value.length && !/[\s<>]/.test(value[end])) end += 1
       const bodyStart = at + 3
+      // Counted once and adjusted while trimming, so a long `)))` tail stays linear.
+      let open = 0
+      let close = 0
+      for (let k = start; k < end; k += 1) {
+        if (value[k] === '(') open += 1
+        else if (value[k] === ')') close += 1
+      }
       for (;;) {
         const c = value[end - 1]
         if (end <= bodyStart) break
         if (BARE_TRAILING.includes(c)) end -= 1
         else if (c === ')') {
-          let open = 0
-          let close = 0
-          for (let k = start; k < end; k += 1) {
-            if (value[k] === '(') open += 1
-            else if (value[k] === ')') close += 1
-          }
-          if (close > open) end -= 1
-          else break
+          if (close > open) {
+            end -= 1
+            close -= 1
+          } else break
         } else if (c === ';') {
           const amp = value.lastIndexOf('&', end - 1)
           if (amp > bodyStart && /^&[A-Za-z0-9]+;$/.test(value.slice(amp, end))) end = amp

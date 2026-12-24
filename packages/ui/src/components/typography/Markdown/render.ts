@@ -1,12 +1,14 @@
-import { h, type Component, type VNode, type VNodeChild } from 'vue'
+import { h, withMemo, type Component, type VNode, type VNodeChild } from 'vue'
 import CodeViewer from '../../data-display/CodeViewer/CodeViewer.vue'
+import type { CodeViewerLabels } from '../../data-display/CodeViewer/types'
 import CopyButton from '../../data-display/_shared/CopyButton.vue'
+import { fillTemplate } from '../../../lib/plural'
 import type { Block, CodeNode, HeadingNode, Inline, ListItemNode, ListNode, Root, TableNode } from './parse/ast'
 import type { HeadingInfo } from './parse/headings'
 import { parseInfo } from './parse/info'
 import { inlineToText } from './parse/inline'
 import { isExternalUrl, resolveUrl, sanitizeUrl } from './parse/url'
-import type { MarkdownCodeProps, MarkdownComponents, MarkdownImageProps, MarkdownLinkProps } from './types'
+import type { MarkdownCodeProps, MarkdownComponents, MarkdownImagePolicy, MarkdownImageProps, MarkdownLabels, MarkdownLinkProps } from './types'
 import { ALIGN_CLASS, headingClass, headingSpace, md, type MarkdownSize } from './variants'
 
 export interface ResolvedOptions {
@@ -22,6 +24,10 @@ export interface ResolvedOptions {
   codeFold: boolean
   size: MarkdownSize
   components: MarkdownComponents
+  images: MarkdownImagePolicy
+  labels: MarkdownLabels
+  /** Copy labels replaced for Markdown, handed to the code viewers. */
+  codeLabels: Partial<CodeViewerLabels>
 }
 
 export interface RenderContext {
@@ -30,6 +36,8 @@ export interface RenderContext {
   labels: Map<string, number>
   /** Text of the nearest heading rendered so far: names table regions. */
   heading: string
+  /** Inside a link label: an image must not become a second link. */
+  inLink?: boolean
 }
 
 const LANGUAGES: Record<string, 'json' | 'yaml' | 'go' | 'toml' | 'shell' | 'plain'> = {
@@ -71,7 +79,10 @@ function safeUrl(raw: string, o: ResolvedOptions, image: boolean): string | null
 }
 
 function renderLink(node: Extract<Inline, { type: 'link' }>, ctx: RenderContext): VNodeChild[] {
+  const outer = ctx.inLink
+  ctx.inLink = true
   const children = renderInlines(node.children, ctx)
+  ctx.inLink = outer
   const href = safeUrl(node.url, ctx.o, false)
   if (href === null) return children
   const external = isExternalUrl(node.url)
@@ -79,7 +90,7 @@ function renderLink(node: Extract<Inline, { type: 'link' }>, ctx: RenderContext)
   const blank = wanted === '_blank' && !/^(?:mailto|tel):/i.test(href)
   const rel = external || blank ? 'noopener noreferrer' : undefined
   const props: MarkdownLinkProps = { href, external, ...(node.title ? { title: node.title } : {}), ...(blank ? { target: '_blank' as const } : {}), ...(rel ? { rel } : {}) }
-  const label: VNodeChild[] = blank ? [...children, h('span', { class: 'sr-only' }, ' (opens in a new tab)')] : children
+  const label: VNodeChild[] = blank ? [...children, h('span', { class: 'sr-only' }, ` ${ctx.o.labels.newTab}`)] : children
   const custom = ctx.o.components.link
   if (custom && typeof custom !== 'string') return [h(custom as Component, props, { default: () => label })]
   const attrs = { href, title: props.title, target: props.target, rel }
@@ -89,7 +100,11 @@ function renderLink(node: Extract<Inline, { type: 'link' }>, ctx: RenderContext)
 
 function renderImage(node: Extract<Inline, { type: 'image' }>, ctx: RenderContext): VNodeChild[] {
   const src = safeUrl(node.url, ctx.o, true)
-  if (src === null) return node.alt ? [node.alt] : []
+  if (src === null || ctx.o.images === 'none') return node.alt ? [node.alt] : []
+  if (ctx.o.images === 'link') {
+    const text = node.alt || ctx.o.labels.image
+    return ctx.inLink ? [text] : renderLink({ type: 'link', url: node.url, title: node.title, children: [{ type: 'text', value: text }] }, ctx)
+  }
   const props: MarkdownImageProps = { src, alt: node.alt, ...(node.title ? { title: node.title } : {}) }
   const custom = ctx.o.components.image
   if (custom) return [typeof custom === 'string' ? h(custom, props) : h(custom as Component, props)]
@@ -147,7 +162,7 @@ function renderHeading(node: HeadingNode, ctx: RenderContext): VNode {
   const link = h(
     'a',
     { href: `#${info.id}`, 'data-slot': 'markdown-heading-anchor', class: md.anchor },
-    [h('span', { 'aria-hidden': 'true' }, '#'), h('span', { class: 'sr-only' }, 'Link to this section')],
+    [h('span', { 'aria-hidden': 'true' }, '#'), h('span', { class: 'sr-only' }, ctx.o.labels.sectionLink)],
   )
   return h('div', { 'data-slot': 'markdown-heading-row', class: `${md.headingRow} ${headingSpace(info.level)}` }, [heading, link])
 }
@@ -166,7 +181,8 @@ function renderCode(node: CodeNode, ctx: RenderContext): VNode {
       source: node.value,
       language: known,
       filename,
-      label: unique(ctx, filename || `${LANGUAGE_NAMES[known]} code`),
+      label: unique(ctx, filename || fillTemplate(ctx.o.labels.codeRegion, { language: known === 'plain' ? ctx.o.labels.plainText : LANGUAGE_NAMES[known] })),
+      labels: ctx.o.codeLabels,
       foldable: ctx.o.codeFold,
       lineNumbers: ctx.o.codeFold,
       copy: true,
@@ -176,11 +192,11 @@ function renderCode(node: CodeNode, ctx: RenderContext): VNode {
     inner = h('div', { 'data-slot': 'markdown-code', 'data-language': language || undefined, class: md.plainCode }, [
       h('div', { 'data-slot': 'markdown-code-header', class: md.plainCodeHeader }, [
         h('span', { class: 'min-w-0 truncate font-mono' }, title),
-        h(CopyButton, { text: node.value, label: 'Copy code', copiedLabel: 'Code copied', class: 'ms-auto shrink-0' }),
+        h(CopyButton, { text: node.value, label: ctx.o.labels.copyCode, copiedLabel: ctx.o.labels.codeCopied, failedLabel: ctx.o.labels.copyFailed, class: 'ms-auto shrink-0' }),
       ]),
       h(
         'pre',
-        { 'data-slot': 'markdown-code-pre', role: 'region', tabindex: 0, 'aria-label': unique(ctx, filename || (language ? `${language} code` : 'Code')), class: md.plainCodePre },
+        { 'data-slot': 'markdown-code-pre', role: 'region', tabindex: 0, 'aria-label': unique(ctx, filename || (language ? fillTemplate(ctx.o.labels.codeRegion, { language }) : ctx.o.labels.code)), class: md.plainCodePre },
         h('code', node.value),
       ),
     ])
@@ -191,7 +207,7 @@ function renderCode(node: CodeNode, ctx: RenderContext): VNode {
 const NUMERIC = /^[+-]?\d[\d.,\s]*(?:%|[a-zA-Z]{1,3})?$/
 
 function renderTable(node: TableNode, ctx: RenderContext): VNode {
-  const label = unique(ctx, ctx.heading || 'Table')
+  const label = unique(ctx, ctx.heading || ctx.o.labels.table)
   const width = node.align.length
   const numeric = node.align.map((_, col) => {
     let seen = false
@@ -208,7 +224,7 @@ function renderTable(node: TableNode, ctx: RenderContext): VNode {
     h(
       'th',
       { scope: 'col', 'data-slot': 'markdown-table-head', class: cls(md.th, col) },
-      cell.length ? renderInlines(cell, ctx) : [h('span', { class: 'sr-only' }, `Column ${col + 1}`)],
+      cell.length ? renderInlines(cell, ctx) : [h('span', { class: 'sr-only' }, fillTemplate(ctx.o.labels.column, { n: String(col + 1) }))],
     ),
   )
   const body = node.rows.map((row) =>
@@ -232,7 +248,7 @@ function renderItem(item: ListItemNode, list: ListNode, ctx: RenderContext, dept
   const first = item.children[0]
   const name = first && first.type === 'paragraph' ? inlineToText(first.children).trim() : ''
   return h('li', { 'data-slot': 'markdown-task-item', class: `${mixed ? md.taskMixed : md.task} ${list.tight ? 'mt-1.5' : 'mt-4'} first:mt-0` }, [
-    h('input', { type: 'checkbox', disabled: true, checked: item.checked, 'aria-label': name || 'Task', 'data-slot': 'markdown-task-checkbox', class: md.checkbox }),
+    h('input', { type: 'checkbox', disabled: true, checked: item.checked, 'aria-label': name || ctx.o.labels.task, 'data-slot': 'markdown-task-checkbox', class: md.checkbox }),
     h('div', { class: md.taskBody }, children),
   ])
 }
@@ -261,7 +277,7 @@ interface BlockState {
 
 function renderParagraph(node: Extract<Block, { type: 'paragraph' }>, ctx: RenderContext, state: BlockState): VNodeChild[] {
   const only = node.children.length === 1 ? node.children[0] : null
-  if (only && only.type === 'image' && only.title) {
+  if (only && only.type === 'image' && only.title && ctx.o.images === 'load') {
     const src = safeUrl(only.url, ctx.o, true)
     if (src !== null && !ctx.o.components.image) {
       return [
@@ -308,8 +324,41 @@ export function renderBlocks(blocks: readonly Block[], ctx: RenderContext, state
   return out
 }
 
+interface CachedBlock {
+  options: ResolvedOptions
+  node: VNode | undefined
+  labels: [string, number][]
+  heading: string
+}
+/** Rendered top-level blocks by block object, for streaming: an unchanged block is neither rebuilt nor patched. */
+export type BlockCache = WeakMap<Block, CachedBlock>
+
+function renderCached(blocks: readonly Block[], ctx: RenderContext, cache: BlockCache): VNodeChild[] {
+  const out: VNodeChild[] = []
+  for (const block of blocks) {
+    let hit = cache.get(block)
+    if (hit?.options !== ctx.o) {
+      const before = new Map(ctx.labels)
+      const [node] = renderBlocks([block], ctx) as VNode[]
+      // `withMemo` marks the node as reusable across renders, as `v-memo` does.
+      hit = {
+        options: ctx.o,
+        node: node && (withMemo([block], () => node, [], 0) as VNode),
+        labels: [...ctx.labels].filter(([name, n]) => before.get(name) !== n),
+        heading: ctx.heading,
+      }
+      cache.set(block, hit)
+    } else {
+      for (const [name, n] of hit.labels) ctx.labels.set(name, n)
+      ctx.heading = hit.heading
+    }
+    if (hit.node) out.push(hit.node)
+  }
+  return out
+}
+
 /** Children of the Markdown root element. Inline mode keeps only the inline content of the document. */
-export function renderRoot(root: Root, ctx: RenderContext, inline: boolean): VNodeChild[] {
+export function renderRoot(root: Root, ctx: RenderContext, inline: boolean, cache?: BlockCache): VNodeChild[] {
   if (inline) {
     const out: VNodeChild[] = []
     root.children.forEach((block, i) => {
@@ -321,6 +370,6 @@ export function renderRoot(root: Root, ctx: RenderContext, inline: boolean): VNo
     return out
   }
   if (root.plain) return [h('p', { 'data-slot': 'markdown-paragraph', class: md.plain }, inlineToText((root.children[0] as Extract<Block, { type: 'paragraph' }>).children, '\n'))]
-  return renderBlocks(root.children, ctx)
+  return cache ? renderCached(root.children, ctx, cache) : renderBlocks(root.children, ctx)
 }
 

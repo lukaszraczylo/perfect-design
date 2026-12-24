@@ -37,6 +37,26 @@ export interface MarkdownComponents {
 }
 
 export type MarkdownTarget = '_self' | '_blank'
+export type MarkdownImagePolicy = 'load' | 'link' | 'none'
+
+export interface MarkdownLabels {
+  newTab: string
+  sectionLink: string
+  copyCode: string
+  codeCopied: string
+  copyFailed: string
+  /** Name of a table with no heading before it. */
+  table: string
+  task: string
+  /** Header of a column with an empty heading; `{n}` is its number. */
+  column: string
+  /** `{language}` is filled in. */
+  codeRegion: string
+  code: string
+  plainText: string
+  /** Text of an image link when the image has no `alt`. */
+  image: string
+}
 
 export interface MarkdownOptions {
   headingOffset?: number
@@ -51,6 +71,12 @@ export interface MarkdownOptions {
   codeFold?: boolean
   size?: MarkdownSize
   components?: MarkdownComponents
+  /** `load` (default) shows images; `link` shows a link to each image; `none` shows the `alt` text. Use `link` or `none` for untrusted text. */
+  images?: MarkdownImagePolicy
+  /** Empty cells that padding short table rows may add across the document; the rows over it show as plain text. */
+  maxPaddedCells?: number
+  /** Replaces built-in text. Keys also come from `ConfigProvider` as `markdown.<key>`. */
+  labels?: Partial<MarkdownLabels>
 }
 
 export interface MarkdownProps extends BaseProps, MarkdownOptions {

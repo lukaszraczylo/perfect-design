@@ -1,3 +1,4 @@
+export { createStreamingParser } from './stream'
 export * from './ast'
 export { parseMarkdown } from './parse'
 export { sanitizeUrl, isExternalUrl, resolveUrl, SAFE_LINK_PROTOCOLS, SAFE_IMAGE_PROTOCOLS } from './url'

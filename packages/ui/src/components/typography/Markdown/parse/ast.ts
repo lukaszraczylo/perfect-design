@@ -117,7 +117,13 @@ export interface ParseOptions {
   streaming?: boolean
   /** Parse only inline syntax (one paragraph); no block structure. */
   inline?: boolean
+  /**
+   * Empty cells that padding short table rows may add across the whole document. A row over the budget, and the rows after it,
+   * become a plain paragraph. Default 10 000.
+   */
+  maxPaddedCells?: number
 }
 
 export const DEFAULT_MAX_DEPTH = 32
 export const DEFAULT_MAX_LENGTH = 1_000_000
+export const DEFAULT_MAX_PADDED_CELLS = 10_000

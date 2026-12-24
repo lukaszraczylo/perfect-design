@@ -1,5 +1,5 @@
 export { default as Markdown } from './Markdown.vue'
-export type { MarkdownProps, MarkdownLinkProps, MarkdownImageProps, MarkdownCodeProps, MarkdownComponents, MarkdownTarget } from './types'
+export type { MarkdownProps, MarkdownLabels, MarkdownImagePolicy, MarkdownLinkProps, MarkdownImageProps, MarkdownCodeProps, MarkdownComponents, MarkdownTarget } from './types'
 export { markdownVariants, MARKDOWN_SIZES, MARKDOWN_TONES } from './variants'
 export type { MarkdownVariants, MarkdownSize, MarkdownTone } from './variants'
 export { parseMarkdown, renderMarkdownToText, extractHeadings, slugify, sanitizeUrl } from './parse'
