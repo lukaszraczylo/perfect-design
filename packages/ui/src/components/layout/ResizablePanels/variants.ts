@@ -25,7 +25,7 @@ export const resizablePanelVariants = cva(
  * hairline), `lg` is 2px. `bar`: `sm` 4px, `md` 8px (default), `lg` 12px.
  */
 export const resizableHandleVariants = cva(
-  'relative z-10 flex shrink-0 touch-none items-center justify-center focus-visible:outline-hidden transition-colors motion-reduce:transition-none focus-visible:bg-ring data-[dragging]:bg-ring data-[disabled]:cursor-not-allowed data-[disabled]:bg-input data-[disabled]:hover:bg-input',
+  'relative z-10 flex shrink-0 touch-none items-center justify-center focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 transition-colors motion-reduce:transition-none focus-visible:bg-ring data-[dragging]:bg-ring data-[disabled]:cursor-not-allowed data-[disabled]:bg-input data-[disabled]:hover:bg-input',
   {
     variants: {
       orientation: {

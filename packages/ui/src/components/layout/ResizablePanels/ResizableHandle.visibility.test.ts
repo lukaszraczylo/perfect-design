@@ -16,4 +16,12 @@ describe('ResizableHandle visibility', () => {
       expect(cls).not.toContain('data-[disabled]:opacity-50')
     }
   })
+
+  it.each(['line', 'bar'] as const)('rings a focused %s handle in both orientations and keeps the fill and forced-colors rules', (variant) => {
+    for (const orientation of ['horizontal', 'vertical'] as const) {
+      const cls = resizableHandleVariants({ variant, orientation }).split(/\s+/)
+      expect(cls).toEqual(expect.arrayContaining(['focus-visible:ring-3', 'focus-visible:ring-ring/40', 'focus-visible:bg-ring', 'focus-visible:outline-hidden', 'relative', 'z-10']))
+      expect(cls.some((c) => c.startsWith('forced-colors:'))).toBe(true)
+    }
+  })
 })
