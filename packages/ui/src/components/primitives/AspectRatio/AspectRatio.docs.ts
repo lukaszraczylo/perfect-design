@@ -14,12 +14,18 @@ const doc: ComponentDoc = {
     { name: 'rounded', type: "'none' | 'md' | 'lg' | 'full'", default: "'none'", description: 'Corner radius of the content element; any value other than none also clips the content (overflow-hidden). Unknown values fall back to none.' },
     { name: 'variant', type: "'plain' | 'bordered' | 'muted'", default: "'plain'", description: 'Surface: plain adds nothing, bordered adds a 1px border, muted adds a muted background (with a forced-colors border). Unknown values fall back to plain.' },
     { name: 'fit', type: "'none' | 'cover' | 'contain' | 'fill'", default: "'none'", description: 'Sizing of a direct img or video child: cover crops, contain letterboxes, fill stretches. none leaves the child alone. Unknown values fall back to none.' },
+    { name: 'wrapperClass', type: 'string | object | array', description: 'Classes for an extra outer element (data-slot="aspect-ratio-wrapper"), for width and margin. Without it no element is added.' },
     { name: 'as', type: 'string | Component', default: "'div'", description: 'Content element to render.' },
     { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the single slot child instead of a wrapper (reka-ui).' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the content element (not the sizing wrapper).' },
   ],
   slots: [{ name: 'default', description: 'Content that fills the ratio box.' }],
   examples: [
+    {
+      title: 'Width and margin',
+      description: 'wrapper-class sizes the component and keeps the ratio.',
+      code: `<AspectRatio :ratio="1" wrapper-class="w-32 mt-4" class="flex items-center justify-center rounded-md bg-muted text-sm text-muted-foreground">1 / 1</AspectRatio>`,
+    },
     {
       title: 'Default 16:9',
       code: `<div class="w-full max-w-80">
@@ -83,6 +89,7 @@ const doc: ComponentDoc = {
   a11y: ['Purely presentational: give embedded images alt text and give media containers a role/aria-label when they convey content.', '`rounded`, `variant` and `fit` change the look only: they add no role or name, so an informative image keeps its own `alt`. The `muted` surface uses the muted foreground on the muted background (4.5:1 in every theme) and a border in forced-colors mode. `fit` sets sizing on direct `img` and `video` children only.', 'It reserves space with the intrinsic ratio, so there is no layout shift while media loads, and it scales with its container at any zoom level or width.'],
   related: ['Skeleton', 'Card'],
   llmNotes: [
+    'Size or space the component with `wrapper-class`; `class` styles the inner box only and breaks the ratio when it sets a width or margin.',
     'Constrain the width with a parent (`w-full max-w-80`, grid column); AspectRatio itself is 100% wide.',
     'Pass `:ratio="16 / 9"` as a number expression, not a string.',
     'Use `rounded` (it also clips) and `fit="cover"` instead of `overflow-hidden rounded-* ` plus `object-cover` classes.',

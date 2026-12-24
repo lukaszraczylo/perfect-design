@@ -86,3 +86,14 @@ describe('AspectRatio', () => {
     })
   })
 })
+
+describe('AspectRatio wrapperClass', () => {
+  it('adds an outer element only when set, and keeps attributes on the box', () => {
+    expect(mount(AspectRatio).find('[data-slot="aspect-ratio-wrapper"]').exists()).toBe(false)
+    const w = mount(AspectRatio, { props: { wrapperClass: 'w-32 mt-10', class: 'rounded-lg' }, attrs: { id: 'box' } })
+    expect(w.attributes('data-slot')).toBe('aspect-ratio-wrapper')
+    expect(w.classes()).toEqual(['w-32', 'mt-10'])
+    expect(w.find('[data-slot="aspect-ratio"]').attributes('id')).toBe('box')
+    expect(w.find('[data-slot="aspect-ratio"]').classes()).toContain('rounded-lg')
+  })
+})

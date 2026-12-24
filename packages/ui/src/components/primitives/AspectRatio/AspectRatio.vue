@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type HTMLAttributes } from 'vue'
 import { AspectRatio as RekaAspectRatio, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
@@ -14,9 +14,13 @@ export interface AspectRatioProps extends BaseProps {
   variant?: AspectRatioVariant
   /** How a direct `img` or `video` child fills the box: `none` (default, left alone), `cover`, `contain` or `fill`. */
   fit?: AspectRatioFit
+  /** Classes for an extra outer element, for width and margin. Without it no element is added. `class` styles the inner box only. */
+  wrapperClass?: HTMLAttributes['class']
   as?: PrimitiveProps['as']
   asChild?: boolean
 }
+
+defineOptions({ inheritAttrs: false })
 
 const DEFAULT_RATIO = 16 / 9
 const ROUNDED: readonly AspectRatioRounded[] = ['none', 'md', 'lg', 'full']
@@ -39,7 +43,12 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <RekaAspectRatio data-slot="aspect-ratio" :ratio="safeRatio" :as="as" :as-child="asChild" :class="classes">
+  <div v-if="wrapperClass" data-slot="aspect-ratio-wrapper" :class="cn('w-full', wrapperClass)">
+    <RekaAspectRatio v-bind="$attrs" data-slot="aspect-ratio" :ratio="safeRatio" :as="as" :as-child="asChild" :class="classes">
+      <slot />
+    </RekaAspectRatio>
+  </div>
+  <RekaAspectRatio v-else v-bind="$attrs" data-slot="aspect-ratio" :ratio="safeRatio" :as="as" :as-child="asChild" :class="classes">
     <slot />
   </RekaAspectRatio>
 </template>
