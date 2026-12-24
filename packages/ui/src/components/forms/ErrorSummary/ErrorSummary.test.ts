@@ -47,7 +47,7 @@ describe('ErrorSummary', () => {
     expect(w.text()).toContain('Felder prüfen')
   })
 
-  it('focuses a control inside a wrapper, skips disabled parts and ignores a missing id', async () => {
+  it('focuses a control inside a wrapper, skips disabled parts and keeps the address for a missing id', async () => {
     document.body.innerHTML = '<div id="group"><button disabled>a</button><button id="b">b</button></div>'
     const w = mount(ErrorSummary, { props: { errors: { group: 'x', gone: 'y' } }, attachTo: document.body })
     const [group, gone] = w.findAll('a')
@@ -55,7 +55,7 @@ describe('ErrorSummary', () => {
     expect(document.activeElement?.id).toBe('b')
     const event = new MouseEvent('click', { cancelable: true })
     gone!.element.dispatchEvent(event)
-    expect(event.defaultPrevented).toBe(false)
+    expect(event.defaultPrevented).toBe(true)
     w.unmount()
   })
 

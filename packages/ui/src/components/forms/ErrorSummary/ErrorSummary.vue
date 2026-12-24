@@ -59,10 +59,10 @@ onMounted(() => {
 })
 
 function go(event: MouseEvent, id: string) {
-  const target = root.value?.ownerDocument.getElementById(id)
-  if (!target) return
+  // Also without a control: a new hash would be a navigation in an app with hash routes.
   event.preventDefault()
-  focusField(target)
+  const target = root.value?.ownerDocument.getElementById(id)
+  if (target) focusField(target)
 }
 
 defineExpose({ focus: () => root.value?.focus() })
