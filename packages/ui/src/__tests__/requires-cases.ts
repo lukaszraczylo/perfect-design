@@ -309,7 +309,7 @@ CASES.push(
   bad('BulletChart', 'requires-bullets', 'label="Sample"'),
   bad('BulletChart', 'bullet-label', 'label="Sample" :bullets="[{ value: 1 }]"'),
   bad('CalendarHeatmap', 'requires-data', 'label="Sample"'),
-  ['ChatMessage', 'requires-action-name', '<ChatMessage role="user" content="x"><template #actions><button /></template></ChatMessage>'],
+  ['ChatMessage', 'requires-action-name', '<ChatMessage role="user" markdown="x"><template #actions><button /></template></ChatMessage>'],
   bad('ChatThread', 'requires-message-slot', 'label="Sample" :messages="[{ id: 1 }]"'),
   bad('CodeViewer', 'requires-source', 'label="Sample"'),
   bad('ConversationList', 'requires-item-id', 'label="Sample" :items="[{ title: \'x\' }]"'),

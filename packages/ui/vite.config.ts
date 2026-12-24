@@ -1,5 +1,6 @@
-import { globSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
@@ -9,12 +10,12 @@ import { defineConfig } from 'vitest/config'
 const PROCESS_TESTS = [
   'src/__tests__/{corners,css-validity,pack-cascade,ssr}.test.ts',
   'src/components/data-display/_diagram/palette.test.ts',
-  'src/components/forms/Calendar/dateMath.test.ts',
   'src/components/forms/Field/useShownLocale.test.ts',
-  'src/components/forms/pickers-zones.test.ts',
   'src/components/marketing/CookieConsent/storage.test.ts',
   'src/components/marketing/Lightbox/Lightbox.ssr.test.ts',
   'src/lib/hotkeys.test.ts',
+  // A worker thread ignores a change of TZ, so such a test would run in the zone of the machine.
+  ...globSync('src/**/*.test.ts', { cwd: import.meta.dirname }).filter((file) => /process\.env\.TZ\s*=/.test(readFileSync(join(import.meta.dirname, file), 'utf8'))),
 ]
 const MAX_WORKERS = 4
 
