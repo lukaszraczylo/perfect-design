@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import { violation } from '../../../lib/contract'
 import { faCheck, faChevronRight, faMinus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -8,8 +8,7 @@ import type { BaseProps } from '../../../lib/types'
 import { isRtl } from '../../../lib/direction'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { innerControl, isTextEntry } from '../_shared/interactive'
-import { useVirtualWindow } from '../_shared/useVirtualWindow'
-import { windowRows } from '../_shared/windowRows'
+import { useWindowedList } from '../_shared/useWindowedList'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
 import { branchIds, checkState, connectorGuides, enabledLeafIds, flattenTree, type FlatTreeNode, type TreeCheckState, type TreeItem } from './flatten'
@@ -152,43 +151,23 @@ function onClick(node: FlatTreeNode, e: Event) {
 
 /* ---- windowing: a very large tree keeps the nodes in view, and the focused node, in the DOM */
 const root = useTemplateRef<HTMLElement>('root')
-const windowed = computed(() => flat.value.length > (typeof props.windowAfter === 'number' && props.windowAfter >= 0 ? props.windowAfter : Infinity))
-const viewportH = ref(0)
-const win = useVirtualWindow({
+const win = useWindowedList({
   count: () => flat.value.length,
-  rowHeight: () => undefined,
+  windowAfter: () => props.windowAfter,
   estimate: () => (density.value === 'compact' ? 20 : 28),
-  viewport: () => viewportH.value || 600,
-  overscan: 20,
+  keep: () => (windowed.value ? flat.value.findIndex((n) => n.item.id === tabbableId.value) : -1),
+  scroller: () => root.value,
+  data: () => flat.value,
 })
-watch(flat, () => win.reset())
-const visible = computed(() => {
-  if (!windowed.value) return flat.value.map((node) => ({ node, index: undefined, space: undefined }))
-  const keep = flat.value.findIndex((n) => n.item.id === tabbableId.value)
-  return windowRows(win, keep).map(({ index, before, after }) => ({
-    node: flat.value[index]!,
-    index,
-    space: { marginTop: before ? `${before}px` : undefined, marginBottom: after ? `${after}px` : undefined },
-  }))
-})
-const measure = () => {
-  if (windowed.value) win.measure(root.value)
-}
-let observer: ResizeObserver | undefined
-onMounted(() => {
-  const read = () => (viewportH.value = root.value?.clientHeight ?? 0)
-  read()
-  if (typeof ResizeObserver !== 'undefined' && root.value) {
-    observer = new ResizeObserver(read)
-    observer.observe(root.value)
-  }
-  measure()
-})
-onUpdated(measure)
-onBeforeUnmount(() => observer?.disconnect())
-function onScroll() {
-  if (windowed.value && root.value) win.scrollTop.value = root.value.scrollTop
-}
+const { windowed, onScroll } = win
+const visible = computed(
+  () =>
+    win.rows.value?.map(({ index, before, after }) => ({
+      node: flat.value[index]!,
+      index,
+      space: { marginTop: before ? `${before}px` : undefined, marginBottom: after ? `${after}px` : undefined },
+    })) ?? flat.value.map((node) => ({ node, index: undefined, space: undefined })),
+)
 
 // One request per opening; closing the node allows another, so a failed load can be retried.
 const requested = new Set<string>()

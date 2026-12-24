@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, getCurrentInstance, nextTick, onBeforeUpdate, provide, ref, useId, useSlots, watch, watchPostEffect } from 'vue'
 import { useDateLocale } from '../_shared/dateLocale'
-import { fillTemplate } from '../../../lib/plural'
+import { fillTemplate, pluralText } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
@@ -19,6 +19,7 @@ import TableRow from '../Table/TableRow.vue'
 import { tableNamedByOwnerKey } from '../Table/context'
 import type { TableDensity } from '../Table/variants'
 import { hasText, useMountedCheck } from '../_shared/contract'
+import { useWindowedList } from '../_shared/useWindowedList'
 import SortHeaderButton from './SortHeaderButton.vue'
 import TableCardControls from './TableCardControls.vue'
 import DataTableRow, { type DataTableEntry, type DataTableRowApi } from './DataTableRow'
@@ -52,6 +53,8 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
   sortAscendingLabel: 'Ascending',
   sortDescendingLabel: 'Descending',
   selectAllLabel: 'Select all',
+  windowAfter: Infinity,
+  selectAllMatching: false,
 })
 
 const emit = defineEmits<{ 'row-click': [row: T, event: MouseEvent | KeyboardEvent]; 'row-activate': [row: T, key: RowId] }>()
@@ -62,6 +65,8 @@ const page = defineModel<number>('page', { default: 1 })
 const activeKey = defineModel<RowId | null>('activeKey')
 const expanded = defineModel<RowId[]>('expanded', { default: () => [] })
 const hidden = defineModel<string[]>('hidden', { default: () => [] })
+/** Every matching row is selected, on all pages (`selectAllMatching`). With `manualPagination` the app reads this. */
+const allMatching = defineModel<boolean>('allMatching', { default: false })
 
 defineSlots<{
   [K: `cell-${string}`]: (props: DataTableCellSlotProps<T>) => unknown
@@ -231,8 +236,11 @@ function toggleSort(column: DataTableColumn<T>) {
 
 // ---- selection
 const selectedSet = computed(() => new Set(selected.value))
+// The server holds the other pages, so only the flag can say that their rows are selected.
+const serverAll = computed(() => props.selectAllMatching && props.manualPagination && allMatching.value)
+const isSelected = (id: RowId) => serverAll.value || selectedSet.value.has(id)
 const pageIds = computed(() => pageEntries.value.map((e) => e.id))
-const pageSelectedCount = computed(() => pageIds.value.filter((id) => selectedSet.value.has(id)).length)
+const pageSelectedCount = computed(() => pageIds.value.filter(isSelected).length)
 const allOnPage = computed(() => pageIds.value.length > 0 && pageSelectedCount.value === pageIds.value.length)
 const someOnPage = computed(() => pageSelectedCount.value > 0 && !allOnPage.value)
 
@@ -250,18 +258,39 @@ function toggleAll(event: Event) {
   const el = event.target as HTMLInputElement
   const ids = new Set(pageIds.value)
   const current = selected.value
-  selected.value = allOnPage.value
+  const next = allOnPage.value
     ? current.filter((id) => !ids.has(id))
     : [...current, ...pageIds.value.filter((id) => !selectedSet.value.has(id))]
+  if (allOnPage.value) allMatching.value = false
+  selected.value = next
   void resync(el, () => allOnPage.value)
 }
 
 function toggleRow(entry: Entry, event: Event) {
   const el = event.target as HTMLInputElement
-  selected.value = selectedSet.value.has(entry.id)
-    ? selected.value.filter((id) => id !== entry.id)
-    : [...selected.value, entry.id]
-  void resync(el, () => selectedSet.value.has(entry.id))
+  if (serverAll.value) selected.value = pageIds.value.filter((id) => id !== entry.id)
+  else {
+    selected.value = selectedSet.value.has(entry.id)
+      ? selected.value.filter((id) => id !== entry.id)
+      : [...selected.value, entry.id]
+  }
+  if (!isSelected(entry.id) || serverAll.value) allMatching.value = false
+  void resync(el, () => isSelected(entry.id))
+}
+
+// ---- select all matching: offered once the page is selected and there are more pages
+const matchingIds = computed(() => (props.selectAllMatching && !props.manualPagination ? sortedRows.value.map((e) => rowId(e.row, e.index)) : []))
+const everyMatching = computed(() => serverAll.value || (matchingIds.value.length > 0 && matchingIds.value.every((id) => selectedSet.value.has(id))))
+const showMatching = computed(
+  () => props.selectable && props.selectAllMatching && !props.loading && total.value > pageIds.value.length && (allOnPage.value || everyMatching.value),
+)
+function selectMatching() {
+  if (!props.manualPagination) selected.value = [...new Set([...selected.value, ...matchingIds.value])]
+  allMatching.value = true
+}
+function clearSelection() {
+  selected.value = []
+  allMatching.value = false
 }
 
 // ---- expansion
@@ -376,6 +405,32 @@ const pins = usePinnedColumns({
   variant: () => props.variant,
   striped: () => props.striped,
 })
+// ---- windowing: a long page keeps the rows in view, and the focused row, in the DOM
+const focusedRow = ref(-1)
+function onFocusin(event: FocusEvent) {
+  pins.reveal(event)
+  const row = (event.target as Element).closest?.('[data-index]')
+  focusedRow.value = row ? Number(row.getAttribute('data-index')) : -1
+}
+const win = useWindowedList({
+  count: () => (props.loading ? 0 : pageEntries.value.length),
+  windowAfter: () => (slots.expanded || props.layout === 'cards' ? undefined : props.windowAfter),
+  estimate: () => (props.density === 'compact' ? 33 : props.density === 'comfortable' ? 53 : 45),
+  keep: () => (navigable.value ? tabStopIndex.value : focusedRow.value),
+  scroller: () => rootEl.value?.querySelector<HTMLElement>('[data-slot=table-container]'),
+  data: () => [sort.value, currentPage.value, props.rows],
+})
+const bodyRows = computed(() => {
+  const windowedRows = win.rows.value
+  if (!windowedRows) return pageEntries.value.map((entry, position) => ({ entry, position, spacers: undefined as number[] | undefined, after: 0 }))
+  return windowedRows.map(({ index, before, after }, i) => {
+    let spacers = before > 0 ? [before] : []
+    // Zebra stripes count rows, so the spacers keep the parity the left out rows had.
+    if (i === 0 && before > 0 && index % 2 === 0) spacers = [before, 0]
+    return { entry: pageEntries.value[index]!, position: index, spacers, after }
+  })
+})
+
 function headStyle(column: DataTableColumn<T>) {
   const pin = pins.head(column.key)
   const width = column.width ? { width: column.width } : undefined
@@ -481,7 +536,7 @@ const rowClasses = computed(() =>
 </script>
 
 <template>
-  <div ref="rootEl" data-slot="data-table" :class="rootClasses" @focusin="pins.reveal">
+  <div ref="rootEl" data-slot="data-table" :class="rootClasses" @focusin="onFocusin" @scroll.capture.passive="win.onScroll">
     <TableCardControls
       v-if="showCardControls"
       v-model:sort="sort"
@@ -489,7 +544,7 @@ const rowClasses = computed(() =>
       :selectable="selectable"
       :all-selected="allOnPage"
       :some-selected="someOnPage"
-      :select-disabled="pageIds.length === 0"
+      :select-disabled="loading || pageIds.length === 0"
       :sort-control="cardSortControl"
       :sort-by-label="sortByLabel"
       :sort-direction-label="sortDirectionLabel"
@@ -509,11 +564,12 @@ const rowClasses = computed(() =>
       :striped="striped"
       :bordered="bordered"
       :sticky-header="stickyHeader"
-      :container-class="containerClass"
+      :container-class="win.windowed.value ? cn('max-h-screen overflow-auto', containerClass) : containerClass"
       :class="tableClass"
       :aria-busy="loading ? 'true' : undefined"
       :aria-label="label"
       :label="label"
+      :aria-rowcount="win.windowed.value ? pageEntries.length + 1 : undefined"
     >
       <TableCaption v-if="caption" hidden>{{ caption }}</TableCaption>
       <TableHeader>
@@ -537,7 +593,7 @@ const rowClasses = computed(() =>
               :aria-label="labels.selectAllRows"
               :class="checkboxClasses"
               :checked="allOnPage"
-              :disabled="pageIds.length === 0"
+              :disabled="loading || pageIds.length === 0"
               @change="toggleAll"
             />
           </TableHead>
@@ -577,14 +633,17 @@ const rowClasses = computed(() =>
         </TableEmpty>
         <template v-else>
           <DataTableRow
-            v-for="(entry, position) in pageEntries"
+            v-for="{ entry, position, spacers, after } in bodyRows"
             :key="entry.renderKey"
+            :space-before="spacers"
+            :space-after="after"
             :entry="entry as never"
             :position="position"
+            :window-index="win.windowed.value ? position : undefined"
             :selectable="selectable"
             :expandable="!!$slots.expanded"
             :expanded="expandedSet.has(entry.id)"
-            :selected="selectedSet.has(entry.id)"
+            :selected="isSelected(entry.id)"
             :active="position === activeIndex"
             :tab-stop="navigable ? (position === tabStopIndex ? 0 : -1) : rowClickable ? 0 : undefined"
             :row-class="rowClasses"
@@ -605,6 +664,11 @@ const rowClasses = computed(() =>
       :aria-label="labels.pagination"
       class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
     >
+      <div v-if="showMatching" data-slot="data-table-select-matching" class="flex w-full flex-wrap items-center gap-2">
+        <p class="tabular-nums">{{ everyMatching ? formatCounts(labels.allSelected, { count: total }) : pluralText(labels, 'pageSelected', pageSelectedCount, props.locale ?? config.locale) }}</p>
+        <Button v-if="everyMatching" variant="outline" size="sm" @click="clearSelection">{{ labels.clearSelection }}</Button>
+        <Button v-else variant="outline" size="sm" @click="selectMatching">{{ formatCounts(labels.selectAllMatching, { count: total }) }}</Button>
+      </div>
       <p class="tabular-nums">{{ formatCounts(labels.summary, { from: range.start + 1, to: range.end, total }) }}</p>
       <div class="flex items-center gap-2">
         <Button variant="outline" size="sm" :disabled="loading || currentPage <= 1" @click="goTo(currentPage - 1)">{{ labels.previous }}</Button>

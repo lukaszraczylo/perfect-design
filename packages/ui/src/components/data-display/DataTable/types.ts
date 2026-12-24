@@ -1,5 +1,5 @@
 import type { BaseProps } from '../../../lib/types'
-import type { DataGridPinned } from '../DataGrid/types'
+import type { ColumnBase } from '../_shared/column'
 import type { DataTableLabels } from './labels'
 import type { TableDensity, TableLayout, TableSize, TableVariant } from '../Table/variants'
 
@@ -12,14 +12,11 @@ export interface SortState {
   direction: SortDirection
 }
 
-export interface DataTableColumn<T = unknown> {
-  /** Unique column id; also the default row property read and the `cell-<key>` / `header-<key>` slot suffix. */
-  key: string
+export interface DataTableColumn<T = unknown> extends ColumnBase {
   /** Header text. */
   header: string
-  sortable?: boolean
   /** `start` and `end` are the `DataGrid` names for `left` and `right`; all follow the text direction. */
-  align?: 'left' | 'center' | 'right' | 'start' | 'end'
+  align?: ColumnBase['align']
   /** Numeric column: right-aligned (unless `align` is set) with tabular figures. `align: 'right'` implies the same figures. */
   numeric?: boolean
   /** Render this column's body cells as row headers (`<th scope="row">`); the row checkbox is named after it. */
@@ -31,7 +28,7 @@ export interface DataTableColumn<T = unknown> {
    * pinned-end columns last. Released while the pinned columns cover more than half of the table's width, and ignored
    * with `layout="cards"`.
    */
-  pinned?: DataGridPinned
+  pinned?: ColumnBase['pinned']
   /** CSS width of the column, e.g. `'8rem'` or `'20%'`. */
   width?: string
   /** Read the cell value from a row. Defaults to `row[key]`. Also used for sorting. */
@@ -91,6 +88,13 @@ export interface DataTableProps<R> extends BaseProps {
   /** `table` (default) or `cards`: below the `sm` breakpoint each row becomes a stacked card of label and value pairs. */
   layout?: TableLayout
   stickyHeader?: boolean
+  /**
+   * Above this many rows on the page only the rows in view are in the DOM, and the table scrolls itself. Ignored with an
+   * `expanded` slot or `layout="cards"`. Default: every row is rendered.
+   */
+  windowAfter?: number
+  /** With `selectable` and more than one page, offer to select every matching row (`v-model:all-matching`). */
+  selectAllMatching?: boolean
   /**
    * With `layout="cards"`, show a "Sort by" select plus direction button and a "Select all" checkbox above the cards below the
    * `sm` breakpoint (the header row is hidden there). They write the same `sort` and `selected` values as the header. Default

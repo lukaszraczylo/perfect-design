@@ -26,7 +26,7 @@ export const CONFIG_LABEL_KEYS = {
   conversationList: ['list', 'empty', 'today', 'yesterday', 'week', 'month', 'older', 'rename', 'delete'],
   cornerPicker: ['label', 'round', 'squircle'],
   dataGrid: ['selectAll', 'selectRow', 'loading', 'loaded', 'sortedAscending', 'sortedDescending', 'sortCleared', 'columnWidth', 'resizeColumn', 'editCell', 'changed', 'numberError', 'optionError', 'copyFailed', 'copied*'],
-  dataTable: ['pagination', 'summary', 'page', 'previous', 'next', 'selectAllRows', 'selectRow', 'row', 'select', 'rowDetails', 'detailsColumn', 'sortedAscending', 'sortedDescending', 'noMatchingColumns'],
+  dataTable: ['pagination', 'summary', 'page', 'previous', 'next', 'selectAllRows', 'selectRow', 'row', 'select', 'rowDetails', 'detailsColumn', 'sortedAscending', 'sortedDescending', 'noMatchingColumns', 'pageSelected*', 'selectAllMatching', 'allSelected', 'clearSelection'],
   dateInput: ['min', 'max', 'overnight'],
   datePicker: ['placeholder', 'clear', 'required', 'dialog'],
   dateRangePicker: ['placeholder', 'clear', 'required', 'dialog', 'presets'],

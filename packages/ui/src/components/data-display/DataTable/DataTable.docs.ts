@@ -50,7 +50,7 @@ const doc: ComponentDoc = {
     { name: 'manualSort', type: 'boolean', default: 'false', description: 'The app sorts: header buttons write `v-model:sort`, `rows` keeps its order.' },
     { name: 'manualPagination', type: 'boolean', default: 'false', description: 'The app pages: `rows` is the current page and is not sliced. Needs `totalRows` once loading is done, and `pageSize` for the pager.' },
     { name: 'totalRows', type: 'number', description: 'Rows across all pages, with `manualPagination`.' },
-    { name: 'labels', type: 'Partial<DataTableLabels>', description: 'Built-in text: `pagination`, `summary` (`{from}`, `{to}`, `{total}`), `page` (`{page}`, `{pages}`), `previous`, `next`, `selectAllRows`, `selectRow` (`{row}`), `row` (`{row}`), `select`, `sortedAscending`, `sortedDescending` (`{column}`), `noMatchingColumns`, `rowDetails` (`{row}`), `detailsColumn`. A `ConfigProvider` sets the same keys as `dataTable.<name>`. Counts are grouped for `locale` when one is set.' },
+    { name: 'labels', type: 'Partial<DataTableLabels>', description: 'Built-in text: `pagination`, `summary` (`{from}`, `{to}`, `{total}`), `page` (`{page}`, `{pages}`), `previous`, `next`, `selectAllRows`, `selectRow` (`{row}`), `row` (`{row}`), `select`, `sortedAscending`, `sortedDescending` (`{column}`), `noMatchingColumns`, `rowDetails` (`{row}`), `detailsColumn`, `pageSelected` (plural, `{count}`), `selectAllMatching`, `allSelected` (`{count}`), `clearSelection`. A `ConfigProvider` sets the same keys as `dataTable.<name>`. Counts are grouped for `locale` when one is set.' },
     { name: 'loadingRows', type: 'number', description: 'Number of skeleton rows. Defaults to the page size, else 5.' },
     { name: 'emptyText', type: 'string', default: "'No results'", description: 'Message when there are no rows (use the `empty` slot for rich content).' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for Date cells and pager counts. Falls back to `ConfigProvider`, then `en`, never the browser locale, so server and client agree.' },
@@ -76,6 +76,9 @@ const doc: ComponentDoc = {
     { name: 'tableClass', type: 'string | object | array', description: 'Classes for the inner <table>.' },
     { name: 'caption', type: 'string', description: 'Visually hidden <caption> for assistive tech. Set `caption` or `label`: one of them is required.' },
     { name: 'label', type: 'string', description: 'aria-label for the <table>; also names the scroll region. Set `caption` or `label`: one of them is required.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many rows on the page only the rows in view (and the focused one) are in the DOM, and the table scrolls itself within the screen height (or `container-class`). Browser find then sees only the rows in view. Ignored with an `expanded` slot or `layout="cards"`.' },
+    { name: 'selectAllMatching', type: 'boolean', default: 'false', description: 'With `selectable` and more than one page, a bar appears once the page is selected and offers to select every matching row. Client data: all row ids go into `selected`. With `manualPagination` only `v-model:all-matching` turns true and the app applies the action to its query.' },
+    { name: 'allMatching', type: 'boolean', default: 'false', description: '`v-model:all-matching`. True after the user chose every matching row; false again after they unselect a row or clear.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root wrapper (`data-slot="data-table"`). Other attributes also fall through to it.' },
   ],
   slots: [
@@ -87,6 +90,7 @@ const doc: ComponentDoc = {
     { name: 'footer', description: 'Content of <tfoot>; provide your own <tr><td colspan>…</td></tr>.' },
   ],
   emits: [
+    { name: 'update:allMatching', payload: '[all: boolean]', description: 'Every matching row was selected, or that selection ended.' },
     { name: 'update:sort', payload: '[value: SortState | null]', description: 'Sort changed by a header click or by the cards-layout sort select or direction button.' },
     { name: 'update:selected', payload: '[value: (string | number)[]]', description: 'Selection changed (row checkbox, header checkbox or the cards-layout "Select all").' },
     { name: 'update:expanded', payload: '[value: (string | number)[]]', description: 'A detail row was opened or closed.' },
@@ -130,6 +134,25 @@ const doc: ComponentDoc = {
     },
   ],
   examples: [
+    {
+      title: 'Long table in one scroll box',
+      description: '`window-after` renders only the rows in view. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name' }]\nconst rows = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: 'Sample item ' + i }))`,
+      code: `<DataTable label="Sample items" :columns="columns" :rows="rows" :window-after="200" sticky-header container-class="max-h-64" />`,
+      state: () => ({ columns: [{ key: 'name', header: 'Name' }], rows: Array.from({ length: 5000 }, (_, i) => ({ id: i, name: 'Sample item ' + i })) }),
+    },
+    {
+      title: 'Select all matching rows',
+      description: 'Select the page, then every row on all pages. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name' }]\nconst rows = Array.from({ length: 30 }, (_, i) => ({ id: i, name: 'Sample item ' + i }))\nconst selected = ref([])\nconst allMatching = ref(false)`,
+      code: `<DataTable v-model:selected="selected" v-model:all-matching="allMatching" label="Sample items to select" :columns="columns" :rows="rows" :page-size="5" selectable select-all-matching />`,
+      state: () => ({
+        columns: [{ key: 'name', header: 'Name' }],
+        rows: Array.from({ length: 30 }, (_, i) => ({ id: i, name: 'Sample item ' + i })),
+        selected: ref([]),
+        allMatching: ref(false),
+      }),
+    },
     {
       title: 'Basic sortable',
       script: rowsScript,
@@ -517,6 +540,8 @@ const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', ne
     'Throws a ContractError when `selectable` or an `expanded` slot is set and a row has no string or number id, or two rows have the same id (they would be selected together). Without `selectable`, duplicate or missing ids are tolerated.',
   ],
   llmNotes: [
+    'For thousands of rows without paging set `window-after` (for example 200) and bound the height with `container-class`.',
+    'For bulk actions across pages set `select-all-matching` and read `v-model:all-matching`; with `manualPagination` apply the action to the query, not to `selected`.',
     'Give `columns` stable unique `key`s and rows a unique `id` (or pass rowKey) when using selectable.',
     'Use v-model:sort / v-model:selected / v-model:page; do not mutate props.',
     'Use `cell-<key>` slots for badges/actions; put buttons inside cells (clicks on them do not trigger row-click).',

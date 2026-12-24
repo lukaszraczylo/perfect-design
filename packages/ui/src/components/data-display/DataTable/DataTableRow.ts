@@ -62,6 +62,11 @@ export default defineComponent({
     api: { type: Object as PropType<DataTableRowApi>, required: true },
     /** Changes when the owner must re-render every row. */
     revision: { type: Number, required: true },
+    /** Position among the windowed rows; unset when every row is rendered. */
+    windowIndex: { type: Number, default: undefined },
+    /** Heights of the spacer rows before this one, and of the one after it. */
+    spaceBefore: { type: Array as PropType<number[]>, default: undefined },
+    spaceAfter: { type: Number, default: 0 },
   },
   setup(props) {
     return () => {
@@ -115,12 +120,22 @@ export default defineComponent({
           tabindex: props.tabStop,
           'aria-current': props.active ? 'true' : undefined,
           'data-active': props.active ? '' : undefined,
+          'data-index': props.windowIndex,
+          // Row 1 is the header row.
+          'aria-rowindex': props.windowIndex === undefined ? undefined : props.windowIndex + 2,
           onClick: (event: MouseEvent) => api.onClick(entry, event),
           onKeydown: (event: KeyboardEvent) => api.onKeydown(entry, position, event),
         },
         { default: () => cells },
       )
-      if (!props.expandable) return main
+      // A spacer stands for the rows that are not rendered.
+      const space = (height: number, key: string) =>
+        h('tr', { key, 'data-slot': 'data-table-spacer', 'aria-hidden': 'true' }, [h('td', { colspan: api.colCount(), class: 'p-0', style: { height: `${height}px` } })])
+      if (!props.expandable) {
+        if (!props.spaceBefore?.length && !props.spaceAfter) return main
+        const before = (props.spaceBefore ?? []).map((height, i) => space(height, `before-${i}`))
+        return [...before, main, ...(props.spaceAfter ? [space(props.spaceAfter, 'after')] : [])]
+      }
       const detail = props.expanded
         ? h(
             TableRow,

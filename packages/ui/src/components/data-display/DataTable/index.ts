@@ -8,3 +8,4 @@ export type { DataTableProps, DataTableColumn, DataTableCellSlotProps, SortState
 export { toCsv } from './csv'
 export type { CsvOptions } from './csv'
 export type { DataTableLabels } from './labels'
+export type { ColumnBase } from '../_shared/column'

@@ -1,4 +1,6 @@
-export interface DataTableLabels {
+import type { PluralLabel } from '../../../lib/plural'
+
+export type DataTableLabels = PluralLabel<'pageSelected'> & {
   /** Name of the pager landmark. */
   pagination: string
   /** `{from}`, `{to}` and `{total}`. */
@@ -23,6 +25,10 @@ export interface DataTableLabels {
   sortedDescending: string
   /** Shown by the cards-layout sort combobox when nothing matches. */
   noMatchingColumns: string
+  /** `{count}` is the number of all matching rows. */
+  selectAllMatching: string
+  allSelected: string
+  clearSelection: string
 }
 
 export const DATA_TABLE_LABELS: DataTableLabels = {
@@ -40,4 +46,9 @@ export const DATA_TABLE_LABELS: DataTableLabels = {
   sortedAscending: 'Sorted by {column}, ascending',
   sortedDescending: 'Sorted by {column}, descending',
   noMatchingColumns: 'No matching columns',
+  pageSelected: '{count} rows on this page are selected.',
+  pageSelectedOne: '{count} row on this page is selected.',
+  selectAllMatching: 'Select all {count} rows',
+  allSelected: 'All {count} rows are selected.',
+  clearSelection: 'Clear selection',
 }

@@ -1,4 +1,5 @@
 import type { BaseProps } from '../../../lib/types'
+import type { ColumnBase } from '../_shared/column'
 export type { SortState } from '../DataTable/types'
 import type { SortState } from '../DataTable/types'
 import type { DataGridLabels } from './labels'
@@ -17,9 +18,7 @@ export interface DataGridOption {
   label: string
 }
 
-export interface DataGridColumn<T = Record<string, unknown>> {
-  /** Unique column id; also the row property read and the `cell-<key>` / `header-<key>` slot suffix. */
-  key: string
+export interface DataGridColumn<T = Record<string, unknown>> extends ColumnBase {
   /** Header text. */
   label: string
   /** Cell type: decides the editor (`text` input, `number` input, `select`) and the default alignment. Default `text`. */
@@ -32,9 +31,6 @@ export interface DataGridColumn<T = Record<string, unknown>> {
   minWidth?: number
   /** Largest width a resize can reach, in px (default 1000). */
   maxWidth?: number
-  /** Stick the column to the inline start or end edge while the grid scrolls sideways. */
-  pinned?: DataGridPinned
-  sortable?: boolean
   /** `false` removes the resize handle. */
   resizable?: boolean
   /** Logical alignment; numbers default to `end`. */
