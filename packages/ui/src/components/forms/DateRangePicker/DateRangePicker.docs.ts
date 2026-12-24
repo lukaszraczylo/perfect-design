@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
   status: 'stable',
   props: [
     { name: 'modelValue', type: '{ start: Date; end: Date } | null', description: 'v-model. Wrong shapes and invalid dates count as empty. Uncontrolled when omitted.' },
-    { name: 'placeholder', type: 'string', default: "'Pick a date range'", description: 'Text shown while empty.' },
+    { name: 'placeholder', type: 'string', default: "'Pick a date range'", description: 'Text shown while empty. Also the `dateRangePicker.placeholder` ConfigProvider label; `clearLabel`, `requiredLabel`, `dialogLabel` and `presetsLabel` read `dateRangePicker.clear`, `.required`, `.dialog` and `.presets`.' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else `en`.' },
     { name: 'format', type: 'Intl.DateTimeFormatOptions', default: "{ dateStyle: 'medium' }", description: 'How each end is displayed. Invalid option combinations fall back to a default format.' },
     { name: 'name', type: 'string', description: 'Form field name. Adds hidden inputs `name[from]` and `name[to]` that submit ISO dates (`2024-05-01`) with a native form. A required, empty picker blocks the submit.' },
@@ -39,6 +39,9 @@ const doc: ComponentDoc = {
     { name: 'clearLabel', type: 'string', default: "'Clear date range'", description: 'aria-label of the clear button.' },
     { name: 'requiredLabel', type: 'string', default: "'Required'", description: 'Visually hidden description announced with the trigger while `required` (translate it).' },
     { name: 'dialogLabel', type: 'string', default: "'Choose date range'", description: 'aria-label of the dropdown dialog.' },
+    { name: 'captionLayout', type: "'label' | 'dropdown'", default: "'label'", description: '`dropdown` turns the calendar headings into month and year selects. Unknown values fall back to `label`.' },
+    { name: 'weekNumbers', type: 'boolean', default: 'false', description: 'Adds a column with the ISO week number to the calendar.' },
+    { name: 'calendarLabels', type: 'Partial<CalendarLabels>', description: 'Built-in text of the calendar (`previous`, `next`, `rangeStart`, `rangeBlocked`, `week`, `weekShort`, `month`, `year`). Also read from the ConfigProvider as `calendar.<key>`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the trigger button with tailwind-merge.' },
   ],
   emits: [
@@ -71,6 +74,13 @@ const stay = ref(null)`,
       script: 'const range = ref({ start: new Date(2024, 1, 26), end: new Date(2024, 2, 3) })',
       code: `<DateRangePicker class="max-w-sm" v-model="range" locale="de-DE" :format="{ dateStyle: 'long' }" :week-start="1" aria-label="Zeitraum" />`,
       state: () => ({ range: ref({ start: new Date(2024, 1, 26), end: new Date(2024, 2, 3) }) }),
+    },
+    {
+      title: 'Far dates and week numbers',
+      description: '`captionLayout="dropdown"` jumps to a month and a year, `weekNumbers` adds the ISO week, and `calendarLabels` translates the calendar.',
+      code: `<div class="grid min-h-96 max-w-xs content-start">
+  <DateRangePicker aria-label="Period" caption-layout="dropdown" week-numbers :calendar-labels="{ week: 'Calendar week', weekShort: 'CW' }" />
+</div>`,
     },
     {
       title: 'Sizes and states',
@@ -143,6 +153,8 @@ const presets = [
     'Throws a ContractError when an entry of `presets` has a blank `label` or a `range` without two valid dates.',
   ],
   llmNotes: [
+    'Translate with ConfigProvider `dateRangePicker.*` and `calendar.*` labels; `calendarLabels`, `weekNumbers` and `captionLayout` configure the calendar.',
+    'Inside a native form, a reset restores the initial value and emits it.',
     'Use `v-model` with `{ start: Date, end: Date } | null`; the emitted range is always normalised (start <= end).',
     'Wrap in `Field` with a label; add `clearable` for optional ranges and `:number-of-months="2"` on wide layouts.',
     'The model only changes when both ends are picked; do not expect events after the first click.',

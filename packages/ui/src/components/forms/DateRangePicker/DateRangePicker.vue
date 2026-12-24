@@ -5,14 +5,15 @@ import { violation } from '../../../lib/contract'
 import { faXmark } from '../../../lib/icons'
 import { floatingSurface, focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
-import Calendar from '../Calendar/Calendar.vue'
+import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
 import { addDays, compareDays, formatDateIntl, formatISODate, isDateDisabled as dayDisabled, isSameDay, toRange, type CalendarRange, type CalendarValue } from '../Calendar/dateMath'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
 import DatePickerIcon from '../DatePicker/DatePickerIcon.vue'
 import PickerFormInput from '../DatePicker/PickerFormInput.vue'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { usePickerDropdown } from '../DatePicker/usePickerDropdown'
 import { usePickerTrigger, useRequirePickerName } from '../DatePicker/usePickerTrigger'
 import { DATE_PICKER_SIZES, datePickerVariants, type DatePickerSize } from '../DatePicker/variants'
@@ -42,6 +43,12 @@ export interface DateRangePickerProps {
   weekStart?: number
   /** Months shown side by side in the dropdown: 1, 2 or 3. */
   numberOfMonths?: 1 | 2 | 3
+  /** Adds a column with the ISO week number to the calendar. */
+  weekNumbers?: boolean
+  /** `dropdown` turns the calendar headings into month and year selects. */
+  captionLayout?: CalendarProps['captionLayout']
+  /** Built-in text of the calendar; see `Calendar` `labels`. */
+  calendarLabels?: Partial<CalendarLabels>
   /** Shortcut ranges shown as a button list beside the calendar (above it on narrow screens). Entries with a blank label or an invalid range are not shown. */
   presets?: DateRangePreset[]
   /** Accessible name of the presets group. Translate it. */
@@ -77,20 +84,15 @@ export interface DateRangePickerProps {
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<DateRangePickerProps>(), {
-  placeholder: 'Pick a date range',
   format: () => ({ dateStyle: 'medium' }),
   numberOfMonths: 1,
   open: undefined,
-  size: 'md',
+  captionLayout: 'label',
   variant: 'outline',
   shape: 'rounded',
   status: 'default',
   align: 'start',
-  clearLabel: 'Clear date range',
-  requiredLabel: 'Required',
-  dialogLabel: 'Choose date range',
   presets: undefined,
-  presetsLabel: 'Presets',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: CalendarRange | null]
@@ -107,7 +109,18 @@ const { valueId, requiredId, triggerAttrs } = usePickerTrigger({
   required: () => control.required.value,
 })
 
+// Precedence: the prop, then a surrounding ConfigProvider (`dateRangePicker.*`, `locale`, `size`), then the built-in default.
 const config = useConfig()
+const labels = useConfigLabels('dateRangePicker', { placeholder: 'Pick a date range', clear: 'Clear date range', required: 'Required', dialog: 'Choose date range', presets: 'Presets' })
+const placeholderText = computed(() => props.placeholder ?? labels.value.placeholder)
+const clearText = computed(() => props.clearLabel ?? labels.value.clear)
+const requiredText = computed(() => props.requiredLabel ?? labels.value.required)
+const dialogText = computed(() => props.dialogLabel ?? labels.value.dialog)
+const presetsText = computed(() => props.presetsLabel ?? labels.value.presets)
+const wantedSize = computed<DatePickerSize>(() => {
+  const size = (props.size ?? config.value.size) as DatePickerSize
+  return DATE_PICKER_SIZES.includes(size) ? size : 'md'
+})
 const localeTag = computed(() => props.locale ?? config.value.locale ?? 'en')
 const instance = getCurrentInstance()
 const inner = shallowRef<unknown>(props.modelValue)
@@ -128,7 +141,7 @@ const { rootRef, triggerRef, calendarRef, isOpen, setOpen, toggle, onKeydown, on
   canOpen: () => !control.disabled.value && !props.readonly,
   onOpenChange: (v) => emit('update:open', v),
 })
-useRequirePickerName('DateRangePicker', () => triggerRef.value, valueId, () => props)
+useRequirePickerName('DateRangePicker', () => triggerRef.value, valueId, () => ({ clearable: props.clearable, clearLabel: clearText.value, dialogLabel: dialogText.value }))
 
 function commit(next: CalendarRange | null) {
   inner.value = next
@@ -137,6 +150,13 @@ function commit(next: CalendarRange | null) {
   const vnodeProps = instance?.vnode.props ?? {}
   if ('modelValue' in vnodeProps || 'model-value' in vnodeProps) void nextTick(() => (inner.value = props.modelValue))
 }
+
+const initial = toRange(props.modelValue)
+useFormReset(rootRef, () => {
+  const now = value.value
+  if (initial ? now && isSameDay(initial.start, now.start) && isSameDay(initial.end, now.end) : !now) return
+  commit(initial)
+})
 
 /** The calendar only emits once both ends are chosen, so this is the moment to close. */
 function onPick(v: CalendarValue) {
@@ -185,7 +205,7 @@ const showClear = computed(() => props.clearable && !!value.value && !control.di
 const triggerClasses = computed(() =>
   cn(
     datePickerVariants({
-      size: DATE_PICKER_SIZES.includes(props.size) ? props.size : 'md',
+      size: wantedSize.value,
       variant: normalizeVariant(props.variant),
       shape: normalizeShape(props.shape),
       status: status.value,
@@ -228,16 +248,16 @@ const CLEAR =
       @click="toggle"
       @keydown.down.prevent="setOpen(true)"
     >
-      <span :id="valueId" data-slot="date-range-picker-value" class="min-w-0 truncate">{{ text || placeholder }}</span>
+      <span :id="valueId" data-slot="date-range-picker-value" class="min-w-0 truncate">{{ text || placeholderText }}</span>
       <DatePickerIcon />
     </button>
     <FieldStatusIcon :status="status" :id="statusId" :label="statusLabel" />
-    <span v-if="control.required.value" :id="requiredId" data-slot="date-range-picker-required" class="sr-only">{{ requiredLabel }}</span>
+    <span v-if="control.required.value" :id="requiredId" data-slot="date-range-picker-required" class="sr-only">{{ requiredText }}</span>
     <button
       v-if="showClear"
       type="button"
       data-slot="date-range-picker-clear"
-      :aria-label="clearLabel"
+      :aria-label="clearText"
       :class="CLEAR"
       @click="clear"
     >
@@ -254,13 +274,13 @@ const CLEAR =
         @invalid="triggerRef?.focus()"
       />
     </template>
-    <div v-if="isOpen" :id="contentId" role="dialog" data-slot="date-range-picker-content" :aria-label="dialogLabel" :class="contentClasses">
+    <div v-if="isOpen" :id="contentId" role="dialog" data-slot="date-range-picker-content" :aria-label="dialogText" :class="contentClasses">
       <div :class="presetList.length ? 'flex flex-col gap-3 sm:flex-row' : undefined">
       <div
         v-if="presetList.length"
         role="group"
         data-slot="date-range-picker-presets"
-        :aria-label="presetsLabel"
+        :aria-label="presetsText"
         class="flex flex-wrap gap-1 sm:w-36 sm:flex-col sm:flex-nowrap sm:border-e sm:pe-3"
       >
         <button
@@ -280,9 +300,12 @@ const CLEAR =
         ref="calendarRef"
         variant="ghost"
         mode="range"
-        :size="size"
+        :size="wantedSize"
         :model-value="value"
         :number-of-months="numberOfMonths"
+        :week-numbers="weekNumbers"
+        :caption-layout="captionLayout"
+        :labels="calendarLabels"
         :min="min"
         :max="max"
         :is-date-disabled="isDateDisabled"
