@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
   status: 'stable',
   props: [
     { name: 'axes', type: 'string[]', required: true, description: 'Axis names, at least 3, clockwise from the top. An empty array shows `emptyText`; 1 or 2 names are an error (and show `emptyText` outside strict mode).' },
-    { name: 'series', type: `{ name: string; data: number[]; tone?: ${TONE} }[]`, required: true, description: 'One shape per entry; `data` has one value per axis in the order of `axes`. More than 5 series cycle through chart-1..5, dash patterns and marker shapes.' },
+    { name: 'series', type: `{ name: string; data: (number | null)[]; tone?: ${TONE} }[]`, required: true, description: 'One shape per entry; `data` has one value per axis in the order of `axes`. More than 5 series cycle through chart-1..5, dash patterns and marker shapes. A `null` in `data` is a missing value.' },
     { name: 'variant', type: "'line' | 'area' | 'dots'", default: "'line'", description: '`line` outlines each series, `area` adds a soft fill under the outline, `dots` draws only the markers (a larger marker per axis).' },
     { name: 'shape', type: "'polygon' | 'circle'", default: "'polygon'", description: 'Shape of the rings: straight segments between the axes, or circles. The series outline is always a polygon.' },
     { name: 'levels', type: '3 | 4 | 5 | 6', default: '4', description: 'Number of rings. Other numbers are rounded and clamped to 3..6.' },

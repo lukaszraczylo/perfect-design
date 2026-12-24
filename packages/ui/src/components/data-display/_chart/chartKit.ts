@@ -6,7 +6,8 @@ import { seriesTone, type ChartTone } from './tones'
 
 export interface ChartSeries {
   name: string
-  data: number[]
+  /** `null` is a missing value. */
+  data: (number | null)[]
   tone?: ChartTone
 }
 

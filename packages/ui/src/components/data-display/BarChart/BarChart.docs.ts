@@ -12,7 +12,7 @@ const doc: ComponentDoc = {
   status: 'stable',
   props: [
     { name: 'labels', type: 'string[]', required: true, description: 'Category labels, one per group of bars.' },
-    { name: 'series', type: `{ name: string; data: number[]; tone?: ${TONE} }[]`, required: true, description: 'One entry per series. Unnamed series get "Series N".' },
+    { name: 'series', type: `{ name: string; data: (number | null)[]; tone?: ${TONE} }[]`, required: true, description: 'One entry per series. Unnamed series get "Series N". A `null` in `data` is a missing value.' },
     { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", description: 'Bar direction. Horizontal charts list categories down the left.' },
     { name: 'variant', type: "'grouped' | 'stacked'", default: "'grouped'", description: 'Series side by side (`grouped`) or stacked per category (`stacked`). When omitted, the `stacked` boolean decides.' },
     { name: 'stacked', type: 'boolean', default: 'false', description: 'Stack series per category instead of grouping them side by side. Same as `variant="stacked"`; `variant` wins when both are set.' },

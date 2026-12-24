@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import LineChart from './LineChart.vue'
+import LineChart, { type LineChartSeries } from './LineChart.vue'
 import { estimateTextWidth } from '../_chart/chartKit'
 
 const m = (props: Record<string, unknown>, attrs: Record<string, unknown> = {}) => mount(LineChart, { props: props as never, attrs })
@@ -462,5 +462,13 @@ describe('LineChart: stacked without the area variant', () => {
     m({ ...base, stacked: true })
     vi.unstubAllEnvs()
     expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('LineChart: missing values', () => {
+  it('accepts `null` in typed series data and draws no point for it', () => {
+    const series: LineChartSeries[] = [{ name: 'S', data: [4, null, 6] }]
+    const w = mount(LineChart, { props: { labels: ['a', 'b', 'c'], series, label: 'x' } })
+    expect(w.findAll('[data-slot="line-chart-dot"]')).toHaveLength(2)
   })
 })

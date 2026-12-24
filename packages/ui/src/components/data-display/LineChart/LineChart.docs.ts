@@ -4,7 +4,7 @@ import type { ComponentDoc } from '../../../docs-types'
 const TONE = "'chart-1' | 'chart-2' | 'chart-3' | 'chart-4' | 'chart-5' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'muted'"
 
 const trafficScript = `const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0') + ':00')
-const wave = (base, swing, shift) => hours.map((_, h) => Math.round(base + swing * Math.sin(((h + shift) / 24) * Math.PI * 2)))
+const wave = (base: number, swing: number, shift: number) => hours.map((_, h) => Math.round(base + swing * Math.sin(((h + shift) / 24) * Math.PI * 2)))
 const traffic = [
   { name: 'Model A', data: wave(420, 160, 0) },
   { name: 'Model B', data: wave(300, 110, 5) },
@@ -38,7 +38,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'labels', type: 'string[]', description: 'X-axis category labels, one per point. Required without `times`. With `times` they name the points in tooltips and the data table, beside the time; the axis shows times.' },
     { name: 'times', type: '(Date | number | string)[]', description: 'Time of each point, oldest first: Date, epoch milliseconds or ISO 8601. Turns the x axis into a time axis: points sit at their true position and ticks fall on round steps. A date without time is that calendar day in every zone; a time without offset is wall time in `timeZone`.' },
-    { name: 'series', type: `{ name: string; data: number[]; tone?: ${TONE}; stack?: boolean }[]`, required: true, description: 'One line per entry. More than 5 series cycle through chart-1..5.' },
+    { name: 'series', type: `{ name: string; data: (number | null)[]; tone?: ${TONE}; stack?: boolean }[]`, required: true, description: 'One line per entry. More than 5 series cycle through chart-1..5. A `null` in `data` is a missing value.' },
     { name: 'variant', type: "'line' | 'area'", default: "'line'", description: 'Lines only, or lines with a soft fill under each. When omitted, the `area` boolean decides.' },
     { name: 'area', type: 'boolean', default: 'false', description: 'Soft fill under each line. Same as `variant="area"`; `variant` wins when both are set.' },
     { name: 'stacked', type: 'boolean', default: 'false', description: 'With `variant="area"` (or `area`), stacks the series: each band sits on top of the one before and the y axis fits the top band. Null and missing points count as 0, so a band never breaks. Tooltips and the data table keep each series\' own value. A series with `stack: false` stays a plain line at its own values (a comparison, a total). Without the area variant it has no effect, and development builds log a one-time `console.warn`. Negative values are not supported when stacked: bands assume non-negative data, so a negative value makes bands overlap.' },
@@ -308,6 +308,7 @@ const doc: ComponentDoc = {
   llmNotes: [
     'Use `tooltip` when readers need single values from a long series; share one `v-model:cursor` ref across charts that share an x axis.',
     'Use `labels` for the x axis and `series[].data` for y values (same index).',
+    'Pass `null` in `series[].data` for a missing reading. Do not replace it with 0.',
     'When the x values are moments, pass `times` instead of preformatted `labels`: gaps and uneven sampling are then drawn to scale. Do not format dates yourself.',
     'Set `timeZone` (or a `ConfigProvider` `timeZone`) to the zone readers think in; without it the axis is UTC.',
     'Use NaN (or a non-finite number) for missing points: the line breaks instead of interpolating.',
