@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, useTemplateRef } from 'vue'
+import { computed, provide } from 'vue'
 import { TabsRoot, useForwardPropsEmits, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { violation } from '../../../lib/contract'
-import { isRtl } from '../../../lib/direction'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { duplicates, isBlank, useEntryRegistry } from '../contract'
 import { TABS_OPTIONS_KEY, TABS_VARIANT_KEY } from './context'
 import { TABS_SIZES, TABS_VARIANTS, type TabsSize, type TabsVariant } from './variants'
@@ -58,27 +57,17 @@ const delegated = computed(() => {
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
 
-// reka writes dir="ltr" on the root unless told otherwise, so an inherited direction is read from the parent.
-const config = useConfig()
-const root = useTemplateRef<{ $el?: Node }>('root')
-const inheritedRtl = ref(false)
-function readDirection() {
-  inheritedRtl.value = isRtl(root.value?.$el?.parentElement)
-}
-onMounted(readDirection)
-const direction = computed(() => props.dir ?? (config.value.dir === 'ltr' || config.value.dir === 'rtl' ? config.value.dir : inheritedRtl.value ? 'rtl' : undefined))
+const direction = useInheritedDirection(() => props.dir)
 </script>
 
 <template>
   <TabsRoot
-    ref="root"
     data-slot="tabs"
     :data-variant="variant"
     :data-size="size"
     :data-full-width="fullWidth ? '' : undefined"
     v-bind="forwarded"
     :dir="direction"
-    @focusin.capture="readDirection"
     :class="cn('flex flex-col gap-3 data-[orientation=vertical]:flex-row', props.class)"
   >
     <slot />

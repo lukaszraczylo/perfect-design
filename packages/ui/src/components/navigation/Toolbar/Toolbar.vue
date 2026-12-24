@@ -3,6 +3,7 @@ import { computed, provide, ref } from 'vue'
 import { ToolbarRoot, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import type { BaseProps } from '../../../lib/types'
 import { TOOLBAR_KEY } from './context'
 import {
@@ -67,6 +68,7 @@ const orientation = computed(() => pickToolbar(props.orientation, TOOLBAR_ORIENT
 const gap = computed(() => pickToolbar(props.gap, TOOLBAR_GAPS, 'sm'))
 const overflow = computed(() => pickToolbar(props.overflow, TOOLBAR_OVERFLOWS, 'wrap'))
 
+const direction = useInheritedDirection(() => props.dir)
 provide(TOOLBAR_KEY, { variant, size, density, orientation, gap, overflow })
 
 const root = ref<{ $el?: unknown } | null>(null)
@@ -95,7 +97,7 @@ const classes = computed(() =>
     ref="root"
     data-slot="toolbar"
     :orientation="orientation"
-    :dir="dir"
+    :dir="direction"
     :loop="loop"
     :as="as"
     :as-child="asChild"

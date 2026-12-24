@@ -3,6 +3,7 @@ import { computed, provide, ref, type HTMLAttributes } from 'vue'
 import { MenubarRoot, useForwardProps, type MenubarRootProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName, violation } from '../../../lib/contract'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { duplicates, isBlank, useEntryRegistry } from '../contract'
 import { MENUBAR_SIZE_KEY } from './context'
 import { MENUBAR_SIZES, menubarVariants, type MenubarSize } from './variants'
@@ -30,6 +31,7 @@ const delegated = computed(() => {
   return rest
 })
 const forwarded = useForwardProps(delegated)
+const direction = useInheritedDirection(() => props.dir)
 </script>
 
 <template>
@@ -38,6 +40,7 @@ const forwarded = useForwardProps(delegated)
     data-slot="menubar"
     :data-size="size"
     v-bind="forwarded"
+    :dir="direction"
     :class="cn(menubarVariants({ size }), props.class)"
     @update:model-value="(v: unknown) => emits('update:modelValue', v as string)"
   >

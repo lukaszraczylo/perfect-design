@@ -2,6 +2,7 @@
 import { computed, provide, type HTMLAttributes } from 'vue'
 import { NavigationMenuRoot, useForwardPropsEmits, type NavigationMenuRootEmits, type NavigationMenuRootProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import NavigationMenuViewport from './NavigationMenuViewport.vue'
 import { NAVIGATION_MENU_SIZE_KEY } from './context'
 import { NAVIGATION_MENU_SIZES, type NavigationMenuSize } from './variants'
@@ -24,6 +25,7 @@ const delegated = computed(() => {
   return rest
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
+const direction = useInheritedDirection(() => props.dir)
 </script>
 
 <template>
@@ -33,6 +35,7 @@ const forwarded = useForwardPropsEmits(delegated, emits)
     :data-viewport="viewport"
     :data-size="size"
     v-bind="forwarded"
+    :dir="direction"
     :class="cn('group/navigation-menu relative flex max-w-max flex-1 items-center justify-center data-[orientation=vertical]:items-start data-[orientation=vertical]:justify-start', props.class)"
   >
     <slot v-bind="slotProps" />

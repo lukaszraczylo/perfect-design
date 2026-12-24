@@ -3,6 +3,7 @@ import { computed, provide } from 'vue'
 import { AccordionRoot, useForwardPropsEmits, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import type { BaseProps } from '../../../lib/types'
 import { duplicates, isBlank, useEntryRegistry } from '../contract'
 import { ACCORDION_OPTIONS_KEY } from './context'
@@ -58,10 +59,11 @@ const delegated = computed(() => {
   return { ...rest, type: type === 'multiple' ? 'multiple' : 'single' } as Record<string, unknown>
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
+const direction = useInheritedDirection(() => props.dir)
 </script>
 
 <template>
-  <AccordionRoot data-slot="accordion" :data-variant="variant" :data-size="size" :data-icon-position="iconPosition" v-bind="forwarded as any" :class="cn(accordionVariants({ variant }), props.class)">
+  <AccordionRoot data-slot="accordion" :data-variant="variant" :data-size="size" :data-icon-position="iconPosition" v-bind="forwarded as any" :dir="direction" :class="cn(accordionVariants({ variant }), props.class)">
     <slot />
   </AccordionRoot>
 </template>

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, useAttrs } from 'vue'
 import { ToggleGroupRoot, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireOneOf } from '../../../lib/contract'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import type { BaseProps } from '../../../lib/types'
 import { provideToggleGroupContext } from './context'
 import {
@@ -73,6 +74,7 @@ const shape = computed<ToggleGroupShape>(() => (TOGGLE_GROUP_SHAPES.includes(pro
 const tone = computed<ToggleGroupTone>(() => (TOGGLE_GROUP_TONES.includes(props.tone) ? props.tone : 'neutral'))
 const gap = computed<ToggleGroupGap>(() => (TOGGLE_GROUP_GAPS.includes(props.gap) ? props.gap : 'none'))
 
+const direction = useInheritedDirection(() => props.dir)
 const attrs = useAttrs()
 const held = new Map<string, number>()
 provideToggleGroupContext({
@@ -115,7 +117,7 @@ const classes = computed(() =>
     :orientation="orientation"
     :disabled="disabled"
     :loop="loop"
-    :dir="dir"
+    :dir="direction"
     :as="as"
     :as-child="asChild"
     :data-orientation="orientation"
