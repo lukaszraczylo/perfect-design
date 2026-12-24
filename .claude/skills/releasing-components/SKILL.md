@@ -9,8 +9,8 @@ Release only when the user asks. A release is public: npm keeps every published 
 
 ## How a release works
 - The version comes from the tag. `packages/ui/package.json` stays at `0.1.0` in git. `.github/workflows/release.yml` runs `npm version "${GITHUB_REF_NAME#v}"` in CI.
-- A pushed `v*` tag starts the `Release` workflow: `verify` (typecheck and tests), then `release` (build, pack, GitHub release with the tarball, `npm publish --provenance`).
-- The npm publish step has `continue-on-error: true`. A green workflow does not prove that npm has the version. Always check npm yourself.
+- A pushed `v*` tag starts the `Release` workflow: `verify` (the whole CI workflow with the browser checks), then `release` (build, pack, GitHub release with the tarball, `npm publish --provenance`). The tagged commit must be on `main`.
+- The npm publish is the last step. If it fails, the run is red and the GitHub release stays. Check npm yourself after each release.
 
 ## 1. Before you tag
 - Main is clean and pushed, and the change passed `validating-components` at level 2 or higher.
@@ -18,8 +18,9 @@ Release only when the user asks. A release is public: npm keeps every published 
 
 ## 2. Tag and push
 ```sh
+git push origin main          # then wait for a green CI run
 git tag -s vX.Y.Z -m vX.Y.Z
-git push origin main vX.Y.Z
+git push origin vX.Y.Z
 ```
 Signing and push use 1Password. If they fail with a signing or publickey error, ask the user to unlock 1Password, then run the same command again.
 
@@ -34,7 +35,7 @@ The registry shows the version metadata first. The tarball can return `ERR_PNPM_
 ```sh
 for i in $(seq 1 30); do [ "$(pnpm view @perfect-design/ui@X.Y.Z version 2>/dev/null)" = "X.Y.Z" ] && break; perl -e 'select(undef,undef,undef,15)'; done
 ```
-If the version never appears, read the npm publish step in the run log. It is the step that can fail while the run stays green.
+If the version never appears, read the npm publish step in the run log.
 
 ## 5. Update a consuming app
 Run in the app (in its worktree when it has one):
