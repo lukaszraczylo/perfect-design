@@ -33,6 +33,26 @@ describe('NativeSelect in a form', () => {
     expect(w.find('select').element.value).toBe('')
   })
 
+  it.each([
+    'v-model="v"',
+    ':model-value="v"',
+    '@update:model-value="v = $event"',
+  ])('shows nothing selected while a bound model is undefined (%s)', async (binding) => {
+    const w = form(`<NativeSelect name="n" aria-label="N" :options="options" ${binding} />`, { v: undefined })
+    await nextTick()
+    expect(w.find('select').element.selectedIndex).toBe(-1)
+    expect(submitted(w.element)).toBeNull()
+  })
+
+  it('selects nothing again when the parent clears the model', async () => {
+    const w = form('<NativeSelect name="n" aria-label="N" :options="options" v-model="v" />', { v: undefined })
+    await w.find('select').setValue('b')
+    expect(w.vm.v).toBe('b')
+    w.vm.v = undefined
+    await nextTick()
+    expect(w.find('select').element.selectedIndex).toBe(-1)
+  })
+
   it('restores the model on form reset', async () => {
     const w = form('<NativeSelect name="n" aria-label="N" :options="options" v-model="v" />', { v: 'b' })
     await w.find('select').setValue('a')

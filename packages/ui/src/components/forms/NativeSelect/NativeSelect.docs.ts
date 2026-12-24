@@ -10,7 +10,7 @@ const doc: ComponentDoc = {
     'Use `NativeSelect` for simple option lists where the platform picker is a feature (mobile, long lists, forms that must work without JS-heavy widgets). Provide options through the `options` array, or through the default slot with `<option>` / `<optgroup>` for grouping; both can be combined. Use `Select` for custom-styled dropdowns with rich items, `Combobox` for type-to-filter. `placeholder` renders a disabled, hidden first option with an empty value shown while nothing is selected. `class` is applied to the wrapper (use it for width such as `w-48`); every other attribute (`name`, `autocomplete`, `aria-*`) goes to the `<select>`.',
   status: 'stable',
   props: [
-    { name: 'modelValue', type: 'string | null', description: 'v-model value. `null`/`undefined` render as empty. Uncontrolled when omitted.' },
+    { name: 'modelValue', type: 'string | null', description: 'v-model value. `null`/`undefined` render as empty, so a bound `undefined` model selects nothing. Uncontrolled when omitted: the first option, or the `selected` one, is shown and submitted.' },
     { name: 'options', type: 'Array<{ value: string; label: string; disabled?: boolean }>', description: 'Options rendered as `<option>` before any slot content.' },
     { name: 'placeholder', type: 'string', description: 'Disabled hidden first option (value `""`) shown while no value is selected; text is muted.' },
     { name: 'variant', type: "'outline' | 'filled' | 'underline' | 'ghost'", default: "'outline'", description: 'Surface: muted fill (`filled`), bottom border only (`underline`, the chevron sits flush at the end), border on hover and fill on focus (`ghost`). Unknown values fall back to `outline`.' },

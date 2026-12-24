@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, getCurrentInstance, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { faChevronDown } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
@@ -60,7 +60,9 @@ useRequireAccessibleName('NativeSelect', () => selectEl.value, 'Wrap it in `Fiel
 
 const model = ref(props.modelValue ?? '')
 // Uncontrolled, the `<select>` owns its value: binding one would discard the first or the `selected` option.
-const bound = ref(props.modelValue !== undefined)
+// A parent that binds the model owns it even while it is `undefined`.
+const vnodeProps = getCurrentInstance()?.vnode.props ?? {}
+const bound = ref(props.modelValue !== undefined || ['modelValue', 'model-value', 'onUpdate:modelValue', 'onUpdate:model-value'].some((key) => key in vnodeProps))
 const initial = props.modelValue
 watch(
   () => props.modelValue,
