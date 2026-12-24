@@ -39,8 +39,9 @@ describe('PinInput groups', () => {
 
   it('still fills every cell from a paste', async () => {
     make({ groupSize: 3, type: 'number' })
-    const data = { getData: () => '123456' }
-    await wrapper!.findAll('input[data-slot=pin-input-cell]')[0].trigger('paste', { clipboardData: data })
+    await flushPromises()
+    const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: () => '123456' } })
+    wrapper!.findAll('input[data-slot=pin-input-cell]')[0].element.dispatchEvent(event)
     await flushPromises()
     expect(wrapper!.emitted('complete')).toEqual([['123456']])
   })
