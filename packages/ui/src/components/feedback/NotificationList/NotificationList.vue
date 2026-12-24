@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { faCheck, faXmark } from '../../../lib/icons'
 import { requireText, violation } from '../../../lib/contract'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import type { BaseProps } from '../../../lib/types'
@@ -39,7 +40,7 @@ export interface NotificationItem {
   icon?: IconDefinition
   /** Tone of the icon bubble. Unknown values fall back to `neutral`. */
   tone?: FeedbackTone
-  /** Makes the row a link (`javascript:` URLs are ignored). */
+  /** Makes the row a link (`javascript:`, `vbscript:` and `data:` URLs are ignored). */
   href?: string
   /** Optional group heading; items with the same value render under one heading. */
   group?: string
@@ -172,7 +173,6 @@ onBeforeUnmount(() => unsubscribe?.())
 const nowMs = computed(() => pinnedNow.value ?? clock.value)
 const config = useConfig()
 const locale = computed(() => props.locale ?? config.value.locale)
-const safeHref = (href: unknown) => (typeof href === 'string' && href.trim() && !/^\s*javascript:/i.test(href) ? href : undefined)
 
 const rows = computed(() => {
   const seen = new Set<NotificationId>()
@@ -227,14 +227,31 @@ function select(row: Row) {
   emit('select', row.raw)
   if (props.markReadOnSelect && !row.read) markRead(row)
 }
+const root = useTemplateRef('root')
+/** The pressed button is about to unmount: move focus so it does not fall to the body. */
+async function keepFocus(target: () => HTMLElement | null | undefined) {
+  if (!root.value?.contains(document.activeElement)) return
+  await nextTick()
+  const el = target() ?? root.value
+  if (!el) return
+  if (!el.matches('a[href], button')) el.setAttribute('tabindex', '-1')
+  el.focus()
+}
+const inList = (slot: string) => Array.from(root.value?.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`) ?? [])
 function markAll() {
   const ids = rows.value.filter((r) => !r.read).map((r) => r.id)
   if (!ids.length) return
   commit(source.value.map((i) => (i && typeof i === 'object' && !i.read ? { ...i, read: true } : i)))
+  void keepFocus(() => inList('notification-list-count')[0])
   emit('read-all', ids)
 }
 function dismiss(row: Row) {
+  const at = shown.value.findIndex((r) => r.key === row.key)
   commit(source.value.filter((i) => !(i && typeof i === 'object' && i.id === row.id)))
+  void keepFocus(() => {
+    const rest = inList('notification-list-item-main')
+    return rest[Math.min(at, rest.length - 1)]
+  })
   emit('dismiss', row.id)
 }
 function toggleExpanded() {
@@ -251,6 +268,7 @@ const dismissButton = cn(
 
 <template>
   <div
+    ref="root"
     data-slot="notification-list"
     :data-variant="variant === 'default' ? undefined : variant"
     :data-appearance="appearance === 'card' ? undefined : appearance"
