@@ -30,7 +30,7 @@ export default defineConfig({
 @import "@perfect-design/ui/fonts.css";           /* optional font families: data-font="serif" */
 @import "@perfect-design/ui/corners.css";         /* optional corner shape: data-corner="squircle" */
 @import "@perfect-design/ui/surfaces.css";        /* optional glass for floating layers: data-surface="glass" */
-@import "@perfect-design/ui/print.css";           /* optional print styles: light tokens, no overlays, whole tables */
+@import "@perfect-design/ui/print.css";           /* optional print styles: light tokens, no overlays, no clipped tables */
 @source "../node_modules/@perfect-design/ui/dist";  /* so Tailwind scans component classes */`,
   main: `import { createApp } from 'vue'
 import { createPinia } from 'pinia'

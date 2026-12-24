@@ -42,6 +42,27 @@
     --shadow-color: oklch(0.21 0.008 95 / 0.1) !important;
   }
 
+  /* Code themes and palettes set these on many scopes. Browsers drop the dark surface, so light code text would vanish. */
+  *, ::before, ::after {
+    --code-bg: transparent !important;
+    --code-header: transparent !important;
+    --code-fg: oklch(0.2 0.01 95) !important;
+    --code-header-fg: oklch(0.2 0.01 95) !important;
+    --code-muted: oklch(0.2 0.01 95) !important;
+    --code-keyword: oklch(0.2 0.01 95) !important;
+    --code-string: oklch(0.2 0.01 95) !important;
+    --code-number: oklch(0.2 0.01 95) !important;
+    --code-comment: oklch(0.2 0.01 95) !important;
+    --code-type: oklch(0.2 0.01 95) !important;
+    --code-function: oklch(0.2 0.01 95) !important;
+    --code-key: oklch(0.2 0.01 95) !important;
+    --code-constant: oklch(0.2 0.01 95) !important;
+    --code-punctuation: oklch(0.2 0.01 95) !important;
+    --code-operator: oklch(0.2 0.01 95) !important;
+    --code-tag: oklch(0.2 0.01 95) !important;
+    --code-anchor: oklch(0.2 0.01 95) !important;
+  }
+
   /* These float over the page or only work on a screen. */
   :is(
     [data-slot="toaster"], [data-slot="tooltip-content"], [data-slot="hover-card-content"], [data-slot="skip-link"],
