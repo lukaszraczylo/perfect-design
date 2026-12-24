@@ -33,7 +33,7 @@ function reach(start: string[]): Set<string> {
     if (seen.has(dir)) continue
     seen.add(dir)
     for (const file of walk(dir).filter((f) => /\.(vue|ts)$/.test(f) && !/\.(test|docs)\.ts$/.test(f))) {
-      for (const m of readFileSync(file, 'utf8').matchAll(/from '(\.[^']+)'/g)) {
+      for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\s)[^;'"]*?from '(\.[^']+)'/gm)) { // a type import brings no classes
         const target = resolve(dirname(file), m[1])
         const rel = relative(components, target)
         const folder = rel.startsWith('..') ? (relative(ui, target).startsWith('lib') ? join(ui, 'lib') : null) : join(components, ...rel.split('/').slice(0, 2))
