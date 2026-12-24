@@ -88,6 +88,11 @@ export const useToastStore = defineStore('pd-toasts', () => {
     }
   }
 
+  /** Start the countdown of toasts that have none, such as those carried over from a server render. */
+  function startTimers() {
+    for (const t of toasts.value) if (!timers.has(t.id)) arm(t.id, t.duration)
+  }
+
   function dismiss(id: string) {
     clearTimer(id)
     toasts.value = toasts.value.filter((t) => t.id !== id)
@@ -110,7 +115,9 @@ export const useToastStore = defineStore('pd-toasts', () => {
       const existing = toasts.value.find((t) => t.key === input.key)
       if (existing) dismiss(existing.id)
     }
-    const id = `toast-${++counter}`
+    let id = `toast-${++counter}`
+    // State carried over from a server render already holds ids from another module counter.
+    while (toasts.value.some((t) => t.id === id)) id = `toast-${++counter}`
     const duration = input.duration ?? DEFAULT_TOAST_DURATION
     const toast: Toast = { id, title, description: input.description, variant: input.variant ?? 'default', duration, action: input.action, key: input.key }
     toasts.value = [...toasts.value, toast].slice(-MAX_TOASTS)
@@ -167,5 +174,5 @@ export const useToastStore = defineStore('pd-toasts', () => {
   const warning = (title: string, description?: string) => push({ title, description, variant: 'warning' })
   const info = (title: string, description?: string) => push({ title, description, variant: 'info' })
 
-  return { toasts, paused, push, update, promise, pause, resume, dismiss, clear, success, error, warning, info }
+  return { toasts, paused, push, update, promise, pause, resume, startTimers, dismiss, clear, success, error, warning, info }
 })

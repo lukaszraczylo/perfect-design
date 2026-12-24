@@ -43,7 +43,8 @@ export function formatNotificationTime(value: unknown, now: number | null = Date
   if (now === null) {
     let utc: string
     try {
-      utc = date.toLocaleString(locale, { timeZone: 'UTC' })
+      // The server and the browser have different default locales, so the pre-mount text needs a fixed one.
+      utc = date.toLocaleString(locale ?? DEFAULT_TIME_LOCALE, { timeZone: 'UTC' })
     } catch {
       utc = date.toLocaleString(DEFAULT_TIME_LOCALE, { timeZone: 'UTC' })
     }

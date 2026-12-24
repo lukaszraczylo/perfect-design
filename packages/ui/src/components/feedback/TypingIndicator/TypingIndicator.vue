@@ -17,7 +17,7 @@ export interface TypingIndicatorProps extends BaseProps {
   label?: string
   /** `sm` or `md` (default). Unknown values fall back to `md`. */
   size?: TypingIndicatorSize
-  /** `bubble` (default, a muted chip) or `plain` (dots only). Unknown values fall back to `bubble`. */
+  /** `bubble` (default, a muted chip) or `plain` (dots only, a `span` so it can sit inside a paragraph). Unknown values fall back to `bubble`. */
   variant?: TypingIndicatorVariant
   /** Dots only, hidden from assistive tech and without a status role. Use when a parent already announces the state. */
   decorative?: boolean
@@ -35,7 +35,8 @@ const dot = computed(() => cn('shrink-0 rounded-full bg-current animate-ds-dot m
 </script>
 
 <template>
-  <div
+  <component
+    :is="variant === 'plain' ? 'span' : 'div'"
     data-slot="typing-indicator"
     :data-variant="variant === 'bubble' ? undefined : variant"
     :data-size="size === 'md' ? undefined : size"
@@ -47,5 +48,5 @@ const dot = computed(() => cn('shrink-0 rounded-full bg-current animate-ds-dot m
     <span aria-hidden="true" data-slot="typing-indicator-dots" class="inline-flex items-center gap-[inherit]">
       <span v-for="(delay, i) in DELAYS" :key="i" data-slot="typing-indicator-dot" :class="cn(dot, delay)" />
     </span>
-  </div>
+  </component>
 </template>

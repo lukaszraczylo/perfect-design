@@ -15,6 +15,8 @@ import { useConfirmStore } from './ConfirmDialog/useConfirm'
 import NotificationList from './NotificationList/NotificationList.vue'
 import StaleNotice from './StaleNotice/StaleNotice.vue'
 import Toaster from './Toaster/Toaster.vue'
+import { formatNotificationTime } from './NotificationList/time'
+import TypingIndicator from './TypingIndicator/TypingIndicator.vue'
 import ToastItem from './ToastItem/ToastItem.vue'
 import ConfigProvider from '../layout/ConfigProvider/ConfigProvider.vue'
 
@@ -433,5 +435,37 @@ describe('ShortcutsDialog translation', () => {
     expect(text).toContain('G dann D')
     expect(text).not.toContain('General')
     expect(text).not.toContain('then')
+  })
+})
+
+describe('server rendering', () => {
+  it('NotificationList times render the same text on any runtime locale before mount', () => {
+    const toLocale = vi.spyOn(Date.prototype, 'toLocaleString')
+    formatNotificationTime(0, null)
+    expect(toLocale).toHaveBeenCalledWith('en', { timeZone: 'UTC' })
+    toLocale.mockRestore()
+  })
+
+  it('TypingIndicator plain is phrasing content, so it can sit in a paragraph', () => {
+    const plain = mount(TypingIndicator, { props: { variant: 'plain' } })
+    expect(plain.element.tagName).toBe('SPAN')
+    expect(mount(TypingIndicator).element.tagName).toBe('DIV')
+  })
+
+  it('toasts carried over from the server keep unique ids and get a timer when the Toaster mounts', async () => {
+    vi.useFakeTimers()
+    const pinia = createPinia()
+    // The next client id, as a server render with a fresh module counter would have produced it.
+    setActivePinia(createPinia())
+    const next = Number(useToastStore().push({ title: 'probe' }).split('-')[1]) + 1
+    useToastStore().clear()
+    pinia.state.value['pd-toasts'] = { toasts: [{ id: `toast-${next}`, title: 'Saved on server', variant: 'default', duration: 1000 }], reasons: [] }
+    setActivePinia(pinia)
+    wrappers.push(mount(Toaster, { attachTo: document.body, global: { plugins: [pinia] } }))
+    const s = useToastStore()
+    const id = s.push({ title: 'Client toast', duration: 0 })
+    expect(id).not.toBe(`toast-${next}`)
+    vi.advanceTimersByTime(1000)
+    expect(s.toasts.map((t) => t.title)).toEqual(['Client toast'])
   })
 })

@@ -75,6 +75,7 @@ function onVisibility() {
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
   onVisibility()
+  store.startTimers()
 })
 const region = ref<HTMLElement | null>(null)
 /** Element that had focus before focus entered the stack, so it can get focus back. */
