@@ -100,7 +100,7 @@ export function buildRows(entries: readonly LeaderboardEntry[], sort: Leaderboar
   const finite = items.map((i) => i.value).filter((v): v is number => v !== null)
   const competition = new Map<number, number>()
   const dense = new Map<number, number>()
-  ;[...finite].sort((a, b) => (lowFirst ? a - b : b - a)).forEach((v, i) => {
+  finite.toSorted((a, b) => (lowFirst ? a - b : b - a)).forEach((v, i) => {
     if (competition.has(v)) return
     competition.set(v, i + 1)
     dense.set(v, dense.size + 1)

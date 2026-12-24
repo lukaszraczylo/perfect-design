@@ -295,7 +295,7 @@ export function stackSeries(series: ReadonlyArray<{ data: ReadonlyArray<number |
 /** Closed path along `upper` left to right and back along `lower`. Empty below two points. */
 export function bandPath(upper: readonly Point[], lower: readonly Point[], curve: Curve = 'linear'): string {
   if (upper.length < 2 || lower.length < 2) return ''
-  const back = lower.slice().reverse()
+  const back = lower.toReversed()
   const first = upper[0]!
   const turn = back[0]!
   const forward = curve === 'linear' ? upper.slice(1).map((p) => `L${r2(p.x)},${r2(p.y)}`).join(' ') : curveSegments(upper, curve)

@@ -34223,7 +34223,7 @@
         {
           "title": "Server sorting and paging",
           "description": "The app owns the order and the page: `rows` holds one page and `totalRows` the full count. Here a local function stands in for the request. Sample data.",
-          "script": "const columns = [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }]\nconst all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + String(i + 1).padStart(2, '0') }))\nconst sort = ref(null)\nconst page = ref(1)\nconst rows = computed(() => {\n  const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all\n  return list.slice((page.value - 1) * 10, page.value * 10)\n})",
+          "script": "const columns = [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }]\nconst all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + String(i + 1).padStart(2, '0') }))\nconst sort = ref(null)\nconst page = ref(1)\nconst rows = computed(() => {\n  const list = sort.value && sort.value.direction === 'desc' ? all.toReversed() : all\n  return list.slice((page.value - 1) * 10, page.value * 10)\n})",
           "code": "<DataTable v-model:sort=\"sort\" v-model:page=\"page\" :columns=\"columns\" :rows=\"rows\" :page-size=\"10\" :total-rows=\"42\" manual-sort manual-pagination caption=\"Sample items from a server\" :labels=\"{ pagination: 'Server sample pages' }\" />"
         },
         {

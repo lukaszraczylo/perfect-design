@@ -416,7 +416,7 @@ const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + S
 const sort = ref(null)
 const page = ref(1)
 const rows = computed(() => {
-  const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all
+  const list = sort.value && sort.value.direction === 'desc' ? all.toReversed() : all
   return list.slice((page.value - 1) * 10, page.value * 10)
 })`,
       code: `<DataTable v-model:sort="sort" v-model:page="page" :columns="columns" :rows="rows" :page-size="10" :total-rows="42" manual-sort manual-pagination caption="Sample items from a server" :labels="{ pagination: 'Server sample pages' }" />`,
@@ -424,7 +424,7 @@ const rows = computed(() => {
         const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: `Item ${String(i + 1).padStart(2, '0')}` }))
         const sort = ref<{ key: string; direction: 'asc' | 'desc' } | null>(null)
         const page = ref(1)
-        const rows = computed(() => (sort.value?.direction === 'desc' ? all.slice().reverse() : all).slice((page.value - 1) * 10, page.value * 10))
+        const rows = computed(() => (sort.value?.direction === 'desc' ? all.toReversed() : all).slice((page.value - 1) * 10, page.value * 10))
         return { columns: [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }], sort, page, rows }
       },
     },

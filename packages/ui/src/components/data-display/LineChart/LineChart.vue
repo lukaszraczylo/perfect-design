@@ -190,7 +190,7 @@ const lines = computed<Line[]>(() => {
   const { y1 } = layout.value
   const baseY = Math.min(y1, Math.max(layout.value.y0, sy.value(0)))
   // Stacked bands share their points, taken from the top of the stack, so they stay aligned.
-  const top0 = [...bands.value].reverse().find((b) => b)
+  const top0 = bands.value.findLast((b) => b)
   const shared = top0 ? sampleIndices(top0.upper, props.maxPoints) : null
   return norm.value.series.map((s, si) => {
     const keep = shared ?? sampleIndices(s.data, props.maxPoints)

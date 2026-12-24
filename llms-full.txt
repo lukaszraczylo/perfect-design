@@ -27246,7 +27246,7 @@ const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + S
 const sort = ref(null)
 const page = ref(1)
 const rows = computed(() => {
-  const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all
+  const list = sort.value && sort.value.direction === 'desc' ? all.toReversed() : all
   return list.slice((page.value - 1) * 10, page.value * 10)
 })
 </script>

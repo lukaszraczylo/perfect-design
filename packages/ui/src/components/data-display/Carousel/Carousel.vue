@@ -95,7 +95,7 @@ function announce(index: number) {
   announced.value = fillTemplate(text.value.status, { index: index + 1, count: count.value }, config.value.locale ?? 'en')
 }
 
-const inOrder = (list: HTMLElement[]) => [...list].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+const inOrder = (list: HTMLElement[]) => list.toSorted((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
 function sortSlides() {
   const next = inOrder(slides.value)
   if (next.some((el, i) => el !== slides.value[i])) slides.value = next
