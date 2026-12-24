@@ -27,6 +27,34 @@ const groups = [
   },
 ]
 
+/** The data above as the Code tab shows it. */
+const GROUPS_SCRIPT = `import { faBell, faChartLine, faGear, faHouse, faUsers } from '@fortawesome/free-solid-svg-icons'
+
+const groups = [
+  {
+    label: 'Overview',
+    items: [
+      { label: 'Overview', href: '/components', icon: faHouse },
+      { label: 'Reports', href: '/components/data-display', icon: faChartLine },
+      { label: 'Alerts', href: '/components/feedback', icon: faBell, badge: 3 },
+    ],
+  },
+  {
+    label: 'Manage',
+    items: [
+      { label: 'Team', href: '/components/layout', icon: faUsers },
+      {
+        label: 'Settings',
+        icon: faGear,
+        children: [
+          { label: 'Profile', href: '/components/forms' },
+          { label: 'Billing', href: '/components/primitives' },
+        ],
+      },
+    ],
+  },
+]`
+
 const doc: ComponentDoc = {
   name: 'SidebarNav',
   group: 'navigation',
@@ -57,7 +85,8 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Grouped with nested items',
-      script: `const current = ref('/components')`,
+      script: `${GROUPS_SCRIPT}
+const current = ref('/components')`,
       code: `<SidebarNav :groups="groups" :current="current" label="Sample app" class="h-96 rounded-lg border" @navigate="(item, e) => { e.preventDefault(); if (item.href) current = item.href }">
   <template #header><p class="px-3 py-2 text-sm font-semibold">Sample app</p></template>
 </SidebarNav>`,
@@ -66,6 +95,7 @@ const doc: ComponentDoc = {
     {
       title: 'Compact and rail',
       description: 'Gallery of the `compact` and `rail` variants with the same groups.',
+      script: GROUPS_SCRIPT,
       code: `<div class="flex flex-wrap gap-4">
   <SidebarNav :groups="groups" current="/components" variant="compact" size="sm" label="Compact sample" class="h-96 rounded-lg border" @navigate="(i, e) => e.preventDefault()" />
   <SidebarNav :groups="groups" current="/components/data-display" variant="rail" label="Rail sample" class="h-96 rounded-lg border" @navigate="(i, e) => e.preventDefault()" />
@@ -74,7 +104,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Collapsible rail',
-      script: `const collapsed = ref(false)`,
+      script: `${GROUPS_SCRIPT}
+const collapsed = ref(false)`,
       code: `<div class="flex flex-wrap gap-4">
   <SidebarNav v-model:collapsed="collapsed" :groups="groups" current="/components/data-display" label="Collapsible sample" class="h-96 rounded-lg border" @navigate="(i, e) => e.preventDefault()">
     <template #footer="{ collapsed }">
@@ -88,6 +119,7 @@ const doc: ComponentDoc = {
     {
       title: 'Prefix match for detail routes',
       description: 'The current path is below the Components link, so that link stays active.',
+      script: GROUPS_SCRIPT,
       code: `<SidebarNav :groups="groups" current="/components/sample-detail" match="prefix" label="Prefix sample" class="h-96 rounded-lg border" @navigate="(i, e) => e.preventDefault()" />`,
       state: () => ({ groups }),
     },

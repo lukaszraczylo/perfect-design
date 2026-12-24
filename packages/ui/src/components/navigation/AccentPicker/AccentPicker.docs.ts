@@ -21,13 +21,13 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeAccent', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Preview a preset on a region', description: 'The chosen preset recolours only the panel. Needs the preset CSS files.', code: `<div class="grid gap-3"><AccentPicker v-model="preview" label="Preview accent" /><div :data-theme="preview" class="rounded-lg border p-4"><Button>Sample action</Button></div></div>`, state: () => ({ preview: 'emerald' }) },
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', code: `<AccentPicker v-model="chosen" label="Preview accent colour" />`, state: () => ({ chosen: 'default' }) },
+    { title: 'Preview a preset on a region', description: 'The chosen preset recolours only the panel. Needs the preset CSS files.', script: "const preview = ref('emerald')", code: `<div class="grid gap-3"><AccentPicker v-model="preview" label="Preview accent" /><div :data-theme="preview" class="rounded-lg border p-4"><Button>Sample action</Button></div></div>`, state: () => ({ preview: 'emerald' }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<AccentPicker v-model="chosen" label="Preview accent colour" />`, state: () => ({ chosen: 'default' }) },
     { title: 'Translated', code: `<AccentPicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All presets', code: `<AccentPicker />` },
     { title: 'Shapes and sizes', description: 'Gallery of `circle`, `rounded` and `square` swatches at `md`, `lg` and `xl`.', code: `<div class="grid gap-3"><AccentPicker shape="circle" label="Circle swatches" /><AccentPicker shape="rounded" size="lg" label="Rounded swatches" /><AccentPicker shape="square" size="xl" label="Square swatches" /></div>` },
     { title: 'Grid and list layouts', description: 'The list shows each preset name next to its swatch.', code: `<div class="flex flex-wrap items-start gap-8"><AccentPicker layout="grid" label="Grid of accents" /><AccentPicker layout="list" label="Accent list" class="w-48" /></div>` },
-    { title: 'Subset', description: 'The first three presets of `THEME_ACCENTS`.', code: `<AccentPicker :accents="subset" label="Brand colour" />`, state: () => ({ subset: THEME_ACCENTS.slice(0, 3) }) },
+    { title: 'Subset', description: 'The first three presets of `THEME_ACCENTS`.', script: "const subset = ['default', 'indigo', 'emerald']", code: `<AccentPicker :accents="subset" label="Brand colour" />`, state: () => ({ subset: THEME_ACCENTS.slice(0, 3) }) },
   ],
   a11y: [
     '`role="radiogroup"` with `role="radio"` swatches and aria-checked; the group has an aria-label (`label`).',

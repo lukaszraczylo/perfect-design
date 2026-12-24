@@ -18,10 +18,10 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemePalette', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', code: `<PalettePicker v-model="chosen" label="Preview palette" />`, state: () => ({ chosen: 'default' }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<PalettePicker v-model="chosen" label="Preview palette" />`, state: () => ({ chosen: 'default' }) },
     { title: 'Translated', code: `<PalettePicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All palettes', code: `<PalettePicker />` },
-    { title: 'Subset', description: 'Only the first three palettes of `THEME_PALETTES`.', code: `<PalettePicker :palettes="subset" label="Colour set" />`, state: () => ({ subset: THEME_PALETTES.slice(0, 3) }) },
+    { title: 'Subset', description: 'Only the first three palettes of `THEME_PALETTES`.', script: "const subset = ['default', 'graphite', 'saffron']", code: `<PalettePicker :palettes="subset" label="Colour set" />`, state: () => ({ subset: THEME_PALETTES.slice(0, 3) }) },
   ],
   a11y: [
     '`role="radiogroup"` with `role="radio"` options and aria-checked; the group has an aria-label (`label`).',

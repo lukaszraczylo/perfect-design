@@ -17,7 +17,7 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeCorner', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', code: `<CornerPicker v-model="chosen" label="Preview corner" />`, state: () => ({ chosen: 'round' }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('round')", code: `<CornerPicker v-model="chosen" label="Preview corner" />`, state: () => ({ chosen: 'round' }) },
     { title: 'Translated', code: `<CornerPicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All shapes', code: `<CornerPicker />` },
     { title: 'Custom label', description: 'Rename the group for the surrounding settings page.', code: `<CornerPicker label="Corner style" />` },
