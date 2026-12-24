@@ -136,3 +136,55 @@ describe('useWindowScroll', () => {
     expect(s.y.value).toBe(120)
   })
 })
+
+describe('legacy copy focus', () => {
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+  afterEach(() => {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+    else delete (navigator as { clipboard?: unknown }).clipboard
+    delete (document as { execCommand?: unknown }).execCommand
+    document.body.innerHTML = ''
+  })
+
+  it.each([
+    ['copies', () => true],
+    [
+      'throws',
+      () => {
+        throw new Error('denied')
+      },
+    ],
+  ])('gives focus back and removes the textarea when execCommand %s', async (_name, exec) => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+    ;(document as { execCommand?: unknown }).execCommand = exec
+    const button = document.body.appendChild(document.createElement('button'))
+    button.focus()
+    const scope = effectScope()
+    const { copy } = scope.run(() => useClipboard({ legacy: true }))!
+    await copy('text')
+    expect(document.querySelector('textarea')).toBeNull()
+    expect(document.activeElement).toBe(button)
+    scope.stop()
+  })
+})
+
+describe('useWindowScroll in a component', () => {
+  it('reads the position after mount, so the first client render equals the server render', async () => {
+    const before = window.scrollY
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    const seen: number[] = []
+    const w = mount(
+      defineComponent({
+        setup() {
+          const { y } = useWindowScroll()
+          return () => (seen.push(y.value), h('p', String(y.value)))
+        },
+      }),
+    )
+    await nextTick()
+    expect(seen[0]).toBe(0)
+    expect(w.text()).toBe('900')
+    w.unmount()
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: before })
+  })
+})

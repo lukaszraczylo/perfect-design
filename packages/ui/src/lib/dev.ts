@@ -1,8 +1,11 @@
+// Consumer bundlers replace `process.env.NODE_ENV`; Vite's own env would be frozen to production by the library build.
+declare const process: { env: { NODE_ENV?: string } }
+
 /** Development builds warn about misuse; production builds (and unknown bundlers) stay silent. */
 export function isDev(): boolean {
-  const env = (import.meta as { env?: { DEV?: boolean; PROD?: boolean } }).env
-  const node = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NODE_ENV
-  const production = env?.PROD === true || env?.DEV === false || node === 'production'
-  const development = env?.DEV === true || node === 'development' || node === 'test'
-  return development && !production
+  try {
+    return process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
+  } catch {
+    return false
+  }
 }

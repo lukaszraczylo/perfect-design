@@ -22,18 +22,23 @@ export interface UseClipboardOptions {
 }
 
 function legacyCopy(text: string): boolean {
+  let ta: HTMLTextAreaElement | undefined
+  let focused: Element | null = null
   try {
-    const ta = document.createElement('textarea')
+    focused = document.activeElement
+    ta = document.createElement('textarea')
     ta.value = text
     ta.setAttribute('readonly', '')
     ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none'
     document.body.appendChild(ta)
     ta.select()
     const ok = typeof document.execCommand === 'function' && document.execCommand('copy')
-    ta.remove()
     return !!ok
   } catch {
     return false
+  } finally {
+    ta?.remove()
+    if (focused instanceof HTMLElement && focused !== document.body) focused.focus({ preventScroll: true })
   }
 }
 
@@ -83,16 +88,21 @@ export function useOnline(): Readonly<Ref<boolean>> {
   return readonly(online) as Readonly<Ref<boolean>>
 }
 
-/** Reactive window scroll offsets (passive listener). */
+/** Reactive window scroll offsets (passive listener). Inside a component they read `0` until mount, like the server render. */
 export function useWindowScroll() {
-  const x = ref(typeof window === 'undefined' ? 0 : window.scrollX)
-  const y = ref(typeof window === 'undefined' ? 0 : window.scrollY)
+  const x = ref(0)
+  const y = ref(0)
   if (typeof window !== 'undefined') {
     const on = () => {
       x.value = window.scrollX
       y.value = window.scrollY
     }
-    window.addEventListener('scroll', on, { passive: true })
+    const attach = () => {
+      on()
+      window.addEventListener('scroll', on, { passive: true })
+    }
+    if (getCurrentInstance()) onMounted(attach)
+    else attach()
     onScopeDispose(() => window.removeEventListener('scroll', on), true)
   }
   return { x, y }

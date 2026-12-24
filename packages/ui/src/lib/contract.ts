@@ -145,8 +145,9 @@ const textOf = (el: Element): string => {
     else if (node.nodeType === 1) {
       const e = node as Element
       if (e.getAttribute('aria-hidden') === 'true' || e.hasAttribute('hidden')) continue
-      if (e.matches('img')) out += e.getAttribute('alt') ?? ''
-      else out += textOf(e)
+      const label = e.getAttribute('aria-label')?.trim()
+      if (e.matches('img')) out += e.getAttribute('alt') ?? label ?? ''
+      else out += label || textOf(e)
     }
   }
   return out.replace(/\s+/g, ' ').trim()

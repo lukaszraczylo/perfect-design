@@ -178,3 +178,16 @@ describe('accessible name', () => {
     expect(errors).toEqual([])
   })
 })
+
+describe('accessibleName with a labelled child', () => {
+  it.each([
+    ['<svg role="img" aria-label="Approve"></svg>', 'Approve'],
+    ['<span aria-label="Approve">✓</span>', 'Approve'],
+    ['<svg aria-hidden="true" aria-label="Hidden"></svg>', ''],
+    ['<img aria-label="Logo">', 'Logo'],
+  ])('%s', (child, name) => {
+    const button = document.createElement('button')
+    button.innerHTML = child
+    expect(accessibleName(button)).toBe(name)
+  })
+})
