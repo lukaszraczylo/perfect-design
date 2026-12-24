@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export type ToastVariant = 'default' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -20,6 +20,17 @@ export interface Toast extends Required<Pick<ToastInput, 'title' | 'variant' | '
   description?: string
   action?: ToastInput['action']
   key?: string
+  /** Counts `update` calls, so a countdown bar can restart. */
+  revision?: number
+}
+
+/** A toast described by its title, or by the full input. */
+export type ToastContent = string | ToastInput
+
+export interface ToastPromiseMessages<T> {
+  loading: ToastContent
+  success: ToastContent | ((value: T) => ToastContent)
+  error: ToastContent | ((reason: unknown) => ToastContent)
 }
 
 export const DEFAULT_TOAST_DURATION = 5000
@@ -30,12 +41,51 @@ let counter = 0
 /** Global toast queue. Render once with `<Toaster />`; push from anywhere with `useToastStore().push(...)`. */
 export const useToastStore = defineStore('pd-toasts', () => {
   const toasts = ref<Toast[]>([])
-  const timers = new Map<string, ReturnType<typeof setTimeout>>()
+  const timers = new Map<string, { remaining: number; startedAt: number; handle?: ReturnType<typeof setTimeout> }>()
+  const reasons = ref<string[]>([])
+  /** True while any `pause` reason is held. */
+  const paused = computed(() => reasons.value.length > 0)
 
   function clearTimer(id: string) {
-    const t = timers.get(id)
-    if (t) clearTimeout(t)
+    clearTimeout(timers.get(id)?.handle)
     timers.delete(id)
+  }
+
+  function run(id: string) {
+    const t = timers.get(id)
+    if (!t) return
+    t.startedAt = Date.now()
+    t.handle = setTimeout(() => dismiss(id), t.remaining)
+  }
+
+  function arm(id: string, duration: number) {
+    clearTimer(id)
+    if (!(duration > 0 && Number.isFinite(duration))) return
+    timers.set(id, { remaining: duration, startedAt: 0 })
+    if (!paused.value) run(id)
+  }
+
+  /** Freeze every countdown until `resume` is called with the same reason. */
+  function pause(reason = 'manual') {
+    if (reasons.value.includes(reason)) return
+    const wasRunning = !paused.value
+    reasons.value = [...reasons.value, reason]
+    if (!wasRunning) return
+    for (const t of timers.values()) {
+      clearTimeout(t.handle)
+      t.remaining = Math.max(0, t.remaining - (Date.now() - t.startedAt))
+    }
+  }
+
+  /** Release one reason. When none is left, countdowns continue with at least `minRemaining` ms. */
+  function resume(reason = 'manual', minRemaining = 0) {
+    if (!reasons.value.includes(reason)) return
+    reasons.value = reasons.value.filter((r) => r !== reason)
+    if (paused.value) return
+    for (const [id, t] of timers) {
+      t.remaining = Math.max(t.remaining, minRemaining)
+      run(id)
+    }
   }
 
   function dismiss(id: string) {
@@ -48,9 +98,14 @@ export const useToastStore = defineStore('pd-toasts', () => {
     toasts.value = []
   }
 
-  function push(input: ToastInput): string {
-    const title = (input.title ?? '').trim()
+  function requireTitle(value: string | undefined): string {
+    const title = (value ?? '').trim()
     if (!title) throw new Error('Toast requires a non-empty title')
+    return title
+  }
+
+  function push(input: ToastInput): string {
+    const title = requireTitle(input.title)
     if (input.key) {
       const existing = toasts.value.find((t) => t.key === input.key)
       if (existing) dismiss(existing.id)
@@ -61,8 +116,50 @@ export const useToastStore = defineStore('pd-toasts', () => {
     toasts.value = [...toasts.value, toast].slice(-MAX_TOASTS)
     // evicted toasts lose their timers
     for (const id of [...timers.keys()]) if (!toasts.value.some((t) => t.id === id)) clearTimer(id)
-    if (duration > 0 && Number.isFinite(duration)) timers.set(id, setTimeout(() => dismiss(id), duration))
+    arm(id, duration)
     return id
+  }
+
+  /** Change a toast in place and restart its countdown. Returns false when the toast is gone. */
+  function update(id: string, patch: Partial<ToastInput>): boolean {
+    const old = toasts.value.find((t) => t.id === id)
+    if (!old) return false
+    const next: Toast = {
+      ...old,
+      ...patch,
+      id,
+      title: patch.title === undefined ? old.title : requireTitle(patch.title),
+      variant: patch.variant ?? old.variant,
+      duration: patch.duration ?? old.duration,
+      revision: (old.revision ?? 0) + 1,
+    }
+    if (next.key) {
+      const other = toasts.value.find((t) => t.id !== id && t.key === next.key)
+      if (other) dismiss(other.id)
+    }
+    toasts.value = toasts.value.map((t) => (t.id === id ? next : t))
+    arm(id, next.duration)
+    return true
+  }
+
+  const toInput = (content: ToastContent): ToastInput => (typeof content === 'string' ? { title: content } : content)
+
+  /**
+   * A sticky `loading` toast that becomes the `success` or `error` toast when the work settles. Returns the work's promise.
+   * A loading toast that was dismissed is followed by a new one, so the outcome is still reported.
+   */
+  function promise<T>(work: PromiseLike<T> | (() => PromiseLike<T>), messages: ToastPromiseMessages<T>): Promise<T> {
+    const id = push({ duration: 0, ...toInput(messages.loading) })
+    const finish = (content: ToastContent, variant: ToastVariant) => {
+      const input: ToastInput = { variant, duration: DEFAULT_TOAST_DURATION, description: undefined, action: undefined, ...toInput(content) }
+      if (!update(id, input)) push(input)
+    }
+    const result = new Promise<T>((resolve) => resolve(typeof work === 'function' ? work() : work))
+    result.then(
+      (value) => finish(typeof messages.success === 'function' ? messages.success(value) : messages.success, 'success'),
+      (reason) => finish(typeof messages.error === 'function' ? messages.error(reason) : messages.error, 'danger'),
+    )
+    return result
   }
 
   const success = (title: string, description?: string) => push({ title, description, variant: 'success' })
@@ -70,5 +167,5 @@ export const useToastStore = defineStore('pd-toasts', () => {
   const warning = (title: string, description?: string) => push({ title, description, variant: 'warning' })
   const info = (title: string, description?: string) => push({ title, description, variant: 'info' })
 
-  return { toasts, push, dismiss, clear, success, error, warning, info }
+  return { toasts, paused, push, update, promise, pause, resume, dismiss, clear, success, error, warning, info }
 })

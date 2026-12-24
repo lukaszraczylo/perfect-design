@@ -22,8 +22,9 @@ const doc: ComponentDoc = {
     { name: 'progress', type: 'boolean', default: 'false', description: 'Show a countdown bar along the bottom edge that drains over `duration`. Needs a finite `duration` > 0; otherwise no bar is rendered.' },
     { name: 'duration', type: 'number', description: 'Countdown length in ms for the progress bar. The component never dismisses itself; keep it in sync with the store duration.' },
     { name: 'announce', type: 'boolean', default: 'true', description: 'Make the toast its own live region (role status or alert). Toaster sets it to false and announces through one persistent region.' },
-    { name: 'paused', type: 'boolean', default: 'false', description: 'Freezes the progress bar (Toaster sets it while the stack is hovered or focused).' },
-    { name: 'dismissLabel', type: 'string', default: "'Dismiss notification'", description: 'Accessible label of the close button.' },
+    { name: 'paused', type: 'boolean', default: 'false', description: 'Freezes the progress bar (Toaster sets it while the toast countdowns are paused).' },
+    { name: 'revision', type: 'number', description: 'Change it to restart the progress bar (Toaster passes the count of `update` calls).' },
+    { name: 'dismissLabel', type: 'string', default: "'Dismiss notification'", description: 'Accessible label of the close button. Falls back to the ConfigProvider label `toaster.dismiss`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   emits: [
@@ -84,6 +85,16 @@ import { faBell } from '@fortawesome/free-solid-svg-icons'\nconst undone = ref(f
       script: `import { ref } from 'vue'\nconst paused = ref(false)`,
       state: () => ({ paused: ref(false) }),
     },
+    {
+      title: 'Restart the countdown bar',
+      description: 'A new `revision` starts the bar again from full.',
+      script: `const revision = ref(0)`,
+      code: `<div class="grid gap-2">
+  <ToastItem title="Sample upload" :revision="revision" progress :duration="8000" :announce="false" />
+  <Button variant="outline" size="sm" class="w-fit" @click="revision++">Restart the bar</Button>
+</div>`,
+      state: () => ({ revision: ref(0) }),
+    },
   ],
   a11y: [
     'Standalone, it is its own live region: role="status" for default, success and info, role="alert" for warning and danger. Inside a `Toaster`, `announce` is off and the Toaster announces instead.',
@@ -95,7 +106,7 @@ import { faBell } from '@fortawesome/free-solid-svg-icons'\nconst undone = ref(f
   requires: [
     'Throws a ContractError when a `ToastItem` has a blank `title`, a blank `dismissLabel` or an `action` with a blank `label`.',
   ],
-  llmNotes: ['Use `layout="compact"` for dense UIs and `appearance="solid"` only for toasts that must not be missed.', 'Prefer useToastStore().push()/success()/error() over rendering ToastItem manually.', 'Use `hideIcon` for terse confirmations and `progress` only when users benefit from seeing the remaining time (undo windows).', 'Keep toast titles short; put detail in `description`.'],
+  llmNotes: ['`revision` only restarts the progress bar; ToastItem never dismisses itself.', 'Use `layout="compact"` for dense UIs and `appearance="solid"` only for toasts that must not be missed.', 'Prefer useToastStore().push()/success()/error() over rendering ToastItem manually.', 'Use `hideIcon` for terse confirmations and `progress` only when users benefit from seeing the remaining time (undo windows).', 'Keep toast titles short; put detail in `description`.'],
   replaces: ['shadcn-vue Toast item', 'hand-rolled ToastItem markup in app code'],
 }
 export default doc

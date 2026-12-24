@@ -7,6 +7,7 @@ import { requireText } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import type { ToastVariant } from '../../../stores/toast'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { checkAfterMount } from '../requireContent'
 import { toneIcons, type FeedbackTone } from '../tones'
@@ -42,11 +43,13 @@ export interface ToastItemProps extends BaseProps {
   duration?: number
   /** Freeze the progress bar (e.g. while the pointer is over the toast stack). */
   paused?: boolean
+  /** Change it to restart the progress bar. */
+  revision?: number
   /** Make the toast its own live region (`alert` for warning/danger, `status` otherwise). `Toaster` turns this off and announces through one persistent region instead. */
   announce?: boolean
 }
 
-const props = withDefaults(defineProps<ToastItemProps>(), { variant: 'default', layout: 'default', appearance: 'default', dismissLabel: 'Dismiss notification', announce: true })
+const props = withDefaults(defineProps<ToastItemProps>(), { variant: 'default', layout: 'default', appearance: 'default', dismissLabel: undefined, revision: undefined, announce: true })
 const emit = defineEmits<{
   /** Close button or action was used. */
   dismiss: []
@@ -54,10 +57,13 @@ const emit = defineEmits<{
   action: []
 }>()
 
+const configured = useConfigLabels('toaster', { dismiss: 'Dismiss notification' })
+const closeName = computed(() => props.dismissLabel ?? configured.value.dismiss)
+
 // Same rule as the toast store (`push` throws on a blank title); the dismiss button and the action are controls and need names.
 checkAfterMount(() => {
   requireText('ToastItem', 'title', props.title, 'It is the visible message of the toast.')
-  requireText('ToastItem', 'dismissLabel', props.dismissLabel, 'It is the accessible name of the dismiss (X) button.')
+  requireText('ToastItem', 'dismissLabel', closeName.value, 'It is the accessible name of the dismiss (X) button.')
   if (props.action) requireText('ToastItem', 'action.label', props.action.label, 'It is the text of the action button.')
 })
 
@@ -85,7 +91,7 @@ function startBar() {
 }
 onMounted(startBar)
 watch(
-  () => [showBar.value, props.duration],
+  () => [showBar.value, props.duration, props.revision],
   async () => {
     await nextTick()
     startBar()
@@ -148,7 +154,7 @@ function onAction() {
     <button
       type="button"
       data-slot="toast-dismiss"
-      :aria-label="dismissLabel"
+      :aria-label="closeName"
       :class="cn('absolute end-2 top-2 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-10', solid && 'text-current hover:text-foreground', focusRing)"
       @click="emit('dismiss')"
     >

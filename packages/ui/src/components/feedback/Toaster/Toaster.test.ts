@@ -188,7 +188,7 @@ describe('Toaster', () => {
       await root.trigger('mouseenter')
       vi.advanceTimersByTime(5000)
       await nextTick()
-      expect(s.toasts).toHaveLength(0)
+      expect(s.toasts).toHaveLength(1)
       expect(items()).toHaveLength(1)
       await root.trigger('mouseleave')
       vi.advanceTimersByTime(999)
@@ -214,7 +214,7 @@ describe('Toaster', () => {
       expect(items()).toHaveLength(1)
     })
 
-    it('toasts pushed while hovered appear and expire normally', async () => {
+    it('toasts pushed while hovered appear and wait too', async () => {
       const s = make()
       s.push({ title: 'a', duration: 0 })
       await nextTick()
@@ -222,6 +222,10 @@ describe('Toaster', () => {
       s.push({ title: 'b', duration: 1000 })
       await nextTick()
       expect(items()).toHaveLength(2)
+      vi.advanceTimersByTime(5000)
+      await nextTick()
+      expect(items()).toHaveLength(2)
+      await w!.find('[data-slot="toaster"]').trigger('mouseleave')
       vi.advanceTimersByTime(1000)
       await nextTick()
       expect(items()).toHaveLength(1)
@@ -277,18 +281,18 @@ describe('Toaster', () => {
       expect(items()).toHaveLength(0)
     })
 
-    it('clears its release timer on unmount', async () => {
+    it('releases its pause on unmount, so toasts still expire', async () => {
       const s = make()
       s.push({ title: 'a', duration: 100 })
       await nextTick()
       const root = w!.find('[data-slot="toaster"]')
       await root.trigger('mouseenter')
       vi.advanceTimersByTime(200)
-      await root.trigger('mouseleave')
-      expect(vi.getTimerCount()).toBeGreaterThan(0)
       w!.unmount()
       w = undefined
-      expect(vi.getTimerCount()).toBe(0)
+      expect(s.paused).toBe(false)
+      vi.advanceTimersByTime(1000)
+      expect(s.toasts).toHaveLength(0)
     })
   })
 

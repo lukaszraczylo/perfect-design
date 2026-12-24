@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { useToastStore, type Toast } from '../../../stores/toast'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { checkAfterMount } from '../requireContent'
 import { pick } from '../pick'
 import ToastItem from '../ToastItem/ToastItem.vue'
@@ -12,12 +13,18 @@ import { TOASTER_POSITION_CLASSES as POSITIONS, type ToasterPosition } from './p
 
 export type { ToasterPosition }
 
+const DEFAULT_LABELS = { label: 'Notifications', actionsAvailable: 'Actions available', dismiss: 'Dismiss notification' }
+
+export type ToasterLabels = typeof DEFAULT_LABELS
+
 export interface ToasterProps extends BaseProps {
   position?: ToasterPosition
   /** Keep toasts on screen while the pointer is over or focus is inside the stack. */
   pauseOnHover?: boolean
   /** Accessible name of the notifications region. */
   label?: string
+  /** Built-in strings: the region name, the announced action hint and the close button name. Also read from a ConfigProvider as `toaster.*`. */
+  labels?: Partial<ToasterLabels>
   /** Show a countdown bar on every toast that has a finite duration. It freezes while the stack is held. */
   showProgress?: boolean
   /** Render toasts without their leading status icon. */
@@ -28,66 +35,58 @@ export interface ToasterProps extends BaseProps {
   appearance?: ToastAppearance
 }
 
-/** How long toasts that expired while hovered stay visible after the pointer leaves. */
+/** The least time a toast stays after the stack or the tab is released. */
 const RELEASE_DELAY_MS = 1000
 
-const props = withDefaults(defineProps<ToasterProps>(), { position: 'bottom-right', pauseOnHover: true, label: 'Notifications', showProgress: false, hideIcons: false, layout: 'default', appearance: 'default' })
+const props = withDefaults(defineProps<ToasterProps>(), { position: 'bottom-right', pauseOnHover: true, label: undefined, labels: undefined, showProgress: false, hideIcons: false, layout: 'default', appearance: 'default' })
+
+const configured = useConfigLabels('toaster', DEFAULT_LABELS)
+const text = computed<ToasterLabels>(() => ({ ...configured.value, ...props.labels }))
+const regionName = computed(() => props.label ?? text.value.label)
 
 // The region is a landmark: blank would leave it unnamed. Toast titles are enforced by the store (`push` throws) and ToastItem.
-checkAfterMount(() => requireText('Toaster', 'label', props.label, 'It is the accessible name of the notifications region.'))
+checkAfterMount(() => requireText('Toaster', 'label', regionName.value, 'It is the accessible name of the notifications region.'))
 
 const store = useToastStore()
-// The store owns the dismissal timers and cannot pause them. While hovered we keep a snapshot of the
-// visible toasts so ones that expire under the pointer stay put until it has left for RELEASE_DELAY_MS.
-const held = ref<Toast[]>([])
-/** True while the pointer / focus is inside the stack: freezes the progress bars. */
-const hovering = ref(false)
-let releaseTimer: ReturnType<typeof setTimeout> | undefined
+const uid = useId()
+const HOVER = `${uid}:hover`
+const FOCUS = `${uid}:focus`
+const HIDDEN = `${uid}:hidden`
 
 const resolvedPosition = computed<ToasterPosition>(() => (Object.hasOwn(POSITIONS, props.position) ? props.position : 'bottom-right'))
 const resolvedLayout = computed<ToastLayout>(() => pick(props.layout, TOAST_LAYOUTS, 'default'))
 const resolvedAppearance = computed<ToastAppearance>(() => pick(props.appearance, TOAST_APPEARANCES, 'default'))
-const current = computed<Toast[]>(() => {
-  if (!held.value.length) return store.toasts
-  const heldIds = new Set(held.value.map((t) => t.id))
-  return [...held.value, ...store.toasts.filter((t) => !heldIds.has(t.id))]
-})
 // DOM order == visual order: newest nearest the screen edge the stack is anchored to.
-const displayed = computed(() => (resolvedPosition.value.startsWith('top') ? current.value.toReversed() : current.value))
+const displayed = computed(() => (resolvedPosition.value.startsWith('top') ? store.toasts.toReversed() : store.toasts))
 
-function pause() {
-  if (!props.pauseOnHover) return
-  clearTimeout(releaseTimer)
-  releaseTimer = undefined
-  hovering.value = true
-  held.value = [...current.value]
+function hold(reason: string) {
+  if (props.pauseOnHover) store.pause(reason)
 }
-function resume() {
-  hovering.value = false
-  if (!props.pauseOnHover || !held.value.length) return
-  clearTimeout(releaseTimer)
-  releaseTimer = setTimeout(() => {
-    held.value = []
-    releaseTimer = undefined
-  }, RELEASE_DELAY_MS)
-}
+const release = (reason: string) => store.resume(reason, RELEASE_DELAY_MS)
 function onFocusOut(e: FocusEvent) {
   const root = e.currentTarget as HTMLElement
   if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return
-  resume()
+  release(FOCUS)
 }
+function onVisibility() {
+  if (document.visibilityState === 'hidden') store.pause(HIDDEN)
+  else release(HIDDEN)
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibility)
+  onVisibility()
+})
 const region = ref<HTMLElement | null>(null)
 /** Element that had focus before focus entered the stack, so it can get focus back. */
 let outsideFocus: HTMLElement | null = null
 function onFocusIn(e: FocusEvent) {
   const root = e.currentTarget as HTMLElement
   if (e.relatedTarget instanceof HTMLElement && !root.contains(e.relatedTarget)) outsideFocus = e.relatedTarget
-  pause()
+  hold(FOCUS)
 }
 async function dismiss(id: string) {
   const items = region.value ? Array.from(region.value.querySelectorAll<HTMLElement>('[data-slot="toast"]')) : []
   const at = items.findIndex((el) => el.contains(document.activeElement))
-  held.value = held.value.filter((t) => t.id !== id)
   store.dismiss(id)
   if (at < 0) return
   // The dismissed toast had focus: move it to the next remaining toast, else back to where it was.
@@ -114,17 +113,26 @@ function onKeydown(e: KeyboardEvent) {
 // visible text is announced, plus "Actions available" when the toast has an action button.
 const politeText = ref('')
 const assertiveText = ref('')
-const seen = new Set<string>(store.toasts.map((t) => t.id))
 function announceText(t: Toast) {
-  return [t.title, t.description].filter(Boolean).join('. ') + (t.action ? '. Actions available' : '')
+  return [t.title, t.description].filter(Boolean).join('. ') + (t.action ? `. ${text.value.actionsAvailable}` : '')
+}
+const signature = (t: Toast) => JSON.stringify([t.title, t.description, t.variant, t.action?.label])
+const seen = new Map<string, string>(store.toasts.map((t) => [t.id, signature(t)]))
+/** A removed element or an emptied stack sends no mouseleave or focusout, so release here. */
+async function releaseLost() {
+  if (!store.toasts.length) release(HOVER)
+  await nextTick()
+  if (!region.value?.contains(document.activeElement)) release(FOCUS)
 }
 watch(
-  () => store.toasts.map((t) => t.id),
+  () => store.toasts.map((t) => `${t.id}:${signature(t)}`),
   async () => {
-    const fresh = store.toasts.filter((t) => !seen.has(t.id))
-    for (const id of [...seen]) if (!store.toasts.some((t) => t.id === id)) seen.delete(id)
+    const fresh = store.toasts.filter((t) => seen.get(t.id) !== signature(t))
+    const removed = [...seen.keys()].filter((id) => !store.toasts.some((t) => t.id === id))
+    for (const id of removed) seen.delete(id)
+    if (removed.length) void releaseLost()
     if (!fresh.length) return
-    for (const t of fresh) seen.add(t.id)
+    for (const t of fresh) seen.set(t.id, signature(t))
     const urgent = fresh.filter((t) => t.variant === 'danger' || t.variant === 'warning').map(announceText)
     const calm = fresh.filter((t) => t.variant !== 'danger' && t.variant !== 'warning').map(announceText)
     // Clear first so an identical message is announced again.
@@ -136,7 +144,10 @@ watch(
   },
 )
 
-onBeforeUnmount(() => clearTimeout(releaseTimer))
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibility)
+  for (const reason of [HOVER, FOCUS, HIDDEN]) release(reason)
+})
 </script>
 
 <template>
@@ -144,19 +155,19 @@ onBeforeUnmount(() => clearTimeout(releaseTimer))
     ref="region"
     data-slot="toaster"
     role="region"
-    :aria-label="label"
+    :aria-label="regionName"
     :data-position="resolvedPosition"
     :data-layout="resolvedLayout === 'default' ? undefined : resolvedLayout"
     :data-appearance="resolvedAppearance === 'default' ? undefined : resolvedAppearance"
     :class="cn('pointer-events-none fixed z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4', POSITIONS[resolvedPosition], props.class)"
-    @mouseenter="pause"
-    @mouseleave="resume"
+    @mouseenter="hold(HOVER)"
+    @mouseleave="release(HOVER)"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
     @keydown="onKeydown"
   >
-    <div data-slot="toaster-status" role="status" class="sr-only">{{ politeText }}</div>
-    <div data-slot="toaster-alert" role="alert" class="sr-only">{{ assertiveText }}</div>
+    <div data-slot="toaster-status" role="status" aria-live="polite" class="sr-only">{{ politeText }}</div>
+    <div data-slot="toaster-alert" role="alert" aria-live="assertive" class="sr-only">{{ assertiveText }}</div>
     <ToastItem
       v-for="t in displayed"
       :key="t.id"
@@ -166,7 +177,9 @@ onBeforeUnmount(() => clearTimeout(releaseTimer))
       :action="t.action"
       :progress="showProgress"
       :duration="t.duration"
-      :paused="hovering"
+      :paused="store.paused"
+      :revision="t.revision"
+      :dismiss-label="text.dismiss"
       :hide-icon="hideIcons"
       :layout="resolvedLayout"
       :appearance="resolvedAppearance"
