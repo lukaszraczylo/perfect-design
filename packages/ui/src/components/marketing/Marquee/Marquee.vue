@@ -101,6 +101,23 @@ onMounted(async () => {
   }
 })
 
+// The clone is aria-hidden: nothing in it may take focus or repeat an id. `inert` would also block clicks on it.
+const clone = ref<HTMLElement | null>(null)
+let observer: MutationObserver | null = null
+function neutraliseClone() {
+  clone.value?.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
+  clone.value?.querySelectorAll('a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], [contenteditable]').forEach((el) => {
+    if (el.getAttribute('tabindex') !== '-1') el.setAttribute('tabindex', '-1')
+  })
+}
+onMounted(() => {
+  if (!clone.value) return
+  neutraliseClone()
+  observer = new MutationObserver(neutraliseClone)
+  observer.observe(clone.value, { childList: true, subtree: true, attributes: true, attributeFilter: ['id', 'tabindex', 'href'] })
+})
+onBeforeUnmount(() => observer?.disconnect())
+
 const own = (map: object, key: unknown) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key)
 const direction = computed<MarqueeDirection>(() => (MARQUEE_DIRECTIONS.includes(props.direction) ? props.direction : 'left'))
 const vertical = computed(() => direction.value === 'up' || direction.value === 'down')
@@ -151,7 +168,7 @@ const buttonClass = cn('inline-flex min-h-6 items-center rounded-md border bg-ba
             <span v-for="(item, i) in items" :key="i" :class="itemClass">{{ item }}</span>
           </slot>
         </div>
-        <div data-slot="marquee-clone" aria-hidden="true" :class="[copyClass, 'pd-marquee-clone']" :style="copyStyle">
+        <div ref="clone" data-slot="marquee-clone" aria-hidden="true" :class="[copyClass, 'pd-marquee-clone']" :style="copyStyle">
           <slot>
             <span v-for="(item, i) in items" :key="i" :class="itemClass">{{ item }}</span>
           </slot>

@@ -56,24 +56,49 @@ function measure() {
   progress.value = range > 0 ? clampNumber(offset / range, 0, 1, 0) : 0
 }
 
+let resizeObserver: ResizeObserver | undefined
+let contentObserver: MutationObserver | undefined
+let frame = 0
+
+/** Content that loads or changes moves the end of the range, and a `target` selector may match only later. */
+function onContentChange() {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    if (resolveTarget() !== source) attach()
+    else measure()
+  })
+}
+
 function detach() {
   ;(source ?? window).removeEventListener('scroll', measure)
+  resizeObserver?.disconnect()
 }
 function attach() {
   detach()
   source = resolveTarget()
   ;(source ?? window).addEventListener('scroll', measure, { passive: true })
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(measure)
+    for (const el of source ? [source, ...source.children] : [document.body]) resizeObserver.observe(el)
+  }
   measure()
 }
 
 onMounted(() => {
   attach()
   window.addEventListener('resize', measure, { passive: true })
+  if (typeof MutationObserver !== 'undefined') {
+    contentObserver = new MutationObserver(onContentChange)
+    contentObserver.observe(document.body, { childList: true, subtree: true })
+  }
 })
 watch(() => props.target, () => {
   if (root.value) attach()
 })
 onBeforeUnmount(() => {
+  contentObserver?.disconnect()
+  cancelAnimationFrame(frame)
   detach()
   window.removeEventListener('resize', measure)
 })

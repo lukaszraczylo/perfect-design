@@ -74,19 +74,26 @@ onMounted(() => {
   const rect = node.getBoundingClientRect()
   if (rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) return
   revealed.value = false
+  const threshold = clampNumber(props.threshold, 0, 1, 0.15)
+  // A section much taller than the viewport never reaches `threshold` of itself; it then reveals
+  // once its visible part is `threshold` of the viewport.
+  const reachable = rect.height > 0 ? (threshold * window.innerHeight) / rect.height : threshold
+  const tall = threshold * rect.height > window.innerHeight * 0.9
+  const enough = (entry: IntersectionObserverEntry) =>
+    !tall || entry.intersectionRatio >= threshold || entry.intersectionRect.height >= threshold * (entry.rootBounds?.height ?? window.innerHeight) - 1
   observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting && enough(entry)) {
           if (!revealed.value) emit('reveal')
           revealed.value = true
           if (props.once) disconnect()
-        } else if (!props.once) {
+        } else if (!props.once && !entry.isIntersecting) {
           revealed.value = false
         }
       }
     },
-    { threshold: clampNumber(props.threshold, 0, 1, 0.15), rootMargin: props.rootMargin },
+    { threshold: tall ? [...new Set([0, Math.min(reachable, threshold), threshold])] : threshold, rootMargin: props.rootMargin },
   )
   observer.observe(node)
 })

@@ -95,7 +95,7 @@ const numberClass = computed(() => numberedStepsNumberVariants({ variant: varian
 const titleClass = computed(() => numberedStepsTitleVariants({ size: size.value }))
 const descriptionClass = computed(() => numberedStepsDescriptionVariants({ size: size.value }))
 
-const failed = reactive(new Set<number>())
+const failed = reactive(new Set<string>())
 const hasMedia = (step: Step) => !!step?.media
 </script>
 
@@ -111,12 +111,12 @@ const hasMedia = (step: Step) => !!step?.media
           </div>
         </div>
         <figure
-          v-if="variant === 'with-media' && ($slots.media || (hasMedia(step) && !failed.has(i)))"
+          v-if="variant === 'with-media' && ($slots.media || (hasMedia(step) && !failed.has(step.media!)))"
           data-slot="numbered-steps-media"
           :class="cn('m-0 min-w-0 overflow-hidden rounded-lg border bg-muted', i % 2 === 1 && 'md:order-first')"
         >
           <slot name="media" :step="step" :index="i">
-            <img :src="step.media" :alt="step.mediaAlt ?? ''" loading="lazy" decoding="async" class="block h-auto w-full object-cover" @error="failed.add(i)" />
+            <img :src="step.media" :alt="step.mediaAlt ?? ''" loading="lazy" decoding="async" class="block h-auto w-full object-cover" @error="failed.add(step.media!)" />
           </slot>
         </figure>
       </slot>
