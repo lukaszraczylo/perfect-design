@@ -26,10 +26,16 @@ const doc: ComponentDoc = {
     { name: 'statusLabel', type: 'string', description: 'Accessible label of the dot; defaults to the status name.' },
     { name: 'as', type: 'string | Component', default: "'span'", description: 'Element to render.' },
     { name: 'blurred', type: 'boolean', description: 'Privacy blur for screen sharing, demos and sensitive uploads. Blurs the image and the initials (they identify the person too); the status dot stays sharp. Wins over `ConfigProvider blurMedia` and over an AvatarGroup, true or false. Undefined (default) inherits, then falls back to false. There is no reveal control: the avatar is too small.' },
+    { name: 'labels', type: 'Partial<AvatarLabels>', description: 'Translated status names, used when `statusLabel` is not set. ConfigProvider keys: avatar.neutral, avatar.primary, avatar.success, avatar.warning, avatar.danger, avatar.info.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'default', description: 'Custom fallback content (icon, text) shown when there is no image. Replaces initials.' }],
   examples: [
+    {
+      title: 'Translated status',
+      description: 'The status name is part of the accessible name.',
+      code: `<Avatar name="Sample Person" status="success" :labels="{ success: 'online' }" />`,
+    },
     {
       title: 'Image, initials and sizes',
       description: 'The first and fourth avatars load a generated sample portrait; the others show initials; the last has a broken `src` and falls back to initials.',
@@ -118,6 +124,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an Avatar has neither `name` nor `alt` (`alt=""` marks it decorative and is accepted).',
   ],
   llmNotes: [
+    'Use `statusLabel` for one avatar, `labels` or a ConfigProvider to translate the status names.',
     'Use `blurred` (or `ConfigProvider blurMedia`) for privacy, never as decoration. It blurs the initials as well as the image.',
     'Always pass `name` (even with `src`) so the fallback and label work.',
     'Do not hard-code size via width/height classes; use the `size` prop.',

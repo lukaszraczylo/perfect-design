@@ -9,6 +9,7 @@ import type { BaseProps } from '../../../lib/types'
 import Icon from '../Icon/Icon.vue'
 import AvatarMedia from './AvatarMedia.vue'
 import { avatarGroupKey, getInitials } from './context'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import {
   avatarStatusVariants,
   avatarVariants,
@@ -18,6 +19,15 @@ import {
   type AvatarStatus,
   type AvatarStatusPosition,
 } from './variants'
+
+export interface AvatarLabels {
+  neutral: string
+  primary: string
+  success: string
+  warning: string
+  danger: string
+  info: string
+}
 
 export interface AvatarProps extends BaseProps {
   /** Image URL. A failed load falls back to initials. */
@@ -40,6 +50,8 @@ export interface AvatarProps extends BaseProps {
   statusPosition?: AvatarStatusPosition
   /** Text appended to the avatar's accessible name for the status dot ("Ada, online"); defaults to the status name. The dot itself is decorative. */
   statusLabel?: string
+  /** Translated status names, used when `statusLabel` is not set. */
+  labels?: Partial<AvatarLabels>
   /** Privacy blur on the image, and on the initials too (they identify the person). Wins over `ConfigProvider blurMedia` and an AvatarGroup, true or false. There is no reveal control: it is too small. */
   blurred?: boolean
   as?: PrimitiveProps['as']
@@ -47,6 +59,8 @@ export interface AvatarProps extends BaseProps {
 
 const props = withDefaults(defineProps<AvatarProps>(), { blurred: undefined })
 const group = inject(avatarGroupKey, null)
+const DEFAULT_LABELS: AvatarLabels = { neutral: 'neutral', primary: 'primary', success: 'success', warning: 'warning', danger: 'danger', info: 'info' }
+const configLabels = useConfigLabels('avatar', DEFAULT_LABELS)
 
 const SIZES: readonly AvatarSize[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl']
 const SHAPES: readonly AvatarShape[] = ['circle', 'rounded', 'square']
@@ -77,6 +91,19 @@ const blurred = useMediaBlur(() => props.blurred ?? group?.blurred?.())
 const blurClass = computed(() => mediaBlurClass(blurred.value))
 
 const failed = ref(false)
+const image = ref<HTMLImageElement | null>(null)
+// A server-rendered image can fail before hydration, so no error event reaches the client.
+onMounted(() => {
+  const el = image.value
+  if (!el?.complete || el.naturalWidth) return
+  const src = props.src
+  const fail = () => {
+    if (props.src === src) failed.value = true
+  }
+  // An SVG without a size also reports width 0; decode() rejects only for a broken image.
+  if (typeof el.decode === 'function') el.decode().catch(fail)
+  else fail()
+})
 watch(
   () => props.src,
   () => (failed.value = false),
@@ -92,7 +119,7 @@ onMounted(async () => {
   }
 })
 /** A role="img" hides its children from assistive tech, so the status text is folded into the avatar's own name. */
-const statusText = computed(() => (status.value ? props.statusLabel || status.value : undefined))
+const statusText = computed(() => (status.value ? props.statusLabel || props.labels?.[status.value] || configLabels.value[status.value] : undefined))
 const accessibleName = computed(() => [label.value, statusText.value].filter(Boolean).join(', ') || undefined)
 const isImage = computed(() => !!accessibleName.value && (!showImage.value || !!status.value))
 const initials = computed(() => props.fallback || getInitials(props.name))
@@ -114,6 +141,7 @@ const statusClasses = computed(() => avatarStatusVariants({ size: size.value, st
     <AvatarMedia :clip="blurred">
       <img
         v-if="showImage"
+        ref="image"
         data-slot="avatar-image"
         :src="src"
         :alt="label ?? ''"
