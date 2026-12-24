@@ -28,6 +28,7 @@ const doc: ComponentDoc = {
         { name: 'term', type: 'string', description: 'Term text. Required: set `term` or use the `term` slot for rich content.' },
         { name: 'copyable', type: 'boolean', default: 'false', description: 'Show a copy button next to the definition.' },
         { name: 'copyText', type: 'string', description: 'Text to copy; defaults to the rendered text of the definition.' },
+        { name: 'labels', type: 'Partial<DescriptionListLabels>', description: 'Copy button text: `copy` (`{term}`), `copyValue`, `copied`, `copyFailed`. A `ConfigProvider` sets them as `descriptionList.<name>`.' },
         classProp,
       ],
     },
@@ -40,12 +41,18 @@ const doc: ComponentDoc = {
         { name: 'copyable', type: 'boolean', default: 'false', description: 'Show a copy button (hidden when the value is empty).' },
         { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Type scale of the label and value. Unknown values fall back to `md`.' },
         { name: 'emptyText', type: 'string', default: "'–'", description: 'Placeholder for empty values.' },
+        { name: 'labels', type: 'Partial<DescriptionListLabels>', description: 'Copy button text: `copy` (`{term}` is the label), `copied`, `copyFailed`.' },
         classProp,
       ],
     },
   ],
   emits: [{ name: 'copy', payload: '[text: string]', description: 'Emitted by DescriptionItem/DetailField after the text was copied.' }],
   examples: [
+    {
+      title: 'Translated copy buttons',
+      description: '`labels` names the copy buttons and their result messages. Sample data.',
+      code: `<DescriptionList><DescriptionItem term="Region" copyable :labels="{ copy: '{term} kopieren', copied: 'Kopiert', copyFailed: 'Kopieren fehlgeschlagen' }">Sample region</DescriptionItem></DescriptionList>`,
+    },
     {
       title: 'Stacked details',
       code: `<DescriptionList class="max-w-sm">
@@ -163,6 +170,7 @@ const doc: ComponentDoc = {
     'Use `copyable` for IDs, URLs, tokens; copyText for masked values.',
     'Use horizontal orientation inside wide cards, stacked in narrow columns.',
     'Use DetailField, not DescriptionList, for a lone label/value pair.',
+    'Translate copy button text with `labels` or `descriptionList.*` labels on a `ConfigProvider`.',
     'Choose `variant`: stacked for narrow panels, inline for compact key/value rows, grid for wide overviews with many short facts, striped for long fact lists.',
     '`columns` only applies to `variant="grid"`; `divided` is ignored by grid.',
     'Use `size` for text and `density` for spacing on DescriptionList (not per item); `density` has an effect on gaps, `divided` and `striped` rows.',

@@ -5,6 +5,9 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
 import CopyButton from '../_shared/CopyButton.vue'
+import { fillTemplate } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { DESCRIPTION_LIST_LABELS, type DescriptionListLabels } from './labels'
 import { descriptionListDensityKey, descriptionListKey } from './context'
 import { descriptionDetailsVariants, descriptionItemVariants } from './variants'
 
@@ -13,6 +16,8 @@ export interface DescriptionItemProps extends BaseProps {
   term?: string
   /** Show a copy button next to the definition. */
   copyable?: boolean
+  /** Text of the copy button, for translation. A `ConfigProvider` can set it too (`descriptionList.*`). */
+  labels?: Partial<DescriptionListLabels>
   /** Text to copy. Defaults to the rendered text of the definition. */
   copyText?: string
 }
@@ -39,6 +44,8 @@ const classes = computed(() =>
   ),
 )
 const detailsClasses = computed(() => descriptionDetailsVariants({ variant: listVariant() }))
+const configured = useConfigLabels('descriptionList', DESCRIPTION_LIST_LABELS)
+const text = computed(() => ({ ...configured.value, ...props.labels }))
 function textToCopy(): string {
   return props.copyText ?? dd.value?.textContent?.trim() ?? ''
 }
@@ -51,7 +58,7 @@ function textToCopy(): string {
     </dt>
     <dd data-slot="description-details" :class="detailsClasses">
       <span ref="dd" class="min-w-0 flex-1"><slot /></span>
-      <CopyButton v-if="copyable" :text="textToCopy" :label="term ? `Copy ${term}` : 'Copy value'" @copy="(t) => $emit('copy', t)" />
+      <CopyButton v-if="copyable" :text="textToCopy" :label="term ? fillTemplate(text.copy, { term }) : text.copyValue" :copied-label="text.copied" :failed-label="text.copyFailed" @copy="(t) => $emit('copy', t)" />
     </dd>
   </div>
 </template>
