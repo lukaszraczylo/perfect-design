@@ -43,7 +43,7 @@ export interface AvatarProps extends BaseProps {
   /** `circle`, `rounded` (rounded-xl) or `square` (rounded-md). Inherits from a surrounding AvatarGroup, otherwise `circle`. */
   shape?: AvatarShape
   /** Decorative offset ring in a semantic colour. `true` is `primary`; unknown values draw no ring. */
-  ring?: AvatarRing | boolean
+  ring?: 'none' | 'border' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | boolean
   /** Small presence dot (bottom-right unless `statusPosition` says otherwise). */
   status?: AvatarStatus
   /** Corner of the status dot. Unknown values fall back to `bottom-right`. */

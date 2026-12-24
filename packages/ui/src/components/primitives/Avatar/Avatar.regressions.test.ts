@@ -38,3 +38,16 @@ describe('Avatar status labels', () => {
   it('reads the provider', () => expect(name({}, { 'avatar.success': 'en ligne' })).toBe('Sample Person, en ligne'))
   it('prefers the labels prop', () => expect(name({ labels: { success: 'online' } }, { 'avatar.success': 'x' })).toBe('Sample Person, online'))
 })
+
+describe('Avatar ring prop type', () => {
+  // A Boolean-only type with skipCheck loses skipCheck in the production build and then warns.
+  it('declares a string type for the build', () => {
+    expect((Avatar as unknown as { props: { ring: { type: unknown } } }).props.ring.type).toEqual([String, Boolean])
+  })
+  it('accepts every documented string without a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const ring of ['none', 'border', 'primary', 'success', 'warning', 'danger', 'info'] as const) mount(Avatar, { props: { name: 'Sample Person', ring } })
+    expect(warn).not.toHaveBeenCalled()
+    expect(mount(Avatar, { props: { name: 'Sample Person', ring: true } }).classes()).toContain('ring-primary')
+  })
+})
