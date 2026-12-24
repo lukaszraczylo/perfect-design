@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { Comment, Fragment, computed, ref, useAttrs, useSlots, type VNode } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
@@ -27,8 +27,10 @@ export interface ButtonProps extends BaseProps {
   asChild?: boolean
   type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
-  /** Shows a spinner, sets aria-busy and blocks clicks while keeping layout stable. */
+  /** Shows a spinner, sets aria-busy and blocks clicks. The spinner takes the place of `iconStart`; icon sizes show only the spinner. */
   loading?: boolean
+  /** While `loading`, use `aria-disabled` instead of `disabled` so a focused button keeps focus. Clicks stay blocked. */
+  focusableWhileLoading?: boolean
   /** Spinner shape shown while `loading`: `ring` (default), `dots`, `bars`, `pulse` or `orbit`. */
   loadingIndicator?: SpinnerVariant
 }
@@ -42,7 +44,6 @@ const props = withDefaults(defineProps<ButtonProps>(), {
   loadingIndicator: 'ring',
 })
 
-const isNativeButton = computed(() => props.as === 'button')
 const inactive = computed(() => props.disabled || props.loading)
 
 const VARIANTS: readonly ButtonVariant[] = ['default', 'secondary', 'outline', 'ghost', 'link', 'destructive', 'success', 'soft']
@@ -64,6 +65,31 @@ useRequireAccessibleName(
   () => ICON_SIZES.includes(size.value) && attrs['data-slot'] !== 'icon-button',
 )
 
+const slots = useSlots()
+const firstElement = (nodes: VNode[] = []): VNode | undefined => {
+  for (const node of nodes) {
+    if (node.type === Comment) continue
+    const found = node.type === Fragment ? firstElement(node.children as VNode[]) : node
+    if (found) return found
+  }
+}
+/** Whether the rendered element takes `type` and `disabled`. Called while rendering, because slots are not reactive. */
+function isNativeButton() {
+  if (!props.asChild) return props.as === 'button'
+  const child = firstElement(slots.default?.())
+  if (typeof child?.type === 'string') return child.type === 'button'
+  return child?.props?.to === undefined && child?.props?.href === undefined
+}
+function stateAttrs() {
+  const native = isNativeButton()
+  const keepFocus = props.focusableWhileLoading && props.loading && !props.disabled
+  return {
+    type: native ? props.type : undefined,
+    disabled: native ? inactive.value && !keepFocus : undefined,
+    'aria-disabled': inactive.value && (!native || keepFocus) ? ('true' as const) : undefined,
+  }
+}
+
 const classes = computed(() =>
   cn(buttonVariants({ variant: variant.value, size: size.value, rounded: rounded.value, block: !!props.block }), props.class),
 )
@@ -83,9 +109,7 @@ function onClick(e: MouseEvent) {
     data-slot="button"
     :as="as"
     :as-child="asChild"
-    :type="isNativeButton ? type : undefined"
-    :disabled="isNativeButton ? inactive : undefined"
-    :aria-disabled="!isNativeButton && inactive ? 'true' : undefined"
+    v-bind="stateAttrs()"
     :aria-busy="loading ? 'true' : undefined"
     :data-loading="loading ? '' : undefined"
     :class="classes"
@@ -95,8 +119,10 @@ function onClick(e: MouseEvent) {
     <template v-else>
       <Spinner v-if="loading" size="sm" :variant="loadingIndicator" decorative />
       <slot v-else-if="$slots['icon-start'] || iconStart" name="icon-start"><Icon v-if="iconStart" :icon="iconStart" /></slot>
-      <slot />
-      <slot v-if="$slots['icon-end'] || iconEnd" name="icon-end"><Icon v-if="iconEnd" :icon="iconEnd" /></slot>
+      <template v-if="!(loading && ICON_SIZES.includes(size))">
+        <slot />
+        <slot v-if="$slots['icon-end'] || iconEnd" name="icon-end"><Icon v-if="iconEnd" :icon="iconEnd" /></slot>
+      </template>
     </template>
   </Primitive>
 </template>
