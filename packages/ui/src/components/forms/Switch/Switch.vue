@@ -9,6 +9,7 @@ import Label from '../Label/Label.vue'
 import { normalizeChoiceTone, normalizeLabelPosition, type ChoiceLabelPosition, type ChoiceTone } from '../Checkbox/tones'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import { normalizeSwitchSize, switchTextVariants, switchThumbVariants, switchVariants } from './variants'
 
 export interface SwitchProps {
@@ -75,8 +76,22 @@ watch(
 )
 function onUpdate(v: boolean) {
   inner.value = v
+  sent()
   emit('update:modelValue', v)
 }
+const initial = props.modelValue !== undefined ? props.modelValue : props.defaultValue
+const sent = useChoiceReset(
+  () => root.value?.$el,
+  () => props.modelValue,
+  (target) => {
+    const start = (target ? target.value : initial) as boolean | null | undefined
+    const next = start === undefined ? false : start
+    if (next === (current.value ?? false)) return
+    inner.value = start ?? undefined
+    sent()
+    emit('update:modelValue', next as boolean)
+  },
+)
 useRequiredProxy(
   () => root.value?.$el,
   () => control.required.value && !current.value,

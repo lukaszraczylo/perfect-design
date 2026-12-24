@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import type { ChoiceLabelPosition, ChoiceTone } from '../Checkbox/tones'
 import { RADIO_GROUP_KEY } from './context'
 import type { RadioGroupSize } from './variants'
@@ -54,8 +55,21 @@ watch(
 )
 function onUpdate(v: unknown) {
   inner.value = String(v)
+  sent()
   emit('update:modelValue', String(v))
 }
+const initial = props.modelValue !== undefined ? props.modelValue : props.defaultValue
+const sent = useChoiceReset(
+  () => root.value?.$el,
+  () => props.modelValue,
+  (target) => {
+    const start = (target ? target.value : initial) as string | undefined
+    if ((start ?? undefined) === current.value) return
+    inner.value = start ?? undefined
+    sent()
+    emit('update:modelValue', start as string)
+  },
+)
 useRequiredProxy(
   () => root.value?.$el,
   () => control.required.value && !current.value,

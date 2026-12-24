@@ -10,6 +10,7 @@ import { Price } from '../../typography/Price'
 import { useConfig } from '../../layout/ConfigProvider/config'
 import { useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useControllable } from '../CheckboxCard/use-controllable'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import FieldIsolate from '../Field/FieldIsolate'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useNativeValidation } from '../Field/useNativeValidation'
@@ -126,7 +127,19 @@ function focusPlans() {
 }
 
 const plans = computed<PlanPickerPlan[]>(() => (Array.isArray(props.plans) ? props.plans.filter((p) => !!p && typeof p === 'object') : []))
-const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => emit('update:modelValue', v as string), undefined)
+const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => {
+  sent()
+  emit('update:modelValue', v as string)
+}, undefined)
+const initial = props.modelValue === undefined ? props.defaultValue : props.modelValue
+const sent = useChoiceReset(
+  () => root.value?.$el,
+  () => props.modelValue,
+  (target) => {
+    const start = (target ? target.value : initial) as string | undefined
+    if (start !== model.value.value) model.set(start)
+  },
+)
 const billingModel = useControllable<PlanPickerBilling>(
   () => (props.billing === undefined ? undefined : normalizePlanPickerBilling(props.billing)),
   normalizePlanPickerBilling(props.defaultBilling),

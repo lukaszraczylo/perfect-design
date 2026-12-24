@@ -8,6 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import Label from '../Label/Label.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import { normalizeChoiceTone, normalizeLabelPosition, type ChoiceLabelPosition, type ChoiceTone } from './tones'
 import { checkboxVariants, normalizeCheckboxShape, normalizeCheckboxSize, type CheckboxShape } from './variants'
 
@@ -89,8 +90,22 @@ watch(
 )
 function onUpdate(v: unknown) {
   inner.value = v as CheckboxValue
+  sent()
   emit('update:modelValue', v as CheckboxValue)
 }
+const initial = props.modelValue !== undefined ? props.modelValue : props.defaultValue
+const sent = useChoiceReset(
+  () => box.value?.$el,
+  () => props.modelValue,
+  (target) => {
+    const start = (target ? target.value : initial) as CheckboxValue | null | undefined
+    const next = start === undefined ? false : start
+    if (next === (current.value ?? false)) return
+    inner.value = start ?? undefined
+    sent()
+    emit('update:modelValue', next as CheckboxValue)
+  },
+)
 useRequiredProxy(
   () => box.value?.$el,
   () => control.required.value && current.value !== true,

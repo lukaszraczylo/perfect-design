@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { useFieldControl } from '../Field/useFieldContext'
 import { CHECKBOX_CARD_GROUP_KEY } from './context'
 import { createValueRegistry, useRequireGroupName } from './contract-helpers'
+import { useChoiceReset } from './useChoiceReset'
 import { useControllable } from './use-controllable'
 import type { CardLayout, CardSize, CardTone, CardVariant } from './variants'
 
@@ -50,11 +51,23 @@ const clean = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter
 const model = useControllable<string[]>(
   () => (props.modelValue === undefined ? undefined : clean(props.modelValue)),
   clean(props.defaultValue),
-  (v) => emit('update:modelValue', v),
+  (v) => {
+    sent()
+    emit('update:modelValue', v)
+  },
   [],
 )
 const values = model.value
 const root = ref<HTMLElement | null>(null)
+const initial = clean(props.modelValue === undefined ? props.defaultValue : props.modelValue)
+const sent = useChoiceReset(
+  () => root.value,
+  () => props.modelValue,
+  (target) => {
+    const start = target ? clean(target.value) : initial
+    if (start.length !== values.value.length || start.some((v) => !values.value.includes(v))) model.set([...start])
+  },
+)
 useRequireGroupName('CheckboxCardGroup', () => root.value, 'Wrap it in `Field` with a `label` or in `Fieldset` with a legend, or set `aria-label` / `aria-labelledby` on the group.')
 const registry = createValueRegistry()
 

@@ -5,6 +5,7 @@ import { useRequireAccessibleName } from '../../../lib/contract'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { faCheck } from '../../../lib/icons'
 import { forcedChecked } from '../Field/field-styles'
+import { useFormReset } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { CARD_ICON_TONE, CARD_INDICATOR_TONE, checkboxCardVariants, normalizeCardLayout, normalizeCardTone, type CardLayout, type CardSize, type CardTone, type CardVariant } from './variants'
@@ -40,6 +41,8 @@ const uid = useId()
 const input = ref<HTMLInputElement>()
 const titleId = `${uid}-title`
 useNativeValidation(input)
+// A reset empties the native input; put the state back once the owner of the model has restored it.
+useFormReset(input, () => setTimeout(() => input.value && (input.value.checked = props.checked)))
 useRequireAccessibleName(
   props.type === 'radio' ? 'RadioCard' : 'CheckboxCard',
   () => input.value,

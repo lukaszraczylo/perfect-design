@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { mergeLabels, fillTemplate } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import {
@@ -160,9 +161,20 @@ const settle = useRejectableModel<number[]>(
 function onUpdate(v: number[] | undefined) {
   const next = [...(v ?? [])]
   model.value = next
+  sent()
   emit('update:modelValue', next)
   settle()
 }
+
+const initial = [...model.value]
+const sent = useChoiceReset(
+  () => rootRef.value?.$el,
+  () => props.modelValue,
+  (target) => {
+    const start = target && isNumbers(target.value) ? target.value : initial
+    if (start.length !== model.value.length || start.some((n, i) => n !== model.value[i])) onUpdate(start)
+  },
+)
 
 function labelFor(i: number): string | undefined {
   const explicit = props.thumbLabels?.[i]

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { fieldSurface, touchTarget } from '../../../lib/styles'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import { COLOR_PICKER_SWATCHES, normalizeColorPickerHex } from './color'
@@ -102,9 +103,30 @@ const locked = computed(() => control.disabled.value || props.readonly)
 function commit(next: string | null) {
   if (locked.value || next === value.value) return
   value.value = next
+  sent()
   emit('update:modelValue', next)
   settle()
 }
+
+const root = ref<HTMLElement | null>(null)
+const initial = value.value
+const sent = useChoiceReset(
+  () => root.value,
+  () => props.modelValue,
+  (target) => {
+    const start = target ? normalizeColorPickerHex(target.value as string) : initial
+    if (start !== value.value) {
+      value.value = start
+      sent()
+      emit('update:modelValue', start)
+      settle()
+    }
+    draft.value = start ?? ''
+    draftInvalid.value = false
+    // The browser emptied the input, which has no value attribute to fall back to.
+    void nextTick(() => inputEl.value && (inputEl.value.value = draft.value))
+  },
+)
 
 function pick(color: string) {
   commit(color)
@@ -167,7 +189,7 @@ const fieldClasses = computed(() => colorPickerFieldVariants({ layout: layout.va
 </script>
 
 <template>
-  <div data-slot="color-picker" :class="classes">
+  <div ref="root" data-slot="color-picker" :class="classes">
     <input v-if="name" data-slot="color-picker-value" type="hidden" :name="name" :value="value ?? ''" :disabled="control.disabled.value" />
     <div
       v-if="palette.length"

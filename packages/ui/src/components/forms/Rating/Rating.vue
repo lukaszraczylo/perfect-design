@@ -5,6 +5,7 @@ import { violation } from '../../../lib/contract'
 import { mergeLabels, fillTemplate } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import {
@@ -130,9 +131,23 @@ function set(next: number) {
   const n = normalize(next)
   if (n === value.value) return
   value.value = n
+  sent()
   emit('update:modelValue', n)
   settle()
 }
+const initial = normalize(props.modelValue)
+const sent = useChoiceReset(
+  () => rootEl.value,
+  () => props.modelValue,
+  (target) => {
+    const start = target ? normalize(target.value) : initial
+    if (start === value.value) return
+    value.value = start
+    sent()
+    emit('update:modelValue', start)
+    settle()
+  },
+)
 
 const isRtl = () => !!rootEl.value && getComputedStyle(rootEl.value).direction === 'rtl'
 

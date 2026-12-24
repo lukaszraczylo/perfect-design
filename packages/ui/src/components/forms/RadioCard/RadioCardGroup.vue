@@ -5,6 +5,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import { createValueRegistry, useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useControllable } from '../CheckboxCard/use-controllable'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
+import { useChoiceReset } from '../CheckboxCard/useChoiceReset'
 import type { CardLayout, CardSize, CardTone, CardVariant } from '../CheckboxCard/variants'
 import { RADIO_CARD_GROUP_KEY } from './context'
 
@@ -50,7 +51,20 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const uid = useId()
 const root = ref<HTMLElement>()
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
-const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => emit('update:modelValue', v as string), undefined)
+const model = useControllable<string | undefined>(() => props.modelValue, props.defaultValue, (v) => {
+  sent()
+  emit('update:modelValue', v as string)
+}, undefined)
+const initial = props.modelValue === undefined ? props.defaultValue : props.modelValue
+const sent = useChoiceReset(
+  () => root.value,
+  () => props.modelValue,
+  (target) => {
+    const start = (target ? target.value : initial) as string | undefined
+    if (start !== model.value.value) model.set(start)
+    syncNative()
+  },
+)
 useRequireGroupName('RadioCardGroup', () => root.value, 'Wrap it in `Field` with a `label` or in `Fieldset` with a legend, or set `aria-label` / `aria-labelledby` on the group.')
 const registry = createValueRegistry()
 const groupName = computed(() => props.name ?? `radio-card-${uid}`)

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, inject, type HTMLAttributes } from 'vue'
+import { computed, inject, ref, type HTMLAttributes } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { useFieldControl } from '../Field/useFieldContext'
 import SelectableCardShell from './SelectableCardShell.vue'
 import { CHECKBOX_CARD_GROUP_KEY } from './context'
 import { useGroupedCardValue } from './contract-helpers'
+import { useChoiceReset } from './useChoiceReset'
 import { useControllable } from './use-controllable'
 import type { CardLayout, CardSize, CardTone, CardVariant } from './variants'
 
@@ -59,8 +60,22 @@ const control = useFieldControl({ invalid: () => props.invalid, disabled: () => 
 const own = useControllable<boolean>(
   () => (props.modelValue === undefined ? undefined : !!props.modelValue),
   !!props.defaultValue,
-  (v) => emit('update:modelValue', v),
+  (v) => {
+    sent()
+    emit('update:modelValue', v)
+  },
   false,
+)
+const shell = ref<{ input?: HTMLInputElement }>()
+const initial = props.modelValue === undefined ? !!props.defaultValue : !!props.modelValue
+// A grouped card is restored by its group.
+const sent = useChoiceReset(
+  () => (grouped.value ? null : shell.value?.input?.closest('label')),
+  () => props.modelValue,
+  (target) => {
+    const start = target ? !!target.value : initial
+    if (start !== checked.value) own.set(start)
+  },
 )
 
 const checked = computed(() => (grouped.value ? group!.values.value.includes(props.value!) : !!own.value.value))
@@ -80,6 +95,7 @@ function onChange(next: boolean) {
 
 <template>
   <SelectableCardShell
+    ref="shell"
     slot-name="checkbox-card"
     type="checkbox"
     :checked="checked"
