@@ -51,6 +51,7 @@ const doc: ComponentDoc = {
     { name: 'unreadDivider', type: 'boolean', default: 'false', description: 'Put a "New messages" divider above the first message that arrived while the reader was scrolled up. It stays until the next batch. Needs `messages` and `itemKey`.' },
     { name: 'unreadFrom', type: 'string | number', description: 'Key of the first unread message (for example from server read state). Puts the divider above that message and wins over `unreadDivider`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge on the root; wins over internal classes.' },
+    { name: 'windowSize', type: 'number', description: 'Render only the latest N of `messages`. Reaching the top or the load-older button shows N more, and `load-older` is emitted once all are shown. Ignored for slotted messages and values below 1.' },
   ],
   slots: [
     { name: 'default', description: 'Static `ChatMessage` elements, used when `messages` is not set.' },
@@ -190,6 +191,15 @@ const older = () => { /* fetch, then prepend with new ids */ }`,
 </ChatThread>`,
       state: () => ({ messages: seed() }),
     },
+    {
+      title: 'Long history rendered in windows',
+      description: '`window-size` keeps the DOM small: only the latest messages render until the reader asks for more.',
+      code: `<ChatThread label="Sample conversation" class="h-64" item-key="id" :window-size="5" :messages="messages">
+  <template #message="{ message }"><ChatMessage role="user" :content="message.text" /></template>
+</ChatThread>`,
+      script: `const messages = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, text: "Sample message " + (i + 1) }))`,
+      state: () => ({ messages: Array.from({ length: 40 }, (_, i) => ({ id: i + 1, text: `Sample message ${i + 1}` })) }),
+    },
   ],
   a11y: [
     'The log is one element with `role="log"`, `tabindex="0"` and a required accessible name, so keyboard users can scroll it: arrow keys, Page Up and Page Down scroll natively; Home and End jump to the first and last message (and End resumes following).',
@@ -212,6 +222,7 @@ const older = () => { /* fetch, then prepend with new ids */ }`,
     'Use `follow-change` to show your own state; do not scroll the log by hand (call the exposed `scrollToBottom()` if you must).',
     'Emit-driven history: set `can-load-older`, handle `load-older`, toggle `loading-older`, then prepend items with keys that are not reused.',
     'Pass `time-zone` and `now` when server rendering, so the first client render matches the server render.',
+    'For long histories set `window-size` (for example 50) with `messages` and `item-key`.',
   ],
   related: ['TypingIndicator', 'ChatMessage', 'Markdown', 'VirtualList', 'ScrollArea'],
 }

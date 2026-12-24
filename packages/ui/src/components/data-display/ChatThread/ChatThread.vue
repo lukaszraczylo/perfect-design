@@ -62,6 +62,8 @@ export interface ChatThreadProps<T> extends BaseProps {
   loadingOlder?: boolean
   /** Also emit `load-older` once when the reader scrolls to the top. It fires again only after `loadingOlder` ends or the list changes. */
   autoLoadOlder?: boolean
+  /** Render only the latest N of `messages`; reaching the top or the load-older button shows N more. Without it every message renders. */
+  windowSize?: number
   /** BCP 47 locale for the day labels. Falls back to `ConfigProvider`, then `en`. */
   locale?: string
   /** IANA time zone used to decide which day a message belongs to. Falls back to `ConfigProvider`, then `UTC`. */
@@ -89,6 +91,7 @@ const props = withDefaults(defineProps<ChatThreadProps<T>>(), {
   canLoadOlder: false,
   loadingOlder: false,
   autoLoadOlder: false,
+  windowSize: undefined,
   locale: undefined,
   timeZone: undefined,
   now: undefined,
@@ -255,11 +258,39 @@ function onContentChange() {
 
 watch(following, (value) => emit('follow-change', value))
 
+/* ------------------------------------------------------------------ window */
+
+const size = computed(() => (dataMode.value && Number.isInteger(props.windowSize) && props.windowSize! > 0 ? props.windowSize! : 0))
+/** First rendered message: `undefined` follows the latest ones, `null` is the start of the list. */
+const startKey = ref<string | number | null>()
+const start = computed(() => {
+  if (!size.value || startKey.value === null) return 0
+  const at = startKey.value === undefined ? -1 : rows.value.findIndex((r) => r.key === startKey.value)
+  return at >= 0 ? at : Math.max(0, rows.value.length - size.value)
+})
+const visibleRows = computed<Row[]>(() => {
+  if (!start.value) return rows.value
+  const out = rows.value.slice(start.value)
+  // The first rendered row still needs its day separator.
+  const day = out[0] && !out[0].day ? rows.value.slice(0, start.value).findLast((r) => r.day)?.day : undefined
+  if (day) out[0] = { ...out[0]!, day }
+  return out
+})
+function reveal() {
+  const next = start.value - size.value
+  startKey.value = next > 0 ? rows.value[next]!.key : null
+}
+watch(atBottom, (bottom) => {
+  if (bottom) startKey.value = undefined
+  else if (size.value && startKey.value === undefined) startKey.value = rows.value[start.value]?.key
+})
+
 /* ------------------------------------------------------------------ older messages */
 
 let olderRequested = false
 function requestOlder() {
   if (props.loadingOlder) return
+  if (size.value) startKey.value = null
   olderRequested = true
   emit('load-older')
 }
@@ -270,9 +301,18 @@ watch(() => props.canLoadOlder, () => {
   olderRequested = false
 })
 
+function loadOlder() {
+  if (start.value > 0) reveal()
+  else requestOlder()
+}
+
 function onScroll() {
   updateBottom()
   const el = log.value
+  if (el && start.value > 0) {
+    if (el.scrollTop <= AT_TOP_PX) reveal()
+    return
+  }
   if (el && props.autoLoadOlder && props.canLoadOlder && !props.loadingOlder && !olderRequested && el.scrollTop <= AT_TOP_PX) requestOlder()
 }
 
@@ -419,14 +459,14 @@ const contentClasses = computed(() => chatThreadContentVariants({ density: densi
       @keydown="onKeydown"
     >
       <div ref="content" data-slot="chat-thread-content" :class="contentClasses">
-        <div v-if="canLoadOlder" data-slot="chat-thread-older" class="flex justify-center">
-          <slot name="load-older" :loading="loadingOlder" :load="requestOlder">
-            <Button variant="outline" size="sm" :aria-disabled="loadingOlder ? 'true' : undefined" :aria-busy="loadingOlder ? 'true' : undefined" @click="requestOlder">{{ loadingOlder ? text.loadingOlder : text.loadOlder }}</Button>
+        <div v-if="canLoadOlder || start > 0" data-slot="chat-thread-older" class="flex justify-center">
+          <slot name="load-older" :loading="loadingOlder" :load="loadOlder">
+            <Button variant="outline" size="sm" :aria-disabled="loadingOlder ? 'true' : undefined" :aria-busy="loadingOlder ? 'true' : undefined" @click="loadOlder">{{ loadingOlder ? text.loadingOlder : text.loadOlder }}</Button>
           </slot>
         </div>
 
         <template v-if="dataMode && hasContent">
-          <template v-for="row in rows" :key="row.key">
+          <template v-for="row in visibleRows" :key="row.key">
             <div v-if="row.day" data-slot="chat-thread-day" class="flex min-w-0 items-center gap-3 text-xs text-muted-foreground">
               <span aria-hidden="true" class="flex-1 border-t border-border" />
               <slot name="day" :label="row.day.label" :date="row.day.key">
