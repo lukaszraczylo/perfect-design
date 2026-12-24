@@ -16,8 +16,9 @@ export interface TableHeadProps extends BaseProps {
 const props = withDefaults(defineProps<TableHeadProps>(), { align: 'left', scope: 'col' })
 const ctx = inject(tableContextKey, null)
 const cards = computed(() => ctx?.layout() === 'cards')
+const rowScope = computed(() => props.scope === 'row' || props.scope === 'rowgroup')
 const classes = computed(() =>
-  cn(tableHeadVariants({ align: props.align, density: ctx?.density(), size: ctx?.size(), variant: props.scope === 'row' ? 'default' : ctx?.variant(), layout: ctx?.layout() }), props.class),
+  cn(tableHeadVariants({ pinned: !rowScope.value, align: props.align, density: ctx?.density(), size: ctx?.size(), variant: props.scope === 'row' ? 'default' : ctx?.variant(), layout: ctx?.layout() }), props.class),
 )
 const role = computed(() => (!cards.value ? undefined : props.scope === 'row' || props.scope === 'rowgroup' ? 'rowheader' : 'columnheader'))
 

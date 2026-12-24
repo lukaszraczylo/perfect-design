@@ -66,6 +66,14 @@ describe('Table', () => {
       expect(w.find('td').classes().join(' ')).toContain('group-data-[density=compact]/table:p-2')
     })
 
+    it('stickyHeader does not pin row headers', () => {
+      const w = mount({
+        components: { Table, TableBody, TableRow, TableHead },
+        template: '<Table sticky-header label="x"><TableBody><TableRow><TableHead scope="row">Item</TableHead></TableRow></TableBody></Table>',
+      })
+      expect(w.find('th').classes().join(' ')).not.toContain('sticky')
+      w.unmount()
+    })
     it('stickyHeader sets data-sticky and head cells have sticky classes', () => {
       const w = build({ stickyHeader: true })
       expect(w.find('table').attributes('data-sticky')).toBeDefined()
