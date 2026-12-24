@@ -41,6 +41,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Variants',
+      script: "import { faStar } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap gap-2">
   <Chip label="Default" />
   <Chip label="Secondary" variant="secondary" />
@@ -106,7 +107,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Removable tags',
-      script: `const tags = ref(['Vue', 'Tailwind', 'Vite'])\nfunction remove(t) { tags.value = tags.value.filter((x) => x !== t) }`,
+      script: `const tags = ref(['Vue', 'Tailwind', 'Vite'])\nfunction remove(t: string) { tags.value = tags.value.filter((x) => x !== t) }`,
       code: `<div class="flex flex-wrap gap-2">
   <Chip v-for="t in tags" :key="t" :label="t" removable @remove="remove(t)" />
 </div>`,

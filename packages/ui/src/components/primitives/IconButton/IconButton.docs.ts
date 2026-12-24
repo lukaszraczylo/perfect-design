@@ -28,6 +28,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Variants and sizes',
+      script: "import { faPlus, faGear, faTrash } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <IconButton label="Add" :icon="faPlus" />
   <IconButton label="Settings" :icon="faGear" variant="outline" />
@@ -39,6 +40,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Loading indicator',
+      script: "import { faPlus } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex gap-2">
   <IconButton label="Save" :icon="faPlus" variant="outline" loading loading-indicator="dots" />
   <IconButton label="Refresh" :icon="faPlus" variant="outline" loading loading-indicator="orbit" />
@@ -47,7 +49,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Loading',
-      script: `const busy = ref(false)\nfunction run() { busy.value = true; setTimeout(() => (busy.value = false), 1500) }`,
+      script: `import { faPlus } from '@fortawesome/free-solid-svg-icons'
+const busy = ref(false)\nfunction run() { busy.value = true; setTimeout(() => (busy.value = false), 1500) }`,
       code: `<IconButton label="Save" :icon="faPlus" variant="outline" :loading="busy" @click="run" />`,
       state: () => {
         const busy = ref(false)
@@ -57,6 +60,7 @@ const doc: ComponentDoc = {
     {
       title: 'Sizes',
       description: 'xs, sm, md, lg and xl. All are square; xs is 24px and xl is 48px.',
+      script: "import { faPlus } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <IconButton label="Extra small" :icon="faPlus" variant="outline" size="xs" />
   <IconButton label="Small" :icon="faPlus" variant="outline" size="sm" />
@@ -69,6 +73,7 @@ const doc: ComponentDoc = {
     {
       title: 'Shapes',
       description: 'rounded (default), circle and square, with a filled and an outline variant.',
+      script: "import { faPlus, faGear, faTrash } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <IconButton label="Rounded" :icon="faGear" variant="outline" shape="rounded" />
   <IconButton label="Circle" :icon="faGear" variant="outline" shape="circle" />

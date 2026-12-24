@@ -52,7 +52,8 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Single selection',
-      script: `const align = ref('left')`,
+      script: `import { faAlignLeft, faAlignCenter, faAlignRight } from '@fortawesome/free-solid-svg-icons'
+const align = ref('left')`,
       code: `<ToggleGroup v-model="align" type="single" variant="outline" aria-label="Text alignment">
   <ToggleGroupItem value="left" aria-label="Align left"><Icon :icon="faAlignLeft" /></ToggleGroupItem>
   <ToggleGroupItem value="center" aria-label="Align center"><Icon :icon="faAlignCenter" /></ToggleGroupItem>
@@ -62,7 +63,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Multiple selection',
-      script: `const marks = ref(['bold'])`,
+      script: `import { faBold, faItalic, faUnderline } from '@fortawesome/free-solid-svg-icons'
+const marks = ref(['bold'])`,
       code: `<div class="space-y-2">
   <ToggleGroup v-model="marks" type="multiple" size="sm" aria-label="Text formatting">
     <ToggleGroupItem value="bold" aria-label="Bold"><Icon :icon="faBold" /></ToggleGroupItem>

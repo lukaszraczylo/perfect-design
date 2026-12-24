@@ -20,6 +20,7 @@ const doc: ComponentDoc = {
     {
       title: 'Sizes and colour',
       description: 'The icon follows the current text colour.',
+      script: "import { faGear } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex items-center gap-4 text-foreground">
   <Icon :icon="faGear" size="xs" />
   <Icon :icon="faGear" size="sm" />
@@ -32,6 +33,7 @@ const doc: ComponentDoc = {
     {
       title: 'Decorative and labelled',
       description: 'Beside text the icon stays decorative. Alone it needs a label.',
+      script: "import { faBell, faCircleCheck } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-col gap-3 text-sm">
   <span class="inline-flex items-center gap-2"><Icon :icon="faCircleCheck" class="text-success" /> Backup finished</span>
   <Icon :icon="faBell" label="Notifications are on" />
@@ -40,6 +42,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Spinning',
+      script: "import { faGear } from '@fortawesome/free-solid-svg-icons'",
       code: `<Icon :icon="faGear" spin size="lg" class="text-muted-foreground" />`,
       state: () => ({ faGear }),
     },

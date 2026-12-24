@@ -39,7 +39,7 @@ const doc: ComponentDoc = {
     {
       title: 'Image, initials and sizes',
       description: 'The first and fourth avatars load a generated sample portrait; the others show initials; the last has a broken `src` and falls back to initials.',
-      script: 'const portrait = samplePortrait()',
+      script: `const portrait = ${JSON.stringify(samplePortrait())}`,
       code: `<div class="flex flex-wrap items-center gap-3">
   <Avatar :src="portrait" name="Author One" size="xs" />
   <Avatar name="Author Two" size="sm" />
@@ -92,6 +92,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Status and custom fallback',
+      script: "import { faUser } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-3">
   <Avatar name="Author One" status="success" status-label="Online" />
   <Avatar name="Author Two" status="warning" />
@@ -108,7 +109,7 @@ const doc: ComponentDoc = {
   <Avatar name="Author Two" status="success" blurred />
   <Avatar :src="portrait" name="Author Three" />
 </div>`,
-      script: 'const portrait = samplePortrait()',
+      script: `const portrait = ${JSON.stringify(samplePortrait())}`,
       state: () => ({ portrait: samplePortrait() }),
     },
   ],

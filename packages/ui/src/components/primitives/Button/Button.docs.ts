@@ -53,6 +53,7 @@ const doc: ComponentDoc = {
     {
       title: 'Soft variant',
       description: 'Low-emphasis tinted primary, good next to a `default` button or inside cards and toolbars.',
+      script: "import { faPlus } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <Button variant="soft">Add item</Button>
   <Button variant="soft" size="sm" :icon-start="faPlus">Add another item</Button>
@@ -62,6 +63,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Sizes and icons',
+      script: "import { faPlus } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <Button size="xs">XS</Button>
   <Button size="sm">SM</Button>
@@ -73,6 +75,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Rounded (pill)',
+      script: "import { faPlus } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <Button rounded="default">Default</Button>
   <Button rounded="full">Pill</Button>
@@ -92,6 +95,7 @@ const doc: ComponentDoc = {
     {
       title: 'Icon placement',
       description: 'Pass an icon definition with `iconStart` / `iconEnd`, or use the `icon-start` / `icon-end` slots for custom content.',
+      script: "import { faPlus, faArrowRight, faDownload } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <Button :icon-start="faPlus">New item</Button>
   <Button variant="outline" :icon-end="faArrowRight">Next</Button>
@@ -114,7 +118,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Loading',
-      script: `const saving = ref(false)\nfunction save() { saving.value = true; setTimeout(() => (saving.value = false), 1500) }`,
+      script: `import { faPlus } from '@fortawesome/free-solid-svg-icons'
+const saving = ref(false)\nfunction save() { saving.value = true; setTimeout(() => (saving.value = false), 1500) }`,
       code: `<Button :loading="saving" :icon-start="faPlus" @click="save">Save changes</Button>`,
       state: () => {
         const saving = ref(false)

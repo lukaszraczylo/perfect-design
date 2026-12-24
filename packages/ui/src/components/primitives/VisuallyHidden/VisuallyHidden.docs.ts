@@ -18,6 +18,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Label for an icon-only button',
+      script: "import { faXmark } from '@fortawesome/free-solid-svg-icons'",
       code: `<Button size="icon" variant="outline">
   <Icon :icon="faXmark" />
   <VisuallyHidden>Close</VisuallyHidden>

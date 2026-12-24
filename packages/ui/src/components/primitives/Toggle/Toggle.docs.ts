@@ -27,6 +27,7 @@ const doc: ComponentDoc = {
   examples: [
     {
       title: 'Variants and sizes',
+      script: "import { faBold, faItalic } from '@fortawesome/free-solid-svg-icons'",
       code: `<div class="flex flex-wrap items-center gap-2">
   <Toggle aria-label="Bold"><Icon :icon="faBold" /></Toggle>
   <Toggle variant="outline" aria-label="Italic"><Icon :icon="faItalic" /></Toggle>
