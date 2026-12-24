@@ -50,6 +50,7 @@ const doc: ComponentDoc = {
     'Never rely on an icon alone to show state: pair it with text.',
     '`spin` respects `prefers-reduced-motion`.',
   ],
+  requires: ['Throws a ContractError when `icon` is not a valid definition (`{ icon: [width, height, , , path] }`), because nothing would render.'],
   related: ['IconButton', 'Button', 'Spinner'],
   llmNotes: [
     'Import icon data and pass it as `:icon`; never inline SVG paths in a template.',
