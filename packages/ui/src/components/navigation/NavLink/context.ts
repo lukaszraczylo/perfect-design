@@ -11,7 +11,7 @@ export const NAV_IS_ACTIVE_KEY: InjectionKey<NavIsActive> = Symbol('pd-nav-is-ac
 
 export type NavTarget = string | Record<string, unknown>
 
-/** One app-wide router adapter for NavLink, SidebarNav, DocsSidebar, BreadcrumbLink and link-mode Pagination. */
+/** One app-wide router adapter for NavLink, SidebarNav, DocsSidebar, BreadcrumbLink, link-mode Pagination and the PageHeader back link. */
 export interface NavLinkAdapter {
   /** Component that renders in-app links and receives `to`, e.g. RouterLink. An explicit `as` / `linkAs` wins. */
   as?: PrimitiveProps['as']
