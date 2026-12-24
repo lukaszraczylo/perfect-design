@@ -32,13 +32,16 @@ const doc: ComponentDoc = {
     { name: 'shape', type: "'rounded' | 'pill' | 'square'", default: "'rounded'", description: 'Corners. `pill` is a large radius box (not a full pill) so wrapped tags are never clipped. `underline` is always square-cornered. Unknown values fall back to `rounded`.' },
     { name: 'status', type: "'default' | 'success' | 'warning' | 'error'", default: "'default'", description: 'Validation status. Colours the border and adds an icon in the first row; `success` and `warning` also add hidden text that the text input\'s `aria-describedby` points at. `error` also sets `aria-invalid="true"`. Unknown values fall back to `default`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes. Other attributes (id, aria-*, data-*) go to the text input.' },
+    { name: 'normalize', type: '(tag: string) => string', description: 'Rewrites every new tag (typed, pasted or added on blur) before it is compared and added. An empty result adds nothing.' },
+    { name: 'validate', type: '(tag: string) => string | boolean | null | undefined', description: 'A string (the reason, shown under the field and announced) or `false` rejects a new tag. Typed text stays in the input; pasted entries are skipped. Emits `reject` with reason `invalid`.' },
+    { name: 'invalidLabel', type: 'string', default: "'Not accepted'", description: 'Announced when `validate` returns `false`. A ConfigProvider can set `tagsInput.invalid`.' },
   ],
   emits: [
     { name: 'update:modelValue', payload: '[value: string[]]', description: 'Fires when tags are added or removed.' },
     { name: 'add', payload: '[tag: string]', description: 'A tag was added.' },
     { name: 'remove', payload: '[tag: string]', description: 'A tag was removed.' },
     { name: 'duplicate', payload: '[tag: string]', description: 'The (trimmed) text already exists and was not added.' },
-    { name: 'reject', payload: "[payload: { value: string; reason: 'duplicate' | 'max' }]", description: 'Any rejected addition. Also fires after `duplicate`.' },
+    { name: 'reject', payload: "[payload: { value: string; reason: 'duplicate' | 'max' | 'invalid'; message?: string }]", description: 'Any rejected addition. Also fires after `duplicate`. `message` is the reason `validate` returned.' },
   ],
   examples: [
     {
@@ -72,6 +75,15 @@ function onReject({ value, reason }) {
           },
         }
       },
+    },
+    {
+      title: 'Validate and normalize',
+      description: 'Entries are lower-cased, and an entry that is not an address stays in the input with the reason.',
+      script: `const to = ref(['ops@example.com'])
+const lower = (t: string) => t.toLowerCase()
+const email = (t: string) => t.includes('@') || 'Enter an email address'`,
+      code: `<TagsInput v-model="to" :normalize="lower" :validate="email" add-on-paste aria-label="Recipients (sample)" class="w-80" />`,
+      state: () => ({ to: ref(['ops@example.com']), lower: (t: string) => t.toLowerCase(), email: (t: string) => t.includes('@') || 'Enter an email address' }),
     },
     {
       title: 'Variants and shapes',
@@ -125,6 +137,7 @@ function onReject({ value, reason }) {
   llmNotes: [
     'v-model is string[]; tags are trimmed and case-sensitive unique.',
     'Surface `reject` (reason duplicate | max) with a visible Field error. A screen reader already hears the rejection through the built-in status region.',
+    'Use `validate` to refuse bad entries (it shows its own message) and `normalize` to canonicalise them; do not filter the array after `update:modelValue`.',
     'Attributes such as id/aria-label land on the inner text input, class lands on the root.',
     'Look props are `variant`, `shape`, `status` and `size`. `status="error"` already sets aria-invalid; still show a visible error message in a Field.',
     'Use Combobox, not TagsInput, when values must come from a fixed set.',

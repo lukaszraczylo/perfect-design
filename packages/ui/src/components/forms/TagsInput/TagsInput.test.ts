@@ -80,7 +80,7 @@ describe('TagsInput', () => {
     })
 
     it('removes a tag with its delete button', async () => {
-      const w = make({ modelValue: ['a', 'b', 'c'] })
+      const w: ReturnType<typeof make> = make({ modelValue: ['a', 'b', 'c'], 'onUpdate:modelValue': (v: string[]) => w.setProps({ modelValue: v }) })
       await w.findAll('[data-slot=tags-input-item-delete]')[1]!.trigger('click')
       expect(last(w)).toEqual(['a', 'c'])
       expect(w.emitted('remove')?.[0]).toEqual(['b'])

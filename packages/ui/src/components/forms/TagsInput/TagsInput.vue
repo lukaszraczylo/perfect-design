@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, useId, watch, type ComponentPublicInstance, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type ComponentPublicInstance, type HTMLAttributes } from 'vue'
 import { faXmark } from '../../../lib/icons'
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { TAGS_INPUT_ICON_TOP, TAGS_INPUT_TEXT, tagsInputVariants } from './variants'
 import { useAnnouncer } from '../TimeInput/announce'
 
-export type TagRejectReason = 'duplicate' | 'max'
+export type TagRejectReason = 'duplicate' | 'max' | 'invalid'
 
 export interface TagsInputProps {
   modelValue?: string[] | null
@@ -26,6 +29,12 @@ export interface TagsInputProps {
   invalid?: boolean
   /** Character (or RegExp) that commits the current text as a tag. Enter always commits. */
   delimiter?: string | RegExp
+  /** Rewrites every new tag before it is compared and added, for example to lower case. An empty result adds nothing. */
+  normalize?: (tag: string) => string
+  /** Checks every new tag. A string (the reason) or `false` rejects it; typed text stays in the input. */
+  validate?: (tag: string) => string | boolean | null | undefined
+  /** Spoken when `validate` rejects a tag without its own reason: `Not accepted: x`. */
+  invalidLabel?: string
   /** Also add the pending text when the input loses focus. */
   addOnBlur?: boolean
   /** Split pasted text on the delimiter and add each part. */
@@ -76,15 +85,16 @@ const emit = defineEmits<{
   remove: [tag: string]
   /** The text matched an existing tag (case-sensitive) and was not added. */
   duplicate: [tag: string]
-  /** Any rejected addition: duplicate, or `max` reached. */
-  reject: [payload: { value: string; reason: TagRejectReason }]
+  /** Any rejected addition: duplicate, `max` reached, or refused by `validate` (then `message` holds its reason). */
+  reject: [payload: { value: string; reason: TagRejectReason; message?: string }]
 }>()
 
 const fieldStatus = computed(() => normalizeStatus(props.status))
 const fieldSize = computed(() => normalizeFieldSize(props.size))
 const control = useFieldControl({ invalid: () => props.invalid || fieldStatus.value === 'error', disabled: () => props.disabled, required: () => props.required })
 
-const model = ref<string[]>([...(props.modelValue ?? props.defaultValue ?? [])])
+const initial = [...(props.modelValue ?? props.defaultValue ?? [])]
+const model = ref<string[]>([...initial])
 watch(
   () => props.modelValue,
   (v) => {
@@ -94,7 +104,17 @@ watch(
   { deep: true },
 )
 
-const trim = (v: unknown) => String(v).trim()
+const sameTags = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t === b[i])
+const settle = useRejectableModel(() => (props.modelValue === undefined ? undefined : [...(props.modelValue ?? [])]), model, [], sameTags)
+
+/** The stored form of typed or pasted text. */
+function prepare(raw: unknown): string {
+  const text = String(raw).trim()
+  return text && props.normalize ? props.normalize(text) : text
+}
+const configured = useConfigLabels('tagsInput', { invalid: 'Not accepted' })
+/** Reason shown under the field after `validate` rejected the pending text. */
+const rejected = ref<{ message: string } | null>(null)
 const { message: status, announce } = useAnnouncer()
 const uid = useId()
 const input = ref<ComponentPublicInstance | null>(null)
@@ -103,9 +123,12 @@ useRequireAccessibleName('TagsInput', () => input.value?.$el as HTMLElement | un
 function onUpdate(v: unknown) {
   const raw = Array.isArray(v) ? (v as string[]) : []
   const clean = raw.filter((t) => t !== '')
-  const unchanged = clean.length === model.value.length && clean.every((t, i) => t === model.value[i])
+  const unchanged = sameTags(clean, model.value)
   model.value = clean
-  if (!unchanged) emit('update:modelValue', [...clean])
+  if (!unchanged) {
+    emit('update:modelValue', [...clean])
+    settle()
+  }
 }
 
 function onAdd(tag: unknown) {
@@ -123,17 +146,115 @@ function onRemove(tag: unknown) {
 
 function onInvalid(tag: unknown) {
   const value = String(tag)
+  if (value === '') return
   const reason: TagRejectReason = props.max && model.value.length >= props.max ? 'max' : 'duplicate'
   if (reason === 'duplicate') emit('duplicate', value)
   emit('reject', { value, reason })
   announce(`${reason === 'max' ? props.maxLabel : props.duplicateLabel}: ${value}`)
 }
 
+/** True when `validate` refuses the tag; reports it. */
+function refused(tag: string): boolean {
+  if (!props.validate || !tag || model.value.includes(tag)) return false
+  const verdict = props.validate(tag)
+  if (verdict !== false && !(typeof verdict === 'string' && verdict)) return false
+  const message = verdict || undefined
+  rejected.value = { message: message ?? '' }
+  emit('reject', { value: tag, reason: 'invalid', message })
+  announce(message ?? `${props.invalidLabel ?? configured.value.invalid}: ${tag}`)
+  return true
+}
+
+const textInput = (e: Event) => (e.target instanceof HTMLInputElement ? e.target : null)
+
+// Capture on the root runs before reka reads the input, so refused text never becomes a tag.
+function onKeydownCapture(e: KeyboardEvent) {
+  const el = textInput(e)
+  if (!el || e.key !== 'Enter' || e.isComposing || !refused(prepare(el.value))) return
+  e.preventDefault()
+  e.stopPropagation()
+}
+
+function onInputCapture(e: Event) {
+  const el = textInput(e)
+  if (!el) return
+  rejected.value = null
+  const { data, isComposing } = e as InputEvent
+  const delimiter = props.delimiter
+  if (isComposing || typeof data !== 'string' || !(delimiter === data || (delimiter instanceof RegExp && delimiter.test(data)))) return
+  const text = el.value.replace(delimiter, '')
+  if (!refused(prepare(text))) return
+  el.value = text
+  e.stopPropagation()
+}
+
+/** Refused text is hidden from reka's add-on-blur and put back after it, so other blur listeners still run. */
+let held: string | null = null
+function onBlurCapture(e: FocusEvent) {
+  const el = textInput(e)
+  if (!el || !props.addOnBlur || !refused(prepare(el.value))) return
+  held = el.value
+  el.value = ''
+}
+function onFocusout(e: FocusEvent) {
+  const el = textInput(e)
+  if (el && held !== null) el.value = held
+  held = null
+}
+
+/** Pasted lists are split here: reka would let empty segments take a `max` slot and skip `validate`. */
+function onPaste(e: ClipboardEvent) {
+  const el = textInput(e)
+  if (!el || !props.addOnPaste || e.defaultPrevented || control.disabled.value) return
+  e.preventDefault()
+  const text = e.clipboardData?.getData('text') ?? ''
+  rejected.value = null
+  for (const part of props.delimiter ? text.split(props.delimiter) : [text]) {
+    const tag = prepare(part)
+    if (!tag || refused(tag)) continue
+    if ((props.max && model.value.length >= props.max) || model.value.includes(tag)) {
+      onInvalid(tag)
+      continue
+    }
+    onUpdate([...model.value, tag])
+    onAdd(tag)
+  }
+}
+
+const root = ref<ComponentPublicInstance | null>(null)
+const rootEl = computed(() => root.value?.$el as HTMLElement | undefined)
+
+// Native listeners: a Vue listener on an ancestor makes reka's own one skip events of the mounting millisecond.
+function listen(on: boolean) {
+  const el = rootEl.value
+  const method = on ? 'addEventListener' : 'removeEventListener'
+  el?.[method]('keydown', onKeydownCapture as EventListener, true)
+  el?.[method]('input', onInputCapture, true)
+  el?.[method]('blur', onBlurCapture as EventListener, true)
+  el?.[method]('focusout', onFocusout as EventListener)
+  el?.[method]('paste', onPaste as EventListener)
+}
+onMounted(() => listen(true))
+onBeforeUnmount(() => listen(false))
+
+useFormReset(
+  rootEl,
+  () => {
+    rejected.value = null
+    const el = input.value?.$el as HTMLInputElement | undefined
+    if (el) el.value = ''
+    onUpdate([...initial])
+  },
+)
+
 const attrs = useAttrs()
 const statusId = `tags-input-status-${uid}`
 const hasStatusText = computed(() => fieldStatus.value === 'success' || fieldStatus.value === 'warning')
 // Field description, author `aria-describedby` and the hidden success / warning text.
-const describedBy = computed(() => [attrs['aria-describedby'], control.describedBy.value, hasStatusText.value ? statusId : undefined].filter(Boolean).join(' ') || undefined)
+const errorId = `tags-input-error-${uid}`
+const describedBy = computed(
+  () => [attrs['aria-describedby'], control.describedBy.value, hasStatusText.value ? statusId : undefined, rejected.value?.message ? errorId : undefined].filter(Boolean).join(' ') || undefined,
+)
 
 const rootClasses = computed(() =>
   cn(
@@ -146,6 +267,7 @@ const rootClasses = computed(() =>
 
 <template>
   <TagsInputRoot
+    ref="root"
     data-slot="tags-input"
     :model-value="model"
     :delimiter="delimiter"
@@ -153,10 +275,9 @@ const rootClasses = computed(() =>
     :disabled="control.disabled.value"
     :required="control.required.value || undefined"
     :add-on-blur="addOnBlur"
-    :add-on-paste="addOnPaste"
     :name="name"
     :id="control.id.value"
-    :convert-value="trim"
+    :convert-value="prepare"
     :data-disabled="control.disabled.value ? '' : undefined"
     :class="rootClasses"
     @update:model-value="onUpdate"
@@ -187,12 +308,13 @@ const rootClasses = computed(() =>
       data-slot="tags-input-input"
       :placeholder="model.length ? undefined : placeholder"
       :aria-label="ariaLabel"
-      :aria-invalid="control.invalid.value ? 'true' : undefined"
+      :aria-invalid="control.invalid.value || rejected ? 'true' : undefined"
       :class="cn('min-w-24 flex-1 bg-transparent py-0.5 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed', TAGS_INPUT_TEXT[fieldSize])"
       v-bind="$attrs"
       :aria-describedby="describedBy"
     />
     <FieldStatusIcon :status="fieldStatus" :id="statusId" :class="['translate-y-0', TAGS_INPUT_ICON_TOP[fieldSize]]" />
+    <span v-if="rejected?.message" :id="errorId" data-slot="tags-input-error" class="w-full text-xs text-destructive">{{ rejected.message }}</span>
     <span data-slot="tags-input-status" role="status" class="sr-only">{{ status }}</span>
   </TagsInputRoot>
 </template>
