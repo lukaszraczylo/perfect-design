@@ -65,7 +65,7 @@ describe('yamlStringify: multi-line strings', () => {
   it('uses literal blocks with the right chomping indicator', () => {
     expect(yamlStringify({ a: 'one\ntwo' })).toBe('a: |-\n  one\n  two')
     expect(yamlStringify({ a: 'one\ntwo\n' })).toBe('a: |\n  one\n  two')
-    expect(yamlStringify({ a: 'one\ntwo\n\n' })).toBe('a: |+\n  one\n  two\n')
+    expect(yamlStringify({ a: 'one\ntwo\n\n' })).toBe('a: "one\\ntwo\\n\\n"')
   })
   it('keeps blank lines inside a block empty', () => {
     expect(yamlStringify({ a: 'one\n\ntwo\n' })).toBe('a: |\n  one\n\n  two')

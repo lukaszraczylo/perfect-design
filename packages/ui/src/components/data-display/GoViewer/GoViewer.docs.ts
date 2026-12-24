@@ -133,6 +133,8 @@ const doc: ComponentDoc = {
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size: 12px, 14px or 16px. Rows keep a 24px minimum so fold toggles stay 24px targets. Unknown values fall back to `md`.' },
     { name: 'label', type: 'string', description: 'Accessible name of the code region. Required unless `filename` is set.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'windowAfter', type: 'number', default: '2000', description: 'Above this many visible rows only the rows in view are in the DOM, and the region is capped at the screen height unless `maxHeight` is set. `Infinity` renders every row.' },
+    { name: 'labels', type: 'Partial<CodeViewerLabels>', description: 'Replaces built-in text: `copy`, `copied`, `copyFailed`, `source` (`{language}`), `plainText`, `highlighted`, `fold` (`{from}`, `{to}`), `hiddenLines` and `unfold` with plural forms such as `unfoldOne`. Also read from `ConfigProvider` as `codeViewer.<key>`.' },
   ],
   emits: [
     { name: 'copy', payload: '[text: string]', description: 'The Go text was copied to the clipboard.' },
@@ -195,6 +197,16 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ line: 'x := 1' }),
     },
+    {
+      title: 'Every row in the DOM',
+      description: 'Raise windowAfter when the whole source must be searchable with the browser, at the cost of a slower page.',
+      code: `<GoViewer :value="{ port: 8080 }" :window-after="100000" filename="sample-full" />`,
+    },
+    {
+      title: 'Translated copy button',
+      description: 'labels replaces the built-in names and announcements.',
+      code: `<GoViewer :value="{ port: 8080 }" filename="sample-translated" :labels="{ copy: 'Code kopieren' }" />`,
+    },
   ],
   a11y: [
     'The Go code is a scroll region: `role="region"`, `tabindex="0"`, labelled by `label`, else `filename`, else "Go source". Tab reaches it; arrow keys, Home, End, Page Up and Page Down scroll it. At 320px width only the region scrolls, never the page.',
@@ -214,6 +226,8 @@ const doc: ComponentDoc = {
     'Set `filename` (or `label`) so the scroll region has a distinct accessible name.',
     'Use `default-fold-depth` to open long files as an outline of declarations; use `start-line` for excerpts.',
     'Circular values render a `// Cannot render ...` comment instead of throwing; `goLiteral` itself throws a TypeError.',
+    'Long sources are windowed above `windowAfter` rows: browser find only sees the rows in view.',
+    'Translate built-in text with `labels` or `ConfigProvider` keys `codeViewer.*`.',
   ],
   replaces: [],
 }

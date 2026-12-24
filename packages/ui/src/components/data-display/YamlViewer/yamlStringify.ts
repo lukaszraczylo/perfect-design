@@ -26,12 +26,12 @@ export function quote(s: string): string {
 
 function scalarString(s: string, col: number, allowBlock: boolean): Node {
   if (isPlainSafe(s)) return { kind: 'inline', text: s }
-  if (allowBlock && s.includes('\n') && !BLOCK_UNSAFE.test(s) && /^[^\s]|^\t/.test(s) && s.trim() !== '') {
+  // A `|+` block at the end of the document loses its final newline, so two or more trailing newlines are quoted.
+  if (allowBlock && !s.endsWith('\n\n') && s.includes('\n') && !BLOCK_UNSAFE.test(s) && /^[^\s]|^\t/.test(s) && s.trim() !== '') {
     const trailing = /\n*$/.exec(s)![0].length
     const body = s.slice(0, s.length - trailing).split('\n')
     const lines = body.map((l) => (l ? ' '.repeat(col) + l : ''))
-    for (let i = 1; i < trailing; i++) lines.push('')
-    return { kind: 'scalar', header: trailing === 0 ? '|-' : trailing === 1 ? '|' : '|+', lines }
+    return { kind: 'scalar', header: trailing === 0 ? '|-' : '|', lines }
   }
   return { kind: 'inline', text: quote(s) }
 }
