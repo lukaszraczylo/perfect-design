@@ -8,7 +8,7 @@ The table gives the blocker and high findings of each seat with the commit that 
 |---|---|---|
 | 01 packaging | package, exports, licence | reka-ui range too wide `f9388bf`; no components under NodeNext `2488181`; no licence `8b7ff71` |
 | 02 ssr | server rendering | none serious |
-| 03 css | theme, packs, palettes, forced colours | pack shadows and contrast pack had no effect `821c0f3`; selected segment unreadable (int-a11y task); StatBar, UptimeBar, StatusDot vanish in forced colours `e2f3de1` `3f1a484` `4e7fc97` |
+| 03 css | theme, packs, palettes, forced colours | pack shadows and contrast pack had no effect `821c0f3`; selected segment unreadable `87b63e0`; StatBar, UptimeBar, StatusDot vanish in forced colours `e2f3de1` `3f1a484` `4e7fc97` |
 | 04 performance | large inputs | Tree siblings `f7a7978`; DataTable selection `2e5dafb`; LogViewer selection moves `d6065a5` |
 | 05 security | links, Markdown | script link bypass `752b085`; two Markdown freezes `3279549` |
 | 06 lib | stores, contracts | theme watcher stopped on unmount `073c380`; false missing-name error `e4e58ce` |
@@ -29,7 +29,7 @@ The table gives the blocker and high findings of each seat with the commit that 
 | 21 data-other | boards, feeds | focus lost after a card move and no pointer alternative `ed67596` |
 | 22 marketing-a | galleries, banners | unblurred image after paging `131ed0a`; invisible focus ring on primary band `2070d93`; cookie banner off screen `6c0ea72` |
 | 23 marketing-b | reveal, pricing, marquee | tall section never shown and focusable clone `7be9954`; small rates rounded `f15609c` |
-| 24 a11y | forced colours (2 blockers) | menu highlight `0aadd96`; selected segment (int-a11y task); option highlight `7eb4e53`; blank Heatmap `dd120fa`; UptimeBar `3f1a484`; pressed Chip `44a9bfd` |
+| 24 a11y | forced colours (2 blockers) | menu highlight `0aadd96`; selected segment `87b63e0`; option highlight `7eb4e53`; blank Heatmap `dd120fa`; UptimeBar `3f1a484`; pressed Chip `44a9bfd` |
 | 25 i18n | translation, right to left | clipped SVG labels `dd120fa`; decimal parsing `5cc3056`; fixed English text `2e5dafb` `76678a3` `f91fefb` `3745c0e` |
 | 26 types | published types | NodeNext and `exactOptionalPropertyTypes` `2488181` |
 | 27 tests | CI and guard tests | no browser checks in CI, silent publish failure, weak release gate `84b559b` `816ea38` |

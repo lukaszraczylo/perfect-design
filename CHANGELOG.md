@@ -22,7 +22,7 @@ Dates and numbers
 
 - DatePicker without a `locale` formats in English. A value with a time of day is read in the ConfigProvider `timeZone`.
 - BlogCard reads a date without a zone as UTC.
-- Price uses the decimal digits of the currency.
+- Price and the TieredPricing and RateCard totals use the decimal digits of the currency.
 - RelativeTime, FormattedNumber, BlogCard, StatCounter, StatGrid and the charts follow the ConfigProvider locale.
 
 Markup and links
