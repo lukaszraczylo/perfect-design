@@ -227,7 +227,8 @@ async function showStep(refocus: boolean) {
   }
 }
 
-const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+const FIELD = 'input:not([type="hidden"]), select, textarea, [contenteditable]:not([contenteditable="false"])'
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function onKeydown(e: KeyboardEvent) {
   if (!visible.value || e.defaultPrevented) return
@@ -235,7 +236,7 @@ function onKeydown(e: KeyboardEvent) {
     // Claimed even when it does not skip, so it never closes a dialog under the tour.
     e.preventDefault()
     if (props.closeOnEscape) skip()
-  } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !hasModifier(e)) {
+  } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !hasModifier(e) && !(e.target as Element).closest?.(FIELD)) {
     e.preventDefault()
     if ((e.key === 'ArrowRight') !== isRtl(cardRef.value)) next()
     else prev()
@@ -363,7 +364,7 @@ const portalTarget = computed(() => reka?.teleportTo?.value ?? 'body')
         :style="{ top: `${spotlight.top}px`, left: `${spotlight.left}px`, width: `${spotlight.width}px`, height: `${spotlight.height}px` }"
       />
       <!-- Takes over the focus trap of a dialog underneath; Tour moves and restores focus itself. -->
-      <FocusScope as-child trapped @mount-auto-focus.prevent @unmount-auto-focus.prevent>
+      <FocusScope as-child trapped loop @mount-auto-focus.prevent @unmount-auto-focus.prevent>
         <div
           ref="cardRef"
           role="dialog"

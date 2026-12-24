@@ -159,7 +159,7 @@ const steps = [{ target: '#tour-demo-lg', title: 'Roomy', description: 'Wide 24r
   a11y: [
     'The card is `role="dialog"` with `aria-modal`, `aria-labelledby` (title) and `aria-describedby` (description and the progress text).',
     'Focus moves to the card on open and on every step change, so the new step is announced. Tab and Shift+Tab are trapped inside the card and focus returns to the previously focused element on close.',
-    'Esc skips, ArrowRight goes next (Finish on the last step), ArrowLeft goes back; the arrows swap in right-to-left and are ignored with Alt, Ctrl or Meta.',
+    'Esc skips, ArrowRight goes next (Finish on the last step), ArrowLeft goes back; the arrows swap in right-to-left and are ignored with Alt, Ctrl or Meta and while a text field or select in the card has focus.',
     'With `variant="dots"` the dots are `aria-hidden` and the progress text stays in the DOM for assistive technology (the active dot is also filled, not only coloured).',
     'The spotlight and the opaque scrim panels are `aria-hidden`. The spotlight outline stays visible in forced-colors mode. Motion is disabled under `prefers-reduced-motion` and smooth scrolling falls back to instant.',
     'The page is not scroll-locked and no body styles are touched. Listeners are removed on close and unmount. The card is capped at the viewport minus 1rem and scrolls inside itself. The tour draws above dialogs and sheets, which stay open while it runs. A target that mounts after its step is picked up when it appears.',

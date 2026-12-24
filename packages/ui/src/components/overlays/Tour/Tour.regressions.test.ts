@@ -101,3 +101,45 @@ describe('late target', () => {
     expect(disconnect).toHaveBeenCalled()
   })
 })
+
+describe('Tour with text fields in step content', () => {
+  const steps = [
+    { target: null, title: 'First' },
+    { target: null, title: 'Second' },
+  ]
+  const open = () =>
+    mount(Tour, {
+      props: { steps, open: true, teleport: false },
+      slots: { description: '<input aria-label="Name" /><select aria-label="Kind"><option>a</option></select><textarea aria-label="Note" />' },
+      attachTo: document.body,
+    })
+  const press = async (el: Element, key: string, init: KeyboardEventInit = {}) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+    el.dispatchEvent(e)
+    await nextTick()
+    return e
+  }
+
+  it('wraps Tab from the last button to the first field, and Shift+Tab back', async () => {
+    const w = open()
+    await nextTick()
+    const input = w.find('input').element
+    const last = w.find('[data-slot="tour-next"]').element as HTMLElement
+    last.focus()
+    await press(last, 'Tab')
+    expect(document.activeElement).toBe(input)
+    await press(input, 'Tab', { shiftKey: true })
+    expect(document.activeElement).toBe(last)
+    w.unmount()
+  })
+
+  it.each(['input', 'select', 'textarea'])('leaves the arrow keys to a focused %s', async (tag) => {
+    const w = open()
+    await nextTick()
+    const field = w.find(tag).element
+    const e = await press(field, 'ArrowRight')
+    expect(e.defaultPrevented).toBe(false)
+    expect(w.emitted('update:step')).toBeUndefined()
+    w.unmount()
+  })
+})
