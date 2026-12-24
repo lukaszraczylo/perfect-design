@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { DialogContent, DialogRoot, DialogTitle } from 'reka-ui'
 import { faChevronLeft, faChevronRight, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -96,6 +96,12 @@ const broken = ref(false)
 const content = ref<ComponentPublicInstance | null>(null)
 const root = computed(() => (content.value?.$el ?? null) as HTMLElement | null)
 const closeBtn = ref<HTMLButtonElement | null>(null)
+
+// The teleport waits for mount on the server and while hydrating (the only time setup already has an element).
+const teleportReady = ref(typeof document !== 'undefined' && !getCurrentInstance()?.vnode.el)
+onMounted(() => {
+  teleportReady.value = true
+})
 
 const count = computed(() => props.images.length)
 const isOpen = computed(() => props.open ?? innerOpen.value)
@@ -206,9 +212,8 @@ const btn = cn(
 <template>
   <DialogRoot :open="visible" @update:open="(v: boolean) => v || setOpen(false)">
     <!-- A plain Teleport: reka's portal renders only after mount, one tick late. -->
-    <Teleport to="body">
+    <Teleport v-if="teleportReady && visible" to="body">
       <DialogContent
-        v-if="visible"
         force-mount
         v-bind="$attrs"
         ref="content"
