@@ -16,7 +16,7 @@ Right-to-left pages
 Forms
 
 - Combobox, Select and MultiSelect accept numbers as values. With string options the types stay `string`. With number values, or in an untyped use such as `h()`, a handler must accept `string | number | null`.
-- TypeScript only: these three are generic components now, so `InstanceType<typeof Select>` does not compile. Use the exported `SelectExposed`, `ComboboxExposed` and `MultiSelectExposed` types.
+- TypeScript only: these three are generic components now, so `InstanceType<typeof Select>` does not compile. Type a template ref as `ComponentPublicInstance`.
 - A form reset restores every control and emits the restored value. RadioGroup, RadioCardGroup, SegmentedControl and PlanPicker can emit `undefined` when they started empty.
 - An empty required TagsInput or Editable blocks the submit. A blocked submit shows the error in its Field.
 - A disabled TimeInput submits nothing. Its segments sit in a new `<span data-slot="time-input-segments" dir="ltr">`, so a child selector in your CSS can miss them.
@@ -27,7 +27,7 @@ Forms
 
 Dates
 
-- Calendar, DateRangePicker and RelativeTime use the `timeZone` of a ConfigProvider. TimeRangePicker finds today in its own zone, and in UTC without one.
+- Calendar, DateRangePicker and RelativeTime use the `timeZone` of a ConfigProvider. A value at midnight or at 23:59:59 of the device keeps its calendar day. TimeRangePicker finds today in its own zone, and in UTC without one.
 
 Focus and buttons
 
@@ -75,6 +75,7 @@ Data
 - Textareas no longer cause ResizeObserver errors in Safari.
 - ErrorSummary lists the errors in the order of the fields on the screen.
 - SkipLink drops script URLs.
+- Month names in a Mermaid gantt chart, numbers in a pie chart and weights in NetworkGraph follow the ConfigProvider locale.
 - Every example on the docs site compiles as shown, with its imports.
 
 ## 0.6.0 (2026-12-24)
