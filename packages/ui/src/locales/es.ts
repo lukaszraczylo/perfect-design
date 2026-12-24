@@ -481,6 +481,12 @@ const es: LocaleLabels = {
   'fileDropzone.accepts': 'Admite {types}',
   'fileDropzone.upTo': 'Hasta {size}',
   'fileDropzone.maxFiles': 'Máx. {count} archivos',
+  'fileDropzone.pending': 'En espera',
+  'fileDropzone.uploading': 'Subiendo',
+  'fileDropzone.done': 'Subido',
+  'fileDropzone.failed': 'Error al subir',
+  'fileDropzone.progress': 'Subiendo {name}',
+  'fileDropzone.status': '{name}: {status}',
   'filterBar.group': 'Filtros',
   'filterBar.add': 'Añadir filtro',
   'filterBar.clear': 'Borrar todo',
@@ -654,6 +660,7 @@ const es: LocaleLabels = {
   'markdown.code': 'Código',
   'markdown.plainText': 'Texto sin formato',
   'markdown.image': 'Imagen',
+  'maskedInput.incomplete': 'Introduzca el valor completo',
   'mermaidDiagram.errorUnsupported': 'Tipo de diagrama no admitido: {type}',
   'mermaidDiagram.errorEmpty': 'Nada que dibujar',
   'mermaidDiagram.errorLimit': 'El diagrama es demasiado grande',
@@ -1002,6 +1009,7 @@ const es: LocaleLabels = {
   'trendBadge.decreaseOf': 'Descenso de {value}',
   'usageEstimator.included': '{count} incluidos',
   'usageEstimator.graduated': 'Tarifas escalonadas',
+  'usageEstimator.baseFee': 'Cuota base',
   'virtualList.empty': 'No hay elementos',
 }
 

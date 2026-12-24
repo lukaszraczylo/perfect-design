@@ -438,6 +438,12 @@ const de: LocaleLabels = {
   'fileDropzone.accepts': 'Akzeptiert {types}',
   'fileDropzone.upTo': 'Bis {size}',
   'fileDropzone.maxFiles': 'Maximal {count} Dateien',
+  'fileDropzone.pending': 'Wartet',
+  'fileDropzone.uploading': 'Wird hochgeladen',
+  'fileDropzone.done': 'Hochgeladen',
+  'fileDropzone.failed': 'Hochladen fehlgeschlagen',
+  'fileDropzone.progress': '{name} wird hochgeladen',
+  'fileDropzone.status': '{name}: {status}',
   'filterBar.group': 'Filter',
   'filterBar.add': 'Filter hinzufügen',
   'filterBar.clear': 'Alle entfernen',
@@ -604,6 +610,7 @@ const de: LocaleLabels = {
   'markdown.code': 'Code',
   'markdown.plainText': 'Reiner Text',
   'markdown.image': 'Bild',
+  'maskedInput.incomplete': 'Geben Sie den vollständigen Wert ein',
   'mermaidDiagram.errorUnsupported': 'Diagrammtyp nicht unterstützt: {type}',
   'mermaidDiagram.errorEmpty': 'Nichts zu zeichnen',
   'mermaidDiagram.errorLimit': 'Das Diagramm ist zu groß',
@@ -940,6 +947,7 @@ const de: LocaleLabels = {
   'trendBadge.decreaseOf': 'Abnahme um {value}',
   'usageEstimator.included': '{count} inklusive',
   'usageEstimator.graduated': 'Gestaffelte Preise',
+  'usageEstimator.baseFee': 'Grundgebühr',
   'virtualList.empty': 'Keine Einträge',
 }
 

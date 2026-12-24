@@ -610,6 +610,12 @@ const ar: LocaleLabels = {
   'fileDropzone.accepts': 'الأنواع المقبولة: {types}',
   'fileDropzone.upTo': 'حتى {size}',
   'fileDropzone.maxFiles': 'الحد الأقصى للملفات: {count}',
+  'fileDropzone.pending': 'في الانتظار',
+  'fileDropzone.uploading': 'جارٍ الرفع',
+  'fileDropzone.done': 'تم الرفع',
+  'fileDropzone.failed': 'فشل الرفع',
+  'fileDropzone.progress': 'جارٍ رفع {name}',
+  'fileDropzone.status': '{name}: {status}',
   'filterBar.group': 'عوامل التصفية',
   'filterBar.add': 'إضافة عامل تصفية',
   'filterBar.clear': 'مسح الكل',
@@ -804,6 +810,7 @@ const ar: LocaleLabels = {
   'markdown.code': 'شيفرة',
   'markdown.plainText': 'نص عادي',
   'markdown.image': 'صورة',
+  'maskedInput.incomplete': 'أدخل القيمة كاملة',
   'mermaidDiagram.errorUnsupported': 'نوع المخطط غير مدعوم: {type}',
   'mermaidDiagram.errorEmpty': 'لا يوجد ما يُرسم',
   'mermaidDiagram.errorLimit': 'المخطط أكبر من اللازم',
@@ -1188,6 +1195,7 @@ const ar: LocaleLabels = {
   'trendBadge.decreaseOf': 'انخفاض بمقدار {value}',
   'usageEstimator.included': 'المشمول: {count}',
   'usageEstimator.graduated': 'أسعار متدرجة',
+  'usageEstimator.baseFee': 'الرسوم الأساسية',
   'virtualList.empty': 'لا توجد عناصر',
 }
 

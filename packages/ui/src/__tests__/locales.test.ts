@@ -23,7 +23,7 @@ const SAME: Record<string, { why: string; locales: string[]; keys: RegExp }[]> =
     locale,
     [
       { why: 'log level names are identifiers', locales: ['de', 'fr', 'es', 'pl', 'ar'], keys: /^logViewer\.(debug|info|warn|error)$/ },
-      { why: 'only placeholders and punctuation, or a mathematical symbol', locales: ['de', 'fr', 'es', 'pl', 'ar'], keys: /^(chart\.(trendEquation|xColumn|yColumn|bulletSummary|sankeySummary|pointTitle)|flowCanvas\.listNode|chatTool\.announcement|promptAttachments\.announcement|networkGraph\.(node|neighbours)|textarea\.count)$/ },
+      { why: 'only placeholders and punctuation, or a mathematical symbol', locales: ['de', 'fr', 'es', 'pl', 'ar'], keys: /^(chart\.(trendEquation|xColumn|yColumn|bulletSummary|sankeySummary|pointTitle)|flowCanvas\.listNode|chatTool\.announcement|fileDropzone\.status|promptAttachments\.announcement|networkGraph\.(node|neighbours)|textarea\.count)$/ },
       { why: 'proper names of fonts, styles, palettes and keys', locales: ['de', 'fr', 'es', 'pl', 'ar'], keys: /^(fontPicker\.default|shortcutsDialog\.(alt|control|option|command|windows|escape|enter|tab|shift|backspace|delete|insert|home|end|pageUp|pageDown|plus)|accentPicker\.(indigo|cyan)|cornerPicker\.squircle|stylePicker\.terminal)$/ },
       { why: 'the month segment is written MM in these languages too', locales: ['de', 'fr', 'es', 'pl'], keys: /^datePicker\.mm$/ },
       { why: 'the day segment is written DD in these languages too', locales: ['es', 'pl'], keys: /^datePicker\.dd$/ },
