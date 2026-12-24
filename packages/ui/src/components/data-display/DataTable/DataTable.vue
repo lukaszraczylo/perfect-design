@@ -125,13 +125,15 @@ function checkContract() {
   }
   // Selection stores row ids, so a missing or repeated id would select the wrong rows without any sign of it.
   if (!(props.selectable || slots.expanded) || !Array.isArray(props.rows)) return
+  const reason = props.selectable ? '`selectable`' : 'an `expanded` slot'
+  const together = props.selectable ? 'selected' : 'opened'
   const seen = new Set<unknown>()
   props.rows.forEach((row, index) => {
     const raw = rawRowId(row, index)
     if (typeof raw !== 'string' && typeof raw !== 'number') {
-      violation('DataTable', 'requires-row-id', `with \`selectable\` or an \`expanded\` slot, row ${index + 1} has no string or number id. Give rows an \`id\` or pass \`rowKey\` (a property name or a function).`)
+      violation('DataTable', 'requires-row-id', `with ${reason}, row ${index + 1} has no string or number id. Give rows an \`id\` or pass \`rowKey\` (a property name or a function).`)
     }
-    if (seen.has(raw)) violation('DataTable', 'unique-row-ids', `with \`selectable\` or an \`expanded\` slot, row ids must be unique, but "${String(raw)}" appears more than once: those rows would be selected or opened together. Fix \`rowKey\`.`)
+    if (seen.has(raw)) violation('DataTable', 'unique-row-ids', `with ${reason}, row ids must be unique, but "${String(raw)}" appears more than once: those rows would be ${together} together. Fix \`rowKey\`.`)
     seen.add(raw)
   })
 }

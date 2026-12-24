@@ -103,7 +103,13 @@ describe('DataTable contract', () => {
     await passes(table({ selectable: true, rowKey: 'sku', rows: [{ sku: 'a' }, { sku: 'b' }] }))
     await passes(table({ selectable: true, rowKey: (_r: unknown, i: number) => i, rows: [{}, {}] }))
   })
-  it('duplicate or missing ids are only a problem when rows can be selected', async () => {
+  it('with only an expanded slot, rows need unique ids too', async () => {
+    const slots = { expanded: () => 'Details' }
+    await fails(table({ rows: [{ name: 'No id' }] }, slots), 'with an `expanded` slot, row 1 has no string or number id', 'rowKey')
+    await fails(table({ rows: [{ id: 1, name: 'A' }, { id: 1, name: 'B' }] }, slots), 'with an `expanded` slot, row ids must be unique', '"1"', 'opened together')
+    await passes(table({}, slots))
+  })
+  it('duplicate or missing ids are only a problem when rows can be selected or expanded', async () => {
     await passes(table({ rows: [{ id: 1, name: 'A' }, { id: 1, name: 'B' }, { name: 'C' }] }))
   })
   it('checks rows that arrive after mount', async () => {
