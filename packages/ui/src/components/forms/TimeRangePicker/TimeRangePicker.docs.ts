@@ -51,6 +51,10 @@ const doc: ComponentDoc = {
     { name: 'clearLabel', type: 'string', default: "'Clear time range'", description: 'aria-label of the clear button.' },
     { name: 'requiredLabel', type: 'string', default: "'Required'", description: 'Visually hidden description announced while `required` (translate it).' },
     { name: 'dialogLabel', type: 'string', default: "'Choose time range'", description: 'aria-label of the dropdown dialog (`popover`).' },
+    { name: 'clampPresets', type: 'boolean', default: 'false', description: 'A preset that ends after `max` ends at `max` instead of being disabled. A preset that starts at or after `max` stays disabled. Pass `now` with `max` when `max` is the time the page loaded.' },
+    { name: 'endOfDay', type: 'boolean', default: 'false', description: 'An end time of 23:59 in the custom range, as a calendar pick fills it in, means 23:59:59.999 of that day.' },
+    { name: 'calendarLabels', type: 'Partial<CalendarLabels>', description: 'Built-in text of the calendar. Also read from the ConfigProvider as `calendar.<key>`.' },
+    { name: 'timeInputLabels', type: 'Partial<TimeInputLabels>', description: 'Built-in text of the time fields. Also read from the ConfigProvider as `timeInput.<key>`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root with tailwind-merge.' },
   ],
   emits: [
@@ -61,6 +65,13 @@ const doc: ComponentDoc = {
     { name: 'invalid', payload: '[result: { valid: boolean; reason: string | null; message: string | null; from: string | null; to: string | null }]', description: 'Only when the custom draft is not valid and its message is shown.' },
   ],
   examples: [
+    {
+      title: 'Up to the present, whole days',
+      description: '`max` with the matching `now` keeps the presets usable, `clampPresets` covers a page that stays open, and `endOfDay` keeps the last minute of a picked day.',
+      script: 'const now = new Date()',
+      code: `<TimeRangePicker aria-label="Log window" :now="now" :max="now" clamp-presets end-of-day />`,
+      state: () => ({ now: new Date() }),
+    },
     {
       title: 'Basic',
       description: 'A trigger with every preset. Choosing one writes concrete UTC strings to the model.',
@@ -153,6 +164,7 @@ const presets = ['last-15-minutes', 'last-1-hour', 'last-24-hours', 'custom']`,
     },
   ],
   a11y: [
+    'On touch screens (`pointer: coarse`) the custom time fields are native `time` inputs, so the device offers its keyboard or wheel.',
     '`popover`: the trigger is a button with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (while open). Its name is the label source (`Field` label, `aria-label` or `aria-labelledby`) followed by the visible range, so the visible text is part of the name. Enter, Space or a click toggles the dropdown, ArrowDown opens it with focus on the chosen (or first enabled) preset, Escape closes it and returns focus to the trigger, and Tab out of it closes it.',
     '`inline` and `segmented` render a `role="group"` named by `aria-label`, `aria-labelledby` or the surrounding `Field` label. `segmented` presets are one `radiogroup`: arrow keys move focus and choose, as in any radio group.',
     'Presets are a `role="group"` named by `presetsLabel`; each is a real button (32px, 44px on touch) with `aria-pressed` for the chosen one and `disabled` when its range leaves `min` or `max`. The pressed state also has heavier text and a forced-colors border.',
@@ -170,6 +182,9 @@ const presets = ['last-15-minutes', 'last-1-hour', 'last-24-hours', 'custom']`,
     'Throws a ContractError when an entry of `presets` is not one of the documented ids.',
   ],
   llmNotes: [
+    'When `max` is "now", pass the same instant as `now`, or set `clampPresets` so the `Last ...` presets stay usable.',
+    'Set `endOfDay` when a custom range picked on the calendar must include the last minute of its end day.',
+    'Translate with ConfigProvider `timeRangePicker.*`, `calendar.*` and `timeInput.*` labels. On touch screens the time fields are native `time` inputs, which ignore `hour12`.',
     'Use `v-model` with `{ from: string, to: string } | null`; both are UTC ISO strings and `from <= to`. Never put a relative expression such as "now-15m" in the model: presets resolve to concrete strings when chosen.',
     'Always set `timeZone` when the audience is not in UTC (it defaults to UTC); it changes display, typed times and the day of `today`/`yesterday`, never the emitted value.',
     'Pass `now` in tests, stories and server-rendered pages so presets are deterministic.',

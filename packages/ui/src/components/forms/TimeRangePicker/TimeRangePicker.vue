@@ -6,20 +6,21 @@ import { faCircleExclamation, faXmark } from '../../../lib/icons'
 import { floatingSurface, focusRing } from '../../../lib/styles'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
-import Calendar from '../Calendar/Calendar.vue'
+import Calendar, { type CalendarLabels } from '../Calendar/Calendar.vue'
 import { compareDays, createDate, formatISODate, toRange, type CalendarRange, type CalendarValue } from '../Calendar/dateMath'
 import DateInput from '../DateInput/DateInput.vue'
 import PickerFormInput from '../DatePicker/PickerFormInput.vue'
-import { useConfig } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { usePickerDropdown } from '../DatePicker/usePickerDropdown'
 import { usePickerTrigger, useRequirePickerName } from '../DatePicker/usePickerTrigger'
 import { DATE_PICKER_SIZES, type DatePickerSize } from '../DatePicker/variants'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, type FieldShape, type FieldStatus } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useFormReset } from '../Field/useFormReset'
 import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import { useFieldLabelId } from '../TimeInput/announce'
-import TimeInput from '../TimeInput/TimeInput.vue'
+import TimeInput, { type TimeInputLabels } from '../TimeInput/TimeInput.vue'
 import {
   dayToDate,
   draftToInstant,
@@ -82,6 +83,14 @@ export interface TimeRangePickerProps {
   max?: Date | string | number
   /** Ids of the shortcuts to show, in order. Default: all of them. `custom` shows the from/to fields. Unknown ids are ignored (and reported in strict mode). */
   presets?: TimeRangePresetId[]
+  /** A preset that ends after `max` ends at `max` instead of being disabled. */
+  clampPresets?: boolean
+  /** An end time of 23:59 in the custom range means the end of that day (23:59:59.999). */
+  endOfDay?: boolean
+  /** Built-in text of the calendar; see `Calendar` `labels`. */
+  calendarLabels?: Partial<CalendarLabels>
+  /** Built-in text of the time fields; see `TimeInput` `labels`. */
+  timeInputLabels?: Partial<TimeInputLabels>
   /** Visible text per preset id, to translate or reword. */
   presetLabels?: Partial<Record<TimeRangePresetId, string>>
   /** BCP 47 locale for the displayed value and the calendar. Default: the provider's `locale`, else `en`. */
@@ -162,17 +171,6 @@ const props = withDefaults(defineProps<TimeRangePickerProps>(), {
   showCalendar: true,
   open: undefined,
   messages: undefined,
-  placeholder: 'Pick a time range',
-  presetsLabel: 'Presets',
-  fromLabel: 'From',
-  toLabel: 'To',
-  dateLabel: 'date',
-  timeLabel: 'time',
-  applyLabel: 'Apply',
-  zoneLabel: 'Times are in {zone}',
-  clearLabel: 'Clear time range',
-  requiredLabel: 'Required',
-  dialogLabel: 'Choose time range',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: TimeRangeValue | null]
@@ -197,6 +195,56 @@ const isControlled = () => {
   const vnodeProps = instance?.vnode.props ?? {}
   return 'modelValue' in vnodeProps || 'model-value' in vnodeProps
 }
+// Precedence: the prop, then a surrounding ConfigProvider (`timeRangePicker.*`), then the built-in default.
+const PRESET_LABEL_KEYS = {
+  'last-15-minutes': 'last15Minutes',
+  'last-30-minutes': 'last30Minutes',
+  'last-1-hour': 'lastHour',
+  'last-6-hours': 'last6Hours',
+  'last-24-hours': 'last24Hours',
+  'last-7-days': 'last7Days',
+  'last-30-days': 'last30Days',
+  today: 'today',
+  yesterday: 'yesterday',
+  custom: 'custom',
+} as const satisfies Record<TimeRangePresetId, string>
+const labels = useConfigLabels('timeRangePicker', {
+  placeholder: 'Pick a time range',
+  presets: 'Presets',
+  from: 'From',
+  to: 'To',
+  date: 'date',
+  time: 'time',
+  apply: 'Apply',
+  zone: 'Times are in {zone}',
+  clear: 'Clear time range',
+  required: 'Required',
+  dialog: 'Choose time range',
+  incomplete: 'Enter a start and an end',
+  order: 'The start must not be after the end',
+  min: 'Must not start before {min}',
+  max: 'Must not end after {max}',
+  ...(Object.fromEntries(TIME_RANGE_PRESET_IDS.map((id) => [PRESET_LABEL_KEYS[id], TIME_RANGE_PRESET_LABELS[id]])) as Record<(typeof PRESET_LABEL_KEYS)[TimeRangePresetId], string>),
+})
+const ui = computed(() => ({
+  placeholder: props.placeholder ?? labels.value.placeholder,
+  presets: props.presetsLabel ?? labels.value.presets,
+  from: props.fromLabel ?? labels.value.from,
+  to: props.toLabel ?? labels.value.to,
+  date: props.dateLabel ?? labels.value.date,
+  time: props.timeLabel ?? labels.value.time,
+  apply: props.applyLabel ?? labels.value.apply,
+  zone: props.zoneLabel ?? labels.value.zone,
+  clear: props.clearLabel ?? labels.value.clear,
+  required: props.requiredLabel ?? labels.value.required,
+  dialog: props.dialogLabel ?? labels.value.dialog,
+}))
+// The native time field opens a keyboard or wheel on touch screens; the segmented one cannot.
+const coarsePointer = ref(false)
+onMounted(() => {
+  coarsePointer.value = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+})
+
 const fieldSize = computed(() => normalizeFieldSize(props.size))
 const shape = computed(() => normalizeShape(props.shape))
 
@@ -221,7 +269,7 @@ const text = computed(() => (range.value ? `${fmtStart.value.format(range.value.
 function messageFor(reason: TimeRangeReason | null): string {
   if (!reason) return ''
   const own = props.messages?.[reason]
-  const fallback = { incomplete: 'Enter a start and an end', order: 'The start must not be after the end', min: 'Must not start before {min}', max: 'Must not end after {max}' }[reason]
+  const fallback = labels.value[reason]
   const template = typeof own === 'string' && own.trim() ? own : fallback
   const limit = (ms: number | null) => (ms === null ? '' : fmtEnd.value.format(ms))
   return template.replace(/\{min\}/g, () => limit(bounds.value.min)).replace(/\{max\}/g, () => limit(bounds.value.max))
@@ -244,13 +292,18 @@ const customEnabled = computed(() => ids.value.includes('custom'))
 const activeId = ref<TimeRangePresetId | null>(range.value && customEnabled.value ? 'custom' : null)
 const nowMs = () => toInstant(props.now) ?? Date.now()
 const outOfBounds = (r: { from: number; to: number }) => (bounds.value.min !== null && r.from < bounds.value.min) || (bounds.value.max !== null && r.to > bounds.value.max)
+function presetRange(id: TimeRangePresetId, now: number) {
+  const r = resolvePreset(id, now, zone.value)
+  const max = bounds.value.max
+  return r && props.clampPresets && max !== null && r.to > max && r.from < max ? { from: r.from, to: max } : r
+}
 const presetItems = computed(() => {
   const now = toInstant(props.now) ?? clock.value
   return ids.value.map((id) => {
-    const r = id === 'custom' || now === null ? null : resolvePreset(id, now, zone.value)
+    const r = id === 'custom' || now === null ? null : presetRange(id, now)
     const out = !!r && outOfBounds(r)
     const own = props.presetLabels?.[id]
-    return { id, label: typeof own === 'string' && own.trim() ? own.trim() : TIME_RANGE_PRESET_LABELS[id], disabled: out, pressed: activeId.value === id }
+    return { id, label: typeof own === 'string' && own.trim() ? own.trim() : labels.value[PRESET_LABEL_KEYS[id]], disabled: out, pressed: activeId.value === id }
   })
 })
 
@@ -276,7 +329,12 @@ function syncDraft() {
   calMonth.value = createDate(p.year, p.month - 1, 1)
 }
 const draftFrom = computed(() => (origin.from !== null && draftKey(draft.fromDate, draft.fromTime) === origin.fromKey ? origin.from : draftToInstant(draft.fromDate, draft.fromTime, zone.value)))
-const draftTo = computed(() => (origin.to !== null && draftKey(draft.toDate, draft.toTime) === origin.toKey ? origin.to : draftToInstant(draft.toDate, draft.toTime, zone.value)))
+const LAST_MINUTE_MS = 59_999
+const draftTo = computed(() => {
+  if (origin.to !== null && draftKey(draft.toDate, draft.toTime) === origin.toKey) return origin.to
+  const to = draftToInstant(draft.toDate, draft.toTime, zone.value)
+  return to !== null && props.endOfDay && draft.toTime === '23:59' ? to + LAST_MINUTE_MS : to
+})
 const draftReason = computed(() => {
   const r = validateRange(draftFrom.value, draftTo.value, bounds.value.min, bounds.value.max)
   return r === 'incomplete' && !attempted.value ? null : r
@@ -348,7 +406,7 @@ function choose(id: TimeRangePresetId) {
   }
   const now = nowMs()
   clock.value = now
-  const r = resolvePreset(id, now, zone.value)
+  const r = presetRange(id, now)
   if (!r || outOfBounds(r)) return
   commit(r.from, r.to, id)
   setOpen(false, true)
@@ -420,7 +478,7 @@ const { rootRef, triggerRef, calendarRef, isOpen, setOpen, toggle, onKeydown, on
   canOpen: () => isPopover.value && !locked.value,
   onOpenChange: (v) => emit('update:open', v),
 })
-useRequirePickerName('TimeRangePicker', () => triggerRef.value, valueId, () => props)
+useRequirePickerName('TimeRangePicker', () => triggerRef.value, valueId, () => ({ clearable: props.clearable, clearLabel: ui.value.clear, dialogLabel: ui.value.dialog }))
 watch(isOpen, (open) => {
   if (!open) return
   clock.value = Date.now()
@@ -431,6 +489,19 @@ calendarRef.value = {
   focus: () => (panelRef.value?.querySelector<HTMLElement>('[data-slot=time-range-picker-preset][aria-pressed=true]:not(:disabled)') ?? panelRef.value?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus(),
 }
 
+const initial = parseRange(props.modelValue)
+useFormReset(rootRef, () => {
+  const value = initial ? { from: toIso(initial.from), to: toIso(initial.to) } : null
+  if (keyOf(value) !== keyOf(inner.value)) {
+    inner.value = value
+    committed = keyOf(value)
+    activeId.value = value && customEnabled.value ? 'custom' : null
+    emit('update:modelValue', value)
+    revertIfIgnored()
+  }
+  // The date and time fields restore their own values after this; the draft goes last.
+  setTimeout(syncDraft)
+})
 const labelId = useFieldLabelId(() => control.id.value, rootRef)
 useRequireAccessibleName('TimeRangePicker', () => rootRef.value, 'Wrap it in `Field` with a `label`, or set `aria-label` / `aria-labelledby`.', () => !isPopover.value)
 function groupAttrs() {
@@ -441,10 +512,10 @@ onMounted(async () => {
   clock.value = Date.now()
   await nextTick()
   const hint = 'It names a control; leave it unset for the default.'
-  requireText('TimeRangePicker', 'presetsLabel', props.presetsLabel, hint)
-  requireText('TimeRangePicker', 'fromLabel', props.fromLabel, hint)
-  requireText('TimeRangePicker', 'toLabel', props.toLabel, hint)
-  requireText('TimeRangePicker', 'applyLabel', props.applyLabel, hint)
+  requireText('TimeRangePicker', 'presetsLabel', ui.value.presets, hint)
+  requireText('TimeRangePicker', 'fromLabel', ui.value.from, hint)
+  requireText('TimeRangePicker', 'toLabel', ui.value.to, hint)
+  requireText('TimeRangePicker', 'applyLabel', ui.value.apply, hint)
   if (!isValidTimeZone(zoneInput.value)) {
     violation('TimeRangePicker', 'requires-valid-time-zone', `requires \`timeZone\` to be an IANA zone name such as "UTC" or "Europe/Warsaw", but got ${JSON.stringify(String(zoneInput.value).slice(0, 40))}. It shows UTC until fixed.`)
   }
@@ -482,7 +553,7 @@ const CLEAR =
   'absolute end-9 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none ' +
   focusRing
 const segmentedOptions = computed(() => presetItems.value.map((p) => ({ value: p.id, label: p.label, disabled: p.disabled })))
-const zoneNote = computed(() => (props.zoneLabel || 'Times are in {zone}').replace('{zone}', () => zone.value))
+const zoneNote = computed(() => (ui.value.zone || 'Times are in {zone}').replace('{zone}', () => zone.value))
 const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
 </script>
 
@@ -515,7 +586,7 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
         @click="toggle"
         @keydown.down.prevent="setOpen(true)"
       >
-        <span :id="valueId" data-slot="time-range-picker-value" class="min-w-0 truncate tabular-nums max-md:break-words max-md:whitespace-normal">{{ text || placeholder }}</span>
+        <span :id="valueId" data-slot="time-range-picker-value" class="min-w-0 truncate tabular-nums max-md:break-words max-md:whitespace-normal">{{ text || ui.placeholder }}</span>
         <svg
           data-slot="time-range-picker-icon"
           xmlns="http://www.w3.org/2000/svg"
@@ -533,11 +604,11 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
         </svg>
       </button>
       <FieldStatusIcon :status="status" :id="statusId" :label="statusLabel" />
-      <button v-if="showClear" type="button" data-slot="time-range-picker-clear" :aria-label="clearLabel" :class="CLEAR" @click="clear">
+      <button v-if="showClear" type="button" data-slot="time-range-picker-clear" :aria-label="ui.clear" :class="CLEAR" @click="clear">
         <Icon :icon="faXmark" size="sm" />
       </button>
     </div>
-    <p v-else data-slot="time-range-picker-summary" class="min-w-0 text-sm tabular-nums wrap-anywhere" :data-placeholder="text ? undefined : ''">{{ text || placeholder }}</p>
+    <p v-else data-slot="time-range-picker-summary" class="min-w-0 text-sm tabular-nums wrap-anywhere" :data-placeholder="text ? undefined : ''">{{ text || ui.placeholder }}</p>
     <template v-if="name || control.required.value">
       <PickerFormInput
         v-for="end in (['from', 'to'] as const)"
@@ -549,7 +620,7 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
         @invalid="triggerRef?.focus()"
       />
     </template>
-    <span v-if="control.required.value" :id="requiredId" data-slot="time-range-picker-required" class="sr-only">{{ requiredLabel }}</span>
+    <span v-if="control.required.value" :id="requiredId" data-slot="time-range-picker-required" class="sr-only">{{ ui.required }}</span>
 
     <div
       v-if="!isPopover || isOpen"
@@ -557,13 +628,13 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
       data-slot="time-range-picker-content"
       :id="isPopover ? contentId : undefined"
       :role="dropdownRole"
-      :aria-label="isPopover ? dialogLabel : undefined"
+      :aria-label="isPopover ? ui.dialog : undefined"
       :class="panelClasses"
     >
       <div :class="cn('flex min-w-0 flex-col gap-3', paneVisible && variant !== 'segmented' && paneRow)">
         <div v-if="variant === 'segmented'" data-slot="time-range-picker-presets" class="min-w-0">
           <SegmentedControl
-            :aria-label="presetsLabel"
+            :aria-label="ui.presets"
             :options="segmentedOptions"
             :model-value="activeId ?? ''"
             :size="fieldSize === 'xs' ? 'sm' : fieldSize"
@@ -576,7 +647,7 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
           v-else-if="presetItems.length"
           role="group"
           data-slot="time-range-picker-presets"
-          :aria-label="presetsLabel"
+          :aria-label="ui.presets"
           :class="cn('flex flex-wrap gap-1', presetsColumn, presetsDivider)"
         >
           <button
@@ -605,18 +676,19 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
             :min="calBounds.min"
             :max="calBounds.max"
             :locale="localeTag"
+            :labels="calendarLabels"
             :disabled="control.disabled.value"
             :readonly="readonly"
             @update:model-value="onCalendarPick"
             @update:month="calMonth = $event"
           />
           <fieldset v-for="end in ['from', 'to'] as const" :key="end" :data-slot="`time-range-picker-${end}`" class="m-0 grid min-w-0 gap-1.5 border-0 p-0">
-            <legend class="mb-1.5 p-0 text-sm font-medium">{{ end === 'from' ? fromLabel : toLabel }}</legend>
+            <legend class="mb-1.5 p-0 text-sm font-medium">{{ end === 'from' ? ui.from : ui.to }}</legend>
             <div class="flex flex-wrap items-start gap-2">
               <div class="min-w-36 flex-1">
                 <DateInput
                   :model-value="end === 'from' ? draft.fromDate : draft.toDate"
-                  :aria-label="`${end === 'from' ? fromLabel : toLabel} ${dateLabel}`"
+                  :aria-label="`${end === 'from' ? ui.from : ui.to} ${ui.date}`"
                   :size="fieldSize"
                   :shape="shape"
                   :disabled="control.disabled.value"
@@ -624,9 +696,23 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
                   @update:model-value="setDraft(end === 'from' ? 'fromDate' : 'toDate', $event)"
                 />
               </div>
+              <div v-if="coarsePointer" class="min-w-28 flex-1">
+                <DateInput
+                  type="time"
+                  :model-value="end === 'from' ? draft.fromTime : draft.toTime"
+                  :aria-label="`${end === 'from' ? ui.from : ui.to} ${ui.time}`"
+                  :size="fieldSize"
+                  :shape="shape"
+                  :disabled="control.disabled.value"
+                  :readonly="readonly"
+                  @update:model-value="setDraft(end === 'from' ? 'fromTime' : 'toTime', $event)"
+                />
+              </div>
               <TimeInput
+                v-else
                 :model-value="(end === 'from' ? draft.fromTime : draft.toTime) || null"
-                :aria-label="`${end === 'from' ? fromLabel : toLabel} ${timeLabel}`"
+                :aria-label="`${end === 'from' ? ui.from : ui.to} ${ui.time}`"
+                :labels="timeInputLabels"
                 :size="fieldSize"
                 :shape="shape"
                 :hour12="hour12"
@@ -644,7 +730,7 @@ const dropdownRole = computed(() => (isPopover.value ? 'dialog' : undefined))
             </template>
           </p>
           <div>
-            <Button size="sm" data-slot="time-range-picker-apply" :disabled="locked" @click="apply">{{ applyLabel }}</Button>
+            <Button size="sm" data-slot="time-range-picker-apply" :disabled="locked" @click="apply">{{ ui.apply }}</Button>
           </div>
         </div>
       </div>
