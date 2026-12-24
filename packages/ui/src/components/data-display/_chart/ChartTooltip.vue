@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, onUpdated, ref, useAttrs, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import { nearestIndex, type ChartTipContent } from './tooltip'
@@ -31,6 +31,8 @@ const GAP = 8
 const root = ref<HTMLElement | null>(null)
 const box = ref<HTMLElement | null>(null)
 const mark = ref<Element | null>(null)
+/** `data-tip` of the mark; an attribute is not reactive, so it is read again after each update. */
+const markText = ref<string | null>(null)
 /** Only the chart being used announces; one that follows a synced cursor stays quiet. */
 const own = ref(false)
 const byMarks = computed(() => props.positions === undefined)
@@ -39,8 +41,7 @@ const stops = () => Array.from(root.value?.querySelectorAll('[data-tip]') ?? [])
 const tip = computed<ChartTipContent | undefined>(() => {
   if (!props.enabled) return undefined
   if (!byMarks.value) return props.index === null || props.index === undefined ? undefined : props.content?.(props.index)
-  const title = mark.value?.getAttribute('data-tip')
-  return title ? { title } : undefined
+  return markText.value ? { title: markText.value } : undefined
 })
 const announcement = computed(() => {
   const t = tip.value
@@ -107,8 +108,14 @@ function markAt(e: PointerEvent): Element | null {
 
 function show(el: Element | null) {
   mark.value = el
+  markText.value = el?.getAttribute('data-tip') ?? null
   own.value = el !== null
 }
+onUpdated(() => {
+  if (!mark.value) return
+  if (!root.value?.contains(mark.value)) show(null)
+  else markText.value = mark.value.getAttribute('data-tip')
+})
 function pick(index: number | null) {
   own.value = index !== null
   emit('pick', index)

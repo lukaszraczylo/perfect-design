@@ -154,3 +154,17 @@ describe('DonutChart: bad path and edge cases', () => {
     expect(segs(w)).toHaveLength(500)
   })
 })
+
+describe('DonutChart open tooltip', () => {
+  it('follows the data of its mark and closes when the mark is gone', async () => {
+    const w = mount(DonutChart, { attachTo: document.body, props: { label: 'Sample', tooltip: true, data: [{ label: 'A', value: 10 }, { label: 'B', value: 30 }] } })
+    await w.find('[data-slot=chart-plot]').trigger('keydown', { key: 'ArrowRight' })
+    await w.setProps({ data: [{ label: 'A', value: 90 }, { label: 'B', value: 30 }] })
+    const box = () => w.find('[data-slot=chart-tooltip]')
+    expect(box().text()).toBe(w.find('[data-tip]').attributes('data-tip'))
+    await w.find('[data-slot=chart-plot]').trigger('keydown', { key: 'End' })
+    await w.setProps({ data: [{ label: 'A', value: 90 }] })
+    expect(box().exists()).toBe(false)
+    w.unmount()
+  })
+})
