@@ -2,6 +2,77 @@
 
 Releases and their packed tarballs are on [GitHub](https://github.com/lukaszraczylo/perfect-design/releases).
 
+## 0.6.1 (2026-12-24)
+
+### Upgrade notes
+
+Every new feature is opt-in. These fixes change what an app sees. Check them in each app.
+
+Right-to-left pages
+
+- Menus, popovers, dialogs and every other overlay follow `<html dir="rtl">`. Before, they needed a ConfigProvider.
+- Arrow keys and layouts mirror in navigation, choice, tree and pricing controls. Digits and time segments stay left to right.
+
+Forms
+
+- Combobox, Select and MultiSelect accept numbers as values. A handler typed for strings must accept `string | number | null`.
+- A form reset restores these controls and emits the restored value: Combobox, Select, MultiSelect, ModelPicker, the text inputs and PlanPicker.
+- An empty required TagsInput or Editable blocks the submit. A blocked submit shows the error in its Field.
+- A disabled TimeInput submits nothing.
+- PromptInput shows the model again when the app rejects a change.
+- Combobox stays closed while the app holds `open` at `false`.
+
+Dates
+
+- Calendar, DateRangePicker and RelativeTime use the `timeZone` of a ConfigProvider. TimeRangePicker finds today in its own zone, and in UTC without one.
+
+Focus and buttons
+
+- A button that loads keeps the focus. It is `aria-disabled` and no longer `disabled`, so a test that looks for `disabled` fails.
+- Tab stays inside an open Tour. The close button of Dialog and Sheet stays in view in long content.
+- Tour, Lightbox and MobileNav open in the container of `teleportTo`.
+
+Navigation
+
+- SidebarNav shows a third level and links on parent items, and opens the group of the current page.
+- A click in TableOfContents moves the focus to the section.
+- The PageHeader back link uses the router component from `NAV_LINK_KEY`.
+
+Data
+
+- Buttons in a Tree item or a DataGrid header no longer select the item or sort the column.
+- CodeViewer keeps its folds when the source changes. A paused LogViewer counts the new lines.
+
+### Added
+
+- Label packs for German, French, Spanish, Polish and Arabic, for example `@perfect-design/ui/locales/de`. They are machine-drafted, so have a native speaker check them.
+- Every built-in text can come from a ConfigProvider, also the text props such as `dismissLabel`.
+- DateTimePicker, TransferList, MaskedInput and ThemeSettings.
+- `NAV_LINK_KEY`: one router adapter for all navigation components.
+- `@perfect-design/ui/resolver` for `unplugin-vue-components`, and `@perfect-design/ui/print.css`.
+- StyleScope `portal`: overlays keep the look of the region. It needs reka-ui 2.10 or later.
+- Theme store `init({ root })` for an embedded widget, and `setDefaultDurations` for toasts.
+- Charts: `tooltip`, a synced `v-model:cursor`, `maxPoints` and `tableRows`. NetworkGraph has `zoomable`, and Treemap has a drill-down.
+- DataTable, Tree, CodeViewer and JsonViewer: `windowAfter` renders long content in windows. DataTable has `selectAllMatching`.
+- CodeViewer `tokenize` and `maxSourceLength`, and DiffViewer `showLineEndings`.
+- DatePicker `editable`, and TimeInput `touchEntry`.
+- TreeSelect: search on the server with `ignoreFilter`, and `virtual` rows for large trees.
+- PinInput `groupSize`, TagsInput `suggestions`, FileDropzone `fileState` and UsageEstimator `baseFee`.
+- ChatThread `windowSize`, and ActivityFeed `holdNew`.
+- PricingCard and its relatives format numbers with `currency` and `locale`.
+- Types for the template refs of the data components.
+
+### Fixed
+
+- MultiSelect with `portal` moves the focus into its panel, also with reka-ui 2.12, and gives it back on Tab.
+- The handle of ResizablePanels shows its focus ring in Safari and Firefox.
+- Primary buttons stay readable inside a primary Hero or CtaBand.
+- ScatterChart no longer throws on a long series with a trend line.
+- Textareas no longer cause ResizeObserver errors in Safari.
+- ErrorSummary lists the errors in the order of the fields on the screen.
+- SkipLink drops script URLs.
+- Every example on the docs site compiles as shown, with its imports.
+
 ## 0.6.0 (2026-12-24)
 
 ### Upgrade notes
