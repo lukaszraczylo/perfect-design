@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { CODE_THEMES, type CodeTheme } from '../lib/code-themes'
 import { THEME_PALETTES, type ThemePalette } from '../lib/palettes'
 
@@ -56,21 +56,61 @@ function isMode(v: unknown): v is ThemeMode {
 }
 const isValue = (name: SettingName, v: unknown): boolean => typeof v === 'string' && (ATTRIBUTE_SETTINGS[name].values as readonly string[]).includes(v)
 
-function readPersisted(): Record<string, unknown> {
+/** A product's own starting look: what a visitor with nothing saved sees. */
+export interface ThemeDefaults {
+  mode?: ThemeMode
+  accent?: ThemeAccent
+  style?: ThemeStyle
+  font?: ThemeFont
+  corner?: ThemeCorner
+  surface?: ThemeSurface
+  palette?: ThemePalette
+  codeTheme?: ThemeCodeTheme
+}
+
+export interface ThemeInitOptions {
+  /** Used for each setting with nothing saved. */
+  defaults?: ThemeDefaults
+  /** localStorage key, for apps that share an origin. Defaults to `pd-theme`. */
+  storageKey?: string
+}
+
+/** Set by the boot script on <html> when it added `class="dark"` itself, so `init()` does not read the class as a choice. */
+export const THEME_BOOT_DARK_ATTRIBUTE = 'data-pd-boot-dark'
+
+function parsePersisted(raw: string | null): Record<string, unknown> {
   try {
-    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(THEME_STORAGE_KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : {}
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
   } catch {
-    return {} // corrupt JSON or storage blocked
+    return {} // corrupt JSON
   }
+}
+
+function readPersisted(key: string): Record<string, unknown> {
+  try {
+    return parsePersisted(typeof localStorage === 'undefined' ? null : localStorage.getItem(key))
+  } catch {
+    return {} // storage blocked
+  }
+}
+
+/** What the app wrote on <html> in its own markup. */
+function readDocument(): Record<string, unknown> {
+  if (typeof document === 'undefined') return {}
+  const root = document.documentElement
+  const out: Record<string, unknown> = {}
+  for (const [name, { attr }] of Object.entries(ATTRIBUTE_SETTINGS)) out[name] = root.getAttribute(attr)
+  if (root.classList.contains('dark') && !root.hasAttribute(THEME_BOOT_DARK_ATTRIBUTE)) out.mode = 'dark'
+  return out
 }
 
 /**
  * Theme state: colour mode (light/dark/system), accent preset, palette, style pack, font family, corner shape, surface and code theme. Persists to
  * localStorage (read in `init()`, not at creation, so SSR and hydration agree) and applies `class="dark"` and one data
  * attribute per setting to <html>. A palette and an accent both set the primary colour, so choosing one resets the other.
- * Call `init()` once at app start (or rely on ThemeProvider).
+ * Call `init()` once at app start. Each setting comes from the first source that has it: the saved choice, then
+ * `init({ defaults })`, then the attribute or `dark` class already on <html>. Changes made in another tab are applied.
  */
 export const useThemeStore = defineStore('pd-theme', () => {
   // Defaults until init(): reading storage at creation makes the first client render differ from the server HTML.
@@ -100,10 +140,11 @@ export const useThemeStore = defineStore('pd-theme', () => {
     }
   }
 
+  let storageKey = THEME_STORAGE_KEY
   function persist() {
     try {
       const state = Object.fromEntries((Object.keys(settings) as SettingName[]).map((name) => [name, settings[name].value]))
-      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ mode: mode.value, ...state }))
+      localStorage.setItem(storageKey, JSON.stringify({ mode: mode.value, ...state }))
     } catch {
       /* storage unavailable: theme still applies for this session */
     }
@@ -142,26 +183,49 @@ export const useThemeStore = defineStore('pd-theme', () => {
     mode.value = isDark.value ? 'light' : 'dark'
   }
 
+  /** Copy the valid values of one source into the refs. A palette and an accent exclude each other; within a source the palette wins, as in CSS. */
+  function adopt(source: Record<string, unknown>) {
+    if (isMode(source.mode)) mode.value = source.mode
+    for (const name of Object.keys(settings) as SettingName[]) {
+      const value = source[name]
+      if (!isValue(name, value)) continue
+      settings[name].value = value as string
+      if (value === 'default') continue
+      if (name === 'accent') palette.value = 'default'
+      else if (name === 'palette') accent.value = 'default'
+    }
+  }
+
+  // The store's own scope: a watcher created inside the component that calls init() would stop when it unmounts.
+  const scope = getCurrentScope()!
   let started = false
-  function init() {
+  function init(options: ThemeInitOptions = {}) {
     if (started) return
     started = true
-    const saved = readPersisted()
-    if (isMode(saved.mode)) mode.value = saved.mode
-    for (const name of Object.keys(settings) as SettingName[]) if (isValue(name, saved[name])) settings[name].value = saved[name] as string
-    // A stored state from before the two were exclusive may hold both; the palette wins, as it does in CSS.
-    if (palette.value !== 'default') accent.value = 'default'
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)')
-      systemDark.value = mq.matches
-      mq.addEventListener?.('change', (e) => (systemDark.value = e.matches))
-    }
-    watch([mode, accent, style, font, corner, surface, palette, codeTheme, systemDark], () => {
-      apply()
-      persist()
+    storageKey = options.storageKey || THEME_STORAGE_KEY
+    adopt(readDocument())
+    adopt({ ...options.defaults })
+    adopt(readPersisted(storageKey))
+    scope.run(() => {
+      if (typeof window !== 'undefined') {
+        if (window.matchMedia) {
+          const mq = window.matchMedia('(prefers-color-scheme: dark)')
+          systemDark.value = mq.matches
+          mq.addEventListener?.('change', (e) => (systemDark.value = e.matches))
+        }
+        const onStorage = (e: StorageEvent) => {
+          if (e.key === storageKey && e.newValue !== null) adopt(parsePersisted(e.newValue))
+        }
+        window.addEventListener('storage', onStorage)
+        onScopeDispose(() => window.removeEventListener('storage', onStorage))
+      }
+      watch([mode, accent, style, font, corner, surface, palette, codeTheme, systemDark], () => {
+        apply()
+        persist()
+      })
     })
     apply()
   }
 
-  return { mode, accent, style, font, corner, surface, palette, codeTheme, resolved, isDark, setMode, setAccent, setStyle, setFont, setCorner, setSurface, setPalette, setCodeTheme, cycleMode, toggle, init }
+  return { mode, accent, style, font, corner, surface, palette, codeTheme, systemDark, resolved, isDark, setMode, setAccent, setStyle, setFont, setCorner, setSurface, setPalette, setCodeTheme, cycleMode, toggle, init }
 })

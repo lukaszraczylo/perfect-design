@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, onMounted } from 'vue'
+import { mount } from '@vue/test-utils'
 import { THEME_CORNERS, THEME_FONTS, THEME_STORAGE_KEY, THEME_STYLES, THEME_SURFACES, useThemeStore } from './theme'
 
 beforeEach(() => {
@@ -13,6 +14,12 @@ beforeEach(() => {
   document.documentElement.removeAttribute('data-surface')
   setActivePinia(createPinia())
 })
+
+/** A new page load: fresh Pinia and an <html> without the attributes the last store applied. */
+function reload() {
+  for (const a of document.documentElement.getAttributeNames()) document.documentElement.removeAttribute(a)
+  setActivePinia(createPinia())
+}
 
 describe('useThemeStore', () => {
   it('defaults to system mode + default accent (resolved light when OS is light)', () => {
@@ -159,7 +166,7 @@ describe('useThemeStore', () => {
       const a = useThemeStore()
       a.init()
       expect(a.style).toBe('terminal')
-      setActivePinia(createPinia())
+      reload()
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ style: 'neon' }))
       const b = useThemeStore()
       b.init()
@@ -221,7 +228,7 @@ describe('useThemeStore', () => {
       expect(s.corner).toBe('round')
       s.init()
       expect(s.corner).toBe('squircle')
-      setActivePinia(createPinia())
+      reload()
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ corner: 'blob' }))
       const t = useThemeStore()
       t.init()
@@ -277,7 +284,7 @@ describe('useThemeStore', () => {
       expect(s.surface).toBe('solid')
       s.init()
       expect(s.surface).toBe('glass')
-      setActivePinia(createPinia())
+      reload()
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ surface: 'frosted' }))
       const t = useThemeStore()
       t.init()
@@ -336,10 +343,10 @@ describe('useThemeStore', () => {
     it('restores a persisted font and ignores an invalid or non-string one', () => {
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ font: 'slab' }))
       expect(restored().font).toBe('slab')
-      setActivePinia(createPinia())
+      reload()
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ font: 'comic' }))
       expect(restored().font).toBe('default')
-      setActivePinia(createPinia())
+      reload()
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ font: 7 }))
       expect(restored().font).toBe('default')
     })
@@ -408,5 +415,129 @@ describe('useThemeStore palettes and code themes', () => {
     s.setCodeTheme('fjord')
     await nextTick()
     expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)!)).toMatchObject({ palette: 'nocturne', font: 'serif', codeTheme: 'fjord', accent: 'default' })
+  })
+})
+
+describe('useThemeStore lifecycle and sources', () => {
+  const root = document.documentElement
+  const stored = () => JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? 'null')
+  const storage = (key: string, value: unknown) => window.dispatchEvent(new StorageEvent('storage', { key, newValue: value === null ? null : JSON.stringify(value) }))
+
+  beforeEach(() => {
+    localStorage.clear()
+    for (const a of root.getAttributeNames()) root.removeAttribute(a)
+    setActivePinia(createPinia())
+  })
+
+  it('keeps applying and saving after the component that called init() unmounts', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const Layout = defineComponent({
+      setup() {
+        const theme = useThemeStore()
+        onMounted(() => theme.init())
+        return () => h('div')
+      },
+    })
+    mount(Layout, { global: { plugins: [pinia] } }).unmount()
+    const s = useThemeStore()
+    s.setAccent('emerald')
+    s.setMode('dark')
+    await nextTick()
+    expect(root.getAttribute('data-theme')).toBe('emerald')
+    expect(root.classList.contains('dark')).toBe(true)
+    expect(stored()).toMatchObject({ accent: 'emerald', mode: 'dark' })
+  })
+
+  it('takes over another tab\'s choices, so a later write does not drop them', async () => {
+    const s = useThemeStore()
+    s.init()
+    storage(THEME_STORAGE_KEY, { mode: 'light', accent: 'emerald' })
+    await nextTick()
+    expect([s.mode, s.accent]).toEqual(['light', 'emerald'])
+    expect(root.getAttribute('data-theme')).toBe('emerald')
+    s.setFont('serif')
+    await nextTick()
+    expect(stored()).toMatchObject({ accent: 'emerald', font: 'serif' })
+  })
+
+  it.each([
+    ['another key', 'other', { mode: 'dark' }],
+    ['a cleared value', THEME_STORAGE_KEY, null],
+    ['invalid values', THEME_STORAGE_KEY, { mode: 'neon', accent: 'zzz' }],
+  ])('ignores a storage event with %s', (_name, key, value) => {
+    const s = useThemeStore()
+    s.init()
+    storage(key, value)
+    expect([s.mode, s.accent]).toEqual(['system', 'default'])
+  })
+
+  it('keeps the attributes and class the app wrote in its HTML when nothing is saved', async () => {
+    root.setAttribute('data-theme', 'emerald')
+    root.setAttribute('data-style', 'workbench')
+    root.className = 'dark'
+    const s = useThemeStore()
+    s.init()
+    await nextTick()
+    expect([s.accent, s.style, s.mode]).toEqual(['emerald', 'workbench', 'dark'])
+    expect(root.getAttribute('data-theme')).toBe('emerald')
+    expect(root.classList.contains('dark')).toBe(true)
+    expect(stored()).toBeNull()
+  })
+
+  it('does not read a dark class the boot script added as a saved choice', () => {
+    root.className = 'dark'
+    root.setAttribute('data-pd-boot-dark', '')
+    const s = useThemeStore()
+    s.init()
+    expect(s.mode).toBe('system')
+  })
+
+  it('a saved value wins over the HTML attribute', () => {
+    root.setAttribute('data-theme', 'emerald')
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ accent: 'default' }))
+    const s = useThemeStore()
+    s.init()
+    expect(s.accent).toBe('default')
+    expect(root.hasAttribute('data-theme')).toBe(false)
+  })
+
+  describe('init options', () => {
+    it('applies product defaults when nothing is saved, without saving them', async () => {
+      const s = useThemeStore()
+      s.init({ defaults: { mode: 'dark', accent: 'rose', style: 'workbench' } })
+      await nextTick()
+      expect([s.mode, s.accent, s.style]).toEqual(['dark', 'rose', 'workbench'])
+      expect(root.getAttribute('data-style')).toBe('workbench')
+      expect(stored()).toBeNull()
+    })
+    it('a saved choice wins over a default, and invalid defaults are ignored', () => {
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ style: 'quiet' }))
+      const s = useThemeStore()
+      s.init({ defaults: { style: 'raw', accent: 'zzz' as never } })
+      expect([s.style, s.accent]).toEqual(['quiet', 'default'])
+    })
+    it.each([
+      ['saved accent over default palette', { accent: 'rose' }, { palette: 'harbor' }, ['rose', 'default']],
+      ['saved palette over default accent', { palette: 'harbor' }, { accent: 'rose' }, ['default', 'harbor']],
+      ['palette over accent from one source', {}, { accent: 'rose', palette: 'harbor' }, ['default', 'harbor']],
+    ] as const)('keeps accent and palette exclusive: %s', (_name, saved, defaults, want) => {
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(saved))
+      const s = useThemeStore()
+      s.init({ defaults })
+      expect([s.accent, s.palette]).toEqual(want)
+    })
+    it('reads, writes and syncs under storageKey', async () => {
+      localStorage.setItem('kestrel-theme', JSON.stringify({ mode: 'dark' }))
+      const s = useThemeStore()
+      s.init({ storageKey: 'kestrel-theme' })
+      expect(s.mode).toBe('dark')
+      s.setFont('mono')
+      await nextTick()
+      expect(JSON.parse(localStorage.getItem('kestrel-theme')!)).toMatchObject({ font: 'mono' })
+      expect(stored()).toBeNull()
+      storage('kestrel-theme', { mode: 'light' })
+      expect(s.mode).toBe('light')
+    })
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { THEME_STORAGE_KEY, themeBootScript } from './index'
+import { createThemeBootScript, THEME_STORAGE_KEY, themeBootScript } from './index'
 
 const root = document.documentElement
 const run = (saved: unknown, prefersDark = false) => {
@@ -14,6 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
   root.classList.remove('dark')
+  root.removeAttribute('data-pd-boot-dark')
   root.removeAttribute('data-theme')
   for (const a of ['data-style', 'data-palette', 'data-font', 'data-corner', 'data-surface', 'data-code-theme']) root.removeAttribute(a)
 })
@@ -46,5 +47,50 @@ describe('themeBootScript', () => {
 
   it('contains no closing script tag', () => {
     expect(themeBootScript).not.toMatch(/<\/script/i)
+  })
+})
+
+describe('createThemeBootScript', () => {
+  const boot = (script: string, prefersDark = false) => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: prefersDark } as MediaQueryList)
+    new Function(script)()
+  }
+
+  it('without options it equals themeBootScript', () => {
+    expect(createThemeBootScript()).toBe(themeBootScript)
+  })
+
+  it('applies defaults when nothing is saved, and saved values over them', () => {
+    const script = createThemeBootScript({ defaults: { mode: 'dark', accent: 'rose', style: 'workbench' } })
+    boot(script)
+    expect([root.classList.contains('dark'), root.getAttribute('data-theme'), root.getAttribute('data-style')]).toEqual([true, 'rose', 'workbench'])
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ mode: 'light', accent: 'default', style: 'raw' }))
+    boot(script)
+    expect([root.classList.contains('dark'), root.getAttribute('data-theme'), root.getAttribute('data-style')]).toEqual([false, null, 'raw'])
+  })
+
+  it('reads its own storage key', () => {
+    localStorage.setItem('kestrel-theme', JSON.stringify({ accent: 'emerald' }))
+    boot(createThemeBootScript({ storageKey: 'kestrel-theme' }))
+    expect(root.getAttribute('data-theme')).toBe('emerald')
+  })
+
+  it('cannot be closed early by a hostile default or key', () => {
+    const script = createThemeBootScript({ storageKey: '</script><b>', defaults: { accent: '</script>' as never } })
+    expect(script).not.toMatch(/<\/script/i)
+    expect(() => boot(script)).not.toThrow()
+  })
+
+  it('keeps a dark class written in the HTML when no mode is saved', () => {
+    root.className = 'dark'
+    boot(themeBootScript)
+    expect(root.classList.contains('dark')).toBe(true)
+    expect(root.hasAttribute('data-pd-boot-dark')).toBe(false)
+  })
+
+  it('marks a dark class it added for a dark OS, so init() does not read it as a choice', () => {
+    boot(themeBootScript, true)
+    expect(root.classList.contains('dark')).toBe(true)
+    expect(root.hasAttribute('data-pd-boot-dark')).toBe(true)
   })
 })
