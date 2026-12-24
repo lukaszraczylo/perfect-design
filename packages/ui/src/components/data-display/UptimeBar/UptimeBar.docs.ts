@@ -20,7 +20,7 @@ const doc: ComponentDoc = {
     { name: 'emptyText', type: 'string', default: "'No checks yet'", description: 'Shown when there are no segments.' },
     { name: 'locale', type: 'string', description: 'Locale for the counts and plurals. Default: the `ConfigProvider` locale, else English.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text such as `noChecks`, `checks`, `up` and `down` (`chart.*` keys). `stateLabels` wins for state names.' },
-    { name: 'maxSegments', type: 'number', description: 'Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check.' },
+    { name: 'maxSegments', type: 'number', description: 'Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check. Without it, neighbours merge only when the failures do not fit the width.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   slots: [{ name: 'summary', props: '{ total: number; counts: Record<state, number>; text: string }', description: 'Replaces the visible summary line. The accessible name is unchanged; use `summary` to change both.' }],
@@ -89,7 +89,7 @@ const doc: ComponentDoc = {
     'Translate state names with `stateLabels`; use `StatusDot` for one current state instead.',
     'Do not invent uptime numbers in examples; label sample data as sample.',
     'Long histories compress: passing segments shrink first, so failures stay visible. Translate text with `labels` or `ConfigProvider` `chart.*` keys.',
-    'Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it, more than about 320 down or degraded segments are clipped on a 320px screen.',
+    'Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it the bar merges neighbours only when the failures do not fit its width.',
   ],
   replaces: ['hand-rolled div strips of coloured status squares'],
 }

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
 import { useChartText, type ChartLabels } from '../_chart/useChartText'
 import { oneOf } from '../_chart/chartKit'
+import { useMeasuredWidth } from '../_chart/useMeasuredWidth'
 import { UPTIME_DENSE_AT, UPTIME_SIZES, UPTIME_STATES, uptimeBarVariants, uptimeSegmentVariants, type UptimeSize, type UptimeState } from './variants'
 import { useAttrs } from 'vue'
 
@@ -35,7 +36,7 @@ export interface UptimeBarProps extends BaseProps {
   summary?: string
   /** Hide the visible summary line (the accessible name keeps it). */
   hideSummary?: boolean
-  /** Draws at most this many segments: neighbours merge and show the worst state (down, degraded, unknown, up). The summary counts every check. */
+  /** Draws at most this many segments: neighbours merge and show the worst state (down, degraded, unknown, up). The summary counts every check. Without it, neighbours merge only when the failures do not fit the width. */
   maxSegments?: number
   /** Shown when there are no segments. */
   emptyText?: string
@@ -77,10 +78,24 @@ const segs = computed(() =>
 )
 /** Worst first. */
 const SEVERITY: readonly UptimeState[] = ['down', 'degraded', 'unknown', 'up']
+const track = ref<HTMLElement | null>(null)
+const width = useMeasuredWidth(track)
+/** Most segments that fit: a failure needs 1px and so does each gap. The spare pixel covers a rounded width. */
+const fitting = computed(() => (width.value - 1 > UPTIME_DENSE_AT ? width.value - 1 : Math.max(1, Math.floor(width.value / 2))))
+const limit = computed(() => {
+  const n = segs.value.length
+  const asked = Math.floor(props.maxSegments ?? 0)
+  const max = asked >= 1 ? Math.min(asked, n) : n
+  if (!width.value) return max
+  const failures = Math.min(max, counts.value.down + counts.value.degraded)
+  const gaps = max <= UPTIME_DENSE_AT ? max - 1 : 0
+  if (failures + gaps < width.value) return max
+  return Math.min(max, gaps ? Math.max(1, Math.floor(width.value / 2)) : fitting.value)
+})
 const drawn = computed(() => {
   const n = segs.value.length
-  const max = Math.floor(props.maxSegments ?? 0)
-  if (!(max >= 1) || n <= max) return segs.value
+  const max = limit.value
+  if (n <= max) return segs.value
   return Array.from({ length: max }, (_, k) => {
     const group = segs.value.slice(Math.floor((k * n) / max), Math.floor(((k + 1) * n) / max))
     const worst = group.reduce((a, b) => (SEVERITY.indexOf(b.state) < SEVERITY.indexOf(a.state) ? b : a))
@@ -109,7 +124,7 @@ const barClass = computed(() => uptimeBarVariants({ size: oneOf<UptimeSize>(prop
     <span data-slot="uptime-bar-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else data-slot="uptime-bar" :class="cn('flex w-full min-w-0 flex-col gap-1.5', $props.class)">
-    <div data-slot="uptime-bar-track" role="img" :aria-label="name" :class="barClass">
+    <div ref="track" data-slot="uptime-bar-track" role="img" :aria-label="name" :class="barClass">
       <span v-for="(s, i) in drawn" :key="i" data-slot="uptime-bar-segment" :data-state="s.state" :title="s.text" :class="s.cls" />
     </div>
     <div v-if="!hideSummary" data-slot="uptime-bar-summary" class="text-xs text-muted-foreground tabular-nums">
