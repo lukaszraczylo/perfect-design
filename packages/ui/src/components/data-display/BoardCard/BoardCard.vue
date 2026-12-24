@@ -1,10 +1,21 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, ref, useId } from 'vue'
 import { requireText, violation } from '../../../lib/contract'
+import { isRtl } from '../../../lib/direction'
+import { faEllipsis } from '../../../lib/icons'
+import { fillTemplate, mergeLabels } from '../../../lib/plural'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import DropdownMenu from '../../overlays/DropdownMenu/DropdownMenu.vue'
+import DropdownMenuContent from '../../overlays/DropdownMenu/DropdownMenuContent.vue'
+import DropdownMenuItem from '../../overlays/DropdownMenu/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '../../overlays/DropdownMenu/DropdownMenuTrigger.vue'
+import Button from '../../primitives/Button/Button.vue'
+import Icon from '../../primitives/Icon/Icon.vue'
 import { useMountedCheck } from '../_shared/contract'
 import { BOARD_CARD_MIME, BoardColumnIdKey, getActiveBoardDrag, setActiveBoardDrag } from './boardDrag'
+import { trackBoardMove } from './boardFocus'
 import { boardCardVariants, type BoardCardSize, type BoardCardVariant } from './variants'
 
 export type BoardCardDirection = 'up' | 'down' | 'left' | 'right'
@@ -15,6 +26,21 @@ export interface BoardCardMoveRequest {
   direction: BoardCardDirection
   /** Id of the column the card is in, when known. */
   from?: string
+  /** Set when the card is laid out right to left, where `left` points at the next column. */
+  rtl?: boolean
+}
+
+export interface BoardCardLabels {
+  /** Screen-reader description of the keyboard shortcut. */
+  hint: string
+  /** Name of the move menu button; `{name}` is the card title. */
+  menu: string
+  /** Name of the move menu button when the card has no title. */
+  menuUntitled: string
+  moveUp: string
+  moveDown: string
+  moveLeft: string
+  moveRight: string
 }
 
 export interface BoardCardProps extends BaseProps {
@@ -28,6 +54,10 @@ export interface BoardCardProps extends BaseProps {
   size?: BoardCardSize
   /** Blocks dragging and the keyboard move shortcut. */
   disabled?: boolean
+  /** Show a button with a move menu: the single-pointer alternative to dragging. */
+  moveMenu?: boolean
+  /** Replace any of the built-in texts, for translation. */
+  labels?: Partial<BoardCardLabels>
 }
 
 const props = withDefaults(defineProps<BoardCardProps>(), { variant: 'default', size: 'md' })
@@ -36,7 +66,7 @@ const emit = defineEmits<{
   dragstart: [cardId: string]
   /** Drag finished (dropped or cancelled). */
   dragend: [cardId: string]
-  /** Alt + arrow key pressed on the focused card. */
+  /** Alt + arrow key pressed on the focused card, or a move menu item chosen. */
   move: [request: BoardCardMoveRequest]
 }>()
 defineSlots<{ default?: (p: { dragging: boolean }) => unknown }>()
@@ -45,6 +75,25 @@ const injectedColumn = inject(BoardColumnIdKey, null)
 const from = computed(() => props.columnId ?? injectedColumn?.value)
 const dragging = ref(false)
 const hintId = useId()
+
+const DEFAULT_LABELS: BoardCardLabels = {
+  hint: 'Hold Alt and press an arrow key to move this card.',
+  menu: 'Move {name}',
+  menuUntitled: 'Move card',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  moveLeft: 'Move left',
+  moveRight: 'Move right',
+}
+const provided = useConfigLabels('boardCard', DEFAULT_LABELS)
+const text = computed(() => mergeLabels(provided.value, props.labels))
+const menuName = computed(() => (props.title ? fillTemplate(text.value.menu, { name: props.title }) : text.value.menuUntitled))
+const MENU_ITEMS = [
+  ['up', 'moveUp'],
+  ['down', 'moveDown'],
+  ['left', 'moveLeft'],
+  ['right', 'moveRight'],
+] as const
 
 const el = ref<HTMLElement | null>(null)
 useMountedCheck(() => {
@@ -96,8 +145,27 @@ function onKeydown(e: KeyboardEvent) {
   if (!direction || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
   if (e.target !== e.currentTarget) return // ignore keys typed inside nested inputs/buttons
   e.preventDefault()
+  requestMove(direction)
+}
+
+function requestMove(direction: BoardCardDirection) {
   if (props.disabled) return
-  emit('move', { cardId: props.id, direction, from: from.value })
+  const card = el.value
+  if (card) trackBoardMove(card, props.id)
+  emit('move', { cardId: props.id, direction, from: from.value, ...(isRtl(card) ? { rtl: true } : {}) })
+}
+
+// The menu would hand focus back to its button, which the move is about to re-render; the card takes it instead.
+let movedByMenu = false
+function chooseMove(direction: BoardCardDirection) {
+  movedByMenu = true
+  requestMove(direction)
+}
+function onMenuClose(e: Event) {
+  if (!movedByMenu) return
+  movedByMenu = false
+  e.preventDefault()
+  if (el.value?.isConnected) el.value.focus()
 }
 
 // An unmounted card never receives dragend; do not leave a stale record behind.
@@ -131,8 +199,21 @@ const classes = computed(() =>
     @dragend="onDragend"
     @keydown="onKeydown"
   >
-    <span v-if="title" data-slot="board-card-title" class="font-medium leading-snug">{{ title }}</span>
+    <div v-if="moveMenu && !disabled" data-slot="board-card-header" class="flex items-start justify-between gap-2">
+      <span v-if="title" data-slot="board-card-title" class="min-w-0 break-words font-medium leading-snug">{{ title }}</span>
+      <DropdownMenu :modal="false">
+        <DropdownMenuTrigger as-child>
+          <Button data-slot="board-card-move" variant="ghost" size="icon-xs" class="ms-auto pointer-coarse:size-11" :aria-label="menuName">
+            <Icon :icon="faEllipsis" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent data-board-move-menu align="end" @close-auto-focus="onMenuClose">
+          <DropdownMenuItem v-for="[direction, key] in MENU_ITEMS" :key="direction" :data-direction="direction" @select="chooseMove(direction)">{{ text[key] }}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+    <span v-else-if="title" data-slot="board-card-title" class="font-medium leading-snug">{{ title }}</span>
     <slot :dragging="dragging" />
-    <span v-if="!disabled" :id="hintId" data-slot="board-card-hint" class="sr-only">Hold Alt and press an arrow key to move this card.</span>
+    <span v-if="!disabled" :id="hintId" data-slot="board-card-hint" class="sr-only">{{ text.hint }}</span>
   </div>
 </template>

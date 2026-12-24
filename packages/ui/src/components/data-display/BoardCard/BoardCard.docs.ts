@@ -16,6 +16,8 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'default' | 'outline' | 'flat'", default: "'default'", description: 'Card surface.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Padding and text size.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Not draggable, no keyboard move, dimmed, `aria-disabled`.' },
+    { name: 'moveMenu', type: 'boolean', default: 'false', description: 'Show a button that opens a menu with Move up, down, left and right. It emits the same `move` event, so people who cannot drag or use a keyboard can move cards. Hidden when `disabled`.' },
+    { name: 'labels', type: 'Partial<BoardCardLabels>', description: 'Built-in texts: `hint`, `menu` (`{name}`), `menuUntitled`, `moveUp`, `moveDown`, `moveLeft`, `moveRight`. `ConfigProvider` keys: `boardCard.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'default', props: '{ dragging: boolean }', description: 'Card body; `dragging` is true between dragstart and dragend.' }],
@@ -24,8 +26,8 @@ const doc: ComponentDoc = {
     { name: 'dragend', payload: '[cardId: string]', description: 'Drag finished, dropped or cancelled.' },
     {
       name: 'move',
-      payload: '[request: { cardId: string; direction: "up" | "down" | "left" | "right"; from?: string }]',
-      description: 'Alt + Arrow key pressed on the focused card (keyboard alternative to dragging). Not emitted when disabled or when the key comes from a nested control.',
+      payload: '[request: { cardId: string; direction: "up" | "down" | "left" | "right"; from?: string; rtl?: boolean }]',
+      description: 'Alt + Arrow key pressed on the focused card, or a move menu item chosen. `rtl` is set in right-to-left layouts. Not emitted when disabled or when the key comes from a nested control.',
     },
   ],
   examples: [
@@ -50,6 +52,14 @@ function onMove(r) { last.value = r.direction + ' from ' + r.from }`,
         const last = ref('none')
         return { last, onMove: (r: { direction: string; from?: string }) => (last.value = `${r.direction} from ${r.from}`) }
       },
+    },
+    {
+      title: 'Move menu and translated texts',
+      description: 'The menu is the single-pointer alternative to dragging.',
+      code: `<div role="list" aria-label="Cards with a move menu" class="flex flex-wrap gap-3">
+  <BoardCard id="m1" title="Write docs" move-menu class="w-44" />
+  <BoardCard id="m2" title="Sample task" move-menu class="w-44" :labels="{ menu: 'Verschieben: {name}', moveUp: 'Nach oben', moveDown: 'Nach unten' }" />
+</div>`,
     },
     {
       title: 'Variants',
@@ -80,7 +90,8 @@ function onMove(r) { last.value = r.direction + ' from ' + r.from }`,
   a11y: [
     'Each card is a focusable `listitem` (`tabindex="0"`) that must live inside a list: `BoardColumn` provides `role="list"`, and a standalone card needs a `role="list"` parent (axe `aria-required-parent`).',
     'Keyboard alternative to dragging: Alt + Arrow keys emit `move`; `aria-keyshortcuts` advertises it and a visually hidden description ("Hold Alt and press an arrow key to move this card.") is linked with `aria-describedby`. Keys typed inside nested inputs/buttons are ignored.',
-    'After applying a move, return focus to the card (cards re-mount when they change column) and announce the result with the column `announce(message)` method.',
+    'Once your data renders the card in its new place, focus returns to it and its `BoardColumn` announces the move.',
+    '`moveMenu` adds a single-pointer alternative to dragging (WCAG 2.5.7).',
     'Disabled cards set `draggable="false"` and `aria-disabled`.',
     'Dragging is indicated with `data-dragging` plus opacity, shadow and ring, not colour alone.',
   ],
@@ -91,6 +102,7 @@ function onMove(r) { last.value = r.direction + ' from ' + r.from }`,
     'Throws a ContractError when two cards on the same board share an `id` (the board is the element that holds the columns).',
   ],
   llmNotes: [
+    'Set `move-menu` on boards people use with touch or a mouse; translate it with `labels` or `boardCard.*` provider keys.',
     'Always handle the `move` event (Alt+Arrow) in addition to the column `move`, otherwise keyboard users cannot reorder.',
     'Card ids must be unique across the whole board, not just within a column.',
     'Place BoardCard only inside BoardColumn (or another `role="list"`).',

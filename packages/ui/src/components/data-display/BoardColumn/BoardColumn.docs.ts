@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { useBoardMoves } from './useBoardMoves'
 
 interface DemoCard {
   id: string
@@ -10,53 +11,24 @@ interface DemoColumn {
   title: string
   cards: DemoCard[]
 }
-interface DemoMove {
-  cardId: string
-  from?: string
-  to: string
-  index: number
-}
-
 const makeColumns = (): DemoColumn[] => [
   { id: 'todo', title: 'To do', cards: [{ id: 'c1', title: 'Write docs' }, { id: 'c2', title: 'Fix login bug' }] },
   { id: 'doing', title: 'In progress', cards: [{ id: 'c3', title: 'Review PR' }] },
   { id: 'done', title: 'Done', cards: [] },
 ]
 
-/** Remove the card from wherever it is and insert it at `index` of column `to`. */
-function applyMove(columns: DemoColumn[], { cardId, to, index }: DemoMove) {
-  const target = columns.find((c) => c.id === to)
-  const source = columns.find((c) => c.cards.some((card) => card.id === cardId))
-  const card = source?.cards.find((c) => c.id === cardId)
-  if (!target || !source || !card) return
-  source.cards.splice(source.cards.indexOf(card), 1)
-  target.cards.splice(Math.min(index, target.cards.length), 0, card)
-}
-
-function nudge(columns: DemoColumn[], { cardId, direction }: { cardId: string; direction: string }) {
-  const ci = columns.findIndex((c) => c.cards.some((card) => card.id === cardId))
-  if (ci < 0) return
-  const i = columns[ci].cards.findIndex((card) => card.id === cardId)
-  if (direction === 'left' || direction === 'right') {
-    const to = columns[ci + (direction === 'left' ? -1 : 1)]
-    if (to) applyMove(columns, { cardId, to: to.id, index: to.cards.length })
-  } else {
-    applyMove(columns, { cardId, to: columns[ci].id, index: Math.max(0, i + (direction === 'up' ? -1 : 1)) })
-  }
-}
-
 const boardScript = `const columns = reactive([
   { id: 'todo', title: 'To do', cards: [{ id: 'c1', title: 'Write docs' }, { id: 'c2', title: 'Fix login bug' }] },
   { id: 'doing', title: 'In progress', cards: [{ id: 'c3', title: 'Review PR' }] },
   { id: 'done', title: 'Done', cards: [] },
 ])
-// \`index\` is the card's final position in the target column
-function onMove({ cardId, to, index }) {
-  const source = columns.find((c) => c.cards.some((card) => card.id === cardId))
-  const card = source.cards.find((c) => c.id === cardId)
-  source.cards.splice(source.cards.indexOf(card), 1)
-  columns.find((c) => c.id === to).cards.splice(index, 0, card)
-}`
+// Drops, Alt + arrow keys and the move menu all change \`columns\`; focus and announcements follow.
+const { move, nudge } = useBoardMoves(columns)`
+
+const boardState = (options?: Parameters<typeof useBoardMoves>[1]) => () => {
+  const columns = reactive(makeColumns())
+  return { columns, ...useBoardMoves(columns, options) }
+}
 
 const doc: ComponentDoc = {
   name: 'BoardColumn',
@@ -77,6 +49,7 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'default' | 'muted' | 'outline'", default: "'default'", description: 'Column surface.' },
     { name: 'headingLevel', type: 'number', default: '3', description: 'Heading level of the column title, 2 to 6. Other values fall back to 3.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Padding, gap and text size.' },
+    { name: 'labels', type: 'Partial<BoardColumnLabels>', description: 'Built-in texts: `moved` (`{name}`, `{column}`, `{position}`) and `cards` with its plural forms. `ConfigProvider` keys: `boardColumn.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes (set the column width here, e.g. `w-72`).' },
   ],
   slots: [
@@ -103,17 +76,25 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Drag and drop board',
-      description: 'Three columns; drag cards between them. Alt + arrow keys on a focused card move it without a mouse.',
-      script: `${boardScript}`,
+      description: 'Three columns. Drag cards, press Alt + arrow keys on a focused card, or use the move menu on a card.',
+      script: boardScript,
       code: `<div class="grid gap-3 sm:grid-cols-3">
-  <BoardColumn v-for="col in columns" :key="col.id" :id="col.id" :title="col.title" @move="onMove">
-    <BoardCard v-for="card in col.cards" :key="card.id" :id="card.id" :title="card.title" @move="onNudge" />
+  <BoardColumn v-for="col in columns" :key="col.id" :id="col.id" :title="col.title" @move="move">
+    <BoardCard v-for="card in col.cards" :key="card.id" :id="card.id" :title="card.title" move-menu @move="nudge" />
   </BoardColumn>
 </div>`,
-      state: () => {
-        const columns = reactive(makeColumns())
-        return { columns, onMove: (e: DemoMove) => applyMove(columns, e), onNudge: (e: { cardId: string; direction: string }) => nudge(columns, e) }
-      },
+      state: boardState(),
+    },
+    {
+      title: 'Refusing moves and translated announcements',
+      description: '`canMove` also covers keyboard and menu moves, which `acceptFrom` (a drop rule) does not see.',
+      script: `const { move, nudge } = useBoardMoves(columns, { canMove: (m) => m.to !== 'done' || m.from === 'doing' })`,
+      code: `<div class="grid gap-3 sm:grid-cols-3">
+  <BoardColumn v-for="col in columns" :key="col.id" :id="col.id" :title="col.title" :labels="{ moved: '{name} is now in {column} at {position}' }" @move="move">
+    <BoardCard v-for="card in col.cards" :key="card.id" :id="card.id" :title="card.title" move-menu @move="nudge" />
+  </BoardColumn>
+</div>`,
+      state: boardState({ canMove: (m) => m.to !== 'done' || m.from === 'doing' }),
     },
     {
       title: 'Restrict flows with acceptFrom and disabled',
@@ -173,7 +154,7 @@ const doc: ComponentDoc = {
     'Root is `role="group"` labelled by the title; the card area is `role="list"` (cards are `listitem`s) once it has cards.',
     'Native drag and drop is pointer-only. The keyboard alternative lives on `BoardCard`: Alt + Arrow keys emit a `move` request that you apply to your data (see the board example).',
     'The count badge is followed by visually hidden text ("cards"), so it reads "3 cards"; a disabled column sets `aria-disabled`.',
-    'Drops are announced after the move is applied: every column holds a polite `role="status"` region that says "Moved <card title> to <column>, position n" once the card renders at the dropped position in this column. A drop your `move` handler ignores is not announced (the request expires after 10 s). Call the exposed `announce(message)` from your keyboard `move` handler to announce keyboard moves the same way.',
+    'Drops are announced after the move is applied: every column holds a polite `role="status"` region that says "Moved <card title> to <column>, position n" once the card renders at the dropped position in this column. A drop your `move` handler ignores is not announced (the request expires after 10 s). Keyboard and move-menu moves are announced the same way, and focus returns to the card. If your `move` handler calls the exposed `announce(message)`, your text is used instead.',
     'Columns are fluid and wrap in a grid on a phone; set a fixed width only on wide layouts.',
     'The highlight uses `data-over` plus a ring and background change, not colour alone, and transitions are disabled under `prefers-reduced-motion`.',
   ],
@@ -187,7 +168,8 @@ const doc: ComponentDoc = {
     'Give every column a unique `id` and every card a unique `id` across the whole board.',
     'Use `index` with splice after removing the card from its source: `target.splice(index, 0, card)`.',
     'Set the column width via `class` (e.g. `w-72`); the column itself is fluid.',
-    'Handle the BoardCard `move` event (Alt+Arrow) too so the board is keyboard accessible.',
+    'Handle the BoardCard `move` event (Alt+Arrow and move menu) too so the board is keyboard accessible; `useBoardMoves(columns)` returns `move` for columns and `nudge` for cards.',
+    'Translate with `labels` or `boardColumn.*` provider keys.',
     'Use `acceptFrom` for workflow rules and `disabled` for locked columns; do not filter inside the move handler only.',
   ],
 }

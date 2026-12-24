@@ -2,9 +2,12 @@
 import { Comment, Fragment, Text, computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, toRef, useAttrs, useId, useSlots, type VNode } from 'vue'
 import { requireOneOf, requireText } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
 import { BOARD_CARD_MIME, BoardColumnIdKey, getActiveBoardDrag, parseBoardDragPayload, type BoardDragPayload } from '../BoardCard/boardDrag'
+import { BOARD_MOVED_EVENT, manualAnnouncements, noteManualAnnouncement, type BoardMovedDetail } from '../BoardCard/boardFocus'
 import { boardColumnVariants, type BoardColumnSize, type BoardColumnVariant } from './variants'
 
 /** Emitted when a card is dropped on the column. */
@@ -16,6 +19,18 @@ export interface BoardColumnMoveEvent {
   to: string
   /** Insertion index among this column's cards, ignoring the dragged card itself (so it is the card's final index). */
   index: number
+}
+
+export interface BoardColumnLabels {
+  /** Announced after a move; `{name}`, `{column}` and `{position}` are filled in. */
+  moved: string
+  /** Screen-reader unit after the count badge (plural forms: `cardsOne`, `cardsFew`, ...). */
+  cards: string
+  cardsOne?: string
+  cardsZero?: string
+  cardsTwo?: string
+  cardsFew?: string
+  cardsMany?: string
 }
 
 export interface BoardColumnProps extends BaseProps {
@@ -36,6 +51,8 @@ export interface BoardColumnProps extends BaseProps {
   size?: BoardColumnSize
   /** Heading level of the column title, 2 to 6. */
   headingLevel?: number
+  /** Replace any of the built-in texts, for translation. */
+  labels?: Partial<BoardColumnLabels>
 }
 
 const props = withDefaults(defineProps<BoardColumnProps>(), { showCount: true, emptyText: 'No cards', variant: 'default', size: 'md', headingLevel: 3 })
@@ -58,6 +75,11 @@ defineSlots<{
 
 provide(BoardColumnIdKey, toRef(props, 'id'))
 const titleId = useId()
+const DEFAULT_LABELS = { moved: 'Moved {name} to {column}, position {position}', cards: 'cards', cardsOne: 'card' }
+const config = useConfig()
+const provided = useConfigLabels('boardColumn', DEFAULT_LABELS, ['cards'])
+const text = computed(() => mergeLabels(provided.value, props.labels, ['cards']))
+const locale = computed(() => config.value.locale ?? 'en')
 const rootEl = ref<HTMLElement | null>(null)
 const over = ref(false)
 let depth = 0 // dragenter/dragleave fire for every child element; count them so `over` does not flicker
@@ -153,12 +175,25 @@ function confirmPending() {
   const cards = boardCards()
   const at = cards.findIndex((c) => c.dataset.cardId === pending!.id)
   if (at !== pending.index) return
-  const name = cards[at]!.querySelector('[data-slot="board-card-title"]')?.textContent?.trim() || pending.id
-  announce(`Moved ${name} to ${props.title ?? props.id}, position ${at + 1}`)
+  announceMove(cards[at]!, pending.id, at)
   clearPending()
+}
+function announceMove(card: HTMLElement, id: string, at: number) {
+  const name = card.querySelector('[data-slot="board-card-title"]')?.textContent?.trim() || id
+  say(fillTemplate(text.value.moved, { name, column: props.title ?? props.id, position: at + 1 }, locale.value))
+}
+/** A keyboard or menu move landed in this column. */
+function onCardMoved(e: Event) {
+  const { cardId, announced } = (e as CustomEvent<BoardMovedDetail>).detail
+  const at = boardCards().indexOf(e.target as HTMLElement)
+  if (at >= 0 && announced === manualAnnouncements()) announceMove(e.target as HTMLElement, cardId, at)
 }
 /** Announce a result (for example after handling a keyboard `move` request). Replaces the previous message. */
 function announce(message: string) {
+  noteManualAnnouncement()
+  say(message)
+}
+function say(message: string) {
   announcement.value = ''
   void nextTick(() => (announcement.value = message))
 }
@@ -183,6 +218,7 @@ const stop = () => resetOver()
 onMounted(() => {
   window.addEventListener('dragend', stop)
   window.addEventListener('drop', stop)
+  rootEl.value?.addEventListener(BOARD_MOVED_EVENT, onCardMoved)
 })
 onBeforeUnmount(() => {
   clearPending()
@@ -221,7 +257,7 @@ const classes = computed(() => cn(boardColumnVariants({ variant: props.variant, 
         >
           {{ n }}
         </span>
-        <span data-slot="board-column-count-label" class="sr-only">{{ n === 1 ? 'card' : 'cards' }}</span>
+        <span data-slot="board-column-count-label" class="sr-only">{{ pluralText(text, 'cards', n, locale) }}</span>
       </slot>
     </header>
     <div
