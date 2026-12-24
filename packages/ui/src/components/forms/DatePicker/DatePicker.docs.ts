@@ -23,6 +23,8 @@ const doc: ComponentDoc = {
     { name: 'max', type: 'Date', description: 'Latest selectable day.' },
     { name: 'isDateDisabled', type: '(date: Date) => boolean', description: 'Return true to disable a day.' },
     { name: 'weekStart', type: 'number', description: 'First weekday 0 (Sunday) - 6 (Saturday). Default from the locale.' },
+    { name: 'editable', type: 'boolean', default: 'false', description: 'A text input that takes a typed date in the locale order (or `YYYY-MM-DD`, or eight digits), with a button for the calendar. The year needs four digits. A date that cannot be read, or is disabled or out of range, shows an error, keeps the value and blocks the submit. The input shows a numeric date, so `format` is not used.' },
+    { name: 'openLabel', type: 'string', default: "'Open calendar'", description: 'Name of the calendar button while `editable`.' },
     { name: 'clearable', type: 'boolean', default: 'false', description: 'Show a clear button while a value is set (hidden when disabled/readonly).' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables the trigger. Also inherited from a surrounding Field. Closes an open dropdown.' },
     { name: 'readonly', type: 'boolean', default: 'false', description: 'Shows the value; the dropdown cannot be opened and the value cannot be cleared.' },
@@ -124,8 +126,18 @@ const due = ref(null)`,
   <DatePicker aria-label="Delivery day" time-zone="Asia/Tokyo" />
 </div>`,
     },
+    {
+      title: 'Typed entry',
+      description: 'Type the date in the order of the locale and press Enter or leave the field, or pick it from the calendar.',
+      script: 'const date = ref(null)',
+      code: `<Field class="min-h-96 max-w-xs content-start" label="Invoice date" hint="Type or pick a date.">
+  <DatePicker v-model="date" editable clearable locale="en-GB" />
+</Field>`,
+      state: () => ({ date: ref<Date | null>(null) }),
+    },
   ],
   a11y: [
+    'With `editable` the label names the text input and the calendar button is named by `openLabel`. ArrowDown opens the calendar, Enter accepts the typed text and Escape restores the value. A parse error is the Field error, or a status message without a Field, with `aria-invalid`.',
     'Inside a `Field`, a failed native submit shows the browser message as the Field error and sets `aria-invalid`.',
     'The trigger is a button with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (set while open). Its name is built with `aria-labelledby`: the label source (`Field` label, your `aria-label`, or your own `aria-labelledby`) followed by the visible value, so the visible text is always part of the accessible name.',
     'Always give the trigger a label through `Field`, `aria-label` or `aria-labelledby`.',
@@ -142,6 +154,7 @@ const due = ref(null)`,
     'Throws a ContractError when `dialogLabel` is blank, or `clearLabel` is blank while `clearable` is set.',
   ],
   llmNotes: [
+    'Set `editable` for dates people know by heart or enter in bulk.',
     'Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; local-midnight Dates need no zone.',
     'With SSR, set `locale` (else the server renders English and the browser locale appears after mount) and pass date-only values, or set ConfigProvider `timeZone`: server and browser zones differ, so a Date with a time of day can render another day on each.',
     'Use `v-model` with `Date | null`; never mutate the Date in place.',

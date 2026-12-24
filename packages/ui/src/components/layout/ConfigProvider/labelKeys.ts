@@ -28,7 +28,7 @@ export const CONFIG_LABEL_KEYS = {
   dataGrid: ['selectAll', 'selectRow', 'loading', 'loaded', 'sortedAscending', 'sortedDescending', 'sortCleared', 'columnWidth', 'resizeColumn', 'editCell', 'changed', 'numberError', 'optionError', 'copyFailed', 'copied*'],
   dataTable: ['pagination', 'summary', 'page', 'previous', 'next', 'selectAllRows', 'selectRow', 'row', 'select', 'rowDetails', 'detailsColumn', 'sortedAscending', 'sortedDescending', 'noMatchingColumns', 'pageSelected*', 'selectAllMatching', 'allSelected', 'clearSelection'],
   dateInput: ['min', 'max', 'overnight'],
-  datePicker: ['placeholder', 'clear', 'required', 'dialog'],
+  datePicker: ['placeholder', 'clear', 'required', 'dialog', 'open', 'invalid', 'unavailable', 'yyyy', 'mm', 'dd'],
   dateRangePicker: ['placeholder', 'clear', 'required', 'dialog', 'presets'],
   descriptionList: ['copy', 'copyValue', 'copied', 'copyFailed'],
   dialog: ['close'],

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, shallowRef, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 import { faXmark } from '../../../lib/icons'
 import { floatingSurface, focusRing } from '../../../lib/styles'
 import Icon from '../../primitives/Icon/Icon.vue'
 import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
-import { formatDateIntl, formatISODate, isSameDay, type CalendarValue } from '../Calendar/dateMath'
+import { formatDateIntl, formatISODate, isDateDisabled as dayDisabled, isSameDay, type CalendarValue } from '../Calendar/dateMath'
 import { dayInZone, pickerZone } from '../Calendar/zone'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
@@ -13,6 +13,7 @@ import { useShownLocale } from '../Field/useShownLocale'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import DatePickerEntry from './DatePickerEntry.vue'
 import DatePickerIcon from './DatePickerIcon.vue'
 import PickerFormInput from './PickerFormInput.vue'
 import { usePickerDropdown } from './usePickerDropdown'
@@ -46,6 +47,10 @@ export interface DatePickerProps {
   captionLayout?: CalendarProps['captionLayout']
   /** Built-in text of the calendar; see `Calendar` `labels`. */
   calendarLabels?: Partial<CalendarLabels>
+  /** A text input that takes a typed date in the locale order (or `YYYY-MM-DD`), with a button for the calendar. The input shows a numeric date, so `format` is not used. */
+  editable?: boolean
+  /** Name of the calendar button while `editable`. */
+  openLabel?: string
   /** Show a clear button while a value is set. */
   clearable?: boolean
   disabled?: boolean
@@ -94,7 +99,18 @@ const bound = useResetModel(() => props.modelValue)
 
 // Precedence: the prop, then a surrounding ConfigProvider (`datePicker.*`, `locale`, `size`), then the built-in default.
 const config = useConfig()
-const labels = useConfigLabels('datePicker', { placeholder: 'Pick a date', clear: 'Clear date', required: 'Required', dialog: 'Choose date' })
+const labels = useConfigLabels('datePicker', {
+  placeholder: 'Pick a date',
+  clear: 'Clear date',
+  required: 'Required',
+  dialog: 'Choose date',
+  open: 'Open calendar',
+  invalid: 'Enter a date as {format}.',
+  unavailable: 'That date is not available.',
+  yyyy: 'YYYY',
+  mm: 'MM',
+  dd: 'DD',
+})
 const placeholderText = computed(() => props.placeholder ?? labels.value.placeholder)
 const clearText = computed(() => props.clearLabel ?? labels.value.clear)
 const requiredText = computed(() => props.requiredLabel ?? labels.value.required)
@@ -154,6 +170,20 @@ function onPick(v: CalendarValue) {
   if (v instanceof Date) commit(v)
 }
 
+const attrs = useAttrs()
+const entryRef = ref<InstanceType<typeof DatePickerEntry> | null>(null)
+const entryId = useId()
+const unavailable = (d: Date) => dayDisabled(d, { min: props.min, max: props.max, isDisabled: props.isDateDisabled })
+// Read in the template, so attribute changes reach the input.
+function inputAttrs() {
+  const describedBy = (attrs['aria-describedby'] as string | undefined) ?? [control.describedBy.value, status.value === 'success' || status.value === 'warning' ? statusId : ''].filter(Boolean).join(' ')
+  return { ...attrs, id: (attrs.id as string | undefined) || control.id.value || entryId, 'aria-describedby': describedBy || undefined }
+}
+function onSelect() {
+  entryRef.value?.reset()
+  setOpen(false, true)
+}
+
 function clear() {
   commit(null)
   setOpen(false)
@@ -174,6 +204,10 @@ const triggerClasses = computed(() =>
     props.class,
   ),
 )
+const entryPad = computed(() => {
+  const extra = Number(showClear.value) + Number(status.value !== 'default')
+  return extra === 2 ? 'pe-22' : extra ? 'pe-16' : 'pe-10'
+})
 const contentClasses = computed(() => cn(floatingSurface, 'absolute top-full mt-1 w-full min-w-69 p-3 sm:w-max', props.align === 'end' ? 'end-0' : 'start-0'))
 const CLEAR =
   'absolute end-9 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none ' +
@@ -189,7 +223,38 @@ const CLEAR =
     @keydown="onKeydown"
     @focusout="onFocusout"
   >
+    <DatePickerEntry
+      v-if="editable"
+      ref="entryRef"
+      :value="value"
+      :locale="localeTag"
+      :placeholder="props.placeholder"
+      :part-names="{ year: labels.yyyy, month: labels.mm, day: labels.dd }"
+      :invalid-text="labels.invalid"
+      :unavailable-text="labels.unavailable"
+      :open-label="openLabel ?? labels.open"
+      :unavailable="unavailable"
+      :input-attrs="inputAttrs()"
+      :input-class="cn(triggerClasses, entryPad)"
+      :input-ref="(el) => (triggerRef = el as HTMLElement | null)"
+      :disabled="control.disabled.value"
+      :readonly="!!readonly"
+      :required="control.required.value"
+      :invalid="control.invalid.value"
+      :open="isOpen"
+      :content-id="contentId"
+      @commit="commit"
+      @open="setOpen(true)"
+      @toggle="toggle"
+    >
+      <!-- The calendar button takes the inline end, so the status icon and the clear button move in. -->
+      <FieldStatusIcon :status="status" :id="statusId" :label="statusLabel" class="end-9" />
+      <button v-if="showClear" type="button" data-slot="date-picker-clear" :aria-label="clearText" :class="cn(CLEAR, status !== 'default' && 'end-14')" @click="clear">
+        <Icon :icon="faXmark" size="sm" />
+      </button>
+    </DatePickerEntry>
     <button
+      v-else
       ref="triggerRef"
       type="button"
       data-slot="date-picker-trigger"
@@ -208,10 +273,10 @@ const CLEAR =
       <span :id="valueId" data-slot="date-picker-value" class="min-w-0 truncate">{{ text || placeholderText }}</span>
       <DatePickerIcon />
     </button>
-    <FieldStatusIcon :status="status" :id="statusId" :label="statusLabel" />
-    <span v-if="control.required.value" :id="requiredId" data-slot="date-picker-required" class="sr-only">{{ requiredText }}</span>
+    <FieldStatusIcon v-if="!editable" :status="status" :id="statusId" :label="statusLabel" />
+    <span v-if="!editable && control.required.value" :id="requiredId" data-slot="date-picker-required" class="sr-only">{{ requiredText }}</span>
     <button
-      v-if="showClear"
+      v-if="!editable && showClear"
       type="button"
       data-slot="date-picker-clear"
       :aria-label="clearText"
@@ -246,7 +311,7 @@ const CLEAR =
         :locale="localeTag"
         :time-zone="zone"
         @update:model-value="onPick"
-        @select="setOpen(false, true)"
+        @select="onSelect"
       />
     </div>
   </div>
