@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import { faPlus } from '../../../lib/icons'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import Button from '../../primitives/Button/Button.vue'
 import Popover from '../../overlays/Popover/Popover.vue'
 import PopoverClose from '../../overlays/Popover/PopoverClose.vue'
@@ -45,6 +46,8 @@ export interface FilterBarProps {
   /** Text overrides: button names, popover labels, live region sentences and operator wording. Missing keys keep the English default. */
   labels?: Partial<FilterBarLabels>
   class?: HTMLAttributes['class']
+  /** Reading direction. Defaults to the `ConfigProvider`, then the page. */
+  dir?: 'ltr' | 'rtl'
 }
 
 const props = withDefaults(defineProps<FilterBarProps>(), {
@@ -76,6 +79,7 @@ defineSlots<{
 
 const uid = useId()
 // Precedence per string: `labels` prop, then a surrounding ConfigProvider (`filterBar.*`), then the English default.
+const dir = useInheritedDirection(() => props.dir)
 const configured = useConfigLabels('filterBar', DEFAULT_LABELS)
 const configuredOperators = useConfigLabels('filterBar.operators', FILTER_OPERATORS)
 const L = computed(() => {
@@ -275,6 +279,7 @@ const errorId = `${uid}-error`
   <div
     ref="root"
     data-slot="filter-bar"
+    :dir="props.dir"
     role="group"
     :aria-label="L.group"
     :data-variant="variant"
@@ -303,7 +308,7 @@ const errorId = `${uid}-error`
       <PopoverTrigger as-child>
         <Button ref="addButton" data-slot="filter-bar-add" :variant="BUTTON_VARIANT[variant]" :size="BUTTON_SIZE[size]" :icon-start="faPlus" :disabled="!canAdd && !isOpen" :class="buttonClass">{{ L.add }}</Button>
       </PopoverTrigger>
-      <PopoverContent data-slot="filter-bar-content" size="md" align="start">
+      <PopoverContent data-slot="filter-bar-content" size="md" align="start" :dir="dir">
         <form ref="form" data-slot="filter-bar-form" class="grid gap-3" novalidate @submit.prevent="submit">
           <Field :label="L.field" size="sm">
             <NativeSelect data-slot="filter-bar-field" :model-value="draftField" :options="fieldOptions" @update:model-value="onFieldChange" />
