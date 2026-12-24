@@ -165,7 +165,7 @@ defineExpose({ el })
       :disabled="control.disabled.value"
       :readonly="readonly"
       :required="control.required.value || undefined"
-      :aria-invalid="control.ariaInvalid.value"
+      :aria-invalid="control.ariaInvalid.value ?? ($attrs['aria-invalid'] as 'true' | undefined)"
       :aria-describedby="describedBy"
       :class="classes"
       @input="onInput"

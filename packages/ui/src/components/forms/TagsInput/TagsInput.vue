@@ -342,7 +342,7 @@ const rootClasses = computed(() =>
       :class="cn('min-w-24 flex-1 bg-transparent py-0.5 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed', TAGS_INPUT_TEXT[fieldSize])"
       v-bind="$attrs"
       :aria-describedby="describedBy"
-      :list="suggestions?.length ? listId : undefined"
+      :list="suggestions?.length ? listId : ($attrs.list as string | undefined)"
     />
     <datalist v-if="suggestions?.length" :id="listId" data-slot="tags-input-suggestions">
       <option v-for="s in offered" :key="s" :value="s" />

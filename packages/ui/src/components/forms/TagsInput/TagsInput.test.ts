@@ -3,6 +3,10 @@ import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import TagsInput from './TagsInput.vue'
 import Field from '../Field/Field.vue'
+import MaskedInput from '../MaskedInput/MaskedInput.vue'
+import PromptInput from '../PromptInput/PromptInput.vue'
+import { Select, SelectTrigger } from '../Select'
+import Textarea from '../Textarea/Textarea.vue'
 
 let wrapper: VueWrapper | undefined
 function make(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
@@ -434,5 +438,19 @@ describe('TagsInput', () => {
     await w.setProps({ modelValue: null })
     await flushPromises()
     expect(tags(w)).toEqual([])
+  })
+})
+
+describe('inputs keep the attributes of the app', () => {
+  const invalid = { 'aria-label': 'Name', 'aria-invalid': 'true' }
+  it.each([
+    ['TagsInput', () => h(TagsInput, { 'aria-label': 'Tags', list: 'mine' } as never), 'input', 'list', 'mine'],
+    ['MaskedInput', () => h(MaskedInput, { mask: '##', ...invalid } as never), 'input', 'aria-invalid', 'true'],
+    ['Textarea', () => h(Textarea, invalid as never), 'textarea', 'aria-invalid', 'true'],
+    ['PromptInput', () => h(PromptInput, invalid as never), 'textarea', 'aria-invalid', 'true'],
+    ['SelectTrigger', () => h(Select, null, () => h(SelectTrigger, invalid)), 'button', 'aria-invalid', 'true'],
+  ])('%s', (_, render, tag, name, value) => {
+    wrapper = mount(defineComponent(() => render), { attachTo: document.body })
+    expect(document.querySelector(tag)!.getAttribute(name)).toBe(value)
   })
 })

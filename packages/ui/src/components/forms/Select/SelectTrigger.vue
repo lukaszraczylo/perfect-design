@@ -66,7 +66,7 @@ const classes = computed(() =>
     :data-status="status === 'default' ? undefined : status"
     v-bind="$attrs"
     :disabled="control.disabled.value"
-    :aria-invalid="control.invalid.value ? 'true' : undefined"
+    :aria-invalid="control.invalid.value ? 'true' : ($attrs['aria-invalid'] as 'true' | undefined)"
     :aria-describedby="describedBy"
     :class="classes"
   >
