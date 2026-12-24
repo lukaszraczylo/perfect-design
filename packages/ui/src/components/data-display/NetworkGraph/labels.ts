@@ -1,6 +1,11 @@
 /** Built-in strings of NetworkGraph. `{name}` style placeholders are filled in; `...One` keys are the singular forms. */
 export const DEFAULT_NETWORK_GRAPH_LABELS = {
   empty: 'No data',
+  zoomControls: 'Graph zoom',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  zoomReset: 'Reset zoom',
+  zoomable: '{name}, zoomable graph',
   title: 'Network graph',
   summary: 'Network graph: {nodes}, {connections}, {groups}',
   nodes: '{count} nodes',

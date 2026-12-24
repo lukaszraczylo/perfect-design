@@ -39,9 +39,12 @@ const doc: ComponentDoc = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'chartLabels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'drilldown', type: 'boolean', default: 'false', description: 'Clicking a tile (or Enter or Space) opens its top group. A breadcrumb and Escape lead back.' },
+    { name: 'path', type: 'string[]', default: '[]', description: '`v-model:path`: labels of the open groups, outermost first. Needs `drilldown`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
-  emits: [{ name: 'select', payload: '[selection: TreemapSelection]', description: '{ label, path, value }. Listening makes the parts focusable buttons.' }],
+  emits: [
+    { name: 'update:path', payload: 'string[]', description: 'The open group changed. Needs `drilldown`.' },{ name: 'select', payload: '[selection: TreemapSelection]', description: '{ label, path, value }. Listening makes the parts focusable buttons.' }],
   examples: [
     {
       title: 'Minimal',
@@ -228,6 +231,11 @@ const doc: ComponentDoc = {
   show-table
 />`,
     },
+    {
+      title: 'Drill down',
+      description: '`drilldown` opens a group, so tiles too small to draw become readable.',
+      code: `<Treemap drilldown label="Sample storage" :data="[{ label: 'Media', children: [{ label: 'Images', value: 30 }, { label: 'Video', value: 50 }] }, { label: 'Logs', value: 12 }]" />`,
+    },
   ],
   a11y: [
     'The drawing is an SVG `role="group"` named by `label` (or `title`, `aria-label`, `aria-labelledby`) and described by an automatic summary (item count, top-level groups, total). It is a group, not an image, because its tiles are focusable.',
@@ -244,6 +252,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `data` is not an array of nodes. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Set `drilldown` for trees deeper than the view can show; sibling labels must be unique.',
     'Pass `data` as `{ label, value?, children? }`; give leaves a positive number, never give a group a `value` (it is the sum of its children).',
     'Always set `label` or `title`; label values and units with `valueFormatter`.',
     'Use `variant="nested"` when groups matter, `flat` for a plain share picture, `outline` on dense pages. Use `colorBy="series"` only when the top-level groups are the story; otherwise keep one tone.',

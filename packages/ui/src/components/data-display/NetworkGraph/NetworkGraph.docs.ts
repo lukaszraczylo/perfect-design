@@ -67,6 +67,7 @@ const doc: ComponentDoc = {
     { name: 'labels', type: 'NetworkGraphLabels', description: 'Built-in strings (accessible names, table, notes, empty text) to replace. Also set by `ConfigProvider` as `networkGraph.<key>`; count keys have plural forms.' },
     { name: 'width', type: 'number', default: '480', description: 'ViewBox width used until the container is measured. The graph then fills its container (1 unit = 1 CSS px), so text keeps its size at 320px.' },
     { name: 'height', type: 'number', description: 'ViewBox height. Overrides `size`.' },
+    { name: 'zoomable', type: 'boolean', default: 'false', description: 'Zoom buttons, pinch, Ctrl or Command plus wheel, drag to pan and `+`, `-`, `0` keys, in a scrolling region.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   examples: [
@@ -246,6 +247,11 @@ const edges = [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }]`,
       description: 'Sample data. `labels` replaces built-in strings; anything left out stays English.',
       code: `<NetworkGraph label="Beispielnetz" :nodes="[{ id: 'a', label: 'Nord' }, { id: 'b', label: 'Süd' }]" :edges="[{ from: 'a', to: 'b' }]" :labels="{ nodeColumn: 'Knoten', connections: '{count} Verbindungen', connectionsOne: '{count} Verbindung' }" />`,
     },
+    {
+      title: 'Zoom and pan',
+      description: '`zoomable` lets a reader enlarge a dense graph, also on a phone.',
+      code: `<NetworkGraph zoomable label="Sample service graph" :nodes="[{ id: 'web', label: 'Web' }, { id: 'api', label: 'API' }, { id: 'db', label: 'Database' }]" :edges="[{ from: 'web', to: 'api' }, { from: 'api', to: 'db' }]" />`,
+    },
   ],
   a11y: [
     'The drawing is a `role="group"` named by `label` (or `title`, `aria-label`, `aria-labelledby`). Every node is a focusable `role="img"` named with its label, group, number of connections and up to five neighbours.',
@@ -263,6 +269,7 @@ const edges = [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }]`,
     'Throws a ContractError when a connection has no `from` or no `to`.',
   ],
   llmNotes: [
+    'Set `zoomable` for graphs too dense to read at 320px.',
     'Always pass `label` or `title`; give every node a unique `id` and use those ids in `edges`.',
     'Use `group` for categories: it sets colour, marker shape, the legend and the `grouped` hulls. Do not add a second colour prop.',
     'Pick `layout="layered"` with `directed` for flows and dependencies, `circular` for small symmetric sets, `grid` for lists, `force` (the default) for general networks.',

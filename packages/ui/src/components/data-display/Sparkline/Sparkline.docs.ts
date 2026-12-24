@@ -24,6 +24,7 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'Number and date locale, for example `de-DE`. Default: the `ConfigProvider` locale, else English.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Options for every number the chart prints, for example `{ style: "currency", currency: "USD" }`. A value formatter wins.' },
     { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text. Keys are the `chart.*` labels that `ConfigProvider` also accepts.' },
+    { name: 'maxPoints', type: 'number', description: 'Draws at most this many values, keeping the ends, the extremes of each stretch and the gaps. The summary still uses all of them.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; use it to set the rendered size (`w-32`).' },
   ],
   examples: [
@@ -90,6 +91,13 @@ const doc: ComponentDoc = {
   :labels="{ noData: 'Keine Daten' }"
 />`,
     },
+    {
+      title: 'Long series',
+      description: '`maxPoints` draws a subset that keeps the peaks. The accessible summary covers every value.',
+      code: `<Sparkline :max-points="100" label="Sample series of 2000 values" :data="values" />`,
+      state: () => ({ values: Array.from({ length: 2000 }, (_, i) => (i * 37) % 101) }),
+      script: `const values = Array.from({ length: 2000 }, (_, i) => (i * 37) % 101)`,
+    },
   ],
   a11y: [
     'Renders `<svg role="img">` with an automatic `aria-label` summary (point count, first/last value, min and max); override with `label`.',
@@ -103,6 +111,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `data` is not an array. An empty array draws nothing.',
   ],
   llmNotes: [
+    'Set `maxPoints` for series longer than a few hundred values.',
     'Use Sparkline for inline trends only; use LineChart when axes or tooltips are needed.',
     'Set the rendered size with `class` (`w-32 h-auto`), not with `width`/`height` (those are viewBox units).',
     'Always pair it with the actual number; pass a descriptive `label` when the trend matters.',

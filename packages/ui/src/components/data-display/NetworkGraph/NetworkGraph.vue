@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { faMinus, faPlus } from '../../../lib/icons'
+import Button from '../../primitives/Button/Button.vue'
+import { useZoomPan, ZOOM_MAX, ZOOM_STEP } from '../MermaidDiagram/useZoomPan'
+import { computed, ref, watch, type FunctionalComponent } from 'vue'
 import { cn } from '../../../lib/cn'
+import { focusRing } from '../../../lib/styles'
 import { violation } from '../../../lib/contract'
 import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
 import type { BaseProps } from '../../../lib/types'
@@ -54,6 +58,8 @@ export interface NetworkGraphProps extends BaseProps {
   selectable?: boolean
   /** Built-in strings to replace, for example for translation. A `ConfigProvider` sets them as `networkGraph.<key>`. */
   labels?: NetworkGraphLabels
+  /** Zoom buttons, pinch, Ctrl or Command plus wheel, drag to pan and `+`, `-`, `0` keys. */
+  zoomable?: boolean
 }
 
 const props = withDefaults(defineProps<NetworkGraphProps>(), {
@@ -320,6 +326,36 @@ function onFocus(i: number) {
 }
 
 const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value }), props.class))
+
+const { box: zoomBox, scale, zoom, zoomBy, reset: resetZoom, pointerdown, pointermove, pointerup, wheel, keydown: zoomKeys } = useZoomPan(() => 1)
+// A drag captures the pointer and would take the click from a node.
+watch([() => props.nodes, () => props.edges], resetZoom)
+function onZoomPointer(e: PointerEvent) {
+  if (!(e.target as Element).closest('[data-slot="network-graph-node"]')) pointerdown(e)
+}
+const Passthrough: FunctionalComponent = (_props, { slots }) => slots.default?.()
+const setZoomBox = (el: unknown) => {
+  zoomBox.value = el instanceof HTMLElement ? el : null
+}
+const zoomRegion = computed(() =>
+  props.zoomable
+    ? {
+        'data-slot': 'network-graph-viewport',
+        role: 'region',
+        tabindex: 0,
+        dir: 'ltr',
+        'aria-label': fillTemplate(L.value.zoomable, { name: explicitName.value || summary.value }),
+        class: cn('min-w-0 cursor-grab touch-pan-x touch-pan-y overflow-auto rounded-sm active:cursor-grabbing', focusRing),
+        style: { maxHeight: `${H.value}px` },
+        onKeydown: zoomKeys,
+        onWheel: wheel,
+        onPointerdown: onZoomPointer,
+        onPointermove: pointermove,
+        onPointerup: pointerup,
+        onPointercancel: pointerup,
+      }
+    : {},
+)
 </script>
 
 <template>
@@ -346,90 +382,99 @@ const rootClass = computed(() => cn(networkGraphVariants({ size: sizeName.value 
   >
     <p v-if="title" data-slot="network-graph-title" class="text-sm font-medium text-foreground">{{ title }}</p>
     <p v-if="description" data-slot="network-graph-description" class="text-xs text-muted-foreground">{{ description }}</p>
-    <svg
-      data-slot="network-graph-svg"
-      role="group"
-      :aria-label="explicitName || summary"
-      :aria-labelledby="labelledby"
-      :viewBox="`0 0 ${W} ${H}`"
-      class="h-auto w-full"
-    >
-      <g v-if="hulls.length" data-slot="network-graph-hulls">
-        <path
-          v-for="h in hulls"
-          :key="h.gi"
-          data-slot="network-graph-hull"
-          :data-group="h.name"
-          :d="h.d"
-          stroke-width="1.5"
-          stroke-dasharray="4 3"
-          stroke-linejoin="round"
-          :class="[h.tone.fillSoft, h.tone.stroke]"
-        />
-      </g>
-      <g data-slot="network-graph-edges">
-        <g
-          v-for="e in edgeViews"
-          :key="e.k"
-          data-slot="network-graph-edge"
-          :data-from="e.from"
-          :data-to="e.to"
-          :class="['motion-safe:transition-opacity', keep && active !== e.from && active !== e.to ? 'opacity-30' : '']"
-        >
-          <path :d="e.d" fill="none" :stroke-width="e.width" stroke-linecap="round" :class="active === e.from || active === e.to ? 'stroke-foreground' : 'stroke-muted-foreground/60'" />
-          <polygon v-if="e.arrow" data-slot="network-graph-arrow" :points="e.arrow" :class="active === e.from || active === e.to ? 'fill-foreground' : 'fill-muted-foreground/60'" />
-        </g>
-      </g>
-      <g v-if="labelsOn" data-slot="network-graph-edge-labels">
-        <template v-for="e in edgeViews" :key="e.k">
-          <text
-            v-if="e.label"
-            data-slot="network-graph-edge-label"
-            :x="e.mid.x"
-            :y="e.mid.y"
-            text-anchor="middle"
-            dominant-baseline="middle"
-            stroke-width="4"
+    <div v-if="zoomable" role="group" :aria-label="L.zoomControls" data-slot="network-graph-zoom" class="flex flex-wrap items-center gap-1 text-sm">
+      <Button variant="outline" size="icon-sm" :aria-label="L.zoomOut" :icon-start="faMinus" :disabled="scale <= 1" @click="zoomBy(1 / ZOOM_STEP)" />
+      <span data-slot="network-graph-zoom-level" role="status" class="min-w-12 text-center tabular-nums text-muted-foreground">{{ Math.round(scale * 100) }}%</span>
+      <Button variant="outline" size="icon-sm" :aria-label="L.zoomIn" :icon-start="faPlus" :disabled="scale >= ZOOM_MAX" @click="zoomBy(ZOOM_STEP)" />
+      <Button variant="outline" size="sm" :disabled="zoom === null" @click="resetZoom">{{ L.zoomReset }}</Button>
+    </div>
+    <component :is="zoomable ? 'div' : Passthrough" :ref="setZoomBox" v-bind="zoomRegion">
+      <svg
+        data-slot="network-graph-svg"
+        role="group"
+        :aria-label="explicitName || summary"
+        :aria-labelledby="labelledby"
+        :viewBox="`0 0 ${W} ${H}`"
+        :class="zoomable ? 'h-auto max-w-none' : 'h-auto w-full'"
+        :style="zoomable ? { width: `${scale * 100}%` } : undefined"
+      >
+        <g v-if="hulls.length" data-slot="network-graph-hulls">
+          <path
+            v-for="h in hulls"
+            :key="h.gi"
+            data-slot="network-graph-hull"
+            :data-group="h.name"
+            :d="h.d"
+            stroke-width="1.5"
+            stroke-dasharray="4 3"
             stroke-linejoin="round"
-            :class="['fill-foreground stroke-background text-xs [paint-order:stroke] motion-safe:transition-opacity', keep && active !== e.from && active !== e.to ? 'opacity-30' : '']"
-          >{{ e.label }}</text>
-        </template>
-      </g>
-      <g data-slot="network-graph-nodes" class="text-xs tabular-nums">
-        <g
-          v-for="n in nodeViews"
-          :key="n.i"
-          data-slot="network-graph-node"
-          :data-index="n.i"
-          :role="selectable ? 'button' : 'img'"
-          :tabindex="n.i === stop ? 0 : -1"
-          :aria-label="n.aria"
-          :class="['focus-visible:outline-hidden motion-safe:transition-opacity', selectable ? 'cursor-pointer' : '', keep && !keep.has(n.i) ? 'opacity-30' : '']"
-          @focus="onFocus(n.i)"
-          @blur="focused = null"
-          @mouseenter="hovered = n.i"
-          @mouseleave="hovered = null"
-          @keydown="onKey($event, n.slot)"
-          @click="select(n.i)"
-        >
-          <title>{{ n.label }}</title>
-          <circle v-if="selectable" data-slot="network-graph-node-target" :cx="n.x" :cy="n.y" :r="Math.max(n.r, 12)" class="fill-transparent" />
-          <circle v-if="n.marker === 'circle'" :cx="n.x" :cy="n.y" :r="n.r" :stroke-width="n.stroke" :class="[n.fill, 'stroke-background forced-colors:stroke-[CanvasText]']" />
-          <path v-else :d="n.d" :stroke-width="n.stroke" stroke-linejoin="round" :class="[n.fill, 'stroke-background forced-colors:stroke-[CanvasText]']" />
-          <circle v-if="focused === n.i" data-slot="network-graph-focus" :cx="n.x" :cy="n.y" :r="n.r + 4" fill="none" stroke-width="2" class="stroke-ring" />
-          <text
-            v-if="labelsOn"
-            data-slot="network-graph-node-label"
-            :x="n.x"
-            :y="r2(n.y + n.r + FONT + 2)"
-            text-anchor="middle"
-            stroke-width="4"
-            stroke-linejoin="round"
-            class="fill-foreground stroke-background [paint-order:stroke]"
-          >{{ n.text }}</text>
+            :class="[h.tone.fillSoft, h.tone.stroke]"
+          />
         </g>
-      </g>
-    </svg>
+        <g data-slot="network-graph-edges">
+          <g
+            v-for="e in edgeViews"
+            :key="e.k"
+            data-slot="network-graph-edge"
+            :data-from="e.from"
+            :data-to="e.to"
+            :class="['motion-safe:transition-opacity', keep && active !== e.from && active !== e.to ? 'opacity-30' : '']"
+          >
+            <path :d="e.d" fill="none" :stroke-width="e.width" stroke-linecap="round" :class="active === e.from || active === e.to ? 'stroke-foreground' : 'stroke-muted-foreground/60'" />
+            <polygon v-if="e.arrow" data-slot="network-graph-arrow" :points="e.arrow" :class="active === e.from || active === e.to ? 'fill-foreground' : 'fill-muted-foreground/60'" />
+          </g>
+        </g>
+        <g v-if="labelsOn" data-slot="network-graph-edge-labels">
+          <template v-for="e in edgeViews" :key="e.k">
+            <text
+              v-if="e.label"
+              data-slot="network-graph-edge-label"
+              :x="e.mid.x"
+              :y="e.mid.y"
+              text-anchor="middle"
+              dominant-baseline="middle"
+              stroke-width="4"
+              stroke-linejoin="round"
+              :class="['fill-foreground stroke-background text-xs [paint-order:stroke] motion-safe:transition-opacity', keep && active !== e.from && active !== e.to ? 'opacity-30' : '']"
+            >{{ e.label }}</text>
+          </template>
+        </g>
+        <g data-slot="network-graph-nodes" class="text-xs tabular-nums">
+          <g
+            v-for="n in nodeViews"
+            :key="n.i"
+            data-slot="network-graph-node"
+            :data-index="n.i"
+            :role="selectable ? 'button' : 'img'"
+            :tabindex="n.i === stop ? 0 : -1"
+            :aria-label="n.aria"
+            :class="['focus-visible:outline-hidden motion-safe:transition-opacity', selectable ? 'cursor-pointer' : '', keep && !keep.has(n.i) ? 'opacity-30' : '']"
+            @focus="onFocus(n.i)"
+            @blur="focused = null"
+            @mouseenter="hovered = n.i"
+            @mouseleave="hovered = null"
+            @keydown="onKey($event, n.slot)"
+            @click="select(n.i)"
+          >
+            <title>{{ n.label }}</title>
+            <circle v-if="selectable" data-slot="network-graph-node-target" :cx="n.x" :cy="n.y" :r="Math.max(n.r, 12)" class="fill-transparent" />
+            <circle v-if="n.marker === 'circle'" :cx="n.x" :cy="n.y" :r="n.r" :stroke-width="n.stroke" :class="[n.fill, 'stroke-background forced-colors:stroke-[CanvasText]']" />
+            <path v-else :d="n.d" :stroke-width="n.stroke" stroke-linejoin="round" :class="[n.fill, 'stroke-background forced-colors:stroke-[CanvasText]']" />
+            <circle v-if="focused === n.i" data-slot="network-graph-focus" :cx="n.x" :cy="n.y" :r="n.r + 4" fill="none" stroke-width="2" class="stroke-ring" />
+            <text
+              v-if="labelsOn"
+              data-slot="network-graph-node-label"
+              :x="n.x"
+              :y="r2(n.y + n.r + FONT + 2)"
+              text-anchor="middle"
+              stroke-width="4"
+              stroke-linejoin="round"
+              class="fill-foreground stroke-background [paint-order:stroke]"
+            >{{ n.text }}</text>
+          </g>
+        </g>
+      </svg>
+    </component>
     <ul v-if="legendVisible" data-slot="network-graph-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <li v-for="(item, i) in legendItems" :key="i" data-slot="network-graph-legend-item" class="inline-flex items-center gap-1.5">
         <svg viewBox="-8 -8 16 16" class="size-3.5 shrink-0" aria-hidden="true" focusable="false">

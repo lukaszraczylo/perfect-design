@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref, useId } from 'vue'
+import { computed, getCurrentInstance, ref, useId, nextTick } from 'vue'
 import { cn } from '../../../lib/cn'
+import { focusRing } from '../../../lib/styles'
 import { violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { r2 } from '../_chart/chartMath'
@@ -77,6 +78,8 @@ export interface TreemapProps extends BaseProps {
   chartLabels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Clicking a tile (or Enter or Space) opens its top group, and a breadcrumb leads back. Bind `v-model:path` to control it. */
+  drilldown?: boolean
 }
 
 const props = withDefaults(defineProps<TreemapProps>(), {
@@ -97,6 +100,8 @@ const emit = defineEmits<{
   /** A tile was clicked or activated with Enter or Space. Listening makes the tiles buttons. */
   select: [selection: TreemapSelection]
 }>()
+/** Labels of the open groups, outermost first. Needs `drilldown`. */
+const path = defineModel<string[]>('path', { default: () => [] })
 const { explicitName, labelledby, rootAttrs } = useChartContract(
   'Treemap',
   {
@@ -128,7 +133,28 @@ const { label: builtin, text, plural, number, percent } = useChartText(props, ()
 const emptyLabel = computed(() => props.emptyText ?? builtin('noData'))
 const fmt = (n: number) => (props.valueFormatter ?? number)(n)
 
-const tree = computed(() => normalizeTree(props.data, normalizeDepth(props.maxDepth)))
+/** The open group: its children and the part of `path` that still exists in the data. */
+const level = computed(() => {
+  let data = props.data
+  const open: string[] = []
+  if (props.drilldown) {
+    for (const label of Array.isArray(path.value) ? path.value : []) {
+      const node = Array.isArray(data) ? data.find((d) => d?.label === label && Array.isArray(d.children) && d.children.length > 0) : undefined
+      if (!node?.children) break
+      open.push(label)
+      data = node.children
+    }
+  }
+  return { data, open }
+})
+const tree = computed(() => normalizeTree(level.value.data, normalizeDepth(props.maxDepth)))
+/** The top group of this level that a tile belongs to, when it has something to open. */
+const openable = (node: TreeNode): string | undefined => {
+  if (!props.drilldown) return undefined
+  const top = node.path[0]
+  const found = Array.isArray(level.value.data) ? level.value.data.find((d) => d?.label === top) : undefined
+  return found && Array.isArray(found.children) && found.children.length > 0 ? top : undefined
+}
 const empty = computed(() => tree.value.roots.length === 0)
 const g = computed(() => TREEMAP_GAP_PX[gap.value])
 const nested = computed(() => variant.value === 'nested')
@@ -149,6 +175,7 @@ interface LeafCell {
   cls: string
   text: string
   pick: TreemapSelection
+  open: string | undefined
   lines: { x: number; y: number; text: string; strong: boolean }[]
 }
 
@@ -192,7 +219,8 @@ const drawn = computed(() => {
         box: b,
         cls: `${treemapCellVariants({ variant: variant.value })} ${fill}`,
         text: describe(p.node),
-        pick: { label: p.node.label, path: [...p.node.path], value: p.node.value },
+        pick: { label: p.node.label, path: [...level.value.open, ...p.node.path], value: p.node.value },
+        open: openable(p.node),
         lines: leafLines(p.node, b),
       })
     } else if (nested.value && b.w >= MIN_SIDE && b.h >= MIN_SIDE) {
@@ -217,13 +245,31 @@ const readout = computed(() => drawn.value.leaves.find((l) => l.key === active.v
 const instance = getCurrentInstance()
 /** Listeners are not reactive, so this is read on each render. */
 const selectable = () => !!(instance?.vnode.props?.onSelect || instance?.vnode.props?.onSelectOnce)
-function choose(selection: TreemapSelection) {
-  if (selectable()) emit('select', selection)
+const acts = (c: LeafCell) => selectable() || c.open !== undefined
+/** Keeps focus in the chart when the tile that had it is replaced. */
+async function show(next: string[]) {
+  const inside = !!rootEl.value?.contains(document.activeElement)
+  path.value = next
+  active.value = null
+  current.value = 0
+  if (!inside) return
+  await nextTick()
+  rootEl.value?.querySelector<SVGElement>('[data-slot="treemap-cell"][tabindex="0"]')?.focus()
 }
-function onActivate(e: KeyboardEvent, selection: TreemapSelection) {
-  if (!selectable() || (e.key !== 'Enter' && e.key !== ' ')) return
+function choose(c: LeafCell) {
+  if (selectable()) emit('select', c.pick)
+  if (c.open !== undefined) void show([...level.value.open, c.open])
+}
+function onActivate(e: KeyboardEvent, c: LeafCell) {
+  if (!acts(c) || (e.key !== 'Enter' && e.key !== ' ')) return
   e.preventDefault()
-  choose(selection)
+  choose(c)
+}
+function onEscape(e: KeyboardEvent) {
+  if (!level.value.open.length) return
+  e.preventDefault()
+  e.stopPropagation()
+  void show(level.value.open.slice(0, -1))
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -291,6 +337,19 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
   <div v-else ref="rootEl" v-bind="rootAttrs" data-slot="treemap" :data-variant="variant" :data-size="size" :class="rootClass">
     <p v-if="title" data-slot="treemap-title" class="text-sm font-medium text-foreground">{{ title }}</p>
     <p v-if="description" data-slot="treemap-description" class="text-xs text-muted-foreground">{{ description }}</p>
+    <div v-if="level.open.length" data-slot="treemap-breadcrumb" role="group" :aria-label="builtin('drillLevel')" class="flex flex-wrap items-center gap-1 text-xs">
+      <template v-for="(name, i) in ['', ...level.open]" :key="i">
+        <span v-if="i > 0" aria-hidden="true" class="text-muted-foreground">/</span>
+        <button
+          v-if="i < level.open.length"
+          type="button"
+          data-slot="treemap-crumb"
+          :class="cn('min-h-6 cursor-pointer rounded-sm px-1.5 underline underline-offset-2 pointer-coarse:min-h-11', focusRing)"
+          @click="show(level.open.slice(0, i))"
+        ><bdi>{{ i === 0 ? builtin('drillAll') : name }}</bdi></button>
+        <span v-else aria-current="true" class="px-1.5 font-medium"><bdi>{{ name }}</bdi></span>
+      </template>
+    </div>
     <svg
       ref="svgEl"
       data-slot="treemap-svg"
@@ -301,6 +360,7 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
       :viewBox="`0 0 ${W} ${H}`"
       class="h-auto w-full [direction:ltr]"
       @keydown="onKeydown"
+      @keydown.esc="onEscape"
     >
       <g data-slot="treemap-groups" aria-hidden="true">
         <g v-for="grp in drawn.groups" :key="grp.key" data-slot="treemap-group">
@@ -314,12 +374,12 @@ const rootClass = computed(() => cn(treemapVariants({ variant: variant.value, si
           :key="c.key"
           data-slot="treemap-cell"
           :data-key="c.key"
-          :role="selectable() ? 'button' : 'img'"
-          :aria-label="c.text"
+          :role="acts(c) ? 'button' : 'img'"
+          :aria-label="c.open === undefined ? c.text : text('drillInto', { item: c.text, group: c.open })"
           :tabindex="c.index === rover ? 0 : -1"
-          :class="['group focus-visible:outline-hidden', selectable() && 'cursor-pointer']"
-          @click="choose(c.pick)"
-          @keydown="onActivate($event, c.pick)"
+          :class="['group focus-visible:outline-hidden', acts(c) && 'cursor-pointer']"
+          @click="choose(c)"
+          @keydown="onActivate($event, c)"
           @focus="((current = c.index), (active = c.key))"
           @blur="active = null"
           @mouseenter="active = c.key"

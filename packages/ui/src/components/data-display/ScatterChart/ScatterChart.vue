@@ -90,6 +90,8 @@ export interface ScatterChartProps extends BaseProps {
   labels?: ChartLabels
   /** Show the data table under the chart, for readers who want the exact values. */
   showTable?: boolean
+  /** Which rows the data table keeps when there are more than 200 points. */
+  tableRows?: 'first' | 'last'
   /** Value box on hover, tap and keyboard, instead of the native titles. */
   tooltip?: boolean
 }
@@ -287,12 +289,14 @@ const trends = computed(() => {
   const out: { si: number; name: string; x1: number; y1: number; x2: number; y2: number; stroke: string; text: string }[] = []
   norm.value.series.forEach((s, si) => {
     // Times are regressed from the first instant: epoch values would cost the intercept its precision.
-    const base = timed.value ? Math.min(...s.points.map((p) => p.x)) : 0
+    // Loops, not spreads: a spread of over about 120 000 values overflows the call stack.
+    const base = timed.value ? s.points.reduce((m, p) => Math.min(m, p.x), Infinity) : 0
     const points = base ? s.points.map((p) => ({ x: p.x - base, y: p.y })) : s.points
     const reg = linearRegression(points)
     if (!reg) return
-    const xs = points.map((p) => p.x)
-    const seg = trendSegment(reg, Math.min(...xs), Math.max(...xs), yt[0]!, yt[yt.length - 1]!)
+    const lo = points.reduce((m, p) => Math.min(m, p.x), Infinity)
+    const hi = points.reduce((m, p) => Math.max(m, p.x), -Infinity)
+    const seg = trendSegment(reg, lo, hi, yt[0]!, yt[yt.length - 1]!)
     if (!seg) return
     out.push({
       si, name: s.name, x1: r2(sx.value(seg[0] + base)), y1: r2(sy.value(seg[1])), x2: r2(sx.value(seg[2] + base)), y2: r2(sy.value(seg[3])),
@@ -550,6 +554,6 @@ const rootClass = computed(() => cn(scatterChartVariants({ size: sizeKey.value }
     </ChartTooltip>
     <ChartMarkerLegend v-if="legendVisible" data-slot="scatter-chart-legend" :items="legendItems" />
     <span :id="ids.summary" data-slot="scatter-chart-summary" class="sr-only">{{ summary }}</span>
-    <ChartDataTable :visible="showTable" :category-header="label('point')" :labels="labels" :caption="tableCaption" :categories="tableSeries.categories" :series="tableSeries.series" :format="fmtY" :formats="tableSeries.formats" />
+    <ChartDataTable :visible="showTable" :keep="tableRows" :category-header="label('point')" :labels="labels" :caption="tableCaption" :categories="tableSeries.categories" :series="tableSeries.series" :format="fmtY" :formats="tableSeries.formats" />
   </figure>
 </template>

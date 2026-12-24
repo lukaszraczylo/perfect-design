@@ -8,7 +8,7 @@ import { requireText } from '../../../lib/contract'
 import { isDev } from '../../../lib/dev'
 import { fillTemplate, mergeLabels } from '../../../lib/plural'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
-import { trackSurface } from '../../../lib/styles'
+import { forcedMark, trackSurface } from '../../../lib/styles'
 import type { BaseProps, Tone } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import Card from '../Card/Card.vue'
@@ -182,9 +182,9 @@ const classes = computed(() => cn(kpiTileVariants({ size: size.value, layout: la
         aria-valuemax="100"
         :aria-valuenow="progressValue"
         :aria-label="fillTemplate(text.progress, { label })"
-        :class="cn('h-1.5 w-full overflow-hidden rounded-full', fullRow, inverted ? 'bg-background/20' : trackSurface)"
+        :class="cn('h-1.5 w-full overflow-hidden rounded-full forced-colors:border forced-colors:border-[CanvasText]', fullRow, inverted ? 'bg-background/20' : trackSurface)"
       >
-        <div data-slot="kpi-tile-progress-bar" :class="cn('h-full rounded-full transition-[width] motion-reduce:transition-none', progressFill)" :style="{ width: `${progressValue}%` }" />
+        <div data-slot="kpi-tile-progress-bar" :class="cn('h-full rounded-full transition-[width] motion-reduce:transition-none', progressFill, forcedMark, 'forced-colors:bg-[CanvasText]')" :style="{ width: `${progressValue}%` }" />
       </div>
     </template>
   </Card>

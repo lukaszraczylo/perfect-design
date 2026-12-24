@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { curveAreaPath, curvePath, extent, isFiniteNumber, isolatedPoints, normalizeCurve, r2, runs, type Curve, type Point } from '../_chart/chartMath'
 import { dimension, oneOf, scaleSafe } from '../_chart/chartKit'
+import { sampleIndices } from '../_chart/downsample'
 import { useMountedCheck } from '../_shared/contract'
 import { toneClasses, type ChartTone } from '../_chart/tones'
 import { useChartText, type ChartLabels } from '../_chart/useChartText'
@@ -42,6 +43,8 @@ export interface SparklineProps extends BaseProps {
   formatOptions?: Intl.NumberFormatOptions
   /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
   labels?: ChartLabels
+  /** Draws at most this many values, keeping the ends, the extremes of each stretch and the gaps. The summary still uses all of them. */
+  maxPoints?: number
 }
 
 const props = withDefaults(defineProps<SparklineProps>(), {
@@ -76,6 +79,8 @@ const curve = computed(() => normalizeCurve(props.curve))
 
 const values = computed<unknown[]>(() => (Array.isArray(props.data) ? props.data : []))
 const range = computed(() => extent(values.value))
+/** Input indices that are drawn. */
+const keep = computed(() => sampleIndices(values.value.map((v) => (isFiniteNumber(v) ? v : null)), props.maxPoints))
 
 const model = computed(() => {
   const r = range.value
@@ -87,18 +92,18 @@ const model = computed(() => {
   const y0 = Math.min(pad, H.value / 2)
   const y1 = H.value - y0
   const sy = scaleSafe(r[0], r[1], y1, y0)
-  const points: (Point | null)[] = new Array(n)
+  const points: (Point | null)[] = []
   let first: number | null = null
   let last: number | null = null
   let lastPoint: Point | null = null
-  for (let i = 0; i < n; i++) {
+  for (const i of keep.value) {
     const v = values.value[i]
     if (!isFiniteNumber(v)) {
-      points[i] = null
+      points.push(null)
       continue
     }
     const p = { x: n === 1 ? W.value / 2 : x0 + (i * (x1 - x0)) / (n - 1), y: sy(v) }
-    points[i] = p
+    points.push(p)
     if (first === null) first = v
     last = v
     lastPoint = p
@@ -130,7 +135,7 @@ const bars = computed(() => {
   const empty = { up: '', down: '', zero: '', baseline: null as number | null }
   const r = range.value
   if (!barMode.value || !r) return empty
-  const n = values.value.length
+  const n = keep.value.length
   const pad = Math.max(sw.value, 3) + 1
   const x0 = Math.min(pad, W.value / 2)
   const x1 = W.value - x0
@@ -146,7 +151,8 @@ const bars = computed(() => {
   const down: string[] = []
   const zero: string[] = []
   let negative = false
-  values.value.forEach((v, i) => {
+  keep.value.forEach((at, i) => {
+    const v = values.value[at]
     if (!isFiniteNumber(v)) return
     const x = x0 + (i + 0.5) * slot - bw / 2
     if (v === 0) {

@@ -47,6 +47,7 @@ const doc: ComponentDoc = {
     { name: 'timeFormatter', type: '(time: Date, context: { kind: "tick" | "tooltip"; unit; locale; timeZone }) => string', description: 'Replaces the date text of ticks and of tooltips, the summary and the data table on a time axis. Format in `context.timeZone`.' },
     { name: 'maxPoints', type: 'number', description: 'Draw at most about this many points, split over the series by size (two at least each), keeping the extremes. The summary, trend and data table use all points.' },
     { name: 'showTable', type: 'boolean', default: "false", description: 'Show the data table under the chart, in a scrolling region.' },
+    { name: 'tableRows', type: '\'first\' | \'last\'', default: "'first'", description: 'Which rows the data table keeps when there are more than 200 points. Use `last` for time series.' },
     { name: 'tooltip', type: 'boolean', default: 'false', description: 'Value box on hover, tap and keyboard (arrows, Home, End, Escape). It replaces the native titles and makes the plot focusable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element (`<figure>`).' },
   ],
@@ -199,6 +200,11 @@ const doc: ComponentDoc = {
       description: '`tooltip` shows each value on hover, tap and keyboard.',
       code: `<ScatterChart tooltip label="Sample size and load time" :points="[{ x: 12, y: 340 }, { x: 30, y: 420 }, { x: 45, y: 610 }]" />`,
     },
+    {
+      title: 'Long series in the table',
+      description: 'For more than 200 points, `tableRows="last"` keeps the newest rows.',
+      code: `<ScatterChart show-table table-rows="last" label="Sample size and load time" :points="[{ x: 12, y: 340 }, { x: 30, y: 420 }]" />`,
+    },
   ],
   a11y: [
     'With `tooltip`, the plot is one tab stop: arrow keys, Home and End step through the values, Escape closes the box, and one polite status region reads it.',
@@ -217,6 +223,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `points` is not an array or an entry has a non-numeric `x` or `y`. An empty array is valid and shows `emptyText`.',
   ],
   llmNotes: [
+    'Set `tableRows="last"` for time series longer than 200 points.',
     'Add `tooltip` when readers on touch or keyboard need single values; native titles do not reach them.',
     'For moments on x, set `xType="time"` and pass ISO strings or epoch milliseconds; never print a timestamp as a number.',
     'Pass `points` as flat `{ x, y }` objects and group them with `series`, never as nested arrays per series.',

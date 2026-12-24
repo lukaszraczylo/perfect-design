@@ -184,7 +184,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
                 </slot>
                 <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
               </span>
-              <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted"><span class="block h-full rounded-full bg-primary" :style="{ width: `${r.ratio * 100}%` }" /></span>
+              <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
             </span>
           </th>
           <td data-slot="leaderboard-value" :class="cn(cellClasses, 'whitespace-nowrap text-end font-medium')">
@@ -211,7 +211,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
           <slot name="value" :entry="r.entry" :rank="r.rank" :index="r.index" :formatted="formatted(r)"><FormattedNumber v-bind="numberProps" :value="r.entry.value" /></slot>
         </span>
         <span v-if="r.delta !== null" data-slot="leaderboard-delta" :data-direction="deltaDirection(r.delta)" :class="deltaClass(r)"><Icon :icon="deltaIcon(r.delta)" size="xs" /><FormattedNumber v-bind="deltaProps" :value="r.delta" /></span>
-        <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted"><span class="block h-full rounded-full bg-primary" :style="{ width: `${r.ratio * 100}%` }" /></span>
+        <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
       </li>
     </ol>
     <ol v-if="rest.length > 0" data-slot="leaderboard-rest" role="list" class="flex min-w-0 flex-col">
@@ -225,7 +225,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
             </slot>
             <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
           </span>
-          <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted"><span class="block h-full rounded-full bg-primary" :style="{ width: `${r.ratio * 100}%` }" /></span>
+          <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
         </span>
         <span class="flex shrink-0 items-baseline gap-2">
           <span data-slot="leaderboard-value" class="font-medium">
@@ -248,7 +248,7 @@ const avatarOf = (r: LeaderboardRow) => avatarParts(r.entry.avatar)
           </slot>
           <span v-if="isHighlighted(r)" data-slot="leaderboard-highlight" class="shrink-0 rounded-sm border border-primary px-1.5 text-xs font-medium">{{ highlightLabel }}</span>
         </span>
-        <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted"><span class="block h-full rounded-full bg-primary" :style="{ width: `${r.ratio * 100}%` }" /></span>
+        <span v-if="bars" data-slot="leaderboard-bar" aria-hidden="true" class="block h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]"><span class="block h-full rounded-full bg-primary forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" :style="{ width: `${r.ratio * 100}%` }" /></span>
       </span>
       <span class="flex shrink-0 items-baseline gap-2">
         <span data-slot="leaderboard-value" class="font-medium">
