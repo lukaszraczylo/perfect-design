@@ -7,7 +7,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import Calendar, { type CalendarLabels, type CalendarProps } from '../Calendar/Calendar.vue'
 import { createDate, formatDateIntl, formatISODate, isSameDay, startOfDay, toSingle, type CalendarValue } from '../Calendar/dateMath'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { wallParts } from '../TimeRangePicker/timeRange'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
@@ -87,6 +87,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: Date | null]
   'update:open': [value: boolean]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 // Precedence: the prop, then a surrounding ConfigProvider (`datePicker.*`, `locale`, `size`), then the built-in default.
 const config = useConfig()
@@ -134,6 +135,7 @@ useRequirePickerName('DatePicker', () => triggerRef.value, valueId, () => ({ cle
 const instance = getCurrentInstance()
 function commit(next: Date | null) {
   inner.value = next
+  bound.sent()
   emit('update:modelValue', next)
   // A controlled parent that ignores the update keeps the old prop: show that, not our optimistic value.
   const vnodeProps = instance?.vnode.props ?? {}
@@ -141,10 +143,15 @@ function commit(next: Date | null) {
 }
 
 const initial = dayOf(props.modelValue)
-useFormReset(rootRef, () => {
-  if (isSameDay(initial, value.value) || (!initial && !value.value)) return
-  commit(initial)
-})
+useFormReset(
+  rootRef,
+  (target) => {
+    const start = target ? dayOf(target.value) : initial
+    if (isSameDay(start, value.value) || (!start && !value.value)) return
+    commit(start)
+  },
+  bound,
+)
 
 function onPick(v: CalendarValue) {
   if (v instanceof Date) commit(v)

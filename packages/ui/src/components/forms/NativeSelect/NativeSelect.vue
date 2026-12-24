@@ -8,7 +8,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import { useInputGroupStatus } from '../InputGroup/context'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { nativeSelectVariants } from './variants'
@@ -46,6 +46,7 @@ export interface NativeSelectProps {
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<NativeSelectProps>(), { variant: 'outline', size: 'md', shape: 'rounded', status: 'default' })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const bound = useResetModel(() => props.modelValue)
 
 const status = computed(() => normalizeStatus(props.status))
 const attrs = useAttrs()
@@ -62,27 +63,28 @@ const model = ref(props.modelValue ?? '')
 // Uncontrolled, the `<select>` owns its value: binding one would discard the first or the `selected` option.
 // A parent that binds the model owns it even while it is `undefined`.
 const vnodeProps = getCurrentInstance()?.vnode.props ?? {}
-const bound = ref(props.modelValue !== undefined || ['modelValue', 'model-value', 'onUpdate:modelValue', 'onUpdate:model-value'].some((key) => key in vnodeProps))
+const isBound = ref(props.modelValue !== undefined || ['modelValue', 'model-value', 'onUpdate:modelValue', 'onUpdate:model-value'].some((key) => key in vnodeProps))
 const initial = props.modelValue
 watch(
   () => props.modelValue,
   (v) => {
-    if (v !== undefined) bound.value = true
+    if (v !== undefined) isBound.value = true
     model.value = v ?? ''
   },
 )
 onMounted(() => {
-  if (!bound.value) model.value = selectEl.value?.value ?? ''
+  if (!isBound.value) model.value = selectEl.value?.value ?? ''
 })
-useFormReset(selectEl, () => {
+useFormReset(selectEl, (target) => {
   const el = selectEl.value
   if (!el) return
   // The native reset has already chosen the default option; a model keeps its own initial value instead.
-  if (bound.value) el.value = initial ?? ''
+  if (isBound.value) el.value = ((target ? target.value : initial) ?? '') as string
   if (el.value === model.value) return
   model.value = el.value
+  bound.sent()
   emit('update:modelValue', el.value)
-})
+}, bound)
 const settle = useRejectableModel(() => props.modelValue, model, '')
 
 const showingPlaceholder = computed(() => !!props.placeholder && model.value === '')
@@ -104,12 +106,13 @@ const statusClass = computed(() => (variant.value === 'underline' ? 'end-6' : sh
 function selectAttrs() {
   const base = (attrs['aria-describedby'] as string | undefined) ?? control.describedBy.value
   const describedBy = [base, status.value === 'success' || status.value === 'warning' ? statusId : '', group.describedBy.value].filter(Boolean).join(' ') || undefined
-  return { ...(bound.value ? { value: model.value } : {}), ...attrs, 'aria-describedby': describedBy }
+  return { ...(isBound.value ? { value: model.value } : {}), ...attrs, 'aria-describedby': describedBy }
 }
 
 function onChange(e: Event) {
   const v = (e.target as HTMLSelectElement).value
   model.value = v
+  bound.sent()
   emit('update:modelValue', v)
   settle()
 }
@@ -129,7 +132,7 @@ function onChange(e: Event) {
       :class="classes"
       @change="onChange"
     >
-      <option v-if="placeholder" value="" disabled hidden :selected="!bound || undefined">{{ placeholder }}</option>
+      <option v-if="placeholder" value="" disabled hidden :selected="!isBound || undefined">{{ placeholder }}</option>
       <option v-for="o in options" :key="o.value" :value="o.value" :disabled="o.disabled">{{ o.label }}</option>
       <slot />
     </select>

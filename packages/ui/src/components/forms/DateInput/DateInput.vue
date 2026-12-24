@@ -4,7 +4,7 @@ import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -66,6 +66,7 @@ const emit = defineEmits<{
   /** Only when the value is outside min/max. */
   invalid: [result: DateInputValidation]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const attrs = useAttrs()
 const inputEl = ref<HTMLInputElement | null>(null)
@@ -114,15 +115,17 @@ function check(value: string): DateInputValidation {
 }
 
 const initial = props.modelValue ?? ''
-useFormReset(inputEl, () => {
-  const changed = model.value !== initial
-  model.value = initial
+useFormReset(inputEl, (target) => {
+  const start = target ? ((target.value ?? '') as string) : initial
+  const changed = model.value !== start
+  model.value = start
   // The browser has already blanked the field, and an unchanged model does not render again.
-  if (inputEl.value) inputEl.value.value = initial
+  if (inputEl.value) inputEl.value.value = start
   if (!changed) return
-  emit('update:modelValue', initial)
+  bound.sent()
+  emit('update:modelValue', start)
   settle()
-})
+}, bound)
 
 const result = computed(() => check(model.value))
 const uid = useId()
@@ -144,6 +147,7 @@ function onInput(e: Event) {
     return
   }
   model.value = el.value
+  bound.sent()
   emit('update:modelValue', el.value)
   settle()
   const r = check(el.value)

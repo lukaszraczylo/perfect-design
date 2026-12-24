@@ -5,7 +5,7 @@ import { violation } from '../../../lib/contract'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useAnnouncer, useFieldLabelId } from '../TimeInput/announce'
 import { EDITABLE_SIZES, EDITABLE_VARIANTS, editableVariants, type EditableSize, type EditableVariant } from './variants'
 
@@ -86,6 +86,7 @@ const emit = defineEmits<{
   /** `save` failed; payload is what it threw. */
   'save-error': [error: unknown]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 
@@ -95,12 +96,18 @@ watch(() => props.modelValue, (v) => (value.value = v ?? ''))
 
 const settle = useRejectableModel(() => props.modelValue, value, '')
 const root = ref<HTMLElement | null>(null)
-useFormReset(root, () => {
-  if (value.value === initial) return
-  value.value = initial
-  emit('update:modelValue', initial)
-  settle()
-})
+useFormReset(
+  root,
+  (target) => {
+    const start = target ? ((target.value ?? '') as string) : initial
+    if (value.value === start) return
+    value.value = start
+    bound.sent()
+    emit('update:modelValue', start)
+    settle()
+  },
+  bound,
+)
 
 const configured = useConfigLabels('editable', DEFAULT_LABELS)
 const label = (key: keyof EditableLabels) => props.labels?.[key] || configured.value[key]
@@ -160,6 +167,7 @@ function finish(next: string, refocus: boolean) {
   editing.value = false
   if (next !== value.value) {
     value.value = next
+    bound.sent()
     emit('update:modelValue', next)
     settle()
   }

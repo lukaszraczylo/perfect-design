@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { SelectRoot } from 'reka-ui'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.'
@@ -19,7 +20,7 @@ describe('Select and form reset', () => {
   it('restores the initial v-model value and submits it', async () => {
     const w = mount({ components, data: (): { v: string } => ({ v: 'b' }), template: template('v-model="v"') }, { attachTo: document.body })
     await flushPromises()
-    ;(w.vm as unknown as { v: unknown }).v = 'a'
+    w.findComponent(SelectRoot).vm.$emit('update:modelValue', 'a')
     await flushPromises()
     await reset(w.element as HTMLFormElement)
     expect((w.vm as unknown as { v: unknown }).v).toBe('b')

@@ -9,6 +9,7 @@ import { useInputGroupStatus } from '../InputGroup/context'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import { useTextReset } from '../Field/useTextReset'
+import { useResetModel } from '../Field/useFormReset'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { textareaVariants } from './variants'
@@ -48,6 +49,7 @@ export interface TextareaProps {
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<TextareaProps>(), { rows: 3, variant: 'outline', size: 'md', shape: 'rounded', status: 'default' })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const bound = useResetModel(() => props.modelValue)
 
 const status = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || status.value === 'error', disabled: () => props.disabled, required: () => props.required })
@@ -69,9 +71,10 @@ const ariaInvalid = computed(() => (group.invalid.value ? ('true' as const) : co
 const el = ref<HTMLTextAreaElement | null>(null)
 useNativeValidation(el)
 useTextReset(el, model, props.modelValue ?? '', (value) => {
+  bound.sent()
   emit('update:modelValue', value)
   settle()
-})
+}, bound)
 useRequireAccessibleName('Textarea', () => el.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 
 function resize() {
@@ -114,6 +117,7 @@ watch(() => props.autosize, () => nextTick(resize))
 function onInput(e: Event) {
   const v = (e.target as HTMLTextAreaElement).value
   model.value = v
+  bound.sent()
   emit('update:modelValue', v)
   settle()
 }

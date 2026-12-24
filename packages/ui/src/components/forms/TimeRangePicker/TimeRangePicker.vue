@@ -17,7 +17,7 @@ import { DATE_PICKER_SIZES, type DatePickerSize } from '../DatePicker/variants'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeFieldSize, normalizeShape, normalizeStatus, type FieldShape, type FieldStatus } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import { useFieldLabelId } from '../TimeInput/announce'
 import TimeInput, { type TimeInputLabels } from '../TimeInput/TimeInput.vue'
@@ -182,6 +182,7 @@ const emit = defineEmits<{
   /** Only when the custom range is not valid. */
   invalid: [result: TimeRangeValidation]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const attrs = useAttrs()
 const variant = computed(() => normalizeTimeRangeVariant(props.variant))
@@ -380,6 +381,7 @@ function commit(from: number, to: number, preset: TimeRangePresetId) {
   committed = keyOf(value)
   activeId.value = preset
   syncDraft()
+  bound.sent()
   emit('update:modelValue', value)
   emit('select', { preset, value })
   revertIfIgnored()
@@ -436,6 +438,7 @@ function clear() {
   committed = null
   activeId.value = null
   syncDraft()
+  bound.sent()
   emit('update:modelValue', null)
   revertIfIgnored()
   setOpen(false)
@@ -490,18 +493,20 @@ calendarRef.value = {
 }
 
 const initial = parseRange(props.modelValue)
-useFormReset(rootRef, () => {
-  const value = initial ? { from: toIso(initial.from), to: toIso(initial.to) } : null
+useFormReset(rootRef, (target) => {
+  const start = target ? parseRange(target.value) : initial
+  const value = start ? { from: toIso(start.from), to: toIso(start.to) } : null
   if (keyOf(value) !== keyOf(inner.value)) {
     inner.value = value
     committed = keyOf(value)
     activeId.value = value && customEnabled.value ? 'custom' : null
+    bound.sent()
     emit('update:modelValue', value)
     revertIfIgnored()
   }
   // The date and time fields restore their own values after this; the draft goes last.
   setTimeout(syncDraft)
-})
+}, bound)
 const labelId = useFieldLabelId(() => control.id.value, rootRef)
 useRequireAccessibleName('TimeRangePicker', () => rootRef.value, 'Wrap it in `Field` with a `label`, or set `aria-label` / `aria-labelledby`.', () => !isPopover.value)
 function groupAttrs() {

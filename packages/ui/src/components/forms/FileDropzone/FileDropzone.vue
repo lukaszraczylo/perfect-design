@@ -8,7 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatLabel } from '../Field/format-label'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeStatus, type FieldSize, type FieldStatus } from '../Field/field-variants'
@@ -61,6 +61,7 @@ const emit = defineEmits<{
   /** Human-readable summary whenever something was rejected. */
   error: [message: string]
 }>()
+const bound = useResetModel(() => props.modelValue)
 defineSlots<{
   default?: (props: { dragging: boolean }) => unknown
 }>()
@@ -156,14 +157,22 @@ const limit = computed(() => (props.multiple ? (props.maxFiles && props.maxFiles
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
 useNativeValidation(inputEl)
-useFormReset(inputEl, () => {
-  const changed = files.value.length !== initial.length || files.value.some((f, i) => f !== initial[i])
-  // A new array, so the watcher puts the selection back into the input the browser just emptied.
-  files.value = [...initial]
-  errorMessage.value = ''
-  statusMessage.value = ''
-  if (changed) emit('update:modelValue', [...initial])
-})
+useFormReset(
+  inputEl,
+  (target) => {
+    const start = target ? [...((target.value ?? []) as File[])] : initial
+    const changed = files.value.length !== start.length || files.value.some((f, i) => f !== start[i])
+    // A new array, so the watcher puts the selection back into the input the browser just emptied.
+    files.value = [...start]
+    errorMessage.value = ''
+    statusMessage.value = ''
+    if (changed) {
+      bound.sent()
+      emit('update:modelValue', [...start])
+    }
+  },
+  bound,
+)
 
 const config = useConfig()
 function oneDecimal(n: number): string {
@@ -213,6 +222,7 @@ function addFiles(incoming: File[]) {
   if (accepted.length) {
     files.value = [...base, ...accepted]
     statusMessage.value = accepted.length === 1 ? formatLabel(labels.value.added, { name: accepted[0].name }) : formatLabel(labels.value.addedMany, { count: accepted.length })
+    bound.sent()
     emit('update:modelValue', [...files.value])
   }
 }
@@ -223,6 +233,7 @@ function removeFile(index: number) {
   files.value = files.value.filter((_, i) => i !== index)
   errorMessage.value = ''
   statusMessage.value = removed ? formatLabel(labels.value.removed, { name: removed.name }) : ''
+  bound.sent()
   emit('update:modelValue', [...files.value])
 }
 

@@ -5,6 +5,7 @@ import { useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import { useTextReset } from '../Field/useTextReset'
+import { useResetModel } from '../Field/useFormReset'
 import { usePreserveFocus, useRejectableModel } from '../Field/useControlledValue'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -35,6 +36,7 @@ export interface InputProps {
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<InputProps>(), { type: 'text', variant: 'outline', size: 'md', shape: 'rounded', status: 'default' })
 const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
+const bound = useResetModel(() => props.modelValue)
 
 const status = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || status.value === 'error', disabled: () => props.disabled, required: () => props.required })
@@ -50,9 +52,10 @@ watch(() => props.modelValue, (v) => (model.value = v ?? ''))
 const settle = useRejectableModel(() => props.modelValue, model, '')
 
 useTextReset(el, model, props.modelValue ?? '', (value) => {
+  bound.sent()
   emit('update:modelValue', value)
   settle()
-})
+}, bound)
 
 // Identifier-like types are not prose: no autocorrect, autocapitalise or spellcheck.
 const identifier = computed(() => ['email', 'url', 'tel'].includes(props.type))
@@ -102,6 +105,7 @@ function onInput(e: Event) {
   const target = e.target as HTMLInputElement
   const next = props.type === 'number' && target.value !== '' && !Number.isNaN(target.valueAsNumber) ? target.valueAsNumber : target.value
   model.value = next
+  bound.sent()
   emit('update:modelValue', next)
   settle()
 }

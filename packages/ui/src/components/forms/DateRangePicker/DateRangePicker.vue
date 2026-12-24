@@ -10,7 +10,7 @@ import { addDays, compareDays, formatDateIntl, formatISODate, isDateDisabled as 
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { FIELD_STATUS_PAD, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import DatePickerIcon from '../DatePicker/DatePickerIcon.vue'
 import PickerFormInput from '../DatePicker/PickerFormInput.vue'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -98,6 +98,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: CalendarRange | null]
   'update:open': [value: boolean]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const control = useFieldControl({ invalid: () => props.invalid || props.status === 'error', disabled: () => props.disabled, required: () => props.required })
 const contentId = useId()
@@ -145,6 +146,7 @@ useRequirePickerName('DateRangePicker', () => triggerRef.value, valueId, () => (
 
 function commit(next: CalendarRange | null) {
   inner.value = next
+  bound.sent()
   emit('update:modelValue', next)
   // A controlled parent that ignores the update keeps the old prop: show that, not our optimistic value.
   const vnodeProps = instance?.vnode.props ?? {}
@@ -152,11 +154,16 @@ function commit(next: CalendarRange | null) {
 }
 
 const initial = toRange(props.modelValue)
-useFormReset(rootRef, () => {
-  const now = value.value
-  if (initial ? now && isSameDay(initial.start, now.start) && isSameDay(initial.end, now.end) : !now) return
-  commit(initial)
-})
+useFormReset(
+  rootRef,
+  (target) => {
+    const start = target ? toRange(target.value) : initial
+    const now = value.value
+    if (start ? now && isSameDay(start.start, now.start) && isSameDay(start.end, now.end) : !now) return
+    commit(start)
+  },
+  bound,
+)
 
 /** The calendar only emits once both ends are chosen, so this is the moment to close. */
 function onPick(v: CalendarValue) {

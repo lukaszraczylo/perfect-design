@@ -9,6 +9,7 @@ import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import { useTextReset } from '../Field/useTextReset'
+import { useResetModel } from '../Field/useFormReset'
 import { fieldAddonButton } from '../Field/field-styles'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -51,6 +52,7 @@ const emit = defineEmits<{
   search: [value: string]
   clear: []
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const status = computed(() => normalizeStatus(props.status))
 const attrs = useAttrs()
@@ -69,9 +71,10 @@ const settle = useRejectableModel(() => props.modelValue, model, '')
 const inputEl = ref<HTMLInputElement | null>(null)
 useNativeValidation(inputEl)
 useTextReset(inputEl, model, props.modelValue ?? '', (value) => {
+  bound.sent()
   emit('update:modelValue', value)
   settle()
-})
+}, bound)
 useRequireAccessibleName('SearchInput', () => inputEl.value, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`.')
 onMounted(() => {
   requireText('SearchInput', 'clearLabel', props.clearLabel, 'It names the clear button; leave it unset for the default.')
@@ -105,6 +108,7 @@ function inputAttrs() {
 function onInput(e: Event) {
   const v = (e.target as HTMLInputElement).value
   model.value = v
+  bound.sent()
   emit('update:modelValue', v)
   settle()
   // Unfinished IME text is not a query yet; `compositionend` sends it.
@@ -121,6 +125,7 @@ function clear() {
   if (inactive.value || model.value === '') return
   debouncedSearch.cancel()
   model.value = ''
+  bound.sent()
   emit('update:modelValue', '')
   settle()
   emit('clear')

@@ -3,7 +3,7 @@ import { computed, getCurrentInstance, nextTick, onMounted, ref, useAttrs, useId
 import { cn } from '../../../lib/cn'
 import { requireText, useRequireAccessibleName } from '../../../lib/contract'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import PickerFormInput from '../DatePicker/PickerFormInput.vue'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
@@ -72,6 +72,7 @@ const props = withDefaults(defineProps<TimeInputProps>(), {
   status: 'default',
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
+const bound = useResetModel(() => props.modelValue)
 
 const provided = useConfigLabels('timeInput', { hours: 'Hours', minutes: 'Minutes', period: 'AM/PM', adjusted: 'Adjusted to', empty: 'Empty', am: 'AM', pm: 'PM' })
 const text = computed<TimeInputLabels>(() => {
@@ -142,6 +143,7 @@ const current = computed(() => (hour.value !== null && minute.value !== null ? f
 const instance = getCurrentInstance()
 function emitValue(next: string | null) {
   lastEmitted = next
+  bound.sent()
   emit('update:modelValue', next)
   // A parent that listens but keeps the old prop rejected the change: show the prop, not our optimistic value.
   if (!instance?.vnode.props?.['onUpdate:modelValue']) return
@@ -177,14 +179,15 @@ function commit() {
 }
 
 const initial = parseTimeInput(props.modelValue)
-useFormReset(root, () => {
+useFormReset(root, (target) => {
+  const start = target ? parseTimeInput(target.value as string | null) : initial
   const before = lastEmitted
   buffer = ''
   pending = false
   pm.value = false
-  sync(initial ? formatTimeInput(initial.hour, initial.minute) : null)
+  sync(start ? formatTimeInput(start.hour, start.minute) : null)
   if (lastEmitted !== before) emitValue(lastEmitted)
-})
+}, bound)
 
 function setHour24(h: number) {
   hour.value = h

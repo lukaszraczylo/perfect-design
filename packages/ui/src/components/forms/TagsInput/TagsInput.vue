@@ -8,7 +8,7 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { TAGS_INPUT_ICON_TOP, TAGS_INPUT_TEXT, tagsInputVariants } from './variants'
@@ -88,6 +88,7 @@ const emit = defineEmits<{
   /** Any rejected addition: duplicate, `max` reached, or refused by `validate` (then `message` holds its reason). */
   reject: [payload: { value: string; reason: TagRejectReason; message?: string }]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const fieldStatus = computed(() => normalizeStatus(props.status))
 const fieldSize = computed(() => normalizeFieldSize(props.size))
@@ -125,6 +126,7 @@ function onUpdate(v: unknown) {
   const unchanged = sameTags(clean, model.value)
   model.value = clean
   if (!unchanged) {
+    bound.sent()
     emit('update:modelValue', [...clean])
     settle()
   }
@@ -238,12 +240,13 @@ onBeforeUnmount(() => listen(false))
 
 useFormReset(
   rootEl,
-  () => {
+  (target) => {
     rejected.value = null
     const el = input.value?.$el as HTMLInputElement | undefined
     if (el) el.value = ''
-    onUpdate([...initial])
+    onUpdate(target ? [...((target.value ?? []) as string[])] : [...initial])
   },
+  bound,
 )
 
 const attrs = useAttrs()

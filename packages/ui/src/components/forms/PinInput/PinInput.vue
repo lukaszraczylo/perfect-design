@@ -7,7 +7,7 @@ import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatLabel } from '../Field/format-label'
 import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -67,6 +67,7 @@ const emit = defineEmits<{
   /** Fires with the full joined code once every cell is filled. */
   complete: [value: string]
 }>()
+const bound = useResetModel(() => props.modelValue)
 
 const fieldStatus = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || fieldStatus.value === 'error', disabled: () => props.disabled, required: () => props.required })
@@ -121,6 +122,7 @@ function onUpdate(v: unknown) {
   const next = (Array.isArray(v) ? (v as Cell[]) : []).slice(0, count.value)
   cells.value = next
   const joined = join(next)
+  bound.sent()
   emit('update:modelValue', joined)
   settle()
   if (Array.from({ length: count.value }, (_, i) => next[i]).every(filled)) emit('complete', joined)
@@ -170,16 +172,17 @@ const formInput = ref<HTMLInputElement | null>(null)
 onMounted(() => (formInput.value = rootEl.value?.querySelector<HTMLInputElement>('input:not([data-slot])') ?? null))
 useNativeValidation(formInput)
 
-useFormReset(rootEl, () => {
-  const next = toCells(initial)
+useFormReset(rootEl, (target) => {
+  const next = toCells(target ? (target.value as string) : initial)
   if (join(next) !== join(cells.value)) {
     cells.value = next
+    bound.sent()
     emit('update:modelValue', join(next))
     settle()
   }
   // The browser empties the cells, which have no value attribute to fall back to.
   void nextTick(() => cellEls().forEach((el, i) => (el.value = String(cells.value[i] ?? ''))))
-})
+}, bound)
 
 const cellClasses = computed(() =>
   cn(

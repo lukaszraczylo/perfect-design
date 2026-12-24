@@ -7,7 +7,7 @@ import { useConfig } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRejectableModel } from '../Field/useControlledValue'
-import { useFormReset } from '../Field/useFormReset'
+import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
@@ -72,6 +72,7 @@ const props = withDefaults(defineProps<NumberInputProps>(), {
   adjustedLabel: 'Adjusted to',
 })
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
+const bound = useResetModel(() => props.modelValue)
 
 const { message: liveText, announce } = useAnnouncer()
 const attrs = useAttrs()
@@ -154,17 +155,19 @@ watch(
 )
 
 useNativeValidation(inputEl)
-useFormReset(inputEl, () => {
-  const changed = value.value !== initial
-  value.value = initial
-  text.value = format(initial)
+useFormReset(inputEl, (target) => {
+  const start = target ? normalize(target.value as number | null) : initial
+  const changed = value.value !== start
+  value.value = start
+  text.value = format(start)
   // The browser put the value attribute back, which is not what the field shows.
   if (inputEl.value) inputEl.value.value = text.value
   if (changed) {
-    emit('update:modelValue', initial)
+    bound.sent()
+    emit('update:modelValue', start)
     settle()
   }
-})
+}, bound)
 
 const locked = computed(() => control.disabled.value || props.readonly)
 
@@ -177,6 +180,7 @@ function commitNumber(next: number | null) {
     value.value = null
     text.value = ''
     if (had) {
+      bound.sent()
       emit('update:modelValue', null)
       settle()
     }
@@ -190,6 +194,7 @@ function commitNumber(next: number | null) {
   value.value = n
   text.value = format(n)
   if (changed) {
+    bound.sent()
     emit('update:modelValue', n)
     settle()
   }
