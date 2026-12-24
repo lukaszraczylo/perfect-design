@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import PageHeader from './PageHeader.vue'
+import { NAV_LINK_KEY } from '../../navigation/NavLink/context'
 import { pageHeaderTitleVariants, pageHeaderVariants } from './variants'
 
 describe('PageHeader', () => {
@@ -406,6 +407,27 @@ describe('PageHeader router back link', () => {
   it('uses a string backTo as the href of a plain anchor', () => {
     const w = mount(PageHeader, { props: { title: 'Sample', backTo: '/list' } })
     expect(w.find('[data-slot="page-header-back"]').attributes('href')).toBe('/list')
+  })
+})
+
+describe('PageHeader and the app-wide link adapter', () => {
+  const AppLink = defineComponent({ props: ['to'], setup: (p, { slots }) => () => h('a', { href: '#', 'data-to': JSON.stringify(p.to) }, slots.default?.()) })
+  const back = (props: Record<string, unknown>) =>
+    mount(PageHeader, { props: { title: 'Sample', ...props }, global: { provide: { [NAV_LINK_KEY as symbol]: { as: AppLink } } } }).find('[data-slot="page-header-back"]')
+  it.each([
+    ['a root-relative backHref', { backHref: '/up' }, '"/up"'],
+    ['a string backTo', { backTo: '/list' }, '"/list"'],
+    ['an object backTo', { backTo: { name: 'list' } }, '{"name":"list"}'],
+  ])('renders %s with the provided component', (_name, props, to) => {
+    expect(back(props).attributes('data-to')).toBe(to)
+  })
+  it('keeps an anchor for another site, and an explicit linkAs wins', () => {
+    expect(back({ backHref: 'https://example.com' }).attributes()).toMatchObject({ href: 'https://example.com' })
+    expect(back({ backHref: 'https://example.com' }).attributes('data-to')).toBeUndefined()
+    expect(back({ backHref: '/up', linkAs: 'a' }).attributes('href')).toBe('/up')
+  })
+  it.each(['backHref', 'backTo'])('renders no link for an unsafe %s', (prop) => {
+    expect(back({ [prop]: 'javascript:alert(1)' }).exists()).toBe(false)
   })
 })
 

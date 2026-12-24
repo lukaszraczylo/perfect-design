@@ -27,7 +27,7 @@ const doc: ComponentDoc = {
     { name: 'tabsLabel', type: 'string', default: "'Tabs'", description: 'Accessible name of the `tabs` row while it overflows and scrolls: then it is a focusable `region` with this name.' },
     { name: 'as', type: 'string | Component', default: "'header'", description: 'Root element.' },
     { name: 'backTo', type: 'string | Record<string, unknown>', description: 'Router target of the back link, passed to `linkAs` as `to`. A string also works as the href of a plain anchor.' },
-    { name: 'linkAs', type: 'string | Component', default: "'a'", description: 'Element or component of the back link, such as RouterLink. It receives `backTo`, else `backHref`, as `to`.' },
+    { name: 'linkAs', type: 'string | Component', default: "'a'", description: 'Element or component of the back link, such as RouterLink. It receives `backTo`, else `backHref`, as `to`. Unset uses the component provided with `NAV_LINK_KEY` for in-app targets, then an anchor.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [
@@ -46,6 +46,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'With actions and breadcrumb',
+      script: `import { faPlus } from '@fortawesome/free-solid-svg-icons'`,
       code: `<PageHeader title-as="h4" title="Sample list" description="Sample description">
   <template #breadcrumb><span>Section / Sample list</span></template>
   <template #actions>
@@ -107,8 +108,8 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Hero with image or primary background',
-      description: '`background-image` places an image under a readable overlay; `background="primary"` uses the solid primary token. The image is a generated sample scene.',
-      script: 'const scene = sampleScene()',
+      description: '`background-image` places an image under a readable overlay; `background="primary"` uses the solid primary token. The live demo draws a generated sample scene.',
+      script: "const scene = '/images/banner.jpg'",
       code: `<div class="flex flex-col gap-6">
   <PageHeader variant="hero" :background-image="scene" title-as="h4" title="Image banner" description="Text stays readable over the overlay." />
   <PageHeader variant="hero" background="primary" title-as="h4" title="Primary banner" description="Solid primary colour." />

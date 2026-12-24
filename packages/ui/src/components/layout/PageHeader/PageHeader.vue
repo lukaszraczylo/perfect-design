@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, useSlots } from 'vue'
+import { computed, inject, ref, useSlots } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { adapterFor, NAV_LINK_KEY } from '../../navigation/NavLink/context'
 import { useScrollable } from '../../primitives/ScrollArea/scrollable'
 import {
   pageHeaderBackgrounds,
@@ -38,7 +39,7 @@ export interface PageHeaderProps extends BaseProps {
   backHref?: string
   /** Router target of the back link, passed to `linkAs` as `to`. A string also works as the href of a plain anchor. */
   backTo?: string | Record<string, unknown>
-  /** Element or component of the back link, such as `RouterLink`. It receives `backTo`, else `backHref`, as `to`. */
+  /** Element or component of the back link, such as `RouterLink`. It receives `backTo`, else `backHref`, as `to`. Defaults to the app's `NAV_LINK_KEY`, then `a`. */
   linkAs?: PrimitiveProps['as']
   /** Text of the back link. */
   backLabel?: string
@@ -54,7 +55,7 @@ const props = withDefaults(defineProps<PageHeaderProps>(), {
   variant: 'default',
   sticky: false,
   backLabel: 'Back',
-  linkAs: 'a',
+  linkAs: undefined,
   tabsLabel: 'Tabs',
   as: 'header',
 })
@@ -80,10 +81,13 @@ const background = computed<PageHeaderBackground | undefined>(() => {
 })
 const onPrimary = computed(() => background.value === 'primary')
 
+const adapter = inject(NAV_LINK_KEY, undefined)
+// The adapter never gets an unsafe or external target: those stay with the anchor path below.
+const backAs = computed(() => props.linkAs ?? adapterFor(adapter, props.backHref, props.backTo && (typeof props.backTo !== 'string' || safeHref(props.backTo)) ? props.backTo : undefined) ?? 'a')
 const backLink = computed(() => {
   const target = props.backTo || props.backHref
   if (!target) return undefined
-  if (props.linkAs !== 'a') return { to: target }
+  if (backAs.value !== 'a') return { to: target }
   const href = safeHref(props.backHref || props.backTo)
   return href ? { href } : undefined
 })
@@ -130,7 +134,7 @@ const backClasses = computed(() =>
     <div v-if="$slots.back" data-slot="page-header-back" :class="cn('flex', center && 'justify-center')">
       <slot name="back" />
     </div>
-    <component :is="linkAs" v-else-if="backLink" data-slot="page-header-back" v-bind="backLink" :class="backClasses">
+    <component :is="backAs" v-else-if="backLink" data-slot="page-header-back" v-bind="backLink" :class="backClasses">
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 rtl:-scale-x-100">
         <path d="M10 3.5 5.5 8l4.5 4.5" />
       </svg>
