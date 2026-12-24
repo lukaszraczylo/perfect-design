@@ -15,12 +15,16 @@ export function radiusRange(n: number): { min: number; max: number } {
   return { min: 5 * f, max: 14 * f }
 }
 
+/** Lowest and highest value, without spreading the list into arguments (that overflows the stack). */
+function extent(values: number[]): [number, number] {
+  return values.reduce<[number, number]>(([lo, hi], v) => [Math.min(lo, v), Math.max(hi, v)], [Infinity, -Infinity])
+}
+
 /** Node radii: `size` when set, else the weighted degree, mapped on a square-root scale to the radius range. */
 export function nodeRadii(g: NormGraph): number[] {
   const { min, max } = radiusRange(g.nodes.length)
   const vals = g.nodes.map((n) => n.size ?? n.degree)
-  const lo = Math.min(...vals)
-  const hi = Math.max(...vals)
+  const [lo, hi] = extent(vals)
   return vals.map((v) => {
     const t = hi > lo ? Math.sqrt((v / 2 - lo / 2) / (hi / 2 - lo / 2)) : 0.35
     return r2(min + (max - min) * (Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0.35))
@@ -30,8 +34,7 @@ export function nodeRadii(g: NormGraph): number[] {
 /** Stroke width of an edge: 1.5 without weights, otherwise 1 to 4 on a square-root scale of the weight. */
 export function edgeWidths(g: NormGraph): number[] {
   const ws = g.edges.filter((e) => e.weight !== null).map((e) => e.weight!)
-  const lo = Math.min(...ws)
-  const hi = Math.max(...ws)
+  const [lo, hi] = extent(ws)
   return g.edges.map((e) => {
     if (e.weight === null) return 1.5
     if (!(hi > lo)) return 2
