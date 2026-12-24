@@ -43,3 +43,11 @@ describe('Chip labels and list semantics', () => {
     expect(w.emitted('remove')).toHaveLength(1)
   })
 })
+
+describe('Chip selection in forced colours', () => {
+  it('fills the selected chip with the system highlight', () => {
+    expect(mount(Chip, { props: { label: 'Sample', selectable: true, selected: true } }).classes()).toEqual(
+      expect.arrayContaining(['forced-colors:data-selected:bg-[Highlight]', 'forced-colors:data-selected:text-[HighlightText]', 'forced-colors:data-selected:forced-color-adjust-none']),
+    )
+  })
+})
