@@ -14,7 +14,15 @@ export const sectionVariants = cva('', {
       none: '',
       muted: 'bg-muted text-foreground',
       card: 'bg-card text-card-foreground',
-      primary: 'bg-primary text-primary-foreground',
+      // Muted and accent text would vanish on the band, so children get the band's text colour.
+      // Surfaces inside the band (cards, outline buttons) get the page colours back.
+      primary: [
+        'bg-primary text-primary-foreground',
+        '[--section-bg:var(--primary)] [--section-on:var(--primary-foreground)] [--section-fg:var(--foreground)] [--section-muted:var(--muted-foreground)]',
+        '*:[--primary:var(--section-on)] *:[--primary-foreground:var(--section-bg)] *:[--muted-foreground:var(--section-on)] *:[--foreground:var(--section-on)]',
+        '[&_:is(.bg-card,.bg-background,.bg-popover,.bg-muted)]:[--primary:var(--section-bg)] [&_:is(.bg-card,.bg-background,.bg-popover,.bg-muted)]:[--primary-foreground:var(--section-on)]',
+        '[&_:is(.bg-card,.bg-background,.bg-popover,.bg-muted)]:[--muted-foreground:var(--section-muted)] [&_:is(.bg-card,.bg-background,.bg-popover,.bg-muted)]:[--foreground:var(--section-fg)]',
+      ],
     },
     /** Border on the top, bottom or both edges. Takes precedence over `bordered`. */
     divider: {

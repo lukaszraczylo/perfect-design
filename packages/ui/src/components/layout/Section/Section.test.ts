@@ -135,3 +135,20 @@ describe('Section', () => {
     })
   })
 })
+
+describe('Section primary tone contrast', () => {
+  it('remaps muted and accent colours for children and restores them on surfaces', () => {
+    const c = mount(Section, { props: { tone: 'primary' } }).classes()
+    expect(c).toEqual(
+      expect.arrayContaining([
+        '*:[--muted-foreground:var(--section-on)]',
+        '*:[--primary:var(--section-on)]',
+        '*:[--primary-foreground:var(--section-bg)]',
+        '[&_:is(.bg-card,.bg-background,.bg-popover,.bg-muted)]:[--muted-foreground:var(--section-muted)]',
+      ]),
+    )
+  })
+  it('leaves other tones alone', () => {
+    expect(mount(Section, { props: { tone: 'muted' } }).classes().some((x) => x.includes('--'))).toBe(false)
+  })
+})

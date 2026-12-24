@@ -61,6 +61,7 @@ const doc: ComponentDoc = {
   a11y: ['Renders a <section>, which is only exposed as a region landmark when it has an accessible name: set `aria-labelledby` or `aria-label`.', 'Tones are token pairs (`bg-*` with its `*-foreground`), so text contrast follows the tested AA pairs in light and dark.', 'Responsive: padding steps down on small screens (`py-*` then `md:py-*`); no fixed widths.'],
   related: ['Container', 'Stack', 'PageHeader'],
   llmNotes: [
+    'In `tone="primary"` muted and accent text takes the band text colour; cards and outline buttons inside keep the page colours.',
     'Section handles vertical padding and background; Container handles width. Nest them.',
     'Give Section an aria-labelledby when it has a heading.',
     'Tones are flat token colours only; do not add gradients or patterns with classes.',
