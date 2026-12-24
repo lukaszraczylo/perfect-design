@@ -21,7 +21,7 @@ const doc: ComponentDoc = {
     { name: 'icon', type: 'IconDefinition', description: 'FontAwesome icon before the label.' },
     { name: 'badge', type: 'string | number', description: 'Trailing badge text.' },
     { name: 'collapsed', type: 'boolean', default: 'false', description: 'Icon-only: label becomes sr-only and the badge is hidden.' },
-    { name: 'as', type: 'string | Component', default: "'a'", description: 'Element or component (e.g. RouterLink).' },
+    { name: 'as', type: 'string | Component', default: "'a'", description: 'Element or component (e.g. RouterLink). When omitted, the `NAV_LINK_KEY` adapter renders a `to` or root-relative `href`.' },
     { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the single child instead of an anchor.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge.' },
   ],
@@ -102,6 +102,7 @@ const doc: ComponentDoc = {
   llmNotes: [
     'Do not hard-code router logic; pass `as` a RouterLink or use `as-child`.',
     'Prefer providing NAV_IS_ACTIVE_KEY once over setting `active` on each link.',
+    'With a router, provide `NAV_LINK_KEY` once: `app.provide(NAV_LINK_KEY, { as: RouterLink, isActive: (to) => router.resolve(to).path === router.currentRoute.value.path })`. SidebarNav, DocsSidebar, Breadcrumb and Pagination links use it too.',
     'Use `collapsed` together with a `title` for icon-only links.',
     'Icons are FontAwesome IconDefinition objects, not strings.',
     'With a router link leave `active` unset: its own aria-current is kept.',

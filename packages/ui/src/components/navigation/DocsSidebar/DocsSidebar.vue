@@ -47,7 +47,7 @@ export interface DocsSidebarProps extends BaseProps {
   size?: DocsSidebarSize
 }
 
-const props = withDefaults(defineProps<DocsSidebarProps>(), { label: 'Documentation', linkAs: 'a', variant: 'default', size: 'md' })
+const props = withDefaults(defineProps<DocsSidebarProps>(), { label: 'Documentation', linkAs: undefined, variant: 'default', size: 'md' })
 const emit = defineEmits<{ navigate: [link: DocsSidebarLink, event: MouseEvent] }>()
 
 const hasAction = hasListener('navigate')

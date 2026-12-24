@@ -29,7 +29,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'items', type: 'BreadcrumbItemData[]', description: 'Items `{ label, href?, to?, icon? }`. Last item renders as the current page. Malformed entries are skipped.' },
     { name: 'maxItems', type: 'number', default: '0', description: 'Collapse middle items when there are more than this many (first item + ellipsis + last maxItems-1). 0 disables; 1 is raised to 2.' },
-    { name: 'linkAs', type: 'string | Component', description: 'Component/element for links, e.g. RouterLink (receives `to`).' },
+    { name: 'linkAs', type: 'string | Component', description: 'Component/element for links, e.g. RouterLink (receives `to`). The app-wide `NAV_LINK_KEY` adapter applies when it is omitted.' },
     { name: 'label', type: 'string', default: "'Breadcrumb'", description: 'aria-label of the nav landmark.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size and gap of the trail. Unknown values fall back to `md`.' },
     { name: 'separator', type: "'chevron' | 'slash' | 'dot'", default: "'chevron'", description: 'Glyph between entries. Compound `BreadcrumbSeparator` parts follow it too. The `separator` slot replaces it. Unknown values fall back to `chevron`.' },

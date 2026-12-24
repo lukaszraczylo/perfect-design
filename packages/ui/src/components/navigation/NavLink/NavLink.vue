@@ -8,7 +8,7 @@ import { safeHref } from '../../../lib/safe-href'
 import type { BaseProps } from '../../../lib/types'
 import Badge from '../../primitives/Badge/Badge.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { NAV_IS_ACTIVE_KEY } from './context'
+import { adapterFor, NAV_IS_ACTIVE_KEY, NAV_LINK_KEY } from './context'
 import { NAV_LINK_SHAPES, NAV_LINK_SIZES, NAV_LINK_VARIANTS, navLinkVariants, type NavLinkShape, type NavLinkSize, type NavLinkVariant } from './variants'
 
 export interface NavLinkProps extends BaseProps {
@@ -29,31 +29,42 @@ export interface NavLinkProps extends BaseProps {
   badge?: string | number
   /** Icon-only presentation: the label stays in the DOM for screen readers but is visually hidden. */
   collapsed?: boolean
-  /** Element or component to render. Pass a RouterLink to use `to` with vue-router. */
+  /** Element or component to render, `a` by default. Pass a RouterLink to use `to` with vue-router, or provide `NAV_LINK_KEY` once. */
   as?: PrimitiveProps['as']
   /** Render the single child (e.g. a RouterLink) instead of an `<a>`. */
   asChild?: boolean
 }
 
-const props = withDefaults(defineProps<NavLinkProps>(), { as: 'a', variant: 'default', size: 'md', shape: 'rounded', active: undefined })
+const props = withDefaults(defineProps<NavLinkProps>(), { as: undefined, variant: 'default', size: 'md', shape: 'rounded', active: undefined })
 defineSlots<{ default?: () => unknown; icon?: () => unknown; badge?: () => unknown }>()
 
 const isActiveFn = inject(NAV_IS_ACTIVE_KEY, undefined)
+const adapter = inject(NAV_LINK_KEY, undefined)
+const element = computed(() => props.as ?? adapterFor(adapter, props.href, props.to) ?? 'a')
+/** The adapter check sees object targets; the plain predicate only strings. */
+const check = computed(() => {
+  if (adapter?.isActive) {
+    const to = props.to ?? props.href
+    return to === undefined ? undefined : () => adapter.isActive!(to)
+  }
+  const to = target.value
+  return isActiveFn && to !== undefined ? () => isActiveFn(to) : undefined
+})
 
 const target = computed(() => props.href ?? (typeof props.to === 'string' ? props.to : undefined))
 const href = computed(() => safeHref(target.value))
 const isActive = computed(() => {
   if (props.active !== undefined) return props.active
-  if (!isActiveFn || target.value === undefined) return false
+  if (!check.value) return false
   try {
-    return !!isActiveFn(target.value)
+    return !!check.value()
   } catch {
     return false
   }
 })
 
-const isAnchor = computed(() => props.as === 'a')
-const isComponent = computed(() => typeof props.as !== 'string')
+const isAnchor = computed(() => element.value === 'a')
+const isComponent = computed(() => typeof element.value !== 'string')
 /** Only bind href/to when they apply: an explicit `undefined` would override a rendered component's own attribute. */
 const linkAttrs = computed(() => {
   if (props.asChild) return {}
@@ -63,7 +74,7 @@ const linkAttrs = computed(() => {
 })
 /** A rendered router link sets these itself, so they are bound only when this component decides them. */
 const stateAttrs = computed(() => {
-  const decided = props.active !== undefined || (!!isActiveFn && target.value !== undefined)
+  const decided = props.active !== undefined || !!check.value
   return {
     ...((decided || isActive.value) && { 'aria-current': isActive.value ? ('page' as const) : undefined }),
     ...(props.disabled && { 'aria-disabled': 'true' as const, tabindex: -1 }),
@@ -110,7 +121,7 @@ function onClick(e: MouseEvent) {
   <Primitive
     ref="link"
     data-slot="nav-link"
-    :as="as"
+    :as="element"
     :as-child="asChild"
     v-bind="{ ...linkAttrs, ...stateAttrs }"
     :data-active="isActive ? '' : undefined"

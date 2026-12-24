@@ -17,7 +17,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'sections', type: 'DocsSidebarSection[]', required: true, description: 'Sections `{ id?, title, items: DocsSidebarLink[] }`. Malformed entries are skipped.' },
     { name: 'current', type: 'string', description: 'Current path/href; the matching link is active unless it sets `active`.' },
-    { name: 'linkAs', type: 'string | Component', default: "'a'", description: 'Link element/component, e.g. RouterLink (receives `to`).' },
+    { name: 'linkAs', type: 'string | Component', default: "'a'", description: 'Link element/component, e.g. RouterLink (receives `to`). The app-wide `NAV_LINK_KEY` adapter applies when it is omitted.' },
     { name: 'variant', type: "'default' | 'compact' | 'rail'", default: "'default'", description: '`default`: pill links. `compact`: tighter spacing. `rail`: plain links on a vertical rule with a marker on the current page. Unknown values fall back to `default`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Link height: 24px, 32px or 36px. Unknown values fall back to `md`.' },
     { name: 'label', type: 'string', default: "'Documentation'", description: 'aria-label of the nav landmark.' },

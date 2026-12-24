@@ -115,7 +115,7 @@ export function withPinia<T>(component: string, useStore: () => T): T {
   }
 }
 
-const hasTarget = (item: { href?: unknown; to?: unknown }): boolean =>
+export const hasTarget = (item: { href?: unknown; to?: unknown }): boolean =>
   !isBlank(item.href) || (typeof item.to === 'string' ? !isBlank(item.to) : !!item.to && typeof item.to === 'object')
 
 /** An item with no `href`/`to` that is not disabled can only be an action (an `@navigate` handler), so it is a button, not an anchor. */

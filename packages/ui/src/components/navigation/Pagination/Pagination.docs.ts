@@ -23,7 +23,7 @@ const doc: ComponentDoc = {
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disable every control.' },
     { name: 'labels', type: 'Partial<PaginationLabels>', description: 'Override nav, first, previous, next, last, page, summary (`{page}`/`{total}` placeholders) for i18n.' },
     { name: 'hrefFor', type: '(page: number) => string', description: 'Link mode: page and arrow controls render as links to this URL, so they can be shared and crawled. Unavailable arrows stay disabled buttons. Script URLs are dropped.' },
-    { name: 'linkAs', type: 'string | Component', description: 'Link component for link mode, e.g. RouterLink (receives `to`). Plain `<a href>` when omitted.' },
+    { name: 'linkAs', type: 'string | Component', description: 'Link component for link mode, e.g. RouterLink (receives `to`). When omitted, the `NAV_LINK_KEY` adapter renders root-relative URLs and others stay plain `<a href>`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the nav.' },
   ],
   emits: [{ name: 'update:page', payload: '[page: number]', description: 'Page changed by the user, or corrected after clamping.' }],

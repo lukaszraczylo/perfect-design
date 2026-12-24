@@ -67,6 +67,7 @@ export const CONFIG_LABEL_KEYS = {
   rating: ['name', 'value', 'required'],
   sheetBody: ['label'],
   shortcutsDialog: ['join', 'then', 'control', 'alt', 'option', 'shift', 'command', 'windows', 'escape', 'enter', 'tab', 'space', 'backspace', 'delete', 'insert', 'home', 'end', 'pageUp', 'pageDown', 'arrowUp', 'arrowDown', 'arrowLeft', 'arrowRight', 'questionMark', 'slash', 'period', 'comma', 'plus', 'minus', 'equals', 'leftBracket', 'rightBracket', 'backslash', 'semicolon', 'apostrophe', 'backtick', 'general', 'hotkeyLabel', 'emptyText'],
+  sidebarNav: ['toggle'],
   siteHeader: ['mobileNav'],
   slider: ['thumb'],
   staleNotice: ['label', 'staleLabel', 'refresh', 'justNow', 'unknown'],

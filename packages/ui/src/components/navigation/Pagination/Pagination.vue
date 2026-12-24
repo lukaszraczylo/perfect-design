@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from 'reka-ui'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { inject, computed, nextTick, onMounted, ref, watch } from 'vue'
 import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
 import { hasModifier } from '../../../lib/direction'
 import { safeHref } from '../../../lib/safe-href'
+import { adapterFor, NAV_LINK_KEY } from '../NavLink/context'
 import type { BaseProps } from '../../../lib/types'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Button from '../../primitives/Button/Button.vue'
@@ -167,11 +168,13 @@ async function go(next: number) {
   }
 }
 
+const adapter = inject(NAV_LINK_KEY, undefined)
 /** Button props that turn a control into a link; empty when it stays a button. */
 function link(page: number, unavailable = false): Record<string, unknown> {
   if (!props.hrefFor || props.disabled || unavailable) return {}
   const url = safeHref(props.hrefFor(page))
-  return props.linkAs ? { as: props.linkAs, to: url } : { as: 'a', href: url }
+  const as = props.linkAs ?? adapterFor(adapter, url, undefined)
+  return as ? { as, to: url } : { as: 'a', href: url }
 }
 function onClick(event: MouseEvent, page: number) {
   // In link mode a modified or middle click opens the URL elsewhere and leaves this page where it is.
