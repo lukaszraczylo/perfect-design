@@ -36,7 +36,7 @@ const doc: ComponentDoc = {
     { name: 'clearable', type: 'boolean', default: 'true', description: 'Show "Clear all" while at least one filter is applied.' },
     { name: 'max', type: 'number', description: 'Most filters that can be applied. At the limit "Add filter" is disabled. Non-positive or non-numeric values mean unlimited; fractions are floored.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables adding, removing and clearing.' },
-    { name: 'labels', type: 'Partial<FilterBarLabels>', description: 'Text overrides: `group`, `add`, `clear`, `field`, `operator`, `value`, `apply`, `cancel`, `remove` (uses `{filter}`), `yes`, `no`, `choose`, `valueRequired`, the live region sentences `added`, `removed` (use `{filter}`) and `cleared`, and `operators` (a map from operator id to wording). Blank or missing keys keep the English default.' },
+    { name: 'labels', type: 'Partial<FilterBarLabels>', description: 'Text overrides: `group`, `add`, `clear`, `field`, `operator`, `value`, `apply`, `cancel`, `remove` (uses `{filter}`), `yes`, `no`, `choose`, `valueRequired`, the live region sentences `added`, `removed` (use `{filter}`) and `cleared`, and `operators` (a map from operator id to wording). Blank or missing keys keep the English default. A ConfigProvider can set the same names as `filterBar.*` and `filterBar.operators.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="filter-bar"`, `role="group"`).' },
   ],
   slots: [{ name: 'chip', props: '{ filter: FilterItem; label: string }', description: 'Content of a chip, replacing the generated text. The remove button keeps naming the chip after its generated text.' }],

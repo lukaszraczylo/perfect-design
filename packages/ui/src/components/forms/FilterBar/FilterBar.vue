@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, useId, watch, type HTMLAttributes }
 import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
 import { faPlus } from '../../../lib/icons'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import Button from '../../primitives/Button/Button.vue'
 import Popover from '../../overlays/Popover/Popover.vue'
 import PopoverClose from '../../overlays/Popover/PopoverClose.vue'
@@ -19,7 +20,7 @@ import NumberInput from '../NumberInput/NumberInput.vue'
 import { useAnnouncer } from '../TimeInput/announce'
 import FilterChip from './FilterChip.vue'
 import { cleanFields, cleanItems, describeFilter, fill, mergeLabels, operatorLabel, operatorsFor } from './format'
-import type { FilterBarLabels, FilterField, FilterItem, FilterValue } from './types'
+import { DEFAULT_LABELS, FILTER_OPERATORS, type FilterBarLabels, type FilterField, type FilterItem, type FilterValue } from './types'
 import { filterBarListVariants, filterBarVariants, normalizeFilterSize, normalizeFilterVariant, type FilterBarSize, type FilterBarVariant } from './variants'
 
 export interface FilterBarProps {
@@ -74,7 +75,13 @@ defineSlots<{
 }>()
 
 const uid = useId()
-const L = computed(() => mergeLabels(props.labels))
+// Precedence per string: `labels` prop, then a surrounding ConfigProvider (`filterBar.*`), then the English default.
+const configured = useConfigLabels('filterBar', DEFAULT_LABELS)
+const configuredOperators = useConfigLabels('filterBar.operators', FILTER_OPERATORS)
+const L = computed(() => {
+  const own = Object.fromEntries(Object.entries(props.labels ?? {}).filter(([, v]) => typeof v !== 'string' || v.trim() !== ''))
+  return mergeLabels({ ...configured.value, ...own, operators: { ...configuredOperators.value, ...props.labels?.operators } })
+})
 const variant = computed(() => normalizeFilterVariant(props.variant))
 const size = computed(() => normalizeFilterSize(props.size))
 const fieldList = computed(() => cleanFields(props.fields))
@@ -246,7 +253,7 @@ function submit() {
   const value = readDraft()
   if (value === undefined) {
     draftError.value = true
-    void nextTick(() => form.value?.querySelector<HTMLElement>('[data-slot="filter-bar-value"] :is(input, select)')?.focus())
+    void nextTick(() => form.value?.querySelector<HTMLElement>('[data-slot="filter-bar-value"] :is(input, select, [role=checkbox])')?.focus())
     return
   }
   const item: FilterItem = { id: nextId(), field: currentField.value.id, operator: draftOperator.value, value }
