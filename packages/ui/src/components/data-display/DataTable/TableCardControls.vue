@@ -8,6 +8,8 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import Combobox from '../../forms/Combobox/Combobox.vue'
 import { nativeSelectVariants } from '../../forms/NativeSelect/variants'
 import { tableCheckboxClasses } from './selectStyles'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { DATA_TABLE_LABELS } from './labels'
 import type { SortState } from './types'
 
 export interface TableCardControlsOption {
@@ -38,6 +40,8 @@ export interface TableCardControlsProps extends BaseProps {
   sortDescendingLabel?: string
   /** Visible label of the "Select all" checkbox. */
   selectAllLabel?: string
+  /** Text of the sort combobox when nothing matches. Default 'No matching columns' (`dataTable.noMatchingColumns`). */
+  noMatchesLabel?: string
   /** Render a polite live region that announces the sort. DataTable has its own, so it turns this off. */
   announce?: boolean
 }
@@ -59,6 +63,8 @@ const props = withDefaults(defineProps<TableCardControlsProps>(), {
 })
 const emit = defineEmits<{ 'select-all': [event: Event] }>()
 /** Same shape and meaning as `DataTable`'s `v-model:sort`: header buttons and this control write the same value. */
+const configured = useConfigLabels('dataTable', { noMatchingColumns: DATA_TABLE_LABELS.noMatchingColumns })
+const noMatches = computed(() => props.noMatchesLabel ?? configured.value.noMatchingColumns)
 const sort = defineModel<SortState | null>('sort', { default: null })
 
 const options = computed(() => (Array.isArray(props.options) ? props.options.filter((o) => o && typeof o.key === 'string' && o.key !== '') : []))
@@ -127,7 +133,7 @@ const labelClasses = 'inline-flex min-h-6 cursor-pointer items-center gap-2 text
           class="min-w-0 flex-1"
           clearable
           size="md"
-          empty-text="No matching columns"
+          :empty-text="noMatches"
           :placeholder="sortDefaultLabel"
           :options="options.map((o) => ({ value: o.key, label: o.label }))"
           :model-value="activeKey"

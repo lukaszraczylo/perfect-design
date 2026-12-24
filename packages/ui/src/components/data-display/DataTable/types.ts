@@ -1,4 +1,5 @@
 import type { BaseProps } from '../../../lib/types'
+import type { DataTableLabels } from './labels'
 import type { TableDensity, TableLayout, TableSize, TableVariant } from '../Table/variants'
 
 export type RowId = string | number
@@ -16,7 +17,8 @@ export interface DataTableColumn<T = unknown> {
   /** Header text. */
   header: string
   sortable?: boolean
-  align?: 'left' | 'center' | 'right'
+  /** `start` and `end` are the `DataGrid` names for `left` and `right`; all follow the text direction. */
+  align?: 'left' | 'center' | 'right' | 'start' | 'end'
   /** Numeric column: right-aligned (unless `align` is set) with tabular figures. `align: 'right'` implies the same figures. */
   numeric?: boolean
   /** Render this column's body cells as row headers (`<th scope="row">`); the row checkbox is named after it. */
@@ -48,6 +50,14 @@ export interface DataTableProps<R> extends BaseProps {
   selectable?: boolean
   /** 1-based page size. Undefined / 0 / negative / NaN / Infinity disable pagination; fractions are floored. */
   pageSize?: number
+  /** The app sorts (on the server): headers still write `v-model:sort`, `rows` keeps its order. */
+  manualSort?: boolean
+  /** The app pages (on the server): `rows` is the current page and is not sliced. Needs `totalRows`. */
+  manualPagination?: boolean
+  /** Number of rows across all pages, with `manualPagination`. */
+  totalRows?: number
+  /** Built-in text, for translation. A `ConfigProvider` can set it too (`dataTable.*`). */
+  labels?: Partial<DataTableLabels>
   /** Show skeleton rows instead of data and set aria-busy. */
   loading?: boolean
   /** Number of skeleton rows. Defaults to the page size, else 5. */

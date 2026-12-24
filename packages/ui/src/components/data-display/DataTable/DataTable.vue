@@ -1,6 +1,8 @@
 <script setup lang="ts" generic="T">
 import { computed, getCurrentInstance, nextTick, onBeforeUpdate, provide, ref, useSlots, watch, watchPostEffect } from 'vue'
 import { useDateLocale } from '../_shared/dateLocale'
+import { fillTemplate } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
@@ -19,6 +21,8 @@ import type { TableDensity } from '../Table/variants'
 import { hasText, useMountedCheck } from '../_shared/contract'
 import SortHeaderButton from './SortHeaderButton.vue'
 import TableCardControls from './TableCardControls.vue'
+import DataTableRow, { type DataTableEntry, type DataTableRowApi } from './DataTableRow'
+import { DATA_TABLE_LABELS } from './labels'
 import { tableCheckboxClasses } from './selectStyles'
 import { isMissing, nextSort, sortRows } from './sort'
 import type { DataTableCellSlotProps, DataTableColumn, DataTableProps, RowId, SortState } from './types'
@@ -36,6 +40,8 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
   bordered: false,
   layout: 'table',
   stickyHeader: false,
+  manualSort: false,
+  manualPagination: false,
   cardControls: true,
   cardSortControl: 'select',
   sortByLabel: 'Sort by',
@@ -61,13 +67,7 @@ defineSlots<{
   footer?: () => unknown
 }>()
 
-interface Entry {
-  row: T
-  index: number
-  id: RowId
-  renderKey: string
-  cells: { column: DataTableColumn<T>; value: unknown }[]
-}
+type Entry = DataTableEntry<T>
 
 const INTERACTIVE = 'a,button,input,select,textarea,label,[data-no-row-click]'
 const KEY_IGNORED = 'a,button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=button],[role=textbox],[tabindex]'
@@ -89,6 +89,8 @@ function rowId(row: T, index: number): RowId {
 
 // ---- contract: the table is named, has columns with unique keys, and (when selectable) rows with unique ids
 const slots = useSlots()
+const configured = useConfigLabels('dataTable', DATA_TABLE_LABELS)
+const labels = computed(() => ({ ...configured.value, ...props.labels }))
 // The inner Table would report the same missing name; this component reports it with its own props.
 provide(tableNamedByOwnerKey, true)
 function checkContract() {
@@ -114,6 +116,9 @@ function checkContract() {
   if (rk !== undefined && typeof rk !== 'function' && !hasText(rk) && typeof rk !== 'number') {
     violation('DataTable', 'invalid-rowKey', 'needs `rowKey` to be a property name of the rows or a function returning a string or number.')
   }
+  if (props.manualPagination && !props.loading && knownTotal.value === undefined) {
+    violation('DataTable', 'requires-totalRows', 'with `manualPagination` needs `totalRows`, the number of rows on the server, for the pager.')
+  }
   // Selection stores row ids, so a missing or repeated id would select the wrong rows without any sign of it.
   if (!props.selectable || !Array.isArray(props.rows)) return
   const seen = new Set<unknown>()
@@ -126,13 +131,13 @@ function checkContract() {
     seen.add(raw)
   })
 }
-useMountedCheck(checkContract, [() => props.rows, () => props.rows?.length, () => props.columns, () => props.selectable, () => props.rowKey])
+useMountedCheck(checkContract, [() => props.rows, () => props.rows?.length, () => props.columns, () => props.selectable, () => props.rowKey, () => props.loading, () => props.manualPagination, () => props.totalRows])
 
 const safeRows = computed<T[]>(() => (Array.isArray(props.rows) ? props.rows : []))
 const safeColumns = computed(() => (Array.isArray(props.columns) ? props.columns : []))
 
 const sortedRows = computed(() => {
-  const s = sort.value
+  const s = props.manualSort ? null : sort.value
   const col = s ? safeColumns.value.find((c) => c.key === s.key) : undefined
   const indexed = safeRows.value.map((row, index) => ({ row, index }))
   return sortRows(indexed, s, (e, key) => readValue(e.row, col, key))
@@ -142,18 +147,25 @@ const pageSizeN = computed(() => {
   const n = Math.floor(Number(props.pageSize))
   return Number.isFinite(n) && n > 0 ? n : 0
 })
-const total = computed(() => safeRows.value.length)
+const knownTotal = computed(() => {
+  const n = Math.floor(Number(props.totalRows))
+  return props.totalRows !== undefined && Number.isFinite(n) && n >= 0 ? n : undefined
+})
+const total = computed(() => (props.manualPagination ? (knownTotal.value ?? safeRows.value.length) : safeRows.value.length))
 const paginated = computed(() => pageSizeN.value > 0)
 const pageCount = computed(() => (paginated.value ? Math.max(1, Math.ceil(total.value / pageSizeN.value)) : 1))
+// While loading (or before the server sent a total) the row count says nothing about which pages exist.
+const pageUnknown = computed(() => props.loading || (props.manualPagination && knownTotal.value === undefined))
 const currentPage = computed(() => {
   const p = Math.floor(Number(page.value))
-  return Math.min(pageCount.value, Math.max(1, Number.isFinite(p) ? p : 1))
+  const n = Math.max(1, Number.isFinite(p) ? p : 1)
+  return pageUnknown.value ? n : Math.min(pageCount.value, n)
 })
 
 watch(
-  [() => paginated.value, pageCount, page],
+  [() => paginated.value, pageCount, page, pageUnknown],
   () => {
-    if (paginated.value && page.value !== currentPage.value) page.value = currentPage.value
+    if (paginated.value && !pageUnknown.value && page.value !== currentPage.value) page.value = currentPage.value
   },
   { immediate: true },
 )
@@ -167,7 +179,8 @@ const range = computed(() => {
 const pageEntries = computed<Entry[]>(() => {
   const used = new Set<string>()
   const cols = safeColumns.value
-  return sortedRows.value.slice(range.value.start, range.value.end).map(({ row, index }) => {
+  const visible = props.manualPagination ? sortedRows.value : sortedRows.value.slice(range.value.start, range.value.end)
+  return visible.map(({ row, index }) => {
     const id = rowId(row, index)
     let renderKey = `${typeof id}:${id}`
     for (let n = 1; used.has(renderKey); n++) renderKey = `${typeof id}:${id}#${n}`
@@ -181,7 +194,8 @@ const skeletonRows = computed(() => {
   const n = Math.floor(Number(props.loadingRows ?? (pageSizeN.value || 5)))
   return Array.from({ length: Number.isFinite(n) && n > 0 ? n : 5 }, (_, i) => i)
 })
-const showEmpty = computed(() => !props.loading && total.value === 0)
+const showEmpty = computed(() => !props.loading && safeRows.value.length === 0)
+const showPager = computed(() => paginated.value && total.value > 0 && (props.manualPagination || !props.loading))
 
 // ---- sorting
 function direction(column: DataTableColumn<T>): 'asc' | 'desc' | null {
@@ -195,7 +209,7 @@ function ariaSort(column: DataTableColumn<T>) {
 const sortAnnouncement = computed(() => {
   const s = sort.value
   const col = s ? safeColumns.value.find((c) => c.key === s.key) : undefined
-  return s && col ? `Sorted by ${col.header}, ${s.direction === 'asc' ? 'ascending' : 'descending'}` : ''
+  return s && col ? fillTemplate(s.direction === 'asc' ? labels.value.sortedAscending : labels.value.sortedDescending, { column: col.header }) : ''
 })
 function toggleSort(column: DataTableColumn<T>) {
   sort.value = nextSort(sort.value, column.key)
@@ -239,6 +253,19 @@ function toggleRow(entry: Entry, event: Event) {
 // ---- pager
 function goTo(p: number) {
   page.value = Math.min(pageCount.value, Math.max(1, p))
+}
+const config = useConfig()
+// Counts are grouped only for a locale the app chose; without one they are plain digits.
+function formatCounts(template: string, values: Record<string, number>): string {
+  const locale = props.locale ?? config.value.locale
+  if (locale) {
+    try {
+      return fillTemplate(template, values, locale)
+    } catch {
+      /* an invalid locale falls back to plain digits */
+    }
+  }
+  return fillTemplate(template, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v)])))
 }
 
 // ---- row interaction
@@ -349,10 +376,14 @@ function format(value: unknown): string {
 function rowLabel(entry: Entry, position: number): string {
   const header = entry.cells.find((c) => c.column.rowHeader)
   const text = header ? format(header.value) : ''
-  return text && text !== props.nullText ? text : `row ${range.value.start + position + 1}`
+  return text && text !== props.nullText ? text : fillTemplate(labels.value.row, { row: String(range.value.start + position + 1) })
 }
-const isNumeric = (column: DataTableColumn<T>) => !!column.numeric || column.align === 'right'
-const alignOf = (column: DataTableColumn<T>) => column.align ?? (column.numeric ? 'right' : undefined)
+const PHYSICAL = { left: 'left', center: 'center', right: 'right', start: 'left', end: 'right' } as const
+function alignOf(column: DataTableColumn<T>) {
+  const align = column.align ?? (column.numeric ? 'right' : undefined)
+  return align === undefined ? undefined : PHYSICAL[align]
+}
+const isNumeric = (column: DataTableColumn<T>) => !!column.numeric || alignOf(column) === 'right'
 
 // Row header cells (`th scope=row`) keep their own padding; comfortable density and the cards layout adjust it.
 const rowHeaderClasses = computed(() =>
@@ -368,6 +399,30 @@ const ACTIONS_CARD_CLASSES = 'max-sm:justify-end max-sm:border-t max-sm:border-b
 const cellLabel = (column: DataTableColumn<T>) => (column.actions && props.layout === 'cards' ? undefined : column.header)
 const cellExtra = (column: DataTableColumn<T>) => (column.actions && props.layout === 'cards' ? ACTIONS_CARD_CLASSES : undefined)
 const selectCellClasses = computed(() => cn('w-10', props.layout === 'cards' && 'max-sm:w-auto'))
+// ---- rows
+const rowApi: DataTableRowApi = {
+  checkboxName: (entry, position) => fillTemplate(labels.value.selectRow, { row: rowLabel(entry as Entry, position) }),
+  selectLabel: () => labels.value.select,
+  selectCellClass: () => selectCellClasses.value,
+  headerClass: () => rowHeaderClasses.value,
+  cellLabel: (column) => cellLabel(column as DataTableColumn<T>),
+  cellExtra: (column) => cellExtra(column as DataTableColumn<T>),
+  alignOf: (column) => alignOf(column as DataTableColumn<T>),
+  isNumeric: (column) => isNumeric(column as DataTableColumn<T>),
+  format,
+  onClick: (entry, event) => onRowClick(entry as Entry, event),
+  onKeydown: (entry, position, event) => onRowKeydown(entry as Entry, position, event),
+  onToggle: (entry, event) => toggleRow(entry as Entry, event),
+}
+// Rows are skipped when their props are equal, which misses parent values a slot captured without reactivity (a `v-for`
+// variable). Vue marks such slots as not stable (`_` other than 1): then every parent render re-renders every row.
+let revision = 0
+onBeforeUpdate(() => {
+  const stable = (slots as { _?: number })._ === 1 || !Object.keys(slots).some((name) => name === 'cell' || name.startsWith('cell-'))
+  if (!stable) revision++
+})
+const rowRevision = () => revision
+
 // ---- cards layout: below `sm` the header row is hidden, so the same sort and select-all state is offered as visible controls
 const cardSortOptions = computed(() => safeColumns.value.filter((c) => c.sortable && hasText(c.header)).map((c) => ({ key: c.key, label: c.header })))
 const showCardControls = computed(() => props.layout === 'cards' && props.cardControls && (cardSortOptions.value.length > 0 || props.selectable))
@@ -397,6 +452,7 @@ const rowClasses = computed(() =>
       :sort-ascending-label="sortAscendingLabel"
       :sort-descending-label="sortDescendingLabel"
       :select-all-label="selectAllLabel"
+      :no-matches-label="labels.noMatchingColumns"
       :announce="false"
       @select-all="toggleAll"
     />
@@ -422,7 +478,7 @@ const rowClasses = computed(() =>
               ref="headerCheckbox"
               type="checkbox"
               data-slot="data-table-select-all"
-              aria-label="Select all rows"
+              :aria-label="labels.selectAllRows"
               :class="checkboxClasses"
               :checked="allOnPage"
               :disabled="pageIds.length === 0"
@@ -452,7 +508,7 @@ const rowClasses = computed(() =>
       <TableBody>
         <template v-if="loading">
           <TableRow v-for="n in skeletonRows" :key="`skeleton-${n}`" data-slot="data-table-skeleton-row">
-            <TableCell v-if="selectable" label="Select" :class="selectCellClasses"><div class="h-4 w-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
+            <TableCell v-if="selectable" :label="labels.select" :class="selectCellClasses"><div class="h-4 w-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
             <TableCell v-for="column in safeColumns" :key="column.key" :label="cellLabel(column)" :class="cn(column.class, cellExtra(column))">
               <div data-slot="data-table-skeleton" class="h-4 rounded bg-muted motion-safe:animate-pulse" />
             </TableCell>
@@ -462,49 +518,20 @@ const rowClasses = computed(() =>
           <slot name="empty">{{ emptyText }}</slot>
         </TableEmpty>
         <template v-else>
-          <TableRow
+          <DataTableRow
             v-for="(entry, position) in pageEntries"
             :key="entry.renderKey"
-            data-slot="data-table-row"
+            :entry="entry as never"
+            :position="position"
+            :selectable="selectable"
             :selected="selectedSet.has(entry.id)"
-            :class="rowClasses"
-            :tabindex="navigable ? (position === tabStopIndex ? 0 : -1) : rowClickable ? 0 : undefined"
-            :aria-current="position === activeIndex ? 'true' : undefined"
-            :data-active="position === activeIndex ? '' : undefined"
-            @click="onRowClick(entry, $event)"
-            @keydown="onRowKeydown(entry, position, $event)"
-          >
-            <TableCell v-if="selectable" label="Select" :class="selectCellClasses">
-              <input
-                type="checkbox"
-                data-slot="data-table-select-row"
-                :aria-label="`Select ${rowLabel(entry, position)}`"
-                :class="checkboxClasses"
-                :checked="selectedSet.has(entry.id)"
-                @change="toggleRow(entry, $event)"
-              />
-            </TableCell>
-            <template v-for="cell in entry.cells" :key="cell.column.key">
-              <component
-                :is="cell.column.rowHeader ? TableHead : TableCell"
-                v-bind="cell.column.rowHeader ? { scope: 'row' } : { numeric: isNumeric(cell.column), label: cellLabel(cell.column) }"
-                :align="alignOf(cell.column)"
-                :class="cn(cell.column.rowHeader && rowHeaderClasses, cell.column.class, cellExtra(cell.column))"
-              >
-                <slot
-                  :name="`cell-${cell.column.key}`"
-                  :row="entry.row"
-                  :value="cell.value"
-                  :column="cell.column"
-                  :index="entry.index"
-                >
-                  <slot name="cell" :row="entry.row" :value="cell.value" :column="cell.column" :index="entry.index">{{
-                    format(cell.value)
-                  }}</slot>
-                </slot>
-              </component>
-            </template>
-          </TableRow>
+            :active="position === activeIndex"
+            :tab-stop="navigable ? (position === tabStopIndex ? 0 : -1) : rowClickable ? 0 : undefined"
+            :row-class="rowClasses"
+            :slot-fns="slots"
+            :api="rowApi"
+            :revision="rowRevision()"
+          />
         </template>
       </TableBody>
       <TableFooter v-if="$slots.footer">
@@ -513,16 +540,16 @@ const rowClasses = computed(() =>
     </Table>
 
     <nav
-      v-if="paginated && total > 0 && !loading"
+      v-if="showPager"
       data-slot="data-table-pager"
-      aria-label="Pagination"
+      :aria-label="labels.pagination"
       class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
     >
-      <p class="tabular-nums">Showing {{ range.start + 1 }}–{{ range.end }} of {{ total }}</p>
+      <p class="tabular-nums">{{ formatCounts(labels.summary, { from: range.start + 1, to: range.end, total }) }}</p>
       <div class="flex items-center gap-2">
-        <Button variant="outline" size="sm" :disabled="currentPage <= 1" @click="goTo(currentPage - 1)">Previous</Button>
-        <span class="tabular-nums" aria-live="polite">Page {{ currentPage }} of {{ pageCount }}</span>
-        <Button variant="outline" size="sm" :disabled="currentPage >= pageCount" @click="goTo(currentPage + 1)">Next</Button>
+        <Button variant="outline" size="sm" :disabled="loading || currentPage <= 1" @click="goTo(currentPage - 1)">{{ labels.previous }}</Button>
+        <span class="tabular-nums" aria-live="polite">{{ formatCounts(labels.page, { page: currentPage, pages: pageCount }) }}</span>
+        <Button variant="outline" size="sm" :disabled="loading || currentPage >= pageCount" @click="goTo(currentPage + 1)">{{ labels.next }}</Button>
       </div>
     </nav>
     <p data-slot="data-table-sort-status" role="status" class="sr-only">{{ sortAnnouncement }}</p>

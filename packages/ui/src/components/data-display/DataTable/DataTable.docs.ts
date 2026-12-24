@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import type { ComponentDoc } from '../../../docs-types'
+import { toCsv } from './csv'
 
 const rowsScript = `const columns = [
   { key: 'name', header: 'Name', sortable: true, rowHeader: true },
@@ -31,7 +32,7 @@ const doc: ComponentDoc = {
   subgroup: 'Tables',
   summary: 'Data-array table with client-side sorting, row selection, pagination, loading and empty states.',
   description:
-    'Give `columns` and `rows`; the table renders them with `Table` parts. Sorting cycles none → asc → desc → none (stable; null/NaN/Invalid Date always last), selection is per page (header checkbox selects the visible page and keeps other pages), pagination is a built-in simple pager. `v-model:sort`, `v-model:selected` and `v-model:page` work controlled or uncontrolled. All work is client-side: for server-side paging/sorting use `Table` parts or pass pre-sorted rows without `sortable`. Without `selectable`, duplicate or missing row keys are tolerated (rendering uses a unique internal key). With `selectable`, selection stores the id from `rowKey`, so every row needs a unique string or number id: a missing or repeated one throws a ContractError, because those rows would be selected together. Name the table with `caption` or `label`. Look props (all combinable): `density`, `size`, `variant`, `striped`, `bordered`, `stickyHeader`; `layout="cards"` turns rows into cards on narrow screens. The header row is hidden visually there, so below 640px a visible control bar appears above the cards: a "Sort by" select with a direction button for the sortable columns, and a "Select all" checkbox when `selectable` is set. It writes the same `v-model:sort` and `v-model:selected` values as the header (one source of truth). Relabel it with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel` and `selectAllLabel`, or hide it with `:card-controls="false"`.',
+    'Give `columns` and `rows`; the table renders them with `Table` parts. Sorting cycles none → asc → desc → none (stable; null/NaN/Invalid Date always last), selection is per page (header checkbox selects the visible page and keeps other pages), pagination is a built-in simple pager. `v-model:sort`, `v-model:selected` and `v-model:page` work controlled or uncontrolled. By default sorting and paging happen in the browser. For server data set `manualSort` (headers keep writing `v-model:sort`, rows keep their order) and `manualPagination` with `totalRows` (`rows` is the current page); set `loading` during each request, so the page is not clamped and the pager stays in place. `toCsv(columns, rows, options)` returns the rows as CSV text with spreadsheet formulas neutralised. Each row renders as its own component, so selecting stays fast with many rows; use `pageSize` or `DataGrid` above about 1,000 rows to keep the first render short. Without `selectable`, duplicate or missing row keys are tolerated (rendering uses a unique internal key). With `selectable`, selection stores the id from `rowKey`, so every row needs a unique string or number id: a missing or repeated one throws a ContractError, because those rows would be selected together. Name the table with `caption` or `label`. Look props (all combinable): `density`, `size`, `variant`, `striped`, `bordered`, `stickyHeader`; `layout="cards"` turns rows into cards on narrow screens. The header row is hidden visually there, so below 640px a visible control bar appears above the cards: a "Sort by" select with a direction button for the sortable columns, and a "Select all" checkbox when `selectable` is set. It writes the same `v-model:sort` and `v-model:selected` values as the header (one source of truth). Relabel it with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel` and `selectAllLabel`, or hide it with `:card-controls="false"`.',
   status: 'stable',
   props: [
     { name: 'columns', type: 'DataTableColumn<T>[]', required: true, description: '`{ key, header, sortable?, align?, numeric?, rowHeader?, actions?, width?, accessor?, class? }`. `accessor(row)` defaults to `row[key]`; `width` is an inline CSS width; `numeric` right-aligns with tabular figures; `rowHeader` renders the column as `<th scope="row">` and names the row checkbox; `actions` marks a row-actions column, which in `layout="cards"` has no "Actions:" label and closes the card at the end with a rule.' },
@@ -43,10 +44,14 @@ const doc: ComponentDoc = {
     { name: 'selected', type: '(string | number)[]', default: '[]', description: 'v-model:selected: selected row ids. Controlled or uncontrolled.' },
     { name: 'page', type: 'number', default: '1', description: 'v-model:page (1-based). Out-of-range values are clamped and `update:page` is emitted with the clamped value.' },
     { name: 'pageSize', type: 'number', description: 'Rows per page. Undefined, 0, negative, NaN or Infinity disable pagination; fractions are floored.' },
-    { name: 'loading', type: 'boolean', default: 'false', description: 'Shows skeleton rows, sets aria-busy and hides data rows and the pager.' },
+    { name: 'loading', type: 'boolean', default: 'false', description: 'Shows skeleton rows, sets aria-busy and hides data rows and the pager (with `manualPagination` the pager stays, disabled). `page` is not clamped while loading.' },
+    { name: 'manualSort', type: 'boolean', default: 'false', description: 'The app sorts: header buttons write `v-model:sort`, `rows` keeps its order.' },
+    { name: 'manualPagination', type: 'boolean', default: 'false', description: 'The app pages: `rows` is the current page and is not sliced. Needs `totalRows` once loading is done, and `pageSize` for the pager.' },
+    { name: 'totalRows', type: 'number', description: 'Rows across all pages, with `manualPagination`.' },
+    { name: 'labels', type: 'Partial<DataTableLabels>', description: 'Built-in text: `pagination`, `summary` (`{from}`, `{to}`, `{total}`), `page` (`{page}`, `{pages}`), `previous`, `next`, `selectAllRows`, `selectRow` (`{row}`), `row` (`{row}`), `select`, `sortedAscending`, `sortedDescending` (`{column}`), `noMatchingColumns`. A `ConfigProvider` sets the same keys as `dataTable.<name>`. Counts are grouped for `locale` when one is set.' },
     { name: 'loadingRows', type: 'number', description: 'Number of skeleton rows. Defaults to the page size, else 5.' },
     { name: 'emptyText', type: 'string', default: "'No results'", description: 'Message when there are no rows (use the `empty` slot for rich content).' },
-    { name: 'locale', type: 'string', description: 'BCP 47 locale for Date cells. Falls back to `ConfigProvider`, then `en`, never the browser locale, so server and client agree.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale for Date cells and pager counts. Falls back to `ConfigProvider`, then `en`, never the browser locale, so server and client agree.' },
     { name: 'timeZone', type: 'string', description: 'IANA time zone for Date cells. Falls back to `ConfigProvider`, then `UTC`.' },
     { name: 'nullText', type: 'string', default: "'–'", description: 'Shown for null/undefined (and Invalid Date, function and unserialisable) cells. Plain objects and arrays render as JSON truncated to 80 characters; use the `cell` slot for anything richer.' },
     { name: 'rowClickable', type: 'boolean', default: 'false', description: 'Rows get tabindex=0, a pointer cursor and emit `row-click` on click / Enter / Space. Clicks from links, buttons, inputs, selects, textareas, labels and `[data-no-row-click]` are ignored.' },
@@ -113,12 +118,58 @@ const doc: ComponentDoc = {
         { name: 'sortAscendingLabel', type: 'string', default: "'Ascending'", description: 'Ascending text.' },
         { name: 'sortDescendingLabel', type: 'string', default: "'Descending'", description: 'Descending text.' },
         { name: 'selectAllLabel', type: 'string', default: "'Select all'", description: 'Visible label of the checkbox.' },
+        { name: 'noMatchesLabel', type: 'string', description: 'Text of the sort combobox when nothing matches (`dataTable.noMatchingColumns`).' },
         { name: 'announce', type: 'boolean', default: 'true', description: 'Render a polite live region that says "Sort by Name, Ascending". `DataTable` turns it off because it has its own.' },
         { name: 'class', type: 'string | object | array', description: 'Merged last on the bar.' },
       ],
     },
   ],
   examples: [
+    {
+      title: 'Server sorting and paging',
+      description: 'The app owns the order and the page: `rows` holds one page and `totalRows` the full count. Here a local function stands in for the request. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }]
+const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + String(i + 1).padStart(2, '0') }))
+const sort = ref(null)
+const page = ref(1)
+const rows = computed(() => {
+  const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all
+  return list.slice((page.value - 1) * 10, page.value * 10)
+})`,
+      code: `<DataTable v-model:sort="sort" v-model:page="page" :columns="columns" :rows="rows" :page-size="10" :total-rows="42" manual-sort manual-pagination caption="Sample items from a server" />`,
+      state: () => {
+        const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: `Item ${String(i + 1).padStart(2, '0')}` }))
+        const sort = ref<{ key: string; direction: 'asc' | 'desc' } | null>(null)
+        const page = ref(1)
+        const rows = computed(() => (sort.value?.direction === 'desc' ? all.slice().reverse() : all).slice((page.value - 1) * 10, page.value * 10))
+        return { columns: [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }], sort, page, rows }
+      },
+    },
+    {
+      title: 'Export to CSV',
+      description: '`toCsv` takes the same columns and rows as the table and returns CSV text. Pass `selected` to export only those rows. Text that a spreadsheet would run as a formula gets a leading apostrophe. To save a file, put the text in a `Blob` of type `text/csv` and click a link with `download`. Sample data.',
+      script: `import { toCsv } from '@perfect-design/ui'
+${rowsScript}
+const selected = ref([1, 2])
+const csv = computed(() => toCsv(columns, rows, { selected: selected.value }))`,
+      code: `<div class="space-y-3">
+  <DataTable v-model:selected="selected" :columns="columns" :rows="rows" selectable caption="Sample data to export" />
+  <pre class="overflow-x-auto rounded-md border border-border p-3 text-sm" tabindex="0" role="region" aria-label="CSV preview">{{ csv }}</pre>
+</div>`,
+      state: () => {
+        const selected = ref([1, 2])
+        const rows = makeRows()
+        return { columns, rows, selected, csv: computed(() => toCsv(columns, rows, { selected: selected.value })) }
+      },
+    },
+    {
+      title: 'Translated text',
+      description: 'The `labels` prop replaces the pager, checkbox and announcement text. Sample data.',
+      script: `${rowsScript}
+const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {pages}', pagination: 'Seiten' }`,
+      code: `<DataTable :columns="columns" :rows="rows" :page-size="2" :labels="labels" caption="Beispieldaten" />`,
+      state: () => ({ columns, rows: makeRows(), labels: { summary: '{from} bis {to} von {total}', previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {pages}', pagination: 'Seiten' } }),
+    },
     {
       title: 'Basic sortable',
       script: rowsScript,
@@ -388,6 +439,7 @@ const long = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'plan', h
   requires: [
     'Throws a ContractError when neither `caption` nor `label` names the table.',
     'Throws a ContractError when `columns` is empty, when a column has no non-empty `key`, when two columns share a `key`, or when a column has neither a `header` text nor a `header-<key>` slot.',
+    'Throws a ContractError when `manualPagination` is set without `totalRows` after loading.',
     'Throws a ContractError when `rowKey` is neither a property name nor a function.',
     'Throws a ContractError when `selectable` is set and a row has no string or number id, or two rows have the same id (they would be selected together). Without `selectable`, duplicate or missing ids are tolerated.',
   ],
@@ -398,7 +450,9 @@ const long = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'plan', h
     'Always set `caption` or `label`.',
     'Look props: `density` padding, `size` text, `variant` rules and header band, `striped`, `bordered`; `layout="cards"` for phones: below 640px it shows its own "Sort by" select, direction button and "Select all" checkbox (same `v-model:sort` / `v-model:selected` state as the header; relabel with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel`, `selectAllLabel`; hide with `:card-controls="false"`).',
     'Bind `v-model:activeKey` and listen to `row-activate` for a directory-and-detail layout; give the panel (a `Sheet`) the row found by the key. Keep `rowKey` stable so the active row survives sorting.',
-    'Sorting and paging are client-side only; for server data, handle sorting yourself and omit `sortable`.',
+    'For server data set `manual-sort` and `manual-pagination` with `total-rows` and `page-size`; fetch on `update:sort` and `update:page`, reset `page` to 1 when the sort changes, and set `loading` while the request runs.',
+    'Export with `toCsv(columns, rows, { selected })`; keep `neutralizeFormulas` on for data other people open in a spreadsheet.',
+    'Translate built-in text with `labels` or `dataTable.*` labels on a `ConfigProvider`.',
   ],
   replaces: ['hand-rolled DataTable markup in app code'],
 }
