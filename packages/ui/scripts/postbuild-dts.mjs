@@ -1,4 +1,4 @@
-// Repairs the emitted declarations for strict consumers and writes the opt-in global component types.
+// Repairs the emitted build for strict consumers and writes the opt-in global component types.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,6 +30,16 @@ const acceptsUndefined = (type) =>
   type.kind === ts.SyntaxKind.UndefinedKeyword ||
   (ts.isUnionTypeNode(type) && type.types.some(acceptsUndefined))
 
+/** Type arguments of `DefineComponent` in the oldest Vue the peer range allows; later ones default to `any`. */
+const DEFINE_COMPONENT_ARGS = 19
+
+function surplusComponentArgs(node) {
+  const name = ts.isImportTypeNode(node) ? node.qualifier : ts.isTypeReferenceNode(node) ? node.typeName : undefined
+  if (name?.getText() !== 'DefineComponent') return []
+  const surplus = node.typeArguments?.slice(DEFINE_COMPONENT_ARGS) ?? []
+  return surplus.every((type) => type.kind === ts.SyntaxKind.AnyKeyword) ? surplus : []
+}
+
 function rewrite(file) {
   const text = readFileSync(file, 'utf8')
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
@@ -41,6 +51,9 @@ function rewrite(file) {
       edits.push([node.getFullStart(), node.end, ''])
       return
     }
+    const surplus = surplusComponentArgs(node)
+    // From the comma after the last kept argument to the end of the last surplus one.
+    if (surplus.length) edits.push([node.typeArguments[DEFINE_COMPONENT_ARGS - 1].end, surplus.at(-1).end, ''])
     const specifier = specifierOf(node)
     if (specifier && specifier.text.startsWith('.')) {
       edits.push([specifier.getStart(source) + 1, specifier.end - 1, fullSpecifier(file, specifier.text)])
@@ -100,5 +113,17 @@ function writeGlobalTypes() {
   return components.length
 }
 
+/** The bundler drops a pure re-export barrel, which leaves the `./lib/*` export with types and no module. */
+function writeMissingBarrel(folder) {
+  const target = join(dist, folder, 'index.js')
+  if (existsSync(target)) return
+  const declarations = readFileSync(join(dist, folder, 'index.d.ts'), 'utf8')
+  const modules = [...declarations.matchAll(/^export \* from '\.\/([^']+?)(?:\.js)?';?$/gm)].map((m) => m[1])
+  const runtime = modules.filter((name) => existsSync(join(dist, folder, `${name}.js`)))
+  if (!runtime.length) throw new Error(`${folder}/index: nothing to re-export`)
+  writeFileSync(target, runtime.map((name) => `export * from './${name}.js'\n`).join(''))
+}
+
 files.forEach(rewrite)
+writeMissingBarrel('lib')
 console.log(`declarations: ${files.length} files, ${writeGlobalTypes()} global components`)

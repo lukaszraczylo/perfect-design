@@ -12,6 +12,7 @@
     "test:coverage": "pnpm --filter @perfect-design/ui test:coverage",
     "typecheck": "pnpm --filter @perfect-design/ui typecheck && pnpm --filter docs typecheck",
     "check:consumer": "node scripts/check-consumer.mjs",
+    "check:consumer:peers": "node scripts/check-consumer.mjs --peers min && node scripts/check-consumer.mjs --peers latest",
     "generate:llms": "tsx scripts/generate-llms.ts",
     "test:browser": "node scripts/browser-tests.mjs",
     "test:all": "pnpm test && pnpm test:browser"
