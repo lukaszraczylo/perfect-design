@@ -43,3 +43,7 @@ LLMSlop.md      patterns that mark UI as LLM-generated, and what to do instead (
 Patterns were extracted from a set of existing Vue admin consoles and product sites. Token names match shadcn/ui so those apps migrate by swapping imports (see the *Migrating* guide on the site).
 
 Read [`AGENTS.md`](./AGENTS.md), [`DESIGN.md`](./DESIGN.md) and [`LLMSlop.md`](./LLMSlop.md) before adding or using components.
+
+## Licence
+
+[MIT](./LICENSE)

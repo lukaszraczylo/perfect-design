@@ -90,3 +90,7 @@ override CSS custom properties, or switch the whole surface with a style pack
 - [Customisation contract](https://perfect-design.raczylo.com/guides/customisation)
 - [Components](https://perfect-design.raczylo.com/components/)
 - [Repository](https://github.com/lukaszraczylo/perfect-design)
+
+## Licence
+
+[MIT](./LICENSE)

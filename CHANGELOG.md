@@ -6,6 +6,7 @@ Releases and their packed tarballs are on [GitHub](https://github.com/lukaszracz
 
 ### Added
 
+- The MIT licence.
 - `@perfect-design/ui/global` types for apps that register components globally.
 - Shared helpers in `lib`: text direction, safe links, form reset and forced-colors marks.
 - A server rendering guide, a setup section in `llms.txt` and `llms-full.txt`, and search over parts and guides.

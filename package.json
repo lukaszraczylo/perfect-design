@@ -2,6 +2,7 @@
   "name": "perfect-design",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Perfect Design — design system, universal Vue 3 component library and documentation site.",
   "type": "module",
   "scripts": {
