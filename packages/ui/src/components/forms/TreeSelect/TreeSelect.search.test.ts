@@ -53,6 +53,24 @@ describe('TreeSelect server search', () => {
   })
 })
 
+describe('TreeSelect cascade with server search', () => {
+  const region = (...sites: string[]) => ({ id: 'r', label: 'Region', children: sites.map((id) => ({ id, label: id })) })
+  const other = { id: 'x', label: 'Other' }
+
+  it.each([
+    ['holds only some of its leaves', [region('a1'), other]],
+    ['is absent', [other]],
+  ])('keeps every leaf of a picked branch when the result %s', async (_, result) => {
+    const w = await open({ items: [region('a1', 'a2'), other], multiple: true, cascade: true, ignoreFilter: true, modelValue: ['r'] })
+    await type('o')
+    await w.setProps({ items: result })
+    q('[data-slot="tree-select-item"][data-id="x"]')!.click()
+    await flushPromises()
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual([['a1', 'a2', 'x']])
+    w.unmount()
+  })
+})
+
 describe('TreeSelect windowing', () => {
   it('renders every row unless asked', async () => {
     const w = await open({ items: many.slice(0, 100) })

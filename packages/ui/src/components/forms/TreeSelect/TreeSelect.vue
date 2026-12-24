@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -212,7 +212,8 @@ const picked = computed(() => {
   if (!cascading.value) return new Set(model.value.value)
   const out = new Set<string>()
   for (const id of model.value.value) {
-    const item = index.value.get(id)?.item
+    const whole = props.ignoreFilter ? beforeSearch.value.get(id)?.item : undefined
+    const item = whole?.children?.length ? whole : index.value.get(id)?.item
     if (!item?.children?.length) out.add(id)
     else {
       const enabled = enabledLeafIds(item)
@@ -240,6 +241,9 @@ const ARIA_CHECKED = { checked: 'true', unchecked: 'false', indeterminate: 'mixe
 
 const query = ref('')
 const term = computed(() => (props.searchable ? query.value.trim().toLocaleLowerCase() : ''))
+// A server result can hold part of a branch, so a picked branch expands from the items last seen without a search.
+const beforeSearch = shallowRef(index.value)
+watch(index, (next) => !term.value && (beforeSearch.value = next), { flush: 'sync' })
 /** The matches and their ancestors, with the ancestors open. */
 const found = computed(() => {
   if (!term.value) return null

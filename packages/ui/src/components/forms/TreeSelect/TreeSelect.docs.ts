@@ -59,7 +59,7 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name; one hidden input per selected id. A form reset restores the loaded value.' },
     { name: 'id', type: 'string', description: 'Trigger id. Falls back to the Field id, then a generated one.' },
     { name: 'labels', type: 'Partial<TreeSelectLabels>', description: 'Built-in text: `placeholder`, `search`, `empty`, `clearSelection`, `more` (`{count}`), `options`, `loading`, `required` and `results` (plural, `{count}`). Wins over `ConfigProvider` labels (`treeSelect.<key>`).' },
-    { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show `items` as given, without the built-in filter. Selected ids keep the label they last had.' },
+    { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show `items` as given, without the built-in filter. Selected ids keep the label they last had. With `cascade`, a branch id in the model stands for the leaves it had in the last `items` shown without a search.' },
     { name: 'virtual', type: 'boolean', default: 'false', description: 'Render only the rows near the scroll position. Use it for hundreds of open rows.' },
     { name: 'rowHeight', type: 'number', default: '32', description: 'Row height in pixels for `virtual`. A taller rendered row (touch devices) wins.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="tree-select"`). Other attributes go to the trigger.' },
