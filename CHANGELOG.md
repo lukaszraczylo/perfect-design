@@ -41,6 +41,7 @@ Navigation
 Data
 
 - Buttons in a Tree item or a DataGrid header no longer select the item or sort the column.
+- TypeScript only: `data` in a chart series is `(number | null)[]`, because a missing value was always allowed. Code that reads it can need a check.
 - CodeViewer keeps its folds when the source changes. A paused LogViewer counts the new lines.
 
 ### Added
