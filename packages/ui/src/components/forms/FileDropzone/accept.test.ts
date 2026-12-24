@@ -11,6 +11,9 @@ describe('matchesAccept', () => {
     ['notes.txt', 'text/plain', 'text/plain', true],
     ['notes.txt', 'text/plain', 'image/*,.pdf', false],
     ['notes', '', 'text/plain', false],
+    ['notes.txt', 'text/plain', '*/*', true],
+    ['notes', '', '*/*', true],
+    ['notes.txt', 'text/plain;charset=utf-8', 'text/plain', true],
   ])('%s (%s) against %s is %s', (name, type, accept, expected) => {
     expect(matchesAccept(file(name, type), accept)).toBe(expected)
   })
