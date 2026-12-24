@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { ResizableHandle, ResizablePanel, ResizablePanels } from './index'
 import ResizablePanelsVue from './ResizablePanels.vue'
@@ -863,6 +863,24 @@ describe('ResizableHandle accessibility', () => {
     const classes = w.find('[role="separator"]').classes()
     expect(classes).toContain('after:-inset-x-3')
     expect(classes).toContain('outline-hidden')
+    w.unmount()
+  })
+})
+
+describe('ResizablePanels reopening with small steps', () => {
+  it.each([
+    [0, 'ArrowRight', [20, 80]],
+    [1, 'ArrowLeft', [80, 20]],
+  ] as const)('reopens collapsed panel %i with one arrow press', async (collapsed, key, expected) => {
+    const panel = (i: number) => h(ResizablePanel, i === collapsed ? { collapsible: true, minSize: 20 } : {}, () => 'x')
+    const w = mount(ResizablePanels, {
+      props: { sizes: collapsed === 0 ? [0, 100] : [100, 0] },
+      slots: { default: () => [panel(0), h(ResizableHandle, { label: 'Resize' }), panel(1)] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await w.find('[data-slot="resizable-handle"]').trigger('keydown', { key })
+    expect(w.emitted('update:sizes')?.at(-1)).toEqual([expected])
     w.unmount()
   })
 })

@@ -228,7 +228,16 @@ function keyDown(handleId: number, e: KeyboardEvent) {
     return
   } else return
   e.preventDefault()
-  commit(resizePair(layout.value, configs.value, idx, delta))
+  commit(resizePair(layout.value, configs.value, idx, reopen(idx, delta)))
+}
+
+/** A step smaller than half of `min` would snap a collapsed panel shut again, so it jumps to `min`. */
+function reopen(idx: number, delta: number) {
+  const grown = delta > 0 ? idx : idx + 1
+  const config = normalized.value[grown]
+  const size = layout.value[grown]
+  if (!delta || !isCollapsedSize(size, config)) return delta
+  return Math.sign(delta) * Math.max(Math.abs(delta), config.min - size)
 }
 
 // ---- pointer drag -------------------------------------------------------------------------------------------

@@ -151,6 +151,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a ResizablePanel or ResizableHandle is used outside ResizablePanels.',
   ],
   llmNotes: [
+    'One arrow press reopens a collapsed panel at its `minSize`.',
     'Children of ResizablePanels must alternate ResizablePanel, ResizableHandle, ResizablePanel ...; never put two handles in a row.',
     'Give ResizablePanels an explicit height (`class="h-64"`) or a sized parent; the root is `h-full w-full`.',
     'Sizes are percentages summing to 100; do not compute pixel widths yourself.',
