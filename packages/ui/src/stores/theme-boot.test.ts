@@ -45,6 +45,20 @@ describe('themeBootScript', () => {
     expect(() => new Function(themeBootScript)()).not.toThrow()
   })
 
+  it.each([
+    ['storage throws', () => vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('SecurityError') })],
+    ['the stored value is null', () => localStorage.setItem(THEME_STORAGE_KEY, 'null')],
+  ])('still follows a dark OS when %s', (_name, arrange) => {
+    arrange()
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
+    new Function(themeBootScript)()
+    expect(root.classList.contains('dark')).toBe(true)
+  })
+
+  it('keeps the saved accent when the saved palette no longer exists', () => {
+    expect(run({ accent: 'emerald', palette: 'removed' }).theme).toBe('emerald')
+  })
+
   it('contains no closing script tag', () => {
     expect(themeBootScript).not.toMatch(/<\/script/i)
   })

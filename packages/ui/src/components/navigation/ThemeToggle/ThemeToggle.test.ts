@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { faDesktop, faMoon, faSun } from '@fortawesome/free-solid-svg-icons'
-import { nextTick } from 'vue'
-import { useThemeStore } from '../../../stores/theme'
+import { createSSRApp, h, nextTick } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { THEME_STORAGE_KEY, useThemeStore } from '../../../stores/theme'
 import ThemeToggle from './ThemeToggle.vue'
 
 const settle = () => new Promise((r) => setTimeout(r, 5))
@@ -131,5 +132,26 @@ describe('ThemeToggle', () => {
       const { w } = make({}, 'light')
       expect(() => w.unmount()).not.toThrow()
     })
+  })
+})
+
+describe('ThemeToggle with server rendering', () => {
+  it('hydrates cleanly with a saved choice when init() runs after mount', async () => {
+    const app = () => createSSRApp({ render: () => h(ThemeToggle) }).use(createPinia())
+    const html = await renderToString(app())
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ mode: 'dark' }))
+    const host = document.body.appendChild(document.createElement('div'))
+    host.innerHTML = html
+    const problems: unknown[] = []
+    const spies = (['warn', 'error'] as const).map((level) => vi.spyOn(console, level).mockImplementation((...args) => void problems.push(args)))
+    const client = app()
+    client.mount(host)
+    useThemeStore(client.config.globalProperties.$pinia).init()
+    await nextTick()
+    expect(problems).toEqual([])
+    expect(host.querySelector('[data-slot="theme-toggle"]')!.getAttribute('data-mode')).toBe('dark')
+    spies.forEach((s) => s.mockRestore())
+    client.unmount()
+    host.remove()
   })
 })

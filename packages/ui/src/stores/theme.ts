@@ -109,7 +109,8 @@ function readDocument(): Record<string, unknown> {
  * Theme state: colour mode (light/dark/system), accent preset, palette, style pack, font family, corner shape, surface and code theme. Persists to
  * localStorage (read in `init()`, not at creation, so SSR and hydration agree) and applies `class="dark"` and one data
  * attribute per setting to <html>. A palette and an accent both set the primary colour, so choosing one resets the other.
- * Call `init()` once at app start. Each setting comes from the first source that has it: the saved choice, then
+ * Call `init()` once at app start; with server rendering call it after `app.mount()`, or a saved choice causes a hydration
+ * mismatch. Each setting comes from the first source that has it: the saved choice, then
  * `init({ defaults })`, then the attribute or `dark` class already on <html>. Changes made in another tab are applied.
  */
 export const useThemeStore = defineStore('pd-theme', () => {
