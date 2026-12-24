@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, useId } from 'vue'
+import { computed, inject, onMounted, reactive, useId } from 'vue'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import type { PrimitiveProps } from 'reka-ui'
 import { faChevronDown } from '../../../lib/icons'
@@ -8,6 +8,7 @@ import { requireText, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import NavLink from '../NavLink/NavLink.vue'
+import { NAV_IS_ACTIVE_KEY } from '../NavLink/context'
 import { navLinkVariants, type NavLinkSize } from '../NavLink/variants'
 import { checkNavItems, hasListener, isActionItem } from '../contract'
 import {
@@ -48,6 +49,8 @@ export interface SidebarNavProps extends BaseProps {
   collapsed?: boolean
   /** Current location (path or href). An item whose `to`/`href` equals it is active, unless it sets `active` itself. */
   current?: string
+  /** How `current` is matched: `exact` (default), or `prefix`, where the longest target that is a path prefix of `current` is active. */
+  match?: 'exact' | 'prefix'
   /** Element/component used for links, e.g. RouterLink (receives `to`). */
   linkAs?: PrimitiveProps['as']
   /** Accessible name of the navigation landmark. */
@@ -58,7 +61,7 @@ export interface SidebarNavProps extends BaseProps {
   size?: SidebarNavSize
 }
 
-const props = withDefaults(defineProps<SidebarNavProps>(), { label: 'Sidebar', linkAs: 'a', variant: 'default', size: 'md' })
+const props = withDefaults(defineProps<SidebarNavProps>(), { label: 'Sidebar', match: 'exact', linkAs: 'a', variant: 'default', size: 'md' })
 const emit = defineEmits<{
   navigate: [item: SidebarNavItem, event: MouseEvent]
   'update:collapsed': [collapsed: boolean]
@@ -93,6 +96,12 @@ const tile = computed(() => variant.value === 'rail' && !props.collapsed)
 const tileClass = computed(() => (tile.value ? SIDEBAR_RAIL_TILE : undefined))
 const labelTitle = (item: SidebarNavItem) => (props.collapsed || tile.value ? item.label : undefined)
 
+// Inside the AppShell sidebar the list fills the aside, which draws the border. A `class` width or border wins.
+const shellFit = computed(() => {
+  const keeps = (probe: string) => cn(probe, props.class).split(' ').includes(probe)
+  return [keeps('w-px') && 'in-data-[slot=app-shell-sidebar]:w-full', keeps('border-e-0') && 'in-data-[slot=app-shell-sidebar]:border-e-0']
+})
+
 const uid = useId()
 const toggled = reactive<Record<string, boolean>>({})
 
@@ -105,13 +114,31 @@ const safeGroups = computed(() =>
 const keyOf = (item: SidebarNavItem) => item.id ?? item.label
 const targetOf = (item: SidebarNavItem) => item.href ?? (typeof item.to === 'string' ? item.to : undefined)
 
+/** `/users` is a prefix of `/users/3` and `/users?page=2`, not of `/users-old`. A trailing slash (the root) stays exact. */
+const isPrefix = (target: string, current: string) => current === target || (!target.endsWith('/') && current.startsWith(target) && '/?#'.includes(current.charAt(target.length)))
+const allItems = (items: SidebarNavItem[]): SidebarNavItem[] => items.flatMap((i) => [i, ...allItems(i.children ?? [])])
+const matched = computed(() => {
+  const current = props.current
+  if (props.match !== 'prefix' || current === undefined) return current
+  const targets = safeGroups.value.flatMap((g) => allItems(g.items)).map(targetOf)
+  return targets.filter((t): t is string => t !== undefined && isPrefix(t, current)).sort((a, b) => b.length - a.length)[0] ?? current
+})
 function isActive(item: SidebarNavItem): boolean | undefined {
   if (item.active !== undefined) return item.active
   const target = targetOf(item)
-  return props.current !== undefined && target !== undefined ? target === props.current : undefined
+  return props.current !== undefined && target !== undefined ? target === matched.value : undefined
+}
+const isActiveFn = inject(NAV_IS_ACTIVE_KEY, undefined)
+function predicate(item: SidebarNavItem): boolean {
+  const target = targetOf(item)
+  try {
+    return target !== undefined && !!isActiveFn?.(target)
+  } catch {
+    return false
+  }
 }
 function hasActiveChild(item: SidebarNavItem): boolean {
-  return (item.children ?? []).some((c) => isActive(c) === true || hasActiveChild(c))
+  return (item.children ?? []).some((c) => (isActive(c) ?? predicate(c)) || hasActiveChild(c))
 }
 const stateKey = (gi: number, item: SidebarNavItem) => `${gi}:${keyOf(item)}`
 function isOpen(gi: number, item: SidebarNavItem): boolean {
@@ -137,7 +164,7 @@ const subListId = (gi: number, item: SidebarNavItem) => `${uid}-${gi}-${keyOf(it
     :data-collapsed="collapsed ? '' : undefined"
     :data-variant="variant"
     :data-size="size"
-    :class="cn(sidebarNavVariants({ variant, collapsed: !!collapsed }), props.class)"
+    :class="cn(sidebarNavVariants({ variant, collapsed: !!collapsed }), shellFit, props.class)"
   >
     <div v-if="$slots.header" data-slot="sidebar-nav-header"><slot name="header" :collapsed="!!collapsed" /></div>
 
