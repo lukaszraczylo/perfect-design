@@ -95,13 +95,16 @@ function readPersisted(key: string): Record<string, unknown> {
   }
 }
 
+const prefersDark = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
+
 /** What the app wrote on <html> in its own markup. */
 function readDocument(): Record<string, unknown> {
   if (typeof document === 'undefined') return {}
   const root = document.documentElement
   const out: Record<string, unknown> = {}
   for (const [name, { attr }] of Object.entries(ATTRIBUTE_SETTINGS)) out[name] = root.getAttribute(attr)
-  if (root.classList.contains('dark') && !root.hasAttribute(THEME_BOOT_DARK_ATTRIBUTE)) out.mode = 'dark'
+  // A class that only repeats the system preference is not a choice: adopting it would pin the visitor to dark.
+  if (root.classList.contains('dark') && !root.hasAttribute(THEME_BOOT_DARK_ATTRIBUTE) && !prefersDark()) out.mode = 'dark'
   return out
 }
 
@@ -111,7 +114,8 @@ function readDocument(): Record<string, unknown> {
  * attribute per setting to <html>. A palette and an accent both set the primary colour, so choosing one resets the other.
  * Call `init()` once at app start; with server rendering call it after `app.mount()`, or a saved choice causes a hydration
  * mismatch. Each setting comes from the first source that has it: the saved choice, then
- * `init({ defaults })`, then the attribute or `dark` class already on <html>. Changes made in another tab are applied.
+ * `init({ defaults })`, then the attribute or `dark` class already on <html>
+ * (a `dark` class that only repeats a dark system preference leaves the mode at `system`). Changes made in another tab are applied.
  */
 export const useThemeStore = defineStore('pd-theme', () => {
   // Defaults until init(): reading storage at creation makes the first client render differ from the server HTML.
@@ -142,10 +146,15 @@ export const useThemeStore = defineStore('pd-theme', () => {
   }
 
   let storageKey = THEME_STORAGE_KEY
+  const serialize = () => JSON.stringify({ mode: mode.value, ...Object.fromEntries((Object.keys(settings) as SettingName[]).map((name) => [name, settings[name].value])) })
+  // State already in storage. State taken from another tab is not written back, so two tabs cannot keep answering each other.
+  let synced: string | undefined
   function persist() {
+    const state = serialize()
+    if (state === synced) return
     try {
-      const state = Object.fromEntries((Object.keys(settings) as SettingName[]).map((name) => [name, settings[name].value]))
-      localStorage.setItem(storageKey, JSON.stringify({ mode: mode.value, ...state }))
+      localStorage.setItem(storageKey, state)
+      synced = state
     } catch {
       /* storage unavailable: theme still applies for this session */
     }
@@ -215,7 +224,9 @@ export const useThemeStore = defineStore('pd-theme', () => {
           mq.addEventListener?.('change', (e) => (systemDark.value = e.matches))
         }
         const onStorage = (e: StorageEvent) => {
-          if (e.key === storageKey && e.newValue !== null) adopt(parsePersisted(e.newValue))
+          if (e.key !== storageKey || e.newValue === null) return
+          adopt(parsePersisted(e.newValue))
+          synced = serialize()
         }
         window.addEventListener('storage', onStorage)
         onScopeDispose(() => window.removeEventListener('storage', onStorage))

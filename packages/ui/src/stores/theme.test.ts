@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h, nextTick, onMounted } from 'vue'
 import { mount } from '@vue/test-utils'
 import { THEME_CORNERS, THEME_FONTS, THEME_STORAGE_KEY, THEME_STYLES, THEME_SURFACES, useThemeStore } from './theme'
+import { themeBootScript } from './theme-boot'
 
 beforeEach(() => {
   localStorage.clear()
@@ -539,5 +540,101 @@ describe('useThemeStore lifecycle and sources', () => {
       storage('kestrel-theme', { mode: 'light' })
       expect(s.mode).toBe('light')
     })
+  })
+})
+
+describe('a dark class in the page', () => {
+  it.each([
+    { name: 'matching a dark system is not a choice', systemDark: true, mode: 'system' },
+    { name: 'differing from a light system is kept', systemDark: false, mode: 'dark' },
+  ])('$name', async ({ systemDark, mode }) => {
+    const spy = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: systemDark, addEventListener: () => {} } as unknown as MediaQueryList)
+    document.documentElement.classList.add('dark')
+    const s = useThemeStore()
+    s.init()
+    expect(s.mode).toBe(mode)
+    expect(s.isDark).toBe(true)
+    s.setAccent('emerald')
+    await nextTick()
+    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)!).mode).toBe(mode)
+    spy.mockRestore()
+  })
+
+  it.each([true, false])('is read the same way after the boot script (system dark: %s)', (systemDark) => {
+    const spy = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: systemDark, addEventListener: () => {} } as unknown as MediaQueryList)
+    for (const authored of [false, true]) {
+      reload()
+      localStorage.clear()
+      document.documentElement.classList.toggle('dark', authored)
+      new Function(themeBootScript)()
+      const booted = useThemeStore()
+      booted.init()
+      expect([booted.mode, booted.isDark]).toEqual([authored && !systemDark ? 'dark' : 'system', authored || systemDark])
+    }
+    spy.mockRestore()
+  })
+})
+
+describe('two tabs', () => {
+  // The stored form of v0.4.2: every setting, mode first.
+  const fromV042 = { mode: 'dark', accent: 'rose', style: 'workbench', font: 'serif', corner: 'squircle', surface: 'glass', palette: 'default', codeTheme: 'midnight' }
+
+  it('reads a value written by v0.4.2', () => {
+    localStorage.setItem('pd-theme', JSON.stringify(fromV042))
+    const s = useThemeStore()
+    s.init()
+    expect({ mode: s.mode, accent: s.accent, style: s.style, font: s.font, corner: s.corner, surface: s.surface, palette: s.palette, codeTheme: s.codeTheme }).toEqual(fromV042)
+  })
+
+  function tab() {
+    const spy = vi.spyOn(window, 'addEventListener')
+    setActivePinia(createPinia())
+    const store = useThemeStore()
+    store.init()
+    const receive = spy.mock.calls.find(([type]) => type === 'storage')![1] as (e: StorageEvent) => void
+    spy.mockRestore()
+    return { store, receive: (value: string) => receive(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: value })) }
+  }
+
+  it.each([
+    { name: 'a full value', value: JSON.stringify(fromV042) },
+    { name: 'a partial value', value: JSON.stringify({ mode: 'dark' }) },
+    { name: 'a value with a setting this version does not know', value: JSON.stringify({ ...fromV042, accent: 'future' }) },
+  ])('takes $name from the other tab without writing it back', async ({ value }) => {
+    const { store, receive } = tab()
+    const write = vi.spyOn(Storage.prototype, 'setItem')
+    receive(value)
+    await nextTick()
+    expect(store.mode).toBe('dark')
+    expect(write).not.toHaveBeenCalled()
+    write.mockRestore()
+  })
+
+  it('still writes a choice made after that, also one that returns to an earlier state', async () => {
+    const { store, receive } = tab()
+    store.setMode('light')
+    await nextTick()
+    receive(JSON.stringify({ mode: 'dark' }))
+    await nextTick()
+    store.setMode('light')
+    await nextTick()
+    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)!).mode).toBe('light')
+  })
+
+  it('does not answer back when both tabs changed before hearing of each other', async () => {
+    const a = tab()
+    const b = tab()
+    a.store.setMode('dark')
+    await nextTick()
+    const fromA = localStorage.getItem(THEME_STORAGE_KEY)!
+    b.store.setAccent('rose')
+    await nextTick()
+    const fromB = localStorage.getItem(THEME_STORAGE_KEY)!
+    const write = vi.spyOn(Storage.prototype, 'setItem')
+    a.receive(fromB)
+    b.receive(fromA)
+    await nextTick()
+    expect(write).not.toHaveBeenCalled()
+    write.mockRestore()
   })
 })
