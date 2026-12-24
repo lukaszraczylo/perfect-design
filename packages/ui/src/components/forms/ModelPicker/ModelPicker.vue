@@ -14,18 +14,38 @@ import {
   ComboboxRoot,
   ComboboxTrigger,
   ComboboxViewport,
+  useFilter,
 } from 'reka-ui'
 import { faCheck, faChevronDown, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { floatingSurface } from '../../../lib/styles'
+import { mergeLabels, pluralText } from '../../../lib/plural'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
+import { useNativeValidation } from '../Field/useNativeValidation'
+import { limitGroups, normalizeLimit } from '../Combobox/options'
+import { useComboboxSearch } from '../Combobox/useComboboxSearch'
+import { useOpenOnFocus } from '../Combobox/useOpenOnFocus'
 import { resolveGroups, searchText, usableOptions, useModelPickerContract, type ModelPickerGroup, type ModelPickerOption } from './options'
 import { modelPickerVariants } from './variants'
+
+export interface ModelPickerLabels {
+  clearSelection: string
+  toggleOptions: string
+  empty: string
+  loading: string
+  loadError: string
+  moreOptions: string
+  moreOptionsZero?: string
+  moreOptionsOne?: string
+  moreOptionsTwo?: string
+  moreOptionsFew?: string
+  moreOptionsMany?: string
+}
 
 export interface ModelPickerProps {
   /** Id of the selected option. Omit for uncontrolled use. `''`/null means nothing selected. */
@@ -58,6 +78,20 @@ export interface ModelPickerProps {
   /** Controlled open state (`v-model:open`). */
   open?: boolean
   id?: string
+  /** Server search: show the options as given, without the built-in filter. Pair it with `update:searchTerm`. */
+  ignoreFilter?: boolean
+  /** Show the loading text in place of the empty text. */
+  loading?: boolean
+  /** Text shown while `loading`. */
+  loadingText?: string
+  /** Show the load error text in place of the empty text. */
+  loadError?: boolean
+  /** Text shown with `loadError`. */
+  loadErrorText?: string
+  /** Render at most this many matching options, with a note that counts the rest. Unset renders all. */
+  limit?: number
+  /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
+  labels?: Partial<ModelPickerLabels>
   /** Merged onto the root element (width/layout). Other attributes go to the `<input>`. */
   class?: HTMLAttributes['class']
 }
@@ -68,14 +102,24 @@ const props = withDefaults(defineProps<ModelPickerProps>(), {
   defaultValue: undefined,
   options: () => [],
   open: undefined,
+  loading: undefined,
+  loadError: undefined,
+  limit: undefined,
   size: 'md',
   variant: 'outline',
   shape: 'rounded',
   status: 'default',
 })
-const labels = useConfigLabels('modelPicker', { clearSelection: 'Clear selection', toggleOptions: 'Toggle options', empty: 'No matching options' })
+const configured = useConfigLabels('modelPicker', { clearSelection: 'Clear selection', toggleOptions: 'Toggle options', empty: 'No matching options', loading: 'Loading options', loadError: 'Could not load options', moreOptions: '{count} more options not shown', moreOptionsOne: '{count} more option not shown' }, ['moreOptions'])
+const labels = computed(() => mergeLabels(configured.value, props.labels as Record<string, string> | undefined, ['moreOptions']))
+const config = useConfig()
 const emptyMessage = computed(() => props.emptyText ?? labels.value.empty)
-const emit = defineEmits<{ 'update:modelValue': [id: string]; 'update:open': [value: boolean] }>()
+const emit = defineEmits<{
+  'update:modelValue': [id: string]
+  'update:open': [value: boolean]
+  /** The typed search. `''` when a selection or a close clears it. */
+  'update:searchTerm': [term: string]
+}>()
 
 const status = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || status.value === 'error', disabled: () => props.disabled, required: () => props.required })
@@ -86,7 +130,29 @@ useModelPickerContract(() => props.options)
 
 const groups = computed(() => resolveGroups(props.options))
 const flat = computed(() => usableOptions(props.options))
-const labelOf = (id: unknown): string => flat.value.find((o) => o.id === id)?.label ?? ''
+const inputEl = computed(() => input.value?.$el as HTMLInputElement | undefined)
+useNativeValidation(inputEl)
+const openOnFocus = useOpenOnFocus(() => inputEl.value)
+
+const search = useComboboxSearch({
+  modelValue: () => props.modelValue,
+  defaultValue: () => props.defaultValue,
+  labelFor: (id) => flat.value.find((o) => o.id === id)?.label,
+  remember: () => !!props.ignoreFilter,
+  emit: (term) => emit('update:searchTerm', term),
+})
+
+// A capped list filters here: reka only filters the options it has rendered.
+const cap = computed(() => normalizeLimit(props.limit))
+const { contains } = useFilter({ sensitivity: 'base' })
+const matches = computed(() => {
+  const term = search.query.value
+  if (cap.value === undefined || props.ignoreFilter || !term) return groups.value
+  return groups.value.map((g) => ({ ...g, options: g.options.filter((o) => contains(searchText(o), term)) })).filter((g) => g.options.length > 0)
+})
+const shown = computed(() => limitGroups(matches.value, cap.value))
+const count = (list: { options: unknown[] }[]) => list.reduce((n, g) => n + g.options.length, 0)
+const hidden = computed(() => count(matches.value) - count(shown.value))
 const badgesOf = (o: ModelPickerOption): string[] => (Array.isArray(o.badges) ? o.badges.filter((b) => typeof b === 'string' && b.trim() !== '') : [])
 
 const attrs = useAttrs()
@@ -105,7 +171,13 @@ const inputClasses = computed(() =>
 const statusIconClass = computed(() => (props.clearable ? 'end-16 pointer-coarse:end-24' : 'end-10 pointer-coarse:end-12'))
 
 function onUpdate(v: unknown) {
-  emit('update:modelValue', v == null ? '' : String(v))
+  const value = v == null ? '' : String(v)
+  search.select(value)
+  emit('update:modelValue', value)
+}
+function onOpen(open: boolean) {
+  if (!open) search.reset()
+  emit('update:open', open)
 }
 </script>
 
@@ -118,11 +190,12 @@ function onUpdate(v: unknown) {
     :open="open"
     :disabled="control.disabled.value"
     :name="name"
-    open-on-focus
+    :open-on-focus="openOnFocus"
+    :ignore-filter="ignoreFilter || cap !== undefined"
     open-on-click
     reset-model-value-on-clear
     @update:model-value="onUpdate"
-    @update:open="(v: boolean) => emit('update:open', v)"
+    @update:open="onOpen"
     v-slot="{ modelValue: current }"
   >
     <ComboboxAnchor data-slot="model-picker-anchor" class="relative">
@@ -131,7 +204,10 @@ function onUpdate(v: unknown) {
         data-slot="model-picker-input"
         :id="props.id ?? control.id.value"
         :placeholder="placeholder"
-        :display-value="labelOf"
+        :display-value="search.displayValue"
+        :model-value="search.text.value"
+        @update:model-value="(v: string) => (search.text.value = v)"
+        @input="search.type"
         :disabled="control.disabled.value"
         :required="control.required.value || undefined"
         :aria-invalid="control.invalid.value ? 'true' : undefined"
@@ -172,10 +248,14 @@ function onUpdate(v: unknown) {
         "
       >
         <ComboboxViewport class="max-h-80 overflow-y-auto p-1">
-          <ComboboxEmpty data-slot="model-picker-empty" role="status" aria-live="polite" class="px-2 py-1.5 text-sm text-muted-foreground">
+          <div v-if="loading !== undefined || loadError !== undefined" data-slot="model-picker-status" role="status">
+            <p v-if="loading" data-slot="model-picker-loading" class="px-2 py-1.5 text-sm text-muted-foreground">{{ loadingText ?? labels.loading }}</p>
+            <p v-else-if="loadError" data-slot="model-picker-load-error" class="px-2 py-1.5 text-sm text-destructive">{{ loadErrorText ?? labels.loadError }}</p>
+          </div>
+          <ComboboxEmpty v-if="!loading && !loadError" data-slot="model-picker-empty" role="status" aria-live="polite" class="px-2 py-1.5 text-sm text-muted-foreground">
             <slot name="empty">{{ emptyMessage }}</slot>
           </ComboboxEmpty>
-          <template v-for="(g, gi) in groups" :key="`g${gi}`">
+          <template v-for="(g, gi) in shown" :key="`g${gi}`">
             <component :is="g.label ? ComboboxGroup : 'div'" :data-slot="g.label ? 'model-picker-group' : undefined" :class="g.label ? 'py-1' : undefined">
               <ComboboxLabel v-if="g.label" data-slot="model-picker-group-label" class="px-2 py-1 text-xs font-medium text-muted-foreground">{{ g.label }}</ComboboxLabel>
               <ComboboxItem
@@ -210,6 +290,7 @@ function onUpdate(v: unknown) {
               </ComboboxItem>
             </component>
           </template>
+          <p v-if="hidden" data-slot="model-picker-more" class="px-2 py-1.5 text-xs text-muted-foreground">{{ pluralText(labels, 'moreOptions', hidden, config.locale) }}</p>
         </ComboboxViewport>
       </ComboboxContent>
     </ComboboxPortal>

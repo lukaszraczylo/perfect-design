@@ -1,34 +1,60 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
+import { computed, onMounted, ref, useAttrs, useId, type HTMLAttributes } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxCancel,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
   ComboboxItemIndicator,
+  ComboboxLabel,
   ComboboxPortal,
   ComboboxRoot,
   ComboboxTrigger,
   ComboboxViewport,
+  useFilter,
 } from 'reka-ui'
 import { faCheck, faChevronDown, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { floatingSurface } from '../../../lib/styles'
+import { mergeLabels, pluralText } from '../../../lib/plural'
 import Icon from '../../primitives/Icon/Icon.vue'
-import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { useFieldControl } from '../Field/useFieldContext'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { comboboxVariants } from './variants'
 import { checkOptionValues } from '../CheckboxCard/contract-helpers'
+import { useNativeValidation } from '../Field/useNativeValidation'
+import { flattenOptions, groupOptions, limitGroups, normalizeLimit, PassThrough, type OptionGroup } from './options'
+import { useComboboxSearch } from './useComboboxSearch'
+import { useOpenOnFocus } from './useOpenOnFocus'
 
 export interface ComboboxOption {
   value: string
   label: string
   disabled?: boolean
+  /** Group heading for a flat list. Options with the same `group` are gathered under one heading. */
+  group?: string
+}
+
+export type ComboboxOptionGroup = OptionGroup<ComboboxOption>
+
+export interface ComboboxLabels {
+  clearSelection: string
+  toggleOptions: string
+  empty: string
+  loading: string
+  loadError: string
+  moreOptions: string
+  moreOptionsZero?: string
+  moreOptionsOne?: string
+  moreOptionsTwo?: string
+  moreOptionsFew?: string
+  moreOptionsMany?: string
 }
 
 export interface ComboboxProps {
@@ -36,7 +62,8 @@ export interface ComboboxProps {
   modelValue?: string | null
   /** Initial value when uncontrolled. */
   defaultValue?: string
-  options?: ComboboxOption[]
+  /** Options, flat (with an optional `group` each) or as `{ label, options }` groups. */
+  options?: Array<ComboboxOption | ComboboxOptionGroup>
   placeholder?: string
   /** Text shown when no option matches the typed filter (or `options` is empty). Use the `empty` slot for rich content. */
   emptyText?: string
@@ -58,6 +85,20 @@ export interface ComboboxProps {
   /** Controlled open state (`v-model:open`). */
   open?: boolean
   id?: string
+  /** Server search: show the options as given, without the built-in filter. Pair it with `update:searchTerm`. */
+  ignoreFilter?: boolean
+  /** Show the loading text in place of the empty text. */
+  loading?: boolean
+  /** Text shown while `loading`. */
+  loadingText?: string
+  /** Show the load error text in place of the empty text. */
+  loadError?: boolean
+  /** Text shown with `loadError`. */
+  loadErrorText?: string
+  /** Render at most this many matching options, with a note that counts the rest. Unset renders all. */
+  limit?: number
+  /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
+  labels?: Partial<ComboboxLabels>
   /** Merged onto the root element (width/layout). Other attributes go to the `<input>`. */
   class?: HTMLAttributes['class']
 }
@@ -68,38 +109,57 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
   defaultValue: undefined,
   options: () => [],
   open: undefined,
+  loading: undefined,
+  loadError: undefined,
+  limit: undefined,
   size: 'md',
   variant: 'outline',
   shape: 'rounded',
   status: 'default',
 })
-const labels = useConfigLabels('combobox', { clearSelection: 'Clear selection', toggleOptions: 'Toggle options', empty: 'No results' })
+const configured = useConfigLabels('combobox', { clearSelection: 'Clear selection', toggleOptions: 'Toggle options', empty: 'No results', loading: 'Loading options', loadError: 'Could not load options', moreOptions: '{count} more options not shown', moreOptionsOne: '{count} more option not shown' }, ['moreOptions'])
+const labels = computed(() => mergeLabels(configured.value, props.labels as Record<string, string> | undefined, ['moreOptions']))
+const config = useConfig()
 const emptyMessage = computed(() => props.emptyText ?? labels.value.empty)
-const emit = defineEmits<{ 'update:modelValue': [value: string]; 'update:open': [value: boolean] }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  'update:open': [value: boolean]
+  /** The typed search. `''` when a selection or a close clears it. */
+  'update:searchTerm': [term: string]
+}>()
 
 const status = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || status.value === 'error', disabled: () => props.disabled, required: () => props.required })
 
 const input = ref<{ $el: HTMLElement } | null>(null)
 useRequireAccessibleName('Combobox', () => input.value?.$el, 'Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. A placeholder is not a name.')
-onMounted(() => checkOptionValues('Combobox', 'option', (Array.isArray(props.options) ? props.options : []).map((o) => o?.value)))
+const groups = computed(() => groupOptions<ComboboxOption>(props.options))
+const flat = computed(() => groups.value.flatMap((g) => g.options))
+onMounted(() => checkOptionValues('Combobox', 'option', flattenOptions<ComboboxOption>(props.options).map((o) => o?.value)))
 
-// A dialog moves focus to its first field when it opens, then hides the rest of the page from assistive technology
-// a few ticks later. A list that opened on that focus would be hidden with the page, so the first focus inside a dialog
-// does not open it. A click, a key press or a later focus still does.
-const DIALOG_FOCUS_SETTLE_MS = 300
-const openOnFocus = ref(true)
-let settleTimer: ReturnType<typeof setTimeout> | undefined
-onMounted(() => {
-  if (!input.value?.$el?.closest('[role="dialog"], [role="alertdialog"]')) return
-  openOnFocus.value = false
-  settleTimer = setTimeout(() => (openOnFocus.value = true), DIALOG_FOCUS_SETTLE_MS)
+const inputEl = computed(() => input.value?.$el as HTMLInputElement | undefined)
+useNativeValidation(inputEl)
+const openOnFocus = useOpenOnFocus(() => inputEl.value)
+
+const search = useComboboxSearch({
+  modelValue: () => props.modelValue,
+  defaultValue: () => props.defaultValue,
+  labelFor: (value) => flat.value.find((o) => o.value === value)?.label,
+  remember: () => !!props.ignoreFilter,
+  emit: (term) => emit('update:searchTerm', term),
 })
-onBeforeUnmount(() => clearTimeout(settleTimer))
 
-function labelOf(value: unknown): string {
-  return props.options.find((o) => o.value === value)?.label ?? ''
-}
+// A capped list filters here: reka only filters the options it has rendered.
+const cap = computed(() => normalizeLimit(props.limit))
+const { contains } = useFilter({ sensitivity: 'base' })
+const matches = computed(() => {
+  const term = search.query.value
+  if (cap.value === undefined || props.ignoreFilter || !term) return groups.value
+  return groups.value.map((g) => ({ ...g, options: g.options.filter((o) => contains(o.label, term)) })).filter((g) => g.options.length > 0)
+})
+const shown = computed(() => limitGroups(matches.value, cap.value))
+const count = (list: { options: unknown[] }[]) => list.reduce((n, g) => n + g.options.length, 0)
+const hidden = computed(() => count(matches.value) - count(shown.value))
 
 const attrs = useAttrs()
 const statusId = `combobox-status-${useId()}`
@@ -119,7 +179,13 @@ const inputClasses = computed(() =>
 const statusIconClass = computed(() => (props.clearable ? 'end-16 pointer-coarse:end-24' : 'end-10 pointer-coarse:end-12'))
 
 function onUpdate(v: unknown) {
-  emit('update:modelValue', v == null ? '' : String(v))
+  const value = v == null ? '' : String(v)
+  search.select(value)
+  emit('update:modelValue', value)
+}
+function onOpen(open: boolean) {
+  if (!open) search.reset()
+  emit('update:open', open)
 }
 </script>
 
@@ -133,10 +199,11 @@ function onUpdate(v: unknown) {
     :disabled="control.disabled.value"
     :name="name"
     :open-on-focus="openOnFocus"
+    :ignore-filter="ignoreFilter || cap !== undefined"
     open-on-click
     reset-model-value-on-clear
     @update:model-value="onUpdate"
-    @update:open="(v: boolean) => emit('update:open', v)"
+    @update:open="onOpen"
     v-slot="{ modelValue: current }"
   >
     <ComboboxAnchor data-slot="combobox-anchor" class="relative">
@@ -145,7 +212,10 @@ function onUpdate(v: unknown) {
         data-slot="combobox-input"
         :id="props.id ?? control.id.value"
         :placeholder="placeholder"
-        :display-value="labelOf"
+        :display-value="search.displayValue"
+        :model-value="search.text.value"
+        @update:model-value="(v: string) => (search.text.value = v)"
+        @input="search.type"
         :disabled="control.disabled.value"
         :required="control.required.value || undefined"
         :aria-invalid="control.invalid.value ? 'true' : undefined"
@@ -186,23 +256,33 @@ function onUpdate(v: unknown) {
         "
       >
         <ComboboxViewport class="max-h-72 overflow-y-auto p-1">
-          <ComboboxEmpty data-slot="combobox-empty" role="status" aria-live="polite" class="px-2 py-1.5 text-sm text-muted-foreground">
+          <div v-if="loading !== undefined || loadError !== undefined" data-slot="combobox-status" role="status">
+            <p v-if="loading" data-slot="combobox-loading" class="px-2 py-1.5 text-sm text-muted-foreground">{{ loadingText ?? labels.loading }}</p>
+            <p v-else-if="loadError" data-slot="combobox-load-error" class="px-2 py-1.5 text-sm text-destructive">{{ loadErrorText ?? labels.loadError }}</p>
+          </div>
+          <ComboboxEmpty v-if="!loading && !loadError" data-slot="combobox-empty" role="status" aria-live="polite" class="px-2 py-1.5 text-sm text-muted-foreground">
             <slot name="empty">{{ emptyMessage }}</slot>
           </ComboboxEmpty>
-          <ComboboxItem
-            v-for="o in options"
-            :key="o.value"
-            data-slot="combobox-item"
-            :value="o.value"
-            :text-value="o.label"
-            :disabled="o.disabled"
-            class="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline pointer-coarse:min-h-11"
-          >
-            <slot name="option" :option="o">{{ o.label }}</slot>
-            <ComboboxItemIndicator class="absolute end-2 flex size-3.5 items-center justify-center">
-              <Icon :icon="faCheck" size="sm" />
-            </ComboboxItemIndicator>
-          </ComboboxItem>
+          <template v-for="(g, gi) in shown" :key="`g${gi}`">
+            <component :is="g.label ? ComboboxGroup : PassThrough" :data-slot="g.label ? 'combobox-group' : undefined" :class="g.label ? 'py-1' : undefined">
+              <ComboboxLabel v-if="g.label" data-slot="combobox-group-label" class="px-2 py-1 text-xs font-medium text-muted-foreground">{{ g.label }}</ComboboxLabel>
+              <ComboboxItem
+                v-for="o in g.options"
+                :key="o.value"
+                data-slot="combobox-item"
+                :value="o.value"
+                :text-value="o.label"
+                :disabled="o.disabled"
+                class="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline pointer-coarse:min-h-11"
+              >
+                <slot name="option" :option="o">{{ o.label }}</slot>
+                <ComboboxItemIndicator class="absolute end-2 flex size-3.5 items-center justify-center">
+                  <Icon :icon="faCheck" size="sm" />
+                </ComboboxItemIndicator>
+              </ComboboxItem>
+            </component>
+          </template>
+          <p v-if="hidden" data-slot="combobox-more" class="px-2 py-1.5 text-xs text-muted-foreground">{{ pluralText(labels, 'moreOptions', hidden, config.locale) }}</p>
         </ComboboxViewport>
       </ComboboxContent>
     </ComboboxPortal>

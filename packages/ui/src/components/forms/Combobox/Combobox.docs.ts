@@ -10,7 +10,7 @@ const doc: ComponentDoc = {
     'Use `Combobox` when the user picks one value from a long list (countries, users, tags) and benefits from typing to filter. It opens on focus or click (inside a `Dialog`, the focus the dialog sets on open does not open it), filters options case-insensitively on their label, supports arrow-key navigation, Enter to select and Escape to close, and shows `emptyText` (or the `empty` slot) when nothing matches or `options` is empty. Use `Select` for short lists or rich items, `NativeSelect` for the platform picker. The model is the selected option `value` (string); clearing sets `""`. A model value that matches no option shows an empty input. Server-side search is not built in: filter `options` yourself. `class` is applied to the root (use it for width); other attributes go to the `<input>`.',
   status: 'stable',
   props: [
-    { name: 'options', type: 'Array<{ value: string; label: string; disabled?: boolean }>', default: '[]', description: 'Selectable options. `label` is displayed and filtered.' },
+    { name: 'options', type: 'Array<ComboboxOption | ComboboxOptionGroup>', default: '[]', description: 'Selectable options, `{ value, label, disabled?, group? }` or `{ label, options }` groups. `label` is displayed and filtered.' },
     { name: 'modelValue', type: 'string | null', description: 'v-model: the selected option value. `""`/`null` mean nothing selected. Uncontrolled when omitted.' },
     { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled.' },
     { name: 'placeholder', type: 'string', description: 'Input placeholder.' },
@@ -26,6 +26,13 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name; a hidden input is rendered when inside a `<form>`.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (`v-model:open`).' },
     { name: 'id', type: 'string', description: 'Input id. Falls back to the surrounding Field id.' },
+    { name: 'labels', type: 'Partial<ComboboxLabels>', description: 'Built-in text: `clearSelection`, `toggleOptions`, `empty`, `loading`, `loadError`, `moreOptions` (plural). Wins over `ConfigProvider` labels (`combobox.<key>`).' },
+    { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show the options as given, without the built-in filter.' },
+    { name: 'loading', type: 'boolean', description: 'Show the loading text in place of the empty text.' },
+    { name: 'loadingText', type: 'string', description: 'Text while `loading`. Defaults to the `loading` label, "Loading options".' },
+    { name: 'loadError', type: 'boolean', description: 'Show the load error text in place of the empty text.' },
+    { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
+    { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element (width/layout); wins over internal classes.' },
   ],
   slots: [
@@ -34,6 +41,7 @@ const doc: ComponentDoc = {
   ],
   emits: [
     { name: 'update:modelValue', payload: '[value: string]', description: 'Emitted when an option is selected (or `""` when cleared).' },
+    { name: 'update:searchTerm', payload: '[term: string]', description: 'The typed search. `""` when a selection or a close clears it.' },
     { name: 'update:open', payload: '[value: boolean]', description: 'Emitted when the list opens or closes.' },
   ],
   examples: [
@@ -108,6 +116,41 @@ const doc: ComponentDoc = {
 </Combobox>`,
       state: () => ({ user: ref('u1') }),
     },
+    {
+      title: 'Server search',
+      description: '`ignore-filter` shows the options as the server returned them, so a match on a field outside the label is not hidden. The records are sample data filtered in the script.',
+      script: "const all = [{ value: 'a', label: 'Sample record A', code: 'ACC-1' }, { value: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref('')\nconst found = ref(all)\nconst search = (term) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
+      code: `<Combobox v-model="record" class="max-w-xs" aria-label="Sample record" placeholder="Search by name or code" ignore-filter :options="found" @update:search-term="search" />`,
+      state: () => {
+        const all = [
+          { value: 'a', label: 'Sample record A', code: 'ACC-1' },
+          { value: 'b', label: 'Sample record B', code: 'ACC-2' },
+        ]
+        const found = ref(all)
+        const search = (term: string) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))
+        return { record: ref(''), found, search }
+      },
+    },
+    {
+      title: 'Loading and load error',
+      description: 'Both replace the empty text. Open the list to see them.',
+      code: `<div class="grid max-w-xs gap-2">
+  <Combobox aria-label="Loading records" placeholder="Loading" loading />
+  <Combobox aria-label="Failed records" placeholder="Failed" load-error load-error-text="Could not load records" />
+</div>`,
+    },
+    {
+      title: 'Long list with a render limit',
+      description: '`limit` renders the first matches only. Typing still searches all of them.',
+      script: "const many = Array.from({ length: 500 }, (_, i) => ({ value: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) }))",
+      code: `<Combobox class="max-w-xs" aria-label="Sample item" placeholder="Search items" :limit="50" :options="many" />`,
+      state: () => ({ many: Array.from({ length: 500 }, (_, i) => ({ value: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) })) }),
+    },
+    {
+      title: 'Grouped options',
+      description: 'Give options a `group`, or pass `{ label, options }` entries.',
+      code: `<Combobox class="max-w-xs" aria-label="Sample plan" placeholder="Pick a plan" :options="[{ label: 'Monthly', options: [{ value: 'm1', label: 'Sample plan A' }, { value: 'm2', label: 'Sample plan B' }] }, { value: 'y1', label: 'Sample plan C', group: 'Yearly' }]" />`,
+    },
   ],
   a11y: [
     'Input has `role="combobox"` with `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `autocomplete="off"` and `aria-activedescendant`; the list is a `role="listbox"` of `role="option"` items. DOM focus stays on the input.',
@@ -125,6 +168,9 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an option `value` is missing, empty or used twice.',
   ],
   llmNotes: [
+    'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
+    'For hundreds of options set `limit`, for example 50.',
+    'Group with `group` on each option or `{ label, options }` entries.',
     'Pass `options` as data ({ value, label }); do not nest item components.',
     'Bind `v-model` to a string; treat `""` as empty. Use `clearable` for optional fields.',
     'Wrap in Field with a label or pass `aria-label`; width goes in `class`, other attributes reach the input.',

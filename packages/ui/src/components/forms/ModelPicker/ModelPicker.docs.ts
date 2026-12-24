@@ -57,6 +57,13 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name; a hidden input is rendered when inside a `<form>`.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (`v-model:open`).' },
     { name: 'id', type: 'string', description: 'Input id. Falls back to the surrounding Field id.' },
+    { name: 'labels', type: 'Partial<ModelPickerLabels>', description: 'Built-in text: `clearSelection`, `toggleOptions`, `empty`, `loading`, `loadError`, `moreOptions` (plural). Wins over `ConfigProvider` labels (`modelPicker.<key>`).' },
+    { name: 'ignoreFilter', type: 'boolean', default: 'false', description: 'Server search: show the options as given, without the built-in filter.' },
+    { name: 'loading', type: 'boolean', description: 'Show the loading text in place of the empty text.' },
+    { name: 'loadingText', type: 'string', description: 'Text while `loading`. Defaults to the `loading` label, "Loading options".' },
+    { name: 'loadError', type: 'boolean', description: 'Show the load error text in place of the empty text.' },
+    { name: 'loadErrorText', type: 'string', description: 'Text with `loadError`. Defaults to the `loadError` label, "Could not load options".' },
+    { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element (width/layout); wins over internal classes.' },
   ],
   slots: [
@@ -65,6 +72,7 @@ const doc: ComponentDoc = {
   ],
   emits: [
     { name: 'update:modelValue', payload: '[id: string]', description: 'Emitted when an option is chosen (or `""` when cleared).' },
+    { name: 'update:searchTerm', payload: '[term: string]', description: 'The typed search. `""` when a selection or a close clears it.' },
     { name: 'update:open', payload: '[value: boolean]', description: 'Emitted when the list opens or closes.' },
   ],
   examples: [
@@ -146,6 +154,36 @@ const doc: ComponentDoc = {
 </ModelPicker>`,
       state: () => ({ preset: ref('draft'), options: flat }),
     },
+    {
+      title: 'Server search',
+      description: '`ignore-filter` shows the options as the server returned them, so a match on a field outside the label is not hidden. The records are sample data filtered in the script.',
+      script: "const all = [{ id: 'a', label: 'Sample record A', code: 'ACC-1' }, { id: 'b', label: 'Sample record B', code: 'ACC-2' }]\nconst record = ref('')\nconst found = ref(all)\nconst search = (term) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))",
+      code: `<ModelPicker v-model="record" class="max-w-xs" aria-label="Sample record" placeholder="Search by name or code" ignore-filter :options="found" @update:search-term="search" />`,
+      state: () => {
+        const all = [
+          { id: 'a', label: 'Sample record A', code: 'ACC-1' },
+          { id: 'b', label: 'Sample record B', code: 'ACC-2' },
+        ]
+        const found = ref(all)
+        const search = (term: string) => (found.value = all.filter((o) => (o.label + ' ' + o.code).toLowerCase().includes(term.toLowerCase())))
+        return { record: ref(''), found, search }
+      },
+    },
+    {
+      title: 'Loading and load error',
+      description: 'Both replace the empty text. Open the list to see them.',
+      code: `<div class="grid max-w-xs gap-2">
+  <ModelPicker aria-label="Loading records" placeholder="Loading" loading />
+  <ModelPicker aria-label="Failed records" placeholder="Failed" load-error load-error-text="Could not load records" />
+</div>`,
+    },
+    {
+      title: 'Long list with a render limit',
+      description: '`limit` renders the first matches only. Typing still searches all of them.',
+      script: "const many = Array.from({ length: 500 }, (_, i) => ({ id: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) }))",
+      code: `<ModelPicker class="max-w-xs" aria-label="Sample item" placeholder="Search items" :limit="50" :options="many" />`,
+      state: () => ({ many: Array.from({ length: 500 }, (_, i) => ({ id: 'item-' + (i + 1), label: 'Sample item ' + (i + 1) })) }),
+    },
   ],
   a11y: [
     'The input has `role="combobox"` with `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant`; the list is a `role="listbox"` of `role="option"` rows, with `role="group"` and a heading for each labelled group. DOM focus stays on the input.',
@@ -164,6 +202,8 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `{ label, options }` group has no `label`.',
   ],
   llmNotes: [
+    'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
+    'For hundreds of options set `limit`, for example 50.',
     'Pass `options` as data: `{ id, label, description?, badges?, disabled?, group? }`, or `{ label, options }` groups. Do not nest item components.',
     'Bind `v-model` to a string id; treat `""` as empty. Use `clearable` for optional fields.',
     'Wrap in Field with a label or pass `aria-label`; width goes in `class`, other attributes reach the input.',
