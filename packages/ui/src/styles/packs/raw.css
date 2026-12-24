@@ -6,6 +6,7 @@
 [data-style="raw"],
 :root:root[data-style="raw"],
 :root:root[data-style="raw"].dark,
+[data-style="raw"] .dark,
 [data-style="raw"] :is([data-palette], [data-theme]),
 [data-style="raw"]:is([data-palette], [data-theme]) {
   --radius: 0px;

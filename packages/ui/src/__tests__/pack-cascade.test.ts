@@ -230,6 +230,12 @@ const failures = (el: Element) =>
     const r = ratio(over(parseColor(custom(el, `--${fg}`)!), back), back)
     return r >= min ? [] : [`${fg} on ${bg}: ${r.toFixed(2)} < ${min}`]
   })
+/** Error text on a dark field: controls tint their surface with `dark:bg-input/30`. */
+const errorOnField = (el: Element, page: string) => {
+  const input = { ...parseColor(custom(el, '--input')!), alpha: 0.3 }
+  const field = over(input, parseColor(custom(el, page)!).rgb)
+  return ratio(parseColor(custom(el, '--destructive')!).rgb, field)
+}
 const skins = [
   ...palettes.map((p) => [`palette ${p}`, { 'data-palette': p }] as const),
   ...accents.map((a) => [`accent ${a}`, { 'data-theme': a }] as const),
@@ -250,6 +256,37 @@ describe.each([['light', false], ['dark', true]] as const)('contrast and raw bea
     expect(custom(el, '--border')).toBe(custom(el, '--foreground'))
     expect(custom(el, '--radius')).toBe('0px')
   })
+})
+
+describe('a dark region in a light page', () => {
+  it.each([['no skin', {}], ...skins] as const)('contrast keeps its ratios with %s', (_name, attrs) => {
+    setRoot({ 'data-style': 'contrast' })
+    const region = child({ ...attrs, class: 'dark' })
+    expect(failures(region)).toEqual([])
+    expect(failures(child({}, region))).toEqual([])
+    expect(failures(child(attrs, region))).toEqual([])
+    expect(failures(child({ ...attrs, class: 'dark' }, child({ 'data-style': 'contrast' }, setRoot({}).querySelector('body')!)))).toEqual([])
+  })
+
+  it('raw uses the ink of the region for its borders', () => {
+    setRoot({ 'data-style': 'raw' })
+    const region = child({ class: 'dark' })
+    expect(custom(region, '--border')).toBe(custom(region, '--foreground'))
+  })
+
+  it.each(['contrast', 'raw'])('a quiet scope there has the core dark colours (%s)', (style) => {
+    const names = ['--foreground', '--muted-foreground', '--border', '--input', '--destructive']
+    const want = names.map((n) => custom(setRoot({}, true), n))
+    setRoot({ 'data-style': style })
+    const inside = child({ 'data-style': 'quiet' }, child({ class: 'dark' }))
+    const same = child({ 'data-style': 'quiet', class: 'dark' })
+    for (const el of [inside, same]) expect(names.map((n) => custom(el, n))).toEqual(want)
+  })
+})
+
+it.each([['no skin', {}], ...skins] as const)('contrast: error text on a dark field is at least 4.5:1 with %s', (_name, attrs) => {
+  const page = setRoot({ ...attrs, 'data-style': 'contrast' }, true)
+  for (const surface of ['--background', '--card', '--popover']) expect(errorOnField(page, surface), surface).toBeGreaterThanOrEqual(4.5)
 })
 
 const token = (el: Element, name = '--primary') => custom(el, name)
@@ -284,7 +321,7 @@ describe('regions', () => {
 })
 
 describe('quiet scope', () => {
-  const colours = ['--foreground', '--muted-foreground', '--border', '--input']
+  const colours = ['--foreground', '--muted-foreground', '--border', '--input', '--destructive']
 
   it.each([false, true])('keeps the palette colours (dark %s)', (dark) => {
     const page = setRoot({ 'data-palette': 'saffron' }, dark)

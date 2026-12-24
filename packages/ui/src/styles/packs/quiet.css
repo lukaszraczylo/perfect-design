@@ -34,7 +34,10 @@
   --input: oklch(0.65 0.005 95);
 }
 .dark :is([data-style="contrast"], [data-style="raw"]) [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *),
-.dark:is([data-style="contrast"], [data-style="raw"]) [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *) {
+.dark:is([data-style="contrast"], [data-style="raw"]) [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *),
+:is([data-style="contrast"], [data-style="raw"]) .dark [data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *),
+:is([data-style="contrast"], [data-style="raw"]) .dark[data-style="quiet"]:not([data-palette], [data-palette] *, [data-theme="lime"], [data-theme="lime"] *) {
+  --destructive: oklch(0.7 0.17 25);
   --foreground: oklch(0.94 0.005 95);
   --card-foreground: oklch(0.94 0.005 95);
   --popover-foreground: oklch(0.94 0.005 95);

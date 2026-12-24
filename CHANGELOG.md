@@ -71,6 +71,7 @@ Theme, feedback and packaging
 - The package works with Vue 3.5.0 and resolves without the `import` condition.
 - Server rendering: toasts, notification times, Tour and Lightbox no longer cause hydration errors.
 - Focus stays in place in dialogs, boards, pagers, breadcrumbs and dismissible notices. A toast click no longer closes the dialog under it.
+- The `contrast` style pack keeps text readable in a dark region and uses a lighter red for errors in dark mode.
 - Forced colours and right-to-left layouts keep selection, focus and order visible in many components.
 - Phone screens: long content, tables, menus and steppers no longer scroll the page sideways.
 - Large inputs no longer freeze the page in Markdown, Mermaid, Tree, DataTable, Leaderboard and the code viewers.

@@ -25,7 +25,10 @@
 :root:root[data-style="contrast"].dark,
 .dark[data-style="contrast"] :is([data-palette], [data-theme]),
 .dark [data-style="contrast"] :is([data-palette], [data-theme]),
-.dark [data-style="contrast"]:is([data-palette], [data-theme]) {
+.dark [data-style="contrast"]:is([data-palette], [data-theme]),
+[data-style="contrast"] .dark,
+[data-style="contrast"] .dark :is([data-palette], [data-theme]) {
+  --destructive: oklch(0.8 0.115 25);
   --foreground: oklch(0.98 0.005 95);
   --card-foreground: oklch(0.98 0.005 95);
   --popover-foreground: oklch(0.98 0.005 95);
