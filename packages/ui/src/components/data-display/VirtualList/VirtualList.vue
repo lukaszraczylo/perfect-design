@@ -16,6 +16,14 @@ export interface VirtualListRange {
 
 export type VirtualListAlign = 'start' | 'center' | 'end' | 'auto'
 
+/** Members of a `VirtualList` template ref. */
+export interface VirtualListExposed {
+  /** Scroll so row `index` is at the given alignment. Out-of-range indexes are clamped. */
+  scrollToIndex: (index: number, align?: VirtualListAlign) => void
+  /** Rendered range. */
+  readonly range: VirtualListRange
+}
+
 export interface VirtualListProps<T> extends BaseProps {
   items: readonly T[]
   /** Fixed row height in px. Non-finite or <= 0 falls back to 32. */

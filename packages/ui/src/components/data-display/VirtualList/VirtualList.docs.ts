@@ -91,6 +91,8 @@ const range = ref({ start: 0, end: 0 })`,
     'Throws a ContractError when the list has no accessible name (`label`, `aria-label` or `aria-labelledby`).',
   ],
   llmNotes: [
+    'Type a template ref as `VirtualListExposed` (`scrollToIndex`, `range`); `InstanceType<typeof VirtualList>` does not compile for a generic component.',
+    'Browsers cap element height (Chromium at about 33 million px), so keep `items.length * itemHeight` below that: about 1 million rows at 32px. Page beyond it.',
     'Every row must have the same height: set `item-height` to it and keep row content within that box.',
     'Always give the list a height (`height` prop or a `h-*` class); without one it grows to full size and nothing is windowed.',
     'Use `scrollToIndex(index, align)` through a template ref (`start | center | end | auto`).',
