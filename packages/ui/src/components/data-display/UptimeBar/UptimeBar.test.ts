@@ -20,7 +20,7 @@ describe('UptimeBar good path', () => {
     expect(items(w)[0]!.classes()).toContain('bg-success')
     expect(items(w)[2]!.classes()).toContain('bg-warning')
     expect(items(w)[3]!.classes()).toContain('bg-destructive')
-    expect(items(w)[0]!.classes()).toEqual(expect.arrayContaining(['flex-1', 'min-w-px']))
+    expect(items(w)[0]!.classes()).toEqual(expect.arrayContaining(['flex-1', 'min-w-0']))
   })
   it('gives every segment a tooltip with label and state text', () => {
     expect(items(mk())[2]!.attributes('title')).toBe('Check 3: degraded')

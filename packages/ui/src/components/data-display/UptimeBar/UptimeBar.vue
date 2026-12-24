@@ -4,8 +4,9 @@ import { cn } from '../../../lib/cn'
 import { requireOneOf, violation } from '../../../lib/contract'
 import type { BaseProps } from '../../../lib/types'
 import { useMountedCheck } from '../_shared/contract'
-import { oneOf, plural } from '../_chart/chartKit'
-import { UPTIME_DENSE_AT, UPTIME_SIZES, UPTIME_STATES, UPTIME_STATE_LABELS, uptimeBarVariants, uptimeSegmentVariants, type UptimeSize, type UptimeState } from './variants'
+import { useChartText, type ChartLabels } from '../_chart/useChartText'
+import { oneOf } from '../_chart/chartKit'
+import { UPTIME_DENSE_AT, UPTIME_SIZES, UPTIME_STATES, uptimeBarVariants, uptimeSegmentVariants, type UptimeSize, type UptimeState } from './variants'
 import { useAttrs } from 'vue'
 
 export interface UptimeSegment {
@@ -36,9 +37,13 @@ export interface UptimeBarProps extends BaseProps {
   hideSummary?: boolean
   /** Shown when there are no segments. */
   emptyText?: string
+  /** Number (and date) locale. Without it the `ConfigProvider` locale, else English. */
+  locale?: string
+  /** Replaces built-in text; the keys are the `chart.*` labels of `ConfigProvider`. */
+  labels?: ChartLabels
 }
 
-const props = withDefaults(defineProps<UptimeBarProps>(), { size: 'md', hideSummary: false, emptyText: 'No checks yet' })
+const props = withDefaults(defineProps<UptimeBarProps>(), { size: 'md', hideSummary: false })
 const attrs = useAttrs()
 
 useMountedCheck(
@@ -50,8 +55,10 @@ useMountedCheck(
 )
 
 const items = computed(() => (Array.isArray(props.segments) ? props.segments : []))
+const { label: builtin, plural, count: formatCount } = useChartText(props, () => props.labels)
+const emptyLabel = computed(() => props.emptyText ?? builtin('noChecks'))
 const names = computed<Record<UptimeState, string>>(() => {
-  const out = { ...UPTIME_STATE_LABELS }
+  const out = Object.fromEntries(UPTIME_STATES.map((s) => [s, builtin(s)])) as Record<UptimeState, string>
   for (const s of UPTIME_STATES) {
     const custom = props.stateLabels?.[s]
     if (typeof custom === 'string' && custom.trim()) out[s] = custom
@@ -71,7 +78,7 @@ const counts = computed(() => {
   for (const s of segs.value) c[s.state]++
   return c
 })
-const generated = computed(() => `${plural(segs.value.length, 'check')}: ${UPTIME_STATES.filter((s) => counts.value[s] > 0).map((s) => `${counts.value[s]} ${names.value[s]}`).join(', ')}`)
+const generated = computed(() => `${plural('checks', segs.value.length)}: ${UPTIME_STATES.filter((s) => counts.value[s] > 0).map((s) => `${formatCount(counts.value[s])} ${names.value[s]}`).join(', ')}`)
 const summaryText = computed(() => (props.summary?.trim() ? props.summary : generated.value))
 const name = computed(() => (props.label ? `${props.label}: ${summaryText.value}` : summaryText.value))
 const barClass = computed(() => uptimeBarVariants({ size: oneOf<UptimeSize>(props.size, UPTIME_SIZES, 'md'), gap: segs.value.length <= UPTIME_DENSE_AT }))
@@ -82,10 +89,10 @@ const barClass = computed(() => uptimeBarVariants({ size: oneOf<UptimeSize>(prop
     v-if="segs.length === 0"
     data-slot="uptime-bar"
     role="img"
-    :aria-label="label ? `${label}: ${emptyText}` : emptyText"
+    :aria-label="label ? `${label}: ${emptyLabel}` : emptyLabel"
     :class="cn('flex min-h-12 w-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', $props.class)"
   >
-    <span data-slot="uptime-bar-empty">{{ emptyText }}</span>
+    <span data-slot="uptime-bar-empty">{{ emptyLabel }}</span>
   </div>
   <div v-else data-slot="uptime-bar" :class="cn('flex w-full min-w-0 flex-col gap-1.5', $props.class)">
     <div data-slot="uptime-bar-track" role="img" :aria-label="name" :class="barClass">

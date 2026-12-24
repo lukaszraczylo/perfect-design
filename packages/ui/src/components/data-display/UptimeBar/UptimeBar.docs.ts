@@ -18,6 +18,8 @@ const doc: ComponentDoc = {
     { name: 'summary', type: 'string', description: 'Replaces the generated summary in the visible line and the accessible name.' },
     { name: 'hideSummary', type: 'boolean', default: 'false', description: 'Hide the visible summary line; the accessible name still carries it.' },
     { name: 'emptyText', type: 'string', default: "'No checks yet'", description: 'Shown when there are no segments.' },
+    { name: 'locale', type: 'string', description: 'Locale for the counts and plurals. Default: the `ConfigProvider` locale, else English.' },
+    { name: 'labels', type: 'ChartLabels', description: 'Replaces built-in text such as `noChecks`, `checks`, `up` and `down` (`chart.*` keys). `stateLabels` wins for state names.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge onto the root element.' },
   ],
   slots: [{ name: 'summary', props: '{ total: number; counts: Record<state, number>; text: string }', description: 'Replaces the visible summary line. The accessible name is unchanged; use `summary` to change both.' }],
@@ -49,6 +51,16 @@ const doc: ComponentDoc = {
       title: 'Empty',
       code: `<UptimeBar label="Sample service" :segments="[]" />`,
     },
+    {
+      title: 'Translated',
+      description: 'German state names and counts. Sample checks.',
+      code: `<UptimeBar
+  label="Sample service"
+  locale="de-DE"
+  :labels="{ checks: '{count} Prüfungen', checksOne: '{count} Prüfung', up: 'erreichbar', down: 'ausgefallen' }"
+  :segments="[{ state: 'up' }, { state: 'down' }]"
+/>`,
+    },
   ],
   a11y: [
     'The strip is a `role="img"` named "<label>: <summary>", so a screen reader gets the counts without 200 separate stops. Segments are not focusable.',
@@ -66,6 +78,7 @@ const doc: ComponentDoc = {
     'Always set `label`; compute figures such as an uptime percentage yourself and pass them as `summary`.',
     'Translate state names with `stateLabels`; use `StatusDot` for one current state instead.',
     'Do not invent uptime numbers in examples; label sample data as sample.',
+    'Long histories compress: passing segments shrink first, so failures stay visible. Translate text with `labels` or `ConfigProvider` `chart.*` keys.',
   ],
   replaces: ['hand-rolled div strips of coloured status squares'],
 }

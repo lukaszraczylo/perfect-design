@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from '../../../lib/cva'
-import { trackSurface } from '../../../lib/styles'
+import { forcedMark, trackSurface } from '../../../lib/styles'
 
 export const UPTIME_STATES = ['up', 'degraded', 'down', 'unknown'] as const
 export type UptimeState = (typeof UPTIME_STATES)[number]
@@ -21,13 +21,15 @@ export const uptimeBarVariants = cva('flex w-full items-stretch overflow-hidden'
   defaultVariants: { size: 'md', gap: true },
 })
 
-export const uptimeSegmentVariants = cva('min-w-px flex-1 rounded-xs', {
+export const uptimeSegmentVariants = cva(`flex-1 rounded-xs ${forcedMark}`, {
   variants: {
     state: {
-      up: 'bg-success',
-      degraded: 'bg-warning',
-      down: 'bg-destructive',
-      unknown: trackSurface,
+      // Passing checks may shrink to nothing so a dense bar never clips; a failure keeps at least 1px.
+      up: 'min-w-0 bg-success',
+      // Height tells the states apart where forced colours flatten the palette.
+      degraded: 'min-w-px bg-warning forced-colors:h-2/3 forced-colors:self-end',
+      down: 'min-w-px bg-destructive forced-colors:h-1/3 forced-colors:self-end',
+      unknown: `min-w-0 ${trackSurface} forced-colors:border forced-colors:border-[CanvasText]`,
     },
   },
   defaultVariants: { state: 'unknown' },
