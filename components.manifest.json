@@ -40676,7 +40676,7 @@
         {
           "name": "locale",
           "type": "string",
-          "description": "Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else the browser locale (`en-US` in server render and hydration). Invalid locales fall back to plain digits."
+          "description": "Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else `en-US`. Invalid locales fall back to plain digits."
         },
         {
           "name": "fallback",
@@ -40846,7 +40846,7 @@
         {
           "name": "locale",
           "type": "string",
-          "description": "BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else the browser locale. An item `locale` wins."
+          "description": "BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. An item `locale` wins."
         },
         {
           "name": "labels",

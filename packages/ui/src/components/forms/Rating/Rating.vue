@@ -200,7 +200,7 @@ const classes = computed(() => cn(ratingVariants({ size: normalizeRatingSize(pro
     aria-valuemin="0"
     :aria-valuemax="count"
     :aria-valuenow="value"
-    :aria-valuetext="fillTemplate(labels.value, { value, max: count }, config.locale)"
+    :aria-valuetext="fillTemplate(labels.value, { value: config.locale ? value : String(value), max: count }, config.locale)"
     :aria-readonly="readonly ? 'true' : undefined"
     :aria-disabled="control.disabled.value ? 'true' : undefined"
     :aria-label="fieldLabelId ? undefined : labels.name"

@@ -32380,7 +32380,7 @@ Props:
 - prefix: string = '' - Text before the number, e.g. "$".
 - suffix: string = '' - Text after the number, e.g. "%".
 - decimals: number = 0 - Fraction digits, clamped to 0-6.
-- locale: string - Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else the browser locale (`en-US` in server render and hydration). Invalid locales fall back to plain digits.
+- locale: string - Locale for grouping/decimal separators. Defaults to the ConfigProvider locale, else `en-US`. Invalid locales fall back to plain digits.
 - fallback: string = 'n/a' - Shown when `value` is not a finite number.
 - size: 'sm' | 'md' | 'lg' - Figure size, semibold: `sm` 24px, `md` 36px, `lg` 60px. Unset inherits the surrounding type size (the original behaviour, and what `StatGrid` relies on). Unknown values are ignored. Reflected as `data-size`.
 - tone: 'default' | 'primary' | 'muted' | 'success' | 'info' | 'danger' = 'default' - Figure colour. `default` inherits the surrounding colour; the others use the `text-primary`, `text-muted-foreground`, `text-success`, `text-info` and `text-destructive` tokens. Unknown values fall back to `default`. Reflected as `data-tone`.
@@ -32482,7 +32482,7 @@ Props:
 - shape: 'rounded' | 'square' = 'rounded' - Corners of `cards` and `divided`. Unknown values fall back to `rounded`. Exposed as `data-shape`.
 - animate: boolean - Deprecated no-op. The count-up animation was removed; numbers are always static.
 - class: string | object | array - Merged last; wins over internal classes.
-- locale: string - BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else the browser locale. An item `locale` wins.
+- locale: string - BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. An item `locale` wins.
 - labels: Partial<Labels> - Built-in strings: `up`, `down`, `flat`. Also read from a ConfigProvider as `statGrid.*`.
 
 Enforced requirements (a ContractError is thrown when missing):

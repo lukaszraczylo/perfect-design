@@ -52,7 +52,7 @@ const doc: ComponentDoc = {
     { name: 'shape', type: "'rounded' | 'square'", default: "'rounded'", description: 'Corners of `cards` and `divided`. Unknown values fall back to `rounded`. Exposed as `data-shape`.' },
     { name: 'animate', type: 'boolean', description: 'Deprecated no-op. The count-up animation was removed; numbers are always static.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes.' },
-    { name: 'locale', type: 'string', description: 'BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else the browser locale. An item `locale` wins.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale of numeric values. Defaults to the ConfigProvider locale, else `en-US`. An item `locale` wins.' },
     { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `up`, `down`, `flat`. Also read from a ConfigProvider as `statGrid.*`.' },
   ],
   examples: [

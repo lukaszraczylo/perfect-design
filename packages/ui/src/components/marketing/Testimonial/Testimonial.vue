@@ -104,7 +104,7 @@ const avatarClass = computed(() => cn(testimonialAvatarVariants({ variant: layou
       v-if="ratingValue !== null"
       data-slot="testimonial-rating"
       role="img"
-      :aria-label="fillTemplate(props.labels?.rating ?? configured.rating, { rating: ratingValue }, config.locale)"
+      :aria-label="fillTemplate(props.labels?.rating ?? configured.rating, { rating: config.locale ? ratingValue : String(ratingValue) }, config.locale)"
       :data-rating="ratingValue"
       class="inline-flex gap-0.5"
     >
