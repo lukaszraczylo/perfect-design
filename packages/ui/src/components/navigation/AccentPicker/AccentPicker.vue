@@ -2,11 +2,14 @@
 import { computed, onMounted } from 'vue'
 import { faCheck } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
+import { hasModifier } from '../../../lib/direction'
+import { mergeLabels } from '../../../lib/plural'
 import { requireText, violation } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { THEME_ACCENTS, useThemeStore, type ThemeAccent } from '../../../stores/theme'
 import Icon from '../../primitives/Icon/Icon.vue'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { withPinia } from '../contract'
 import {
   ACCENT_PICKER_LAYOUTS,
@@ -20,11 +23,27 @@ import {
   type AccentPickerSize,
 } from './variants'
 
+const DEFAULT_LABELS = {
+  label: 'Accent colour',
+  default: 'Default',
+  indigo: 'Indigo',
+  emerald: 'Emerald',
+  rose: 'Rose',
+  amber: 'Amber',
+  lime: 'Lime',
+  violet: 'Violet',
+  cyan: 'Cyan',
+}
+
 export interface AccentPickerProps extends BaseProps {
   /** Accent presets to offer, in order. Unknown names are ignored. Defaults to every preset. */
   accents?: readonly ThemeAccent[]
   /** Accessible name of the radiogroup. */
   label?: string
+  /** Selected accent for `v-model`. When set, the picker leaves the theme store alone. */
+  modelValue?: ThemeAccent
+  /** Replacements for the built-in text: the group name and the option names. */
+  labels?: Partial<typeof DEFAULT_LABELS>
   /** Swatch corners: `circle` (default), `rounded` or `square`. Unknown values fall back to `circle`. */
   shape?: AccentPickerShape
   /** Swatch size: `md` (24px, default), `lg` (32px) or `xl` (40px). Unknown values fall back to `md`. */
@@ -33,7 +52,7 @@ export interface AccentPickerProps extends BaseProps {
   layout?: AccentPickerLayout
 }
 
-const props = withDefaults(defineProps<AccentPickerProps>(), { accents: () => THEME_ACCENTS, label: 'Accent colour', shape: 'circle', size: 'md', layout: 'inline' })
+const props = withDefaults(defineProps<AccentPickerProps>(), { accents: () => THEME_ACCENTS, label: undefined, modelValue: undefined, labels: undefined, shape: 'circle', size: 'md', layout: 'inline' })
 
 // Swatches must show the PRESET colour regardless of the active theme, so they mirror the `--primary`
 // hue of each preset instead of using the (live) `bg-primary` token. Keep in sync with `themes/*.css` and
@@ -49,17 +68,31 @@ const SWATCH: Record<string, string> = {
   violet: 'bg-[oklch(0.5_0.16_300)]',
   cyan: 'bg-[oklch(0.48_0.12_235)]',
 }
-const NAMES: Record<string, string> = { default: 'Default' }
 const swatchOf = (accent: string) => SWATCH[accent] ?? 'bg-muted-foreground'
-const nameOf = (accent: string) => NAMES[accent] ?? accent.charAt(0).toUpperCase() + accent.slice(1)
+
+const emit = defineEmits<{ 'update:modelValue': [value: ThemeAccent] }>()
+
+const configured = useConfigLabels('accentPicker', DEFAULT_LABELS)
+const text = computed<Record<string, string>>(() => mergeLabels<Record<string, string>>(configured.value, props.labels))
+const groupName = computed(() => props.label ?? text.value.label)
+const nameOf = (s: string) => text.value[s] ?? s.charAt(0).toUpperCase() + s.slice(1)
 
 const theme = withPinia('AccentPicker', useThemeStore)
 const options = computed<ThemeAccent[]>(() => {
   const list: readonly string[] = Array.isArray(props.accents) ? props.accents : []
   return list.filter((a): a is ThemeAccent => (THEME_ACCENTS as readonly string[]).includes(a))
 })
+/** A palette overrides the accent, so no preset is in effect while one is active. */
+const selected = computed<ThemeAccent | undefined>(() => props.modelValue ?? (theme.palette === 'default' ? theme.accent : undefined))
+function choose(value: ThemeAccent) {
+  if (props.modelValue === undefined) {
+    theme.setPalette('default')
+    theme.setAccent(value)
+  }
+  emit('update:modelValue', value)
+}
 onMounted(() => {
-  requireText('AccentPicker', 'label', props.label, 'It names the radio group, for example "Accent colour".')
+  requireText('AccentPicker', 'label', groupName.value, 'It names the radio group, for example "Accent colour".')
   if (!options.value.length) violation('AccentPicker', 'requires-accents', `requires at least one known accent in \`accents\` (known: ${THEME_ACCENTS.join(', ')}). Unknown names are ignored, so this renders an empty group.`)
 })
 const shape = computed<AccentPickerShape>(() => (ACCENT_PICKER_SHAPES.includes(props.shape as AccentPickerShape) ? (props.shape as AccentPickerShape) : 'circle'))
@@ -69,14 +102,15 @@ const isList = computed(() => layout.value === 'list')
 
 /** The coloured square (or circle) itself, with the ring that marks the chosen preset. */
 const colorClass = (accent: ThemeAccent) =>
-  cn(accentSwatchVariants({ shape: shape.value, size: size.value }), swatchOf(accent), theme.accent === accent ? 'ring-2 ring-foreground' : !isList.value && 'hover:ring-2 hover:ring-border')
+  cn(accentSwatchVariants({ shape: shape.value, size: size.value }), swatchOf(accent), selected.value === accent ? 'ring-2 ring-foreground' : !isList.value && 'hover:ring-2 hover:ring-border')
 /** Forced colours: keep the preset colour; rings are dropped, so the selected swatch gets a thicker outline. */
 const FORCED = 'forced-color-adjust-none forced-colors:outline-[CanvasText] forced-colors:aria-checked:outline-4'
 
 /** Roving tabindex: the selected swatch is the tab stop (or the first one when none is selected). */
-const tabStop = computed(() => (options.value.includes(theme.accent) ? theme.accent : options.value[0]))
+const tabStop = computed(() => (selected.value && options.value.includes(selected.value) ? selected.value : options.value[0]))
 
 function onKeydown(e: KeyboardEvent, index: number) {
+  if (hasModifier(e)) return
   const n = options.value.length
   const group = (e.currentTarget as HTMLElement).parentElement
   // Left/Right follow the reading direction; Up/Down always go forward/back in DOM order.
@@ -88,7 +122,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
   if (!step && jump < 0) return
   e.preventDefault()
   const next = jump >= 0 ? jump : (index + step + n) % n
-  theme.setAccent(options.value[next])
+  choose(options.value[next])
   group?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus()
 }
 </script>
@@ -97,7 +131,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
   <div
     data-slot="accent-picker"
     role="radiogroup"
-    :aria-label="label"
+    :aria-label="groupName"
     :data-layout="layout"
     :data-shape="shape"
     :data-size="size"
@@ -110,7 +144,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
       role="radio"
       data-slot="accent-picker-swatch"
       :data-accent="accent"
-      :aria-checked="theme.accent === accent"
+      :aria-checked="selected === accent"
       :aria-label="nameOf(accent)"
       :title="nameOf(accent)"
       :tabindex="tabStop === accent ? 0 : -1"
@@ -119,13 +153,13 @@ function onKeydown(e: KeyboardEvent, index: number) {
           ? cn(ACCENT_ROW, focusRing)
           : cn('cursor-pointer motion-safe:transition-shadow', FORCED, colorClass(accent), focusRing)
       "
-      @click="theme.setAccent(accent)"
+      @click="choose(accent)"
       @keydown="onKeydown($event, i)"
     >
       <template v-if="isList">
         <span data-slot="accent-picker-swatch-color" aria-hidden="true" :class="cn('motion-safe:transition-shadow', FORCED, colorClass(accent))" />
         <span class="min-w-0 flex-1 truncate">{{ nameOf(accent) }}</span>
-        <Icon v-if="theme.accent === accent" :icon="faCheck" aria-hidden="true" class="shrink-0" />
+        <Icon v-if="selected === accent" :icon="faCheck" aria-hidden="true" class="shrink-0" />
       </template>
     </button>
   </div>

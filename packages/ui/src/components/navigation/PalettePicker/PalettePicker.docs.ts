@@ -12,9 +12,14 @@ const doc: ComponentDoc = {
   props: [
     { name: 'palettes', type: 'ThemePalette[]', default: 'THEME_PALETTES', description: 'Palettes to offer, in order. Unknown names are ignored.' },
     { name: 'label', type: 'string', default: "'Palette'", description: 'aria-label of the radiogroup.' },
+    { name: 'modelValue', type: 'ThemePalette', description: 'Selected value for `v-model`. When set, the picker only emits and leaves the theme store (and `<html>`) alone.' },
+    { name: 'labels', type: 'object', description: 'Replaces the built-in text. Keys: `label`, `default`, `graphite`, `saffron`, `glacier`, `nocturne`, `harbor`. A `ConfigProvider` sets the same text as `palettePicker.<key>`; the `label` prop wins for the group name.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
   ],
+  emits: [{ name: 'update:modelValue', payload: 'ThemePalette', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', code: `<PalettePicker v-model="chosen" label="Preview palette" />`, state: () => ({ chosen: 'default' }) },
+    { title: 'Translated', code: `<PalettePicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All palettes', code: `<PalettePicker />` },
     { title: 'Subset', description: 'Only the first three palettes of `THEME_PALETTES`.', code: `<PalettePicker :palettes="subset" label="Colour set" />`, state: () => ({ subset: THEME_PALETTES.slice(0, 3) }) },
   ],
@@ -29,7 +34,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when no Pinia instance is active (`app.use(createPinia())`).',
     'Throws a ContractError when `label` is blank, or `palettes` has no known palette.',
   ],
-  llmNotes: ['Requires an active Pinia instance and the `palettes.css` import.', 'A palette replaces the accent preset; do not offer both pickers for the same choice.', 'Offer it only when users should choose; most products pick one palette in code.'],
+  llmNotes: ['Call `useThemeStore().init()` once at app start, or nothing reaches `<html>`.', 'Use `v-model` to pick a value without changing the page; translate with `labels` or a `ConfigProvider`.', 'Requires an active Pinia instance and the `palettes.css` import.', 'A palette replaces the accent preset; do not offer both pickers for the same choice.', 'Offer it only when users should choose; most products pick one palette in code.'],
   replaces: ['hand-rolled theme colour switches'],
 }
 export default doc

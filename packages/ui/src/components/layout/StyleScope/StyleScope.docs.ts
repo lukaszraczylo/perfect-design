@@ -6,7 +6,7 @@ const doc: ComponentDoc = {
   subgroup: 'Style packs',
   summary: 'Applies one style pack (density, corners, depth, type) to everything inside it.',
   description:
-    'A style pack restyles the whole system by overriding tokens (`--spacing`, `--radius`, shadows, text sizes, fonts, borders), so every component follows without changing its markup. `StyleScope` sets `data-style` on a wrapper, which lets one page mix looks: a dense `workbench` data panel next to the core `quiet` marketing page, or an `editorial` article inside an app. The pack CSS must be imported once (`@perfect-design/ui/packs.css` or a single `@perfect-design/ui/packs/<name>.css`). To switch the whole app, use `useThemeStore().setStyle()` or `StylePicker`, which set `data-style` on `<html>`. The packs are: `quiet` (core), `workbench` (dense, hairlines), `tactile` (raised surfaces), `editorial` (serif, square, reading-first), `raw` (hard shadows, ink borders), `contrast` (7:1 text, bold focus) and `terminal` (mono, dense). Each one is justified in DESIGN.md.',
+    'A style pack restyles the whole system by overriding tokens (`--spacing`, `--radius`, shadows, text sizes, fonts, borders), so every component follows without changing its markup. `StyleScope` sets `data-style` on a wrapper, which lets one page mix looks: a dense `workbench` data panel next to the core `quiet` marketing page, or an `editorial` article inside an app. The pack CSS must be imported once (`@perfect-design/ui/packs.css` or a single `@perfect-design/ui/packs/<name>.css`). To switch the whole app, use `useThemeStore().setStyle()` or `StylePicker`, which set `data-style` on `<html>`. The packs are: `quiet` (core), `workbench` (dense, hairlines), `tactile` (raised surfaces), `editorial` (serif, square, reading-first), `raw` (hard shadows, ink borders), `contrast` (7:1 text, bold focus) and `terminal` (mono, dense). Each one is justified in DESIGN.md. The pack applies to descendants only: content that portals to `<body>` (dialogs, popovers, selects, menus, tooltips, toasts) takes the look of `<html>`.',
   status: 'stable',
   props: [
     { name: 'look', type: "'quiet' | 'workbench' | 'tactile' | 'editorial' | 'raw' | 'contrast' | 'terminal'", required: true, description: 'Style pack for the subtree. `quiet` restores the core look inside another pack.' },
@@ -74,6 +74,7 @@ const doc: ComponentDoc = {
     'Pick a pack for the product (workbench for tools, editorial for reading, quiet for most apps), never per component.',
     'Do not restyle with inline colours or shadows to imitate a pack; wrap in `StyleScope` or set the pack on `<html>`.',
     'Import the pack CSS once; without it `StyleScope` has no visible effect.',
+    'Overlays opened inside a scope portal to `<body>` and lose the pack. If they must match, set the pack on `<html>` with `useThemeStore().setStyle()`.',
   ],
   replaces: ['ad-hoc density and corner overrides repeated on every component'],
 }

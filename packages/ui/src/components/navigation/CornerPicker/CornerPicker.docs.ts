@@ -11,9 +11,14 @@ const doc: ComponentDoc = {
   props: [
     { name: 'corners', type: 'ThemeCorner[]', default: 'THEME_CORNERS', description: 'Corner shapes to offer, in order. Unknown names are ignored.' },
     { name: 'label', type: 'string', default: "'Corner'", description: 'aria-label of the radiogroup.' },
+    { name: 'modelValue', type: 'ThemeCorner', description: 'Selected value for `v-model`. When set, the picker only emits and leaves the theme store (and `<html>`) alone.' },
+    { name: 'labels', type: 'object', description: 'Replaces the built-in text. Keys: `label`, `round`, `squircle`. A `ConfigProvider` sets the same text as `cornerPicker.<key>`; the `label` prop wins for the group name.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
   ],
+  emits: [{ name: 'update:modelValue', payload: 'ThemeCorner', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', code: `<CornerPicker v-model="chosen" label="Preview corner" />`, state: () => ({ chosen: 'round' }) },
+    { title: 'Translated', code: `<CornerPicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All shapes', code: `<CornerPicker />` },
     { title: 'Custom label', description: 'Rename the group for the surrounding settings page.', code: `<CornerPicker label="Corner style" />` },
   ],
@@ -28,7 +33,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when no Pinia instance is active (`app.use(createPinia())`).',
     'Throws a ContractError when `label` is blank, or `corners` has no known shape.',
   ],
-  llmNotes: ['Requires an active Pinia instance and the `corners.css` import.', 'Offer it only when users should choose; most products pick one shape in code (`data-corner="squircle"` on a region).'],
+  llmNotes: ['Call `useThemeStore().init()` once at app start, or nothing reaches `<html>`.', 'Use `v-model` to pick a value without changing the page; translate with `labels` or a `ConfigProvider`.', 'Requires an active Pinia instance and the `corners.css` import.', 'Offer it only when users should choose; most products pick one shape in code (`data-corner="squircle"` on a region).'],
   replaces: ['hand-rolled corner-radius switches'],
 }
 export default doc

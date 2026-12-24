@@ -11,9 +11,14 @@ const doc: ComponentDoc = {
   props: [
     { name: 'surfaces', type: 'ThemeSurface[]', default: 'THEME_SURFACES', description: 'Surfaces to offer, in order. Unknown names are ignored.' },
     { name: 'label', type: 'string', default: "'Surface'", description: 'aria-label of the radiogroup.' },
+    { name: 'modelValue', type: 'ThemeSurface', description: 'Selected value for `v-model`. When set, the picker only emits and leaves the theme store (and `<html>`) alone.' },
+    { name: 'labels', type: 'object', description: 'Replaces the built-in text. Keys: `label`, `solid`, `glass`. A `ConfigProvider` sets the same text as `surfacePicker.<key>`; the `label` prop wins for the group name.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
   ],
+  emits: [{ name: 'update:modelValue', payload: 'ThemeSurface', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', code: `<SurfacePicker v-model="chosen" label="Preview surface" />`, state: () => ({ chosen: 'solid' }) },
+    { title: 'Translated', code: `<SurfacePicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'Both surfaces', code: `<SurfacePicker />` },
     { title: 'Custom label', description: 'Rename the group for the surrounding settings page.', code: `<SurfacePicker label="Layer style" />` },
   ],
@@ -28,7 +33,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when no Pinia instance is active (`app.use(createPinia())`).',
     'Throws a ContractError when `label` is blank, or `surfaces` has no known surface.',
   ],
-  llmNotes: ['Requires an active Pinia instance and the `surfaces.css` import.', 'Glass is opt-in and never the default; offer the picker only when users should choose, otherwise set `data-surface="glass"` in code.'],
+  llmNotes: ['Call `useThemeStore().init()` once at app start, or nothing reaches `<html>`.', 'Use `v-model` to pick a value without changing the page; translate with `labels` or a `ConfigProvider`.', 'Requires an active Pinia instance and the `surfaces.css` import.', 'Glass is opt-in and never the default; offer the picker only when users should choose, otherwise set `data-surface="glass"` in code.'],
   replaces: ['hand-rolled translucent or backdrop-blur overlay classes'],
 }
 export default doc
