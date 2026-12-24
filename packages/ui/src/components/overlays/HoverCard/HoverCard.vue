@@ -1,11 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { HoverCardRoot, useForwardPropsEmits, type HoverCardRootEmits, type HoverCardRootProps } from 'reka-ui'
 
-export type HoverCardProps = HoverCardRootProps
+import { provideOverlayDirection } from '../directionContext'
+
+export type HoverCardProps = HoverCardRootProps & {
+  /** Reading direction of the content. Unset follows the ConfigProvider, then the page. */
+  dir?: 'ltr' | 'rtl'
+}
 
 const props = defineProps<HoverCardProps>()
 const emits = defineEmits<HoverCardRootEmits>()
-const forwarded = useForwardPropsEmits(props, emits)
+const delegated = computed(() => {
+  const { dir: _d, ...rest } = props
+  return rest
+})
+const forwarded = useForwardPropsEmits(delegated, emits)
+provideOverlayDirection(() => props.dir)
 </script>
 
 <template>

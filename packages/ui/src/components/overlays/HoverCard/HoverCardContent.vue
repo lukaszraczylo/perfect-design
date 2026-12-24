@@ -8,6 +8,7 @@ import {
   type HoverCardContentProps as RekaHoverCardContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useOverlayDirection } from '../directionContext'
 import { hoverCardArrowVariants, hoverCardContentVariants, hoverCardSizes, hoverCardVariantNames, type HoverCardSize, type HoverCardVariant } from './variants'
 
 defineOptions({ inheritAttrs: false })
@@ -35,6 +36,7 @@ const forwarded = useForwardProps(delegated)
 
 const sizeKey = computed<HoverCardSize>(() => (hoverCardSizes.includes(props.size) ? props.size : 'md'))
 const variantKey = computed<HoverCardVariant>(() => (hoverCardVariantNames.includes(props.variant) ? props.variant : 'neutral'))
+const rootDir = useOverlayDirection()
 </script>
 
 <template>
@@ -43,6 +45,7 @@ const variantKey = computed<HoverCardVariant>(() => (hoverCardVariantNames.inclu
       data-slot="hover-card-content"
       :data-variant="variantKey === 'neutral' ? undefined : variantKey"
       v-bind="{ ...$attrs, ...forwarded }"
+      :dir="props.dir ?? rootDir"
       :class="cn(hoverCardContentVariants({ size: sizeKey, variant: variantKey }), props.class)"
     >
       <slot />

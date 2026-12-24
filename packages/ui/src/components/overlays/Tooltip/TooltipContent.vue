@@ -9,6 +9,7 @@ import {
   type TooltipContentProps as RekaTooltipContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useOverlayDirection } from '../directionContext'
 import { violation } from '../../../lib/contract'
 import { TOOLTIP_ROOT_KEY } from './context'
 import { tooltipArrowVariants, tooltipSizes, tooltipVariantNames, tooltipVariants, type TooltipSize, type TooltipVariant } from './variants'
@@ -40,13 +41,14 @@ onMounted(async () => {
 
 const variantKey = computed<TooltipVariant>(() => (tooltipVariantNames.includes(props.variant) ? props.variant : 'dark'))
 const sizeKey = computed<TooltipSize>(() => (tooltipSizes.includes(props.size) ? props.size : 'md'))
+const rootDir = useOverlayDirection()
 </script>
 
 <template>
   <RekaPortal v-if="root">
     <RekaContent
       data-slot="tooltip-content"
-      v-bind="{ ...$attrs, ...forwarded }"
+      v-bind="{ dir: rootDir, ...$attrs, ...forwarded }"
       :class="cn(tooltipVariants({ variant: variantKey, size: sizeKey }), props.class)"
     >
       <slot />

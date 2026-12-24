@@ -9,6 +9,7 @@ import {
   type PopoverContentProps as RekaPopoverContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useOverlayDirection } from '../directionContext'
 import { popoverArrowVariants, popoverContentVariants, popoverSizes, popoverVariantNames, type PopoverSize, type PopoverVariant } from './variants'
 
 defineOptions({ inheritAttrs: false })
@@ -34,6 +35,7 @@ const forwarded = useForwardPropsEmits(delegated, emits)
 
 const sizeKey = computed<PopoverSize>(() => (popoverSizes.includes(props.size) ? props.size : 'md'))
 const variantKey = computed<PopoverVariant>(() => (popoverVariantNames.includes(props.variant) ? props.variant : 'neutral'))
+const rootDir = useOverlayDirection()
 </script>
 
 <template>
@@ -41,6 +43,7 @@ const variantKey = computed<PopoverVariant>(() => (popoverVariantNames.includes(
     <RekaContent
       data-slot="popover-content"
       v-bind="{ ...$attrs, ...forwarded }"
+      :dir="props.dir ?? rootDir"
       :data-variant="variantKey === 'neutral' ? undefined : variantKey"
       :class="cn(popoverContentVariants({ size: sizeKey, variant: variantKey }), props.class)"
     >

@@ -9,6 +9,7 @@ const doc: ComponentDoc = {
   description:
     'Compose `Popover` + `PopoverTrigger` + `PopoverContent` (+ `PopoverAnchor`, `PopoverClose`). Use for small interactive content (quick forms, pickers, option lists) that should stay in context. Width is set with `size` on `PopoverContent`: `xs` (w-48, tiny menus), `sm` (w-60, short option lists), `md` (w-72, default, quick forms), `lg` (w-96, pickers and richer forms), `xl` (w-lg, previews, dense panels), `auto` (fits content; for chips or short summaries); every size is capped to the viewport width and `class` can still override it. `variant` (`neutral` | `inverted`) sets the colours: `neutral` is the popover surface, `inverted` is the foreground colour with background-coloured text, like the default tooltip. `showArrow` draws an arrow that points at the trigger (off by default). `popoverContentVariants` is exported for reuse. Placement is controlled with `side`, `align` and `sideOffset` on `PopoverContent`; it flips automatically near viewport edges. Use `Tooltip` for plain text hints, `HoverCard` for hover previews, `DropdownMenu` for action lists and `Dialog` for modal flows.',
   props: [
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the content. Unset follows the ConfigProvider, then the page.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (v-model:open).' },
     { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Initial state when uncontrolled.' },
     { name: 'modal', type: 'boolean', default: 'false', description: 'Trap focus and block outside interaction.' },
@@ -95,6 +96,14 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ open: ref(false) }),
     },
+    {
+      title: 'Forced direction',
+      description: '`dir` sets the reading direction of this one. Without it the page decides.',
+      code: `<Popover dir="rtl">
+  <PopoverTrigger as-child><Button variant="outline">Right to left</Button></PopoverTrigger>
+  <PopoverContent>Content laid out right to left.</PopoverContent>
+</Popover>`,
+    },
   ],
   a11y: [
     'Trigger gets aria-haspopup=dialog, aria-expanded and aria-controls.',
@@ -108,6 +117,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the element a `PopoverTrigger` renders has no accessible name (an icon-only button needs `aria-label`).',
   ],
   llmNotes: [
+    'Right to left needs no setup: the direction follows the ConfigProvider, then the page. Pass `dir` to force one.',
     'Use PopoverTrigger as-child on a Button so it stays a real button.',
     'Popover content is interactive; use Tooltip for non-interactive text.',
     'Choose width with size (xs/sm/md/lg/xl/auto) instead of hand-written w-* classes; unknown values fall back to md.',

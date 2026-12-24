@@ -8,6 +8,7 @@ const doc: ComponentDoc = {
   description:
     'Compose `HoverCard` + `HoverCardTrigger` + `HoverCardContent`. Use for previews of the thing a link points at (user profile, repo summary). Opens after `openDelay` (700ms) and stays open while the pointer is over the card. It is supplementary and hover-driven, so it must never be the only way to reach information (touch devices do not open it). Width and padding come from `size` on `HoverCardContent` (`sm` w-52, `md` w-64 default, `lg` w-80, `xl` w-96, `auto` fits the content; all capped to the viewport width). `variant` (`neutral` | `inverted`) sets the colours and `showArrow` adds an arrow that points at the trigger (off by default). `hoverCardContentVariants` is exported for reuse. Use `Popover` for click-driven interactive panels and `Tooltip` for one-line hints.',
   props: [
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the content. Unset follows the ConfigProvider, then the page.' },
     { name: 'enableTouch', type: 'boolean', description: 'Also open the card on touch input (reka-ui). Off by default because hover cards have no touch equivalent.' },
     { name: 'open', type: 'boolean', description: 'Controlled open state (v-model:open).' },
     { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Initial state when uncontrolled.' },
@@ -71,6 +72,14 @@ const doc: ComponentDoc = {
   </HoverCardContent>
 </HoverCard>`,
     },
+    {
+      title: 'Forced direction',
+      description: '`dir` sets the reading direction of this one. Without it the page decides.',
+      code: `<HoverCard dir="rtl">
+  <HoverCardTrigger as-child><Button variant="link">Right to left</Button></HoverCardTrigger>
+  <HoverCardContent>Content laid out right to left.</HoverCardContent>
+</HoverCard>`,
+    },
   ],
   a11y: [
     'Also opens on keyboard focus of the trigger. Esc dismisses it.',
@@ -84,6 +93,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the element a `HoverCardTrigger` renders is not keyboard focusable (a link needs `href`) or has no accessible name.',
   ],
   llmNotes: [
+    'Right to left needs no setup: the direction follows the ConfigProvider, then the page. Pass `dir` to force one.',
     'Hover cards are supplementary previews only; the trigger link must work on its own.',
     'Use Popover when the user needs to interact with the content.',
     'HoverCardTrigger renders <a>; pass as-child to wrap your own element.',

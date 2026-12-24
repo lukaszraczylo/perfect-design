@@ -9,6 +9,7 @@ const doc: ComponentDoc = {
   description:
     'Use `SimpleTooltip` with a `content` prop for the common case, or compose `TooltipProvider` + `Tooltip` + `TooltipTrigger` + `TooltipContent` for full control. Wrap the app (or a region) in one `TooltipProvider` to share the open delay and get instant hand-off between neighbouring tooltips; `SimpleTooltip` includes its own provider. Variations: `variant` (`dark` inverted bubble, the default and best contrast on light pages; `light` popover-coloured bubble with border and shadow, for dark surfaces or when an inverted bubble feels heavy) and `size` (`sm` compact labels for dense toolbars, `md` default, `lg` roomier text for longer hints). Both are props of `TooltipContent` and `SimpleTooltip`; `tooltipVariants` is exported for reuse. Tooltips are for supplementary, non-interactive text only; never hide essential information in one. Use `Popover` or `HoverCard` for interactive content.',
   props: [
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the content. Unset follows the ConfigProvider, then the page.' },
     { name: 'disableClosingTrigger', type: 'boolean', description: 'Keep the tooltip open when the trigger is clicked (reka-ui).' },
     { name: 'ignoreNonKeyboardFocus', type: 'boolean', description: 'Open on keyboard focus only, not on pointer focus (reka-ui).' },
     { name: 'open', type: 'boolean', description: 'Tooltip root: controlled open state (v-model:open).' },
@@ -123,6 +124,16 @@ const doc: ComponentDoc = {
       script: `import { faCircleInfo } from '@fortawesome/free-solid-svg-icons'`,
       state: () => ({ faCircleInfo }),
     },
+    {
+      title: 'Forced direction',
+      description: '`dir` sets the reading direction of this one. Without it the page decides.',
+      code: `<TooltipProvider>
+  <Tooltip dir="rtl">
+    <TooltipTrigger as-child><Button variant="outline">Right to left</Button></TooltipTrigger>
+    <TooltipContent>Content laid out right to left.</TooltipContent>
+  </Tooltip>
+</TooltipProvider>`,
+    },
   ],
   a11y: [
     'Trigger gets aria-describedby pointing at the tooltip (role=tooltip).',
@@ -137,6 +148,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when the element a `TooltipTrigger` renders cannot be reached with the keyboard (a span or div without `tabindex="0"`) or has no accessible name (an icon-only button without `aria-label`).',
   ],
   llmNotes: [
+    'Right to left needs no setup: the direction follows the ConfigProvider, then the page. Pass `dir` to force one.',
     'Use variant="light" on dark or busy surfaces where the inverted bubble blends in; keep the default dark elsewhere.',
     'Use size="sm" for dense toolbars and size="lg" only for longer hints; unknown variant/size values fall back to dark/md.',
     'Prefer <SimpleTooltip content="..."> for plain text.',

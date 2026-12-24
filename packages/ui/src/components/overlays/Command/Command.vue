@@ -5,6 +5,7 @@ import { cn } from '../../../lib/cn'
 import { mergeLabels, pluralText, type PluralLabel } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { provideCommand } from './commandContext'
 import { commandVariants, normalizeCommandSize, normalizeCommandVariant, type CommandSize, type CommandVariant } from './variants'
 
@@ -43,6 +44,7 @@ const delegated = computed(() => {
   return rest
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
+const dir = useInheritedDirection(() => props.dir)
 
 useRequiredParts('Command', [{ part: 'CommandEmpty', hint: 'Render <CommandEmpty> inside the list so an empty search result is announced (it has a default message).' }])
 // Precedence per string: `labels` prop, then a surrounding ConfigProvider (`command.*`), then the English default.
@@ -86,6 +88,7 @@ defineExpose({ highlightFirstItem: () => root.value?.highlightFirstItem() })
     :data-variant="variantKey === 'palette' ? undefined : variantKey"
     :data-size="command.size.value === 'md' ? undefined : command.size.value"
     v-bind="forwarded"
+    :dir="dir"
     :class="cn(commandVariants({ variant: variantKey }), props.class)"
   >
     <RequiredPartsProbe owner="Command" />
