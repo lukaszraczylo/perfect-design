@@ -127,6 +127,7 @@ const selected = ref(['a2'])`,
     'Throws a ContractError when `lines` is not an array. An empty array is valid and shows the `empty` slot.',
   ],
   llmNotes: [
+    'Type a template ref as `LogViewerExposed` (`scrollToBottom`, `next`, `prev`, `clearSelection`).',
     'Always give `label` (or `aria-label`): the log is a named region.',
     'Pass `lines` as an array and replace or append to it; cap growth with `maxLines`.',
     'Set `time-zone` and `locale` (or a `ConfigProvider`) when giving numeric or Date times and the page is server-rendered.',

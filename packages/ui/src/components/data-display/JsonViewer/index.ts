@@ -3,3 +3,4 @@ export type { JsonViewerProps, JsonViewerLabels, JsonViewerCopyEvent } from './J
 export { jsonViewerVariants, jsonViewerValueVariants, JSON_VIEWER_VARIANTS, JSON_VIEWER_SIZES } from './variants'
 export type { JsonViewerVariants, JsonViewerVariant, JsonViewerSize } from './variants'
 export type { JsonViewerValueType } from './jsonTree'
+export type { JsonViewerExposed } from './JsonViewer.vue'

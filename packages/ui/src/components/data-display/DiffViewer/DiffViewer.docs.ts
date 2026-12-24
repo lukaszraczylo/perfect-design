@@ -178,6 +178,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when none of `oldText`, `newText` or `patch` is passed as a string. An empty string is valid.',
   ],
   llmNotes: [
+    'Type a template ref as `DiffViewerExposed` (`next`, `prev`, `expandAll`, `collapseAll`).',
     'Set `show-line-endings` when two files can differ only in CRLF or in the final newline; without it such texts show "No differences.".',
     'Use DiffViewer to compare two versions of a text. Use CodeViewer to show one text, and do not use it as an editor or merge tool.',
     'Pass the exact texts as props (`old-text`, `new-text`) so whitespace survives, or a `patch` string for ready-made unified diffs.',

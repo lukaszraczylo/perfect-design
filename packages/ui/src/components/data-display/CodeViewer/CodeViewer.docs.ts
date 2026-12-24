@@ -190,6 +190,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `source` is not passed as a string. An empty string is valid content.',
   ],
   llmNotes: [
+    'Type a template ref as `CodeViewerExposed` (`expandAll`, `collapseAll`).',
     'For a language outside the built-in list pass `tokenize`; do not wrap the viewer to colour it.',
     'Set `max-source-length` when the source comes from files of unknown size.',
     'Use CodeViewer for read-only display of JSON, YAML, Go, TOML or shell text with folding and highlighting. It is not an editor.',

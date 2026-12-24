@@ -76,7 +76,8 @@ export interface DataGridCellEdit<T = Record<string, unknown>> {
 export interface DataGridProps<T = Record<string, unknown>> extends BaseProps {
   columns: DataGridColumnInput<T>[]
   /** Row property or function giving a unique string or number id. Default `'id'`; a missing id falls back to the index. */
-  rowKey?: string | ((row: T, index: number) => DataGridRowId)
+  // `vue-ignore` keeps the compiled prop type at String and Function.
+  rowKey?: (keyof T & string) | (string & /* @vue-ignore */ {}) | ((row: T, index: number) => DataGridRowId)
   /** Accessible name of the grid. Required unless `aria-label` / `aria-labelledby` is set. */
   label?: string
   /** Adds a leading checkbox column and row selection. */

@@ -68,6 +68,15 @@ export interface DiffViewerLabels {
   noNewline: string
 }
 
+/** Methods on a `DiffViewer` template ref. */
+export interface DiffViewerExposed {
+  /** Go to the next or previous change. */
+  next: () => void
+  prev: () => void
+  expandAll: () => void
+  collapseAll: () => void
+}
+
 export interface DiffViewerProps extends BaseProps {
   /** The original text. A missing side counts as empty. */
   oldText?: string
@@ -412,7 +421,8 @@ function onKey(e: KeyboardEvent) {
     prev()
   }
 }
-defineExpose({ next, prev, expandAll, collapseAll })
+const exposed: DiffViewerExposed = { next, prev, expandAll, collapseAll }
+defineExpose(exposed)
 
 /* ---- copy and labels */
 const copyText = () => (patchText.value ? patchText.value : toUnifiedText(model.value, oldName.value, newName.value))

@@ -59,6 +59,12 @@ export interface CodeViewerLabels {
   unfoldMany?: string
 }
 
+/** Methods on a `CodeViewer` template ref. */
+export interface CodeViewerExposed {
+  expandAll: () => void
+  collapseAll: () => void
+}
+
 export interface CodeViewerFoldEvent {
   /** Displayed number of the first line of the region. */
   start: number

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { innerControl } from '../_shared/interactive'
 import { computed, ref } from 'vue'
 import { faArrowDown, faArrowUp, faSort } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -43,6 +44,11 @@ const ariaSort = computed(() => (props.direction === 'asc' ? 'ascending' : props
 const icon = computed(() => (props.direction === 'asc' ? faArrowUp : props.direction === 'desc' ? faArrowDown : faSort))
 const min = computed(() => props.column.minWidth ?? DEFAULT_MIN_WIDTH)
 const max = computed(() => props.column.maxWidth ?? Math.max(DEFAULT_MAX_WIDTH, min.value))
+
+// A button or link in the header slot does not sort.
+function onSortClick(event: MouseEvent) {
+  if (!innerControl(event.target, event.currentTarget as Element)) emit('sort')
+}
 
 // ---- pointer drag
 const dragging = ref(false)
@@ -140,7 +146,7 @@ const cellClasses = computed(() =>
       data-slot="data-grid-sort"
       :data-direction="direction ?? 'none'"
       :class="cn('flex h-full min-w-0 flex-1 items-center gap-1.5', GRID_FOCUS, ALIGN[align], direction ? 'text-foreground' : 'text-muted-foreground')"
-      @click.stop="emit('sort')"
+      @click.stop="onSortClick"
     >
       <span class="min-w-0 truncate"><slot>{{ label }}</slot></span>
       <Icon :icon="icon" size="xs" :class="direction ? '' : 'opacity-50'" />

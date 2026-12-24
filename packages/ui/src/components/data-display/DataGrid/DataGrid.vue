@@ -470,6 +470,7 @@ function copyCells() {
 }
 
 // ---- keyboard
+const OWN_CHECKBOXES = ['data-grid-select-all', 'data-grid-select-row']
 function onKeydown(event: KeyboardEvent) {
   if (event.isComposing || event.keyCode === 229) return
   const target = event.target as HTMLElement
@@ -497,6 +498,9 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   const dc = colAt(pos.col)
+  const control = innerControl(target, cell)
+  // A button of a `header-<key>` or `cell-<key>` slot takes Enter and Space itself.
+  if (control && !OWN_CHECKBOXES.includes(control.dataset.slot ?? '') && (key === 'Enter' || key === ' ')) return
   if (pos.row === 0) {
     if ((key === 'Enter' || key === ' ') && dc) {
       event.preventDefault()
@@ -506,8 +510,6 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   const v = pos.row - 1
-  const control = innerControl(target, cell)
-  if (control && control.dataset.slot !== 'data-grid-select-row' && (key === 'Enter' || key === ' ')) return
   if (key === 'Enter' || key === 'F2') {
     if (dc?.kind === 'data' && dc.column.editable) {
       event.preventDefault()

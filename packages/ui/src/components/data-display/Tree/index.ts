@@ -1,5 +1,5 @@
 export { default as Tree } from './Tree.vue'
-export type { TreeProps, TreeLabels } from './Tree.vue'
+export type { TreeProps, TreeLabels, TreeExposed } from './Tree.vue'
 export { flattenTree, branchIds } from './flatten'
 export type { TreeItem, FlatTreeNode } from './flatten'
 export { checkState, leafIds, enabledLeafIds, connectorGuides } from './flatten'

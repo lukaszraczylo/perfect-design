@@ -118,6 +118,15 @@ export interface LogViewerProps extends BaseProps {
   labels?: Partial<LogViewerLabels>
 }
 
+/** Methods on a `LogViewer` template ref. */
+export interface LogViewerExposed {
+  scrollToBottom: () => void
+  /** Go to the next or previous match. */
+  next: () => Promise<void>
+  prev: () => Promise<void>
+  clearSelection: () => void
+}
+
 const DEFAULT_LABELS: LogViewerLabels = {
   controls: 'Log controls',
   filter: 'Filter log lines',
@@ -490,7 +499,8 @@ onBeforeUnmount(() => {
   ro?.disconnect()
   ro = undefined
 })
-defineExpose({ scrollToBottom, next, prev, clearSelection })
+const exposed: LogViewerExposed = { scrollToBottom, next, prev, clearSelection: () => void clearSelection() }
+defineExpose(exposed)
 
 // ---- rendering helpers
 const gutter = computed(() => `${String(dropped.value + records.value.length).length}ch`)

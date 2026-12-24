@@ -13,7 +13,7 @@ import { useWindowedList } from '../_shared/useWindowedList'
 import { buildRows, computeFolds, type FoldRegion } from './fold'
 import { normaliseStartLine, parseLineSpec } from './lineSpec'
 import { normalizeLanguage, splitLines, tokenize as builtinTokenize, type CodeLanguage, type CodeTokenizer, type TokenLines } from './tokenize'
-import type { CodeViewerBaseProps, CodeViewerFoldEvent, CodeViewerLabels } from './types'
+import type { CodeViewerBaseProps, CodeViewerExposed, CodeViewerFoldEvent, CodeViewerLabels } from './types'
 import { CODE_VIEWER_SIZES, CODE_VIEWER_VARIANTS, codeViewerTokenVariants, codeViewerVariants, type CodeViewerSize } from './variants'
 
 export interface CodeViewerProps extends CodeViewerBaseProps {
@@ -197,7 +197,8 @@ function expandAll() {
 function collapseAll() {
   collapsed.value = new Set(regions.value.map((r) => r.start))
 }
-defineExpose({ expandAll, collapseAll })
+const exposed: CodeViewerExposed = { expandAll, collapseAll }
+defineExpose(exposed)
 
 const foldName = (r: FoldRegion) => fillTemplate(t.value.fold!, { from: String(number(r.start)), to: String(number(r.end)) })
 const hiddenCount = (r: FoldRegion) => r.end - r.start

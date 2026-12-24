@@ -31,6 +31,12 @@ export interface TreeLabels {
   loading: string
 }
 
+/** Methods on a `Tree` template ref. */
+export interface TreeExposed {
+  expandAll: () => void
+  collapseAll: () => void
+}
+
 export interface TreeProps extends BaseProps {
   items: TreeItem[]
   /** `compact` tightens row height, indentation and font size for dense sidebars. Without `size`, `compact` also uses the `sm` type scale. */
@@ -246,7 +252,8 @@ function expandAll() {
 function collapseAll() {
   expanded.value = []
 }
-defineExpose({ expandAll, collapseAll })
+const exposed: TreeExposed = { expandAll, collapseAll }
+defineExpose(exposed)
 
 const classes = computed(() =>
   cn(

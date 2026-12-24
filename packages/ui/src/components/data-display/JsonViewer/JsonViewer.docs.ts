@@ -134,6 +134,7 @@ node.self = node // circular`,
   ],
   related: ['CodeBlock', 'Tree', 'DescriptionList'],
   llmNotes: [
+    'Type a template ref as `JsonViewerExposed` (`expandAll`, `collapseAll`).',
     'Pass the raw value (object/array/anything), not a JSON string; call JSON.parse first for strings.',
     'Replace `value` with a new object to refresh; in-place mutation of non-reactive data will not re-render.',
     'Use `v-model:expanded` with JSON paths such as `$` and `$.items[0]` to control or persist expansion.',

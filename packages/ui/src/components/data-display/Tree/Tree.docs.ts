@@ -158,6 +158,7 @@ function load(node) {
     'Throws a ContractError when a node has no non-empty string `id`, or two nodes anywhere in the tree (collapsed branches included) share an `id`.',
   ],
   llmNotes: [
+    'Type a template ref as `TreeExposed` (`expandAll`, `collapseAll`).',
     'Set `window-after` (for example 500) when thousands of nodes can be open at once, and give the tree a height.',
     'Always give nodes stable unique string ids; v-model values are ids, not objects.',
     'Always set `aria-label` on Tree.',
