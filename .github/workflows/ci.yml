@@ -53,9 +53,18 @@ jobs:
       - name: A strict app can type-check the packed package
         run: pnpm check:consumer
       # Installs from the registry, so one leg is enough.
-      - name: The package works with the oldest and the newest peers
+      - name: The package works with the oldest peers it allows
         if: matrix.tz == 'UTC'
-        run: pnpm check:consumer:peers
+        run: node scripts/check-consumer.mjs --peers min
+      # An upstream release must not stop ours, so this one only warns.
+      - name: The package works with the newest peers
+        id: latest-peers
+        if: matrix.tz == 'UTC'
+        continue-on-error: true
+        run: node scripts/check-consumer.mjs --peers latest
+      - name: Warn about the newest peers
+        if: steps.latest-peers.outcome == 'failure'
+        run: echo "::warning title=Newest peers::The package fails with the newest peer versions; see the step 'The package works with the newest peers'."
       - name: Generated files are up to date
         run: |
           pnpm generate:llms
