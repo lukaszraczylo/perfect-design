@@ -35,13 +35,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Translated status words',
-      description: 'Sample data.',
-      code: `<Timeline label="Sample data: translated steps">
-  <TimelineItem title="Packed" status="success" :labels="{ success: 'Erledigt' }" />
-</Timeline>`,
-    },
-    {
       title: 'Basic',
       description: 'Sample data.',
       code: `<Timeline class="max-w-md" label="Sample data: order steps">
@@ -132,6 +125,13 @@ const doc: ComponentDoc = {
   </Timeline>
 </div>`,
       state: () => ({ faCheck, faTriangleExclamation }),
+    },
+    {
+      title: 'Translated status words',
+      description: 'Sample data.',
+      code: `<Timeline label="Sample data: translated steps">
+  <TimelineItem title="Packed" status="success" :labels="{ success: 'Erledigt' }" />
+</Timeline>`,
     },
   ],
   a11y: [

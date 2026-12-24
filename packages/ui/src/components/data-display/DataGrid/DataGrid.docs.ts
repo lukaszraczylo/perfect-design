@@ -135,31 +135,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Controlled column widths',
-      description: 'Bind `v-model:column-widths` to keep the widths a person chose, for example to save them with their settings. Drag a handle or use the arrow keys on it. Sample data.',
-      script: `${columnsScript}
-${rowsScript}
-const widths = ref({ item: 240 })`,
-      code: `<div class="space-y-3">
-  <DataGrid v-model:rows="rows" v-model:column-widths="widths" :columns="columns" label="Sample crates, saved widths" />
-  <p class="text-sm text-muted-foreground">Item column: {{ widths.item }}px</p>
-</div>`,
-      state: () => ({ columns, rows: ref(makeRows()), widths: ref<Record<string, number>>({ item: 240 }) }),
-    },
-    {
-      title: 'Translated text',
-      description: 'The `labels` prop replaces the built-in names and announcements. Sample data.',
-      script: `${columnsScript}
-${rowsScript}
-const labels = { selectAll: 'Alle Zeilen auswählen', selectRow: 'Zeile {row} auswählen', resizeColumn: 'Spalte {column} anpassen', editCell: '{column} bearbeiten', numberError: 'Bitte eine Zahl eingeben' }`,
-      code: `<DataGrid v-model:rows="rows" :columns="columns" :labels="labels" selectable label="Beispielkisten" />`,
-      state: () => ({
-        columns,
-        rows: ref(makeRows()),
-        labels: { selectAll: 'Alle Zeilen auswählen', selectRow: 'Zeile {row} auswählen', resizeColumn: 'Spalte {column} anpassen', editCell: '{column} bearbeiten', numberError: 'Bitte eine Zahl eingeben' },
-      }),
-    },
-    {
       title: 'Editable cells with validation',
       description: 'Focus a cell and press Enter or F2 (or double click) to edit. Enter saves, Escape cancels, Tab saves and moves on. Quantity must be a number and under 100; sample data.',
       script: `${columnsScript}
@@ -273,6 +248,31 @@ const rows = ref([{ id: 1, item: 'Sample crate A', qty: 12, note: 'Sample note' 
           { id: 1, item: 'Sample crate A', qty: 12, note: 'Sample note' },
           { id: 2, item: 'Sample crate B', qty: 40, note: '' },
         ]),
+      }),
+    },
+    {
+      title: 'Controlled column widths',
+      description: 'Bind `v-model:column-widths` to keep the widths a person chose, for example to save them with their settings. Drag a handle or use the arrow keys on it. Sample data.',
+      script: `${columnsScript}
+${rowsScript}
+const widths = ref({ item: 240 })`,
+      code: `<div class="space-y-3">
+  <DataGrid v-model:rows="rows" v-model:column-widths="widths" :columns="columns" label="Sample crates, saved widths" />
+  <p class="text-sm text-muted-foreground">Item column: {{ widths.item }}px</p>
+</div>`,
+      state: () => ({ columns, rows: ref(makeRows()), widths: ref<Record<string, number>>({ item: 240 }) }),
+    },
+    {
+      title: 'Translated text',
+      description: 'The `labels` prop replaces the built-in names and announcements. Sample data.',
+      script: `${columnsScript}
+${rowsScript}
+const labels = { selectAll: 'Alle Zeilen auswählen', selectRow: 'Zeile {row} auswählen', resizeColumn: 'Spalte {column} anpassen', editCell: '{column} bearbeiten', numberError: 'Bitte eine Zahl eingeben' }`,
+      code: `<DataGrid v-model:rows="rows" :columns="columns" :labels="labels" selectable label="Beispielkisten" />`,
+      state: () => ({
+        columns,
+        rows: ref(makeRows()),
+        labels: { selectAll: 'Alle Zeilen auswählen', selectRow: 'Zeile {row} auswählen', resizeColumn: 'Spalte {column} anpassen', editCell: '{column} bearbeiten', numberError: 'Bitte eine Zahl eingeben' },
       }),
     },
   ],

@@ -45,11 +45,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Translated texts',
-      description: '`labels` replaces the spoken role and status words.',
-      code: `<ChatMessage role="user" status="sent" :labels="{ youSaid: 'Du', sent: 'Gesendet' }">Hallo</ChatMessage>`,
-    },
-    {
       title: 'A short exchange',
       description: 'Two messages in the default bubble look. The user message sits at the end.',
       code: `<div class="flex flex-col gap-3">
@@ -140,6 +135,11 @@ const doc: ComponentDoc = {
   <ChatMessage role="user" role-label="قلت">مرحبا، هل اكتمل النشر؟</ChatMessage>
   <ChatMessage role="assistant" role-label="قال المساعد">نعم، اكتمل النشر على بيئة الاختبار.</ChatMessage>
 </div>`,
+    },
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the spoken role and status words.',
+      code: `<ChatMessage role="user" status="sent" :labels="{ youSaid: 'Du', sent: 'Gesendet' }">Hallo</ChatMessage>`,
     },
   ],
   a11y: [

@@ -196,13 +196,6 @@ const edges = ref([['n0', 'n1'], ['n1', 'n2'], ['n1', 'n3'], ['n3', 'n2'], ['n2'
       }),
     },
     {
-      title: 'Translated labels',
-      description: 'Sample data. `labels` replaces built-in strings; anything left out stays English.',
-      script: NODES_SCRIPT,
-      code: `<FlowCanvas v-model:nodes="nodes" v-model:edges="edges" label="Beispielablauf" size="sm" :labels="{ fit: 'Einpassen', undo: 'Zurück', redo: 'Wiederholen', delete: 'Löschen', showList: 'Als Liste zeigen' }" />`,
-      state: () => ({ nodes: ref(nodes()), edges: ref(edges()) }),
-    },
-    {
       title: 'Read only with a minimap',
       description: 'Sample data. `readonly` hides ports and editing; panning, zooming and selecting stay. `minimap` shows the visible area.',
       script: NODES_SCRIPT,
@@ -252,6 +245,13 @@ const edges = ref(Array.from({ length: 280 }, (_, i) => ({ id: 'e' + i, from: 'n
 const edges = ref([])`,
       code: `<FlowCanvas v-model:nodes="nodes" v-model:edges="edges" label="Sample empty canvas" empty-text="Add a step to start the workflow" size="sm" />`,
       state: () => ({ nodes: ref([]), edges: ref([]) }),
+    },
+    {
+      title: 'Translated labels',
+      description: 'Sample data. `labels` replaces built-in strings; anything left out stays English.',
+      script: NODES_SCRIPT,
+      code: `<FlowCanvas v-model:nodes="nodes" v-model:edges="edges" label="Beispielablauf" size="sm" :labels="{ fit: 'Einpassen', undo: 'Zurück', redo: 'Wiederholen', delete: 'Löschen', showList: 'Als Liste zeigen' }" />`,
+      state: () => ({ nodes: ref(nodes()), edges: ref(edges()) }),
     },
   ],
   a11y: [

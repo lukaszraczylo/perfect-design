@@ -19,10 +19,10 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeFont', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<FontPicker v-model="chosen" label="Preview font" />`, state: () => ({ chosen: ref('default') }) },
-    { title: 'Translated', code: `<FontPicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All families', code: `<FontPicker />` },
     { title: 'Subset', description: 'Only the first three families of `THEME_FONTS`.', script: "const subset = ['default', 'system', 'humanist']", code: `<FontPicker :fonts="subset" label="Typeface" />`, state: () => ({ subset: THEME_FONTS.slice(0, 3) }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('default')", code: `<FontPicker v-model="chosen" label="Preview font" />`, state: () => ({ chosen: ref('default') }) },
+    { title: 'Translated', code: `<FontPicker :labels="{ label: 'Auswahl' }" />` },
   ],
   a11y: [
     '`role="radiogroup"` with `role="radio"` options and aria-checked; the group has an aria-label (`label`).',

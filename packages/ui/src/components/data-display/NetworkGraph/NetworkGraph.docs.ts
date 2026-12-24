@@ -71,27 +71,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Selectable nodes',
-      description: 'Sample data. `selectable` turns nodes into buttons and `select` carries the node and its connections.',
-      script: `const picked = ref('No node selected')
-const nodes = [{ id: 'a', label: 'North depot' }, { id: 'b', label: 'South depot' }, { id: 'c', label: 'Sorting hub' }]
-const edges = [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }]`,
-      code: `<div class="flex flex-col gap-2">
-  <NetworkGraph label="Sample depot links" :nodes="nodes" :edges="edges" selectable @select="picked = $event.node.label + ': ' + $event.edges.length + ' connections'" />
-  <p class="text-sm text-muted-foreground">{{ picked }}</p>
-</div>`,
-      state: () => ({
-        picked: ref('No node selected'),
-        nodes: [{ id: 'a', label: 'North depot' }, { id: 'b', label: 'South depot' }, { id: 'c', label: 'Sorting hub' }],
-        edges: [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }],
-      }),
-    },
-    {
-      title: 'Translated labels',
-      description: 'Sample data. `labels` replaces built-in strings; anything left out stays English.',
-      code: `<NetworkGraph label="Beispielnetz" :nodes="[{ id: 'a', label: 'Nord' }, { id: 'b', label: 'Süd' }]" :edges="[{ from: 'a', to: 'b' }]" :labels="{ nodeColumn: 'Knoten', connections: '{count} Verbindungen', connectionsOne: '{count} Verbindung' }" />`,
-    },
-    {
       title: 'Minimal',
       description: 'Sample data: six sites and seven connections, force layout.',
       script: SCRIPT,
@@ -245,6 +224,27 @@ const chain = [...many.slice(1).map((n, i) => ({ from: 'n' + i, to: n.id })), { 
   <NetworkGraph label="Supply routes" :nodes="[]" empty-text="No routes yet" />
 </div>`,
       state,
+    },
+    {
+      title: 'Selectable nodes',
+      description: 'Sample data. `selectable` turns nodes into buttons and `select` carries the node and its connections.',
+      script: `const picked = ref('No node selected')
+const nodes = [{ id: 'a', label: 'North depot' }, { id: 'b', label: 'South depot' }, { id: 'c', label: 'Sorting hub' }]
+const edges = [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }]`,
+      code: `<div class="flex flex-col gap-2">
+  <NetworkGraph label="Sample depot links" :nodes="nodes" :edges="edges" selectable @select="picked = $event.node.label + ': ' + $event.edges.length + ' connections'" />
+  <p class="text-sm text-muted-foreground">{{ picked }}</p>
+</div>`,
+      state: () => ({
+        picked: ref('No node selected'),
+        nodes: [{ id: 'a', label: 'North depot' }, { id: 'b', label: 'South depot' }, { id: 'c', label: 'Sorting hub' }],
+        edges: [{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }],
+      }),
+    },
+    {
+      title: 'Translated labels',
+      description: 'Sample data. `labels` replaces built-in strings; anything left out stays English.',
+      code: `<NetworkGraph label="Beispielnetz" :nodes="[{ id: 'a', label: 'Nord' }, { id: 'b', label: 'Süd' }]" :edges="[{ from: 'a', to: 'b' }]" :labels="{ nodeColumn: 'Knoten', connections: '{count} Verbindungen', connectionsOne: '{count} Verbindung' }" />`,
     },
   ],
   a11y: [

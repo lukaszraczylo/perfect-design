@@ -54,14 +54,6 @@ function onMove(r) { last.value = r.direction + ' from ' + r.from }`,
       },
     },
     {
-      title: 'Move menu and translated texts',
-      description: 'The menu is the single-pointer alternative to dragging.',
-      code: `<div role="list" aria-label="Cards with a move menu" class="flex flex-wrap gap-3">
-  <BoardCard id="m1" title="Write docs" move-menu class="w-44" />
-  <BoardCard id="m2" title="Sample task" move-menu class="w-44" :labels="{ menu: 'Verschieben: {name}', moveUp: 'Nach oben', moveDown: 'Nach unten' }" />
-</div>`,
-    },
-    {
       title: 'Variants',
       code: `<div role="list" aria-label="Card variants" class="flex flex-wrap gap-3">
   <BoardCard id="v1" variant="default" title="Default" class="w-40" />
@@ -84,6 +76,14 @@ function onMove(r) { last.value = r.direction + ' from ' + r.from }`,
   <BoardCard id="d2" title="Movable" class="w-44">
     <template #default="{ dragging }">{{ dragging ? 'Moving...' : 'Drag me' }}</template>
   </BoardCard>
+</div>`,
+    },
+    {
+      title: 'Move menu and translated texts',
+      description: 'The menu is the single-pointer alternative to dragging.',
+      code: `<div role="list" aria-label="Cards with a move menu" class="flex flex-wrap gap-3">
+  <BoardCard id="m1" title="Write docs" move-menu class="w-44" />
+  <BoardCard id="m2" title="Sample task" move-menu class="w-44" :labels="{ menu: 'Verschieben: {name}', moveUp: 'Nach oben', moveDown: 'Nach unten' }" />
 </div>`,
     },
   ],

@@ -39,11 +39,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Translated texts',
-      description: 'The sign of a numeric `delta` sets the arrow; `labels` replaces the spoken words.',
-      code: `<KpiTile label="Sample errors" :value="42" :delta="-3" good-when="down" :labels="{ decrease: 'Weniger' }" />`,
-    },
-    {
       title: 'Basic tiles',
       description: 'Sample data.',
       code: `<StatGroup aria-label="Sample data: basic tiles">
@@ -113,6 +108,11 @@ const doc: ComponentDoc = {
   <KpiTile variant="inverted" label="Total requests" value="1.2M" delta="+8.4%" trend="up" hint="vs previous period" :progress="72" />
   <KpiTile variant="inverted" label="Failure rate" value="2.1%" delta="-0.3pt" trend="down" good-when="down" :sparkline="[5, 4, 4, 3, 3, 2]" />
 </StatGroup>`,
+    },
+    {
+      title: 'Translated texts',
+      description: 'The sign of a numeric `delta` sets the arrow; `labels` replaces the spoken words.',
+      code: `<KpiTile label="Sample errors" :value="42" :delta="-3" good-when="down" :labels="{ decrease: 'Weniger' }" />`,
     },
   ],
   a11y: [

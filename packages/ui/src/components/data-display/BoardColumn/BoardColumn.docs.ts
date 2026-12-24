@@ -86,17 +86,6 @@ const doc: ComponentDoc = {
       state: boardState(),
     },
     {
-      title: 'Refusing moves and translated announcements',
-      description: '`canMove` also covers keyboard and menu moves, which `acceptFrom` (a drop rule) does not see.',
-      script: boardScript.replace('useBoardMoves(columns)', "useBoardMoves(columns, { canMove: (m) => m.to !== 'done' || m.from === 'doing' })"),
-      code: `<div class="grid gap-3 sm:grid-cols-3">
-  <BoardColumn v-for="col in columns" :key="col.id" :id="col.id" :title="col.title" :labels="{ moved: '{name} is now in {column} at {position}' }" @move="move">
-    <BoardCard v-for="card in col.cards" :key="card.id" :id="card.id" :title="card.title" move-menu @move="nudge" />
-  </BoardColumn>
-</div>`,
-      state: boardState({ canMove: (m) => m.to !== 'done' || m.from === 'doing' }),
-    },
-    {
       title: 'Restrict flows with acceptFrom and disabled',
       description: '"Done" only accepts cards from "In progress"; "Archive" is locked.',
       code: `<div class="grid gap-3 sm:grid-cols-3">
@@ -148,6 +137,17 @@ const doc: ComponentDoc = {
   <BoardColumn id="s2" title="Medium" size="md" class="w-52"><BoardCard id="s2a" size="md" title="Card" /></BoardColumn>
   <BoardColumn id="s3" title="Large" size="lg" class="w-56"><BoardCard id="s3a" size="lg" title="Card" /></BoardColumn>
 </div>`,
+    },
+    {
+      title: 'Refusing moves and translated announcements',
+      description: '`canMove` also covers keyboard and menu moves, which `acceptFrom` (a drop rule) does not see.',
+      script: boardScript.replace('useBoardMoves(columns)', "useBoardMoves(columns, { canMove: (m) => m.to !== 'done' || m.from === 'doing' })"),
+      code: `<div class="grid gap-3 sm:grid-cols-3">
+  <BoardColumn v-for="col in columns" :key="col.id" :id="col.id" :title="col.title" :labels="{ moved: '{name} is now in {column} at {position}' }" @move="move">
+    <BoardCard v-for="card in col.cards" :key="card.id" :id="card.id" :title="card.title" move-menu @move="nudge" />
+  </BoardColumn>
+</div>`,
+      state: boardState({ canMove: (m) => m.to !== 'done' || m.from === 'doing' }),
     },
   ],
   a11y: [

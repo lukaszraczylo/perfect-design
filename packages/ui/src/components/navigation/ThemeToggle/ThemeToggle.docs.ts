@@ -19,12 +19,12 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeMode', description: 'The chosen mode, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'For a preview or a server-saved preference.', script: "const mode = ref('light')", code: `<ThemeToggle v-model="mode" variant="segmented" label="Preview mode" />`, state: () => ({ mode: ref('light') }) },
-    { title: 'Translated', code: `<ThemeToggle variant="button" :labels="{ light: 'Hell', dark: 'Dunkel', system: 'System', announce: 'Thema: {mode}. Weiter: {nextName}.' }" />` },
     { title: 'Icon', code: `<ThemeToggle />` },
     { title: 'Button with label, in a toolbar', code: `<div class="flex items-center gap-2"><ThemeToggle variant="button" /><ThemeToggle /></div>` },
     { title: 'Switch', description: 'Two states: light or dark. Pressing it sets the mode explicitly, so it leaves `system`.', code: `<div class="flex items-center gap-3"><ThemeToggle variant="switch" size="sm" /><ThemeToggle variant="switch" /><ThemeToggle variant="switch" size="lg" label="Use dark theme" /></div>` },
     { title: 'Segmented', description: 'All three modes visible at once; arrow keys move the selection.', code: `<div class="flex flex-wrap items-center gap-3"><ThemeToggle variant="segmented" size="sm" label="Theme small" /><ThemeToggle variant="segmented" label="Theme medium" /><ThemeToggle variant="segmented" size="lg" label="Theme large" /></div>` },
+    { title: 'Own state with v-model', description: 'For a preview or a server-saved preference.', script: "const mode = ref('light')", code: `<ThemeToggle v-model="mode" variant="segmented" label="Preview mode" />`, state: () => ({ mode: ref('light') }) },
+    { title: 'Translated', code: `<ThemeToggle variant="button" :labels="{ light: 'Hell', dark: 'Dunkel', system: 'System', announce: 'Thema: {mode}. Weiter: {nextName}.' }" />` },
   ],
   a11y: [
     '`variant="switch"` is `role="switch"` named "Dark mode" with aria-checked for the resolved dark state; the sun or moon on the thumb and its position carry the state besides colour. It sets light or dark and never `system`.',

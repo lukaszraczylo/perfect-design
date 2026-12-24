@@ -18,10 +18,10 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeSurface', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('solid')", code: `<SurfacePicker v-model="chosen" label="Preview surface" />`, state: () => ({ chosen: ref('solid') }) },
-    { title: 'Translated', code: `<SurfacePicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'Both surfaces', code: `<SurfacePicker />` },
     { title: 'Custom label', description: 'Rename the group for the surrounding settings page.', code: `<SurfacePicker label="Layer style" />` },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('solid')", code: `<SurfacePicker v-model="chosen" label="Preview surface" />`, state: () => ({ chosen: ref('solid') }) },
+    { title: 'Translated', code: `<SurfacePicker :labels="{ label: 'Auswahl' }" />` },
   ],
   a11y: [
     '`role="radiogroup"` with `role="radio"` options and aria-checked; the group has an aria-label (`label`).',

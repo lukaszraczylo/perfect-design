@@ -258,16 +258,6 @@ Use \`Markdown\` for prose with code fences, \`CodeViewer\` to show plain source
     { name: 'rendered', payload: "[event: { type: string; nodes: number; edges: number }]", description: 'The diagram was drawn, on mount and after every change of the source or the options. `type` is `flowchart`, `sequence`, `pie`, `state`, `er`, `class`, `gantt`, `mindmap`, `timeline` or `journey`.' },
   ],
   examples: [
-    {
-      title: 'Zoom and pan',
-      description: 'Sample data. `zoomable` lets a large diagram be read on a small screen.',
-      code: `<MermaidDiagram zoomable title="Sample booking flow" source="flowchart LR&#10;  A[Booking received] --> B[Assign driver] --> C[Load pallets] --> D[Depart depot] --> E[Delivery confirmed]" />`,
-    },
-    {
-      title: 'Translated labels',
-      description: '`labels` replaces built-in strings; anything left out stays English.',
-      code: `<MermaidDiagram title="Beispiel" source="flowchart LR&#10;  A[Start] --> B[Ende]" :labels="{ showText: 'Als Text zeigen', hideText: 'Text ausblenden', showSource: 'Quelle zeigen', hideSource: 'Quelle ausblenden' }" />`,
-    },
     one('flow', FLOW, 'Flowchart', 'A flowchart with a decision, labels, a database and a stadium. Sample content.', '<MermaidDiagram :source="flow" title="Booking flow (sample)" />'),
     one('shapes', SHAPES, 'Flowchart: node shapes', 'All eleven node shapes. Each shape is also named in the text version, so meaning does not depend on the outline.', '<MermaidDiagram :source="shapes" title="Node shapes" fit="scroll" />'),
     one('edges', EDGES, 'Flowchart: edge types', 'Solid, plain, dotted, thick, circle end, cross end, both ways and labelled. Dotted and thick lines differ by pattern and weight, not colour.', '<MermaidDiagram :source="edges" title="Edge types" fit="scroll" />'),
@@ -383,6 +373,16 @@ Use \`Markdown\` for prose with code fences, \`CodeViewer\` to show plain source
       code: '<MermaidDiagram :source="large" fit="scroll" title="Sixty sample steps" :max-nodes="200" />',
     },
     one('flow', FLOW, 'Source visible', '`showSource` shows the Mermaid text under the diagram; `showTable` shows the text version.', '<MermaidDiagram :source="flow" show-source show-table title="Booking flow with source and text version" />'),
+    {
+      title: 'Zoom and pan',
+      description: 'Sample data. `zoomable` lets a large diagram be read on a small screen.',
+      code: `<MermaidDiagram zoomable title="Sample booking flow" source="flowchart LR&#10;  A[Booking received] --> B[Assign driver] --> C[Load pallets] --> D[Depart depot] --> E[Delivery confirmed]" />`,
+    },
+    {
+      title: 'Translated labels',
+      description: '`labels` replaces built-in strings; anything left out stays English.',
+      code: `<MermaidDiagram title="Beispiel" source="flowchart LR&#10;  A[Start] --> B[Ende]" :labels="{ showText: 'Als Text zeigen', hideText: 'Text ausblenden', showSource: 'Quelle zeigen', hideSource: 'Quelle ausblenden' }" />`,
+    },
   ],
   a11y: [
     'The drawing is one `<svg role="img">` named by `aria-labelledby` (a `<title>` and a `<desc>`): the `title` prop, then `accTitle`, then the title written in the diagram, then an automatic summary such as "Flowchart with 6 nodes and 7 connections, top to bottom". The description comes from `description`, `accDescr` or the summary.',

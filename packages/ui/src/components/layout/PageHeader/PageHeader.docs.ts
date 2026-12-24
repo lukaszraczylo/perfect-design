@@ -41,11 +41,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Back link by route',
-      description: 'back-to sets the target. Add link-as with your router link component to avoid a full reload.',
-      code: `<PageHeader title-as="h4" title="Sample record" back-to="/components" back-label="All components" />`,
-    },
-    {
       title: 'Title and description',
       code: `<PageHeader title-as="h4" title="Sample title" description="Sample description under the title." />`,
     },
@@ -126,6 +121,11 @@ const doc: ComponentDoc = {
   <PageHeader sticky title-as="h4" title="Sticky header" description="Stays at the top while scrolling." />
   <div class="h-96 p-4 text-sm text-muted-foreground">Scroll this box</div>
 </div>`,
+    },
+    {
+      title: 'Back link by route',
+      description: 'back-to sets the target. Add link-as with your router link component to avoid a full reload.',
+      code: `<PageHeader title-as="h4" title="Sample record" back-to="/components" back-label="All components" />`,
     },
   ],
   a11y: ['Title is an h1 by default: one per page.', 'Root is a <header>; breadcrumb should be its own labelled <nav>.', 'Sticky mode keeps the header in the tab order position; it does not trap focus. The background is opaque so scrolled content never shows through the title.',

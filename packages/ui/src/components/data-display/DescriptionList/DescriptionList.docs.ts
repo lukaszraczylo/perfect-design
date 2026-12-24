@@ -49,11 +49,6 @@ const doc: ComponentDoc = {
   emits: [{ name: 'copy', payload: '[text: string]', description: 'Emitted by DescriptionItem/DetailField after the text was copied.' }],
   examples: [
     {
-      title: 'Translated copy buttons',
-      description: '`labels` names the copy buttons and their result messages. Sample data.',
-      code: `<DescriptionList><DescriptionItem term="Region" copyable :labels="{ copy: '{term} kopieren', copied: 'Kopiert', copyFailed: 'Kopieren fehlgeschlagen' }">Sample region</DescriptionItem></DescriptionList>`,
-    },
-    {
       title: 'Stacked details',
       code: `<DescriptionList class="max-w-sm">
   <DescriptionItem term="Region">eu-west-1</DescriptionItem>
@@ -151,6 +146,11 @@ const doc: ComponentDoc = {
   <DetailField label="Record ID" value="sample-id-1" copyable />
   <DetailField label="Notes" :value="null" />
 </div>`,
+    },
+    {
+      title: 'Translated copy buttons',
+      description: '`labels` names the copy buttons and their result messages. Sample data.',
+      code: `<DescriptionList><DescriptionItem term="Region" copyable :labels="{ copy: '{term} kopieren', copied: 'Kopiert', copyFailed: 'Kopieren fehlgeschlagen' }">Sample region</DescriptionItem></DescriptionList>`,
     },
   ],
   a11y: [

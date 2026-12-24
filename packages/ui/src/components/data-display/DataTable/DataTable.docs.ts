@@ -131,78 +131,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Row details and hidden columns',
-      description: 'The `expanded` slot adds a toggle to each row. `v-model:hidden` lists the column keys to leave out. Sample data.',
-      script: `const columns = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }]
-const rows = [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }]
-const open = ref([1])
-const hidden = ref([])
-const toggleQuantity = () => { hidden.value = hidden.value.length ? [] : ['qty'] }`,
-      code: `<div class="space-y-3">
-  <Button variant="outline" size="sm" :aria-pressed="hidden.includes('qty')" @click="toggleQuantity">Hide quantity</Button>
-  <DataTable v-model:expanded="open" v-model:hidden="hidden" :columns="columns" :rows="rows" label="Sample items with notes">
-    <template #expanded="{ row }">{{ row.note }}</template>
-  </DataTable>
-</div>`,
-      state: () => {
-        const hidden = ref<string[]>([])
-        return {
-          columns: [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }],
-          rows: [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }],
-          open: ref([1]),
-          hidden,
-          toggleQuantity: () => {
-            hidden.value = hidden.value.length ? [] : ['qty']
-          },
-        }
-      },
-    },
-    {
-      title: 'Server sorting and paging',
-      description: 'The app owns the order and the page: `rows` holds one page and `totalRows` the full count. Here a local function stands in for the request. Sample data.',
-      script: `const columns = [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }]
-const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + String(i + 1).padStart(2, '0') }))
-const sort = ref(null)
-const page = ref(1)
-const rows = computed(() => {
-  const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all
-  return list.slice((page.value - 1) * 10, page.value * 10)
-})`,
-      code: `<DataTable v-model:sort="sort" v-model:page="page" :columns="columns" :rows="rows" :page-size="10" :total-rows="42" manual-sort manual-pagination caption="Sample items from a server" :labels="{ pagination: 'Server sample pages' }" />`,
-      state: () => {
-        const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: `Item ${String(i + 1).padStart(2, '0')}` }))
-        const sort = ref<{ key: string; direction: 'asc' | 'desc' } | null>(null)
-        const page = ref(1)
-        const rows = computed(() => (sort.value?.direction === 'desc' ? all.slice().reverse() : all).slice((page.value - 1) * 10, page.value * 10))
-        return { columns: [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }], sort, page, rows }
-      },
-    },
-    {
-      title: 'Export to CSV',
-      description: '`toCsv` takes the same columns and rows as the table and returns CSV text. Pass `selected` to export only those rows. Text that a spreadsheet would run as a formula gets a leading apostrophe. To save a file, put the text in a `Blob` of type `text/csv` and click a link with `download`. Sample data.',
-      script: `import { toCsv } from '@perfect-design/ui'
-${rowsScript}
-const selected = ref([1, 2])
-const csv = computed(() => toCsv(columns, rows, { selected: selected.value }))`,
-      code: `<div class="space-y-3">
-  <DataTable v-model:selected="selected" :columns="columns" :rows="rows" selectable caption="Sample data to export" />
-  <pre class="overflow-x-auto rounded-md border border-border p-3 text-sm" tabindex="0" role="region" aria-label="CSV preview">{{ csv }}</pre>
-</div>`,
-      state: () => {
-        const selected = ref([1, 2])
-        const rows = makeRows()
-        return { columns, rows, selected, csv: computed(() => toCsv(columns, rows, { selected: selected.value })) }
-      },
-    },
-    {
-      title: 'Translated text',
-      description: 'The `labels` prop replaces the pager, checkbox and announcement text. Sample data.',
-      script: `${rowsScript}
-const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {pages}', pagination: 'Seiten' }`,
-      code: `<DataTable :columns="columns" :rows="rows" :page-size="2" :labels="labels" caption="Beispieldaten" />`,
-      state: () => ({ columns, rows: makeRows(), labels: { summary: '{from} bis {to} von {total}', previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {pages}', pagination: 'Seiten' } }),
-    },
-    {
       title: 'Basic sortable',
       script: rowsScript,
       description: 'Sample data.',
@@ -452,6 +380,78 @@ const long = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'plan', h
   <DataTable :columns="columns" :rows="rows" layout="cards" selectable label="Sample data: right-to-left cards" />
 </div>`,
       state: () => ({ columns, rows: makeRows() }),
+    },
+    {
+      title: 'Row details and hidden columns',
+      description: 'The `expanded` slot adds a toggle to each row. `v-model:hidden` lists the column keys to leave out. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }]
+const rows = [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }]
+const open = ref([1])
+const hidden = ref([])
+const toggleQuantity = () => { hidden.value = hidden.value.length ? [] : ['qty'] }`,
+      code: `<div class="space-y-3">
+  <Button variant="outline" size="sm" :aria-pressed="hidden.includes('qty')" @click="toggleQuantity">Hide quantity</Button>
+  <DataTable v-model:expanded="open" v-model:hidden="hidden" :columns="columns" :rows="rows" label="Sample items with notes">
+    <template #expanded="{ row }">{{ row.note }}</template>
+  </DataTable>
+</div>`,
+      state: () => {
+        const hidden = ref<string[]>([])
+        return {
+          columns: [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'qty', header: 'Quantity', numeric: true }],
+          rows: [{ id: 1, name: 'Sample item A', qty: 4, note: 'Sample note for item A' }, { id: 2, name: 'Sample item B', qty: 9, note: 'Sample note for item B' }],
+          open: ref([1]),
+          hidden,
+          toggleQuantity: () => {
+            hidden.value = hidden.value.length ? [] : ['qty']
+          },
+        }
+      },
+    },
+    {
+      title: 'Server sorting and paging',
+      description: 'The app owns the order and the page: `rows` holds one page and `totalRows` the full count. Here a local function stands in for the request. Sample data.',
+      script: `const columns = [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }]
+const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: 'Item ' + String(i + 1).padStart(2, '0') }))
+const sort = ref(null)
+const page = ref(1)
+const rows = computed(() => {
+  const list = sort.value && sort.value.direction === 'desc' ? all.slice().reverse() : all
+  return list.slice((page.value - 1) * 10, page.value * 10)
+})`,
+      code: `<DataTable v-model:sort="sort" v-model:page="page" :columns="columns" :rows="rows" :page-size="10" :total-rows="42" manual-sort manual-pagination caption="Sample items from a server" :labels="{ pagination: 'Server sample pages' }" />`,
+      state: () => {
+        const all = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: `Item ${String(i + 1).padStart(2, '0')}` }))
+        const sort = ref<{ key: string; direction: 'asc' | 'desc' } | null>(null)
+        const page = ref(1)
+        const rows = computed(() => (sort.value?.direction === 'desc' ? all.slice().reverse() : all).slice((page.value - 1) * 10, page.value * 10))
+        return { columns: [{ key: 'name', header: 'Name', sortable: true, rowHeader: true }], sort, page, rows }
+      },
+    },
+    {
+      title: 'Export to CSV',
+      description: '`toCsv` takes the same columns and rows as the table and returns CSV text. Pass `selected` to export only those rows. Text that a spreadsheet would run as a formula gets a leading apostrophe. To save a file, put the text in a `Blob` of type `text/csv` and click a link with `download`. Sample data.',
+      script: `import { toCsv } from '@perfect-design/ui'
+${rowsScript}
+const selected = ref([1, 2])
+const csv = computed(() => toCsv(columns, rows, { selected: selected.value }))`,
+      code: `<div class="space-y-3">
+  <DataTable v-model:selected="selected" :columns="columns" :rows="rows" selectable caption="Sample data to export" />
+  <pre class="overflow-x-auto rounded-md border border-border p-3 text-sm" tabindex="0" role="region" aria-label="CSV preview">{{ csv }}</pre>
+</div>`,
+      state: () => {
+        const selected = ref([1, 2])
+        const rows = makeRows()
+        return { columns, rows, selected, csv: computed(() => toCsv(columns, rows, { selected: selected.value })) }
+      },
+    },
+    {
+      title: 'Translated text',
+      description: 'The `labels` prop replaces the pager, checkbox and announcement text. Sample data.',
+      script: `${rowsScript}
+const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {pages}', pagination: 'Seiten' }`,
+      code: `<DataTable :columns="columns" :rows="rows" :page-size="2" :labels="labels" caption="Beispieldaten" />`,
+      state: () => ({ columns, rows: makeRows(), labels: { summary: '{from} bis {to} von {total}', previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {pages}', pagination: 'Seiten' } }),
     },
   ],
   a11y: [

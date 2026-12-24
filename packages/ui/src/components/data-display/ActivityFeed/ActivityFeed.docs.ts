@@ -62,11 +62,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Translated texts',
-      description: '`labels` replaces the built-in words.',
-      code: `<ActivityFeed label="Sample activity" :events="[{ id: 1, actor: 'Deploy bot', action: 'finished', target: 'sample job', time: '2026-03-02T09:05:00Z', tone: 'success', details: 'Sample details' }]" :labels="{ showDetails: 'Details zeigen', success: 'Erfolg', detailsFor: 'zu {summary}' }" />`,
-    },
-    {
       title: 'Basic list',
       description: 'Sample data. `now` is fixed so the relative times never change.',
       script: eventsScript,
@@ -168,6 +163,11 @@ function more() {
           { id: 'a2', actor: 'Deploy bot', action: 'نشر', target: 'الإصدار 1.4', time: '2026-03-04T11:42:00Z', tone: 'success' },
         ],
       }),
+    },
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the built-in words.',
+      code: `<ActivityFeed label="Sample activity" :events="[{ id: 1, actor: 'Deploy bot', action: 'finished', target: 'sample job', time: '2026-03-02T09:05:00Z', tone: 'success', details: 'Sample details' }]" :labels="{ showDetails: 'Details zeigen', success: 'Erfolg', detailsFor: 'zu {summary}' }" />`,
     },
   ],
   a11y: [

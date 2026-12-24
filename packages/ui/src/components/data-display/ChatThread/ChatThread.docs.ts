@@ -118,20 +118,6 @@ const add = () => { messages.value = [...messages.value, { id: messages.value.le
 </ChatThread>`,
     },
     {
-      title: 'Unread divider',
-      script: `const messages = [
-  { id: 1, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
-  { id: 2, role: 'assistant', text: 'Yes. The file is on the reports page.', at: '2026-03-01T16:21:00Z' },
-  { id: 3, role: 'user', text: 'Please run it again for February.', at: '2026-03-02T09:05:00Z' },
-  { id: 4, role: 'assistant', text: 'Started. It takes about two minutes.', at: '2026-03-02T09:05:30Z' },
-]`,
-      description: '`unread-from` marks the first unread message. `unread-divider` does it on its own for messages that arrive while the reader is scrolled up.',
-      code: `<ChatThread :messages="messages" item-key="id" label="Unread replies" unread-divider :unread-from="3" class="h-72 rounded-md border">
-    ${messageTemplate}
-</ChatThread>`,
-      state: () => ({ messages: seed() }),
-    },
-    {
       title: 'Load older messages',
       description: 'The button emits `load-older`. `loading-older` disables it until the page arrives; the reader keeps their place when messages are added above.',
       code: `<ChatThread :messages="messages" item-key="id" label="History" can-load-older :loading-older="loading" class="h-96 rounded-md border" @load-older="older">
@@ -189,6 +175,20 @@ const older = () => { /* fetch, then prepend with new ids */ }`,
       code: `<ChatThread label="Conversation" :typing="true" :labels="{ typing: 'Writing a reply', jump: 'Go to the newest message' }" announcement="Reply received" class="h-40 rounded-md border">
   <ChatMessage role="user">Hello</ChatMessage>
 </ChatThread>`,
+    },
+    {
+      title: 'Unread divider',
+      script: `const messages = [
+  { id: 1, role: 'user', text: 'Did the Orchard Mill export finish?', at: '2026-03-01T16:20:00Z' },
+  { id: 2, role: 'assistant', text: 'Yes. The file is on the reports page.', at: '2026-03-01T16:21:00Z' },
+  { id: 3, role: 'user', text: 'Please run it again for February.', at: '2026-03-02T09:05:00Z' },
+  { id: 4, role: 'assistant', text: 'Started. It takes about two minutes.', at: '2026-03-02T09:05:30Z' },
+]`,
+      description: '`unread-from` marks the first unread message. `unread-divider` does it on its own for messages that arrive while the reader is scrolled up.',
+      code: `<ChatThread :messages="messages" item-key="id" label="Unread replies" unread-divider :unread-from="3" class="h-72 rounded-md border">
+    ${messageTemplate}
+</ChatThread>`,
+      state: () => ({ messages: seed() }),
     },
   ],
   a11y: [

@@ -40,32 +40,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Children loaded on demand',
-      description: 'Open the folder: the tree emits `load-children`, the handler marks the node as loading and then sets its children. A timer stands in for the request. Sample data.',
-      script: `const items = ref([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
-function load(node) {
-  const folder = items.value.find((i) => i.id === node.id)
-  folder.loading = true
-  setTimeout(() => {
-    folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]
-    folder.loading = false
-  }, 800)
-}`,
-      code: `<Tree aria-label="Files loaded on demand" :items="items" class="max-w-xs" @load-children="load" />`,
-      state: () => {
-        const items = ref<{ id: string; label: string; hasChildren?: boolean; loading?: boolean; children?: { id: string; label: string }[] }[]>([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
-        const load = (node: { id: string }) => {
-          const folder = items.value.find((i) => i.id === node.id)!
-          folder.loading = true
-          setTimeout(() => {
-            folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]
-            folder.loading = false
-          }, 800)
-        }
-        return { items, load }
-      },
-    },
-    {
       title: 'Uncontrolled',
       code: `<Tree aria-label="Project files" :items="items" class="max-w-xs" />`,
       script: `const items = [{ id: 'src', label: 'src', children: [{ id: 'main', label: 'main.ts' }] }, { id: 'pkg', label: 'package.json' }]`,
@@ -133,6 +107,32 @@ function load(node) {
       script: `const expanded = ref(['src', 'lib'])\nconst checked = ref([])`,
       code: `<Tree aria-label="Combined" density="compact" lines checkboxes v-model:expanded="expanded" v-model:checked="checked" :items="items" class="max-w-xs" />`,
       state: () => ({ items, expanded: ref(['src', 'lib']), checked: ref<string[]>([]) }),
+    },
+    {
+      title: 'Children loaded on demand',
+      description: 'Open the folder: the tree emits `load-children`, the handler marks the node as loading and then sets its children. A timer stands in for the request. Sample data.',
+      script: `const items = ref([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
+function load(node) {
+  const folder = items.value.find((i) => i.id === node.id)
+  folder.loading = true
+  setTimeout(() => {
+    folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]
+    folder.loading = false
+  }, 800)
+}`,
+      code: `<Tree aria-label="Files loaded on demand" :items="items" class="max-w-xs" @load-children="load" />`,
+      state: () => {
+        const items = ref<{ id: string; label: string; hasChildren?: boolean; loading?: boolean; children?: { id: string; label: string }[] }[]>([{ id: 'remote', label: 'Remote folder', hasChildren: true }, { id: 'local', label: 'notes.txt' }])
+        const load = (node: { id: string }) => {
+          const folder = items.value.find((i) => i.id === node.id)!
+          folder.loading = true
+          setTimeout(() => {
+            folder.children = [{ id: 'remote-a', label: 'report.txt' }, { id: 'remote-b', label: 'summary.txt' }]
+            folder.loading = false
+          }, 800)
+        }
+        return { items, load }
+      },
     },
   ],
   a11y: [

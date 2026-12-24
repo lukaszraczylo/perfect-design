@@ -19,10 +19,10 @@ const doc: ComponentDoc = {
   ],
   emits: [{ name: 'update:modelValue', payload: 'ThemeStyle', description: 'The chosen value, with or without `v-model`.' }],
   examples: [
-    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('quiet')", code: `<StylePicker v-model="chosen" label="Preview style" />`, state: () => ({ chosen: ref('quiet') }) },
-    { title: 'Translated', code: `<StylePicker :labels="{ label: 'Auswahl' }" />` },
     { title: 'All packs', code: `<StylePicker />` },
     { title: 'Subset', description: 'Only the first three packs of `THEME_STYLES`.', script: "const subset = ['quiet', 'workbench', 'tactile']", code: `<StylePicker :styles="subset" label="Interface style" />`, state: () => ({ subset: THEME_STYLES.slice(0, 3) }) },
+    { title: 'Own state with v-model', description: 'Drives a preview or a server-saved preference without changing the page.', script: "const chosen = ref('quiet')", code: `<StylePicker v-model="chosen" label="Preview style" />`, state: () => ({ chosen: ref('quiet') }) },
+    { title: 'Translated', code: `<StylePicker :labels="{ label: 'Auswahl' }" />` },
   ],
   a11y: [
     '`role="radiogroup"` with `role="radio"` options and aria-checked; the group has an aria-label (`label`).',

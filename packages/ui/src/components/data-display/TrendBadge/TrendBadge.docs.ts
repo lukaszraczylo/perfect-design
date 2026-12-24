@@ -28,11 +28,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Translated texts',
-      description: '`labels` replaces the screen-reader words.',
-      code: `<TrendBadge :value="12" format="percent" :labels="{ increaseOf: 'Anstieg um {value}' }" />`,
-    },
-    {
       title: 'Up, down and flat',
       description: 'Direction comes from the sign of the value; up is good by default. Sample data.',
       code: `<div class="flex flex-wrap items-center gap-3">
@@ -75,6 +70,11 @@ const doc: ComponentDoc = {
   <TrendBadge :value="null" />
   <TrendBadge direction="down" />
 </div>`,
+    },
+    {
+      title: 'Translated texts',
+      description: '`labels` replaces the screen-reader words.',
+      code: `<TrendBadge :value="12" format="percent" :labels="{ increaseOf: 'Anstieg um {value}' }" />`,
     },
   ],
   a11y: [

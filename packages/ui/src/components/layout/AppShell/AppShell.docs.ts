@@ -49,23 +49,6 @@ const doc: ComponentDoc = {
   ],
   examples: [
     {
-      title: 'Close the drawer on navigation',
-      script: `import { faBars } from '@fortawesome/free-solid-svg-icons'
-
-const open = ref(false)`,
-      description: 'The close slot prop closes the drawer the slot is in.',
-      code: `<div class="h-80 overflow-auto rounded-lg border">
-  <AppShell :main="false" v-model:open="open" class="min-h-full" sidebar-label="Closing navigation">
-    <template #header="{ toggle, triggerProps }">
-      <div class="p-2"><Button size="icon-sm" variant="ghost" aria-label="Open the menu" v-bind="triggerProps" @click="toggle"><Icon :icon="faBars" /></Button></div>
-    </template>
-    <template #sidebar="{ close }"><div class="p-3"><Button variant="ghost" size="sm" @click="close">Reports</Button></div></template>
-    <p class="p-4 text-sm">Page content</p>
-  </AppShell>
-</div>`,
-      state: () => ({ open: ref(false), faBars }),
-    },
-    {
       title: 'Basic shell',
       code: `<div class="h-72 overflow-hidden rounded-md border">
   <AppShell :main="false" class="min-h-full" sidebar-label="Basic shell sidebar">
@@ -200,6 +183,23 @@ const open = ref(false)`,
   </AppShell>
 </div>`,
       state: () => ({ collapsed: ref(false), open: ref(false), faBars }),
+    },
+    {
+      title: 'Close the drawer on navigation',
+      script: `import { faBars } from '@fortawesome/free-solid-svg-icons'
+
+const open = ref(false)`,
+      description: 'The close slot prop closes the drawer the slot is in.',
+      code: `<div class="h-80 overflow-auto rounded-lg border">
+  <AppShell :main="false" v-model:open="open" class="min-h-full" sidebar-label="Closing navigation">
+    <template #header="{ toggle, triggerProps }">
+      <div class="p-2"><Button size="icon-sm" variant="ghost" aria-label="Open the menu" v-bind="triggerProps" @click="toggle"><Icon :icon="faBars" /></Button></div>
+    </template>
+    <template #sidebar="{ close }"><div class="p-3"><Button variant="ghost" size="sm" @click="close">Reports</Button></div></template>
+    <p class="p-4 text-sm">Page content</p>
+  </AppShell>
+</div>`,
+      state: () => ({ open: ref(false), faBars }),
     },
   ],
   a11y: [

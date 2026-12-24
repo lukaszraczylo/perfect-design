@@ -76,17 +76,6 @@ const doc: ComponentDoc = {
   emits: [{ name: 'update:modelValue', payload: '[index: number]', description: 'The active slide changed (button, dot, key, swipe or autoplay).' }],
   examples: [
     {
-      title: 'Translated slide names',
-      description: '`labels` replaces the slide names and the announcement.',
-      code: `<Carousel label="Sample slides" :labels="{ slide: '{index} von {count}', status: 'Folie {index} von {count}' }">
-  <CarouselContent>
-    <CarouselItem>Sample slide one</CarouselItem>
-    <CarouselItem>Sample slide two</CarouselItem>
-  </CarouselContent>
-  <CarouselNext />
-</Carousel>`,
-    },
-    {
       title: 'Basic carousel',
       code: `<Carousel class="mx-auto max-w-md" label="Highlights">
   <CarouselContent class="rounded-lg border">
@@ -141,6 +130,17 @@ const tips = ['Press the arrow keys to move.', 'Hover to pause the rotation.', '
     </CarouselItem>
   </CarouselContent>
   <CarouselPrevious />
+  <CarouselNext />
+</Carousel>`,
+    },
+    {
+      title: 'Translated slide names',
+      description: '`labels` replaces the slide names and the announcement.',
+      code: `<Carousel label="Sample slides" :labels="{ slide: '{index} von {count}', status: 'Folie {index} von {count}' }">
+  <CarouselContent>
+    <CarouselItem>Sample slide one</CarouselItem>
+    <CarouselItem>Sample slide two</CarouselItem>
+  </CarouselContent>
   <CarouselNext />
 </Carousel>`,
     },
