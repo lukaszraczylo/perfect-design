@@ -35,7 +35,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', default: "'JSON'", description: 'Accessible name of the tree (`aria-label`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
     { name: 'copyValue', type: 'boolean', default: 'false', description: 'Show a copy-value button on every row; the `v` key then copies too. Containers are copied as indented JSON.' },
-    { name: 'windowAfter', type: 'number', default: '500', description: 'Above this many rows only the rows in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. `Infinity` renders every row.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many rows only the rows in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. Set it (for example 500) when many rows make the page slow; browser find then sees only the rows in view. The default renders every row.' },
     { name: 'labels', type: 'Partial<JsonViewerLabels>', description: 'Replaces built-in text: `copyPath` and `copyValue` (`{path}`), `pathCopied`, `valueCopied`, `copyFailed`, `more` and `left` (`{count}`), `truncated`, `circular`, `unreadable`. Also read from `ConfigProvider` as `jsonViewer.<key>`.' },
   ],
   emits: [
@@ -114,7 +114,7 @@ node.self = node // circular`,
     },
     {
       title: 'Long list',
-      description: 'Above windowAfter rows the tree renders only what is in view and scrolls inside itself.',
+      description: 'Set windowAfter for large values. Above it the tree renders only what is in view and scrolls inside itself, so browser find sees only those rows.',
       state: () => ({ items: Array.from({ length: 200 }, (_, i) => i) }),
       code: `<JsonViewer :value="items" :max-items="1000" :window-after="50" class="max-h-64" />`,
     },

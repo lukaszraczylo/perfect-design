@@ -80,7 +80,7 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'bordered' | 'plain' | 'flush'", default: "'bordered'", description: '`bordered` is a bordered card surface; `plain` has no frame so the viewer can sit inside another surface; `flush` is full-bleed with top and bottom rules only. Unknown values fall back to `bordered`.' },
     { name: 'label', type: 'string', description: 'Accessible name of the code region. Required unless `filename` is set; give viewers on the same page distinct names.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
-    { name: 'windowAfter', type: 'number', default: '2000', description: 'Above this many visible rows only the rows in view are in the DOM, and the region is capped at the screen height unless `maxHeight` is set. `Infinity` renders every row.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many visible rows only the rows in view are in the DOM, and the region is capped at the screen height unless `maxHeight` is set. Set it (for example 2000) when thousands of rows make the page slow; browser find then sees only the rows in view. The default renders every row.' },
     { name: 'labels', type: 'Partial<CodeViewerLabels>', description: 'Replaces built-in text: `copy`, `copied`, `copyFailed`, `source` (`{language}`), `plainText`, `highlighted`, `fold` (`{from}`, `{to}`), `hiddenLines` and `unfold` with plural forms such as `unfoldOne`. Also read from `ConfigProvider` as `codeViewer.<key>`.' },
   ],
   emits: [
@@ -150,9 +150,9 @@ const doc: ComponentDoc = {
       code: `<CodeViewer source="fn main() {}" language="rust" filename="main.rs" />`,
     },
     {
-      title: 'Every row in the DOM',
-      description: 'Raise windowAfter when the whole source must be searchable with the browser, at the cost of a slower page.',
-      code: `<CodeViewer source="port = 8080" language="toml" :window-after="100000" filename="sample-full" />`,
+      title: 'Windowed long source',
+      description: 'Set windowAfter for sources of thousands of rows. Only the rows in view are rendered, so browser find sees only those.',
+      code: `<CodeViewer source="port = 8080" language="toml" :window-after="2000" filename="sample-full" />`,
     },
     {
       title: 'Translated copy button',
@@ -182,7 +182,7 @@ const doc: ComponentDoc = {
     'For an editor look, import `@perfect-design/ui/code-themes.css` and set `data-code-theme` to a name from `CODE_THEMES` (pair a light and a dark theme with the colour mode yourself); never restyle tokens with your own colours.',
     'Use `default-fold-depth` to open long files collapsed; use `start-line` for excerpts and `highlight-lines` with displayed numbers.',
     'Unknown `language` falls back to plain text. Tokenizers are line oriented and approximate: they do not validate the syntax.',
-    'Long sources are windowed above `windowAfter` rows: browser find only sees the rows in view.',
+    'Set `window-after` (for example 2000) only for very long sources: browser find then sees only the rows in view.',
     'Translate built-in text with `labels` or `ConfigProvider` keys `codeViewer.*`.',
   ],
   replaces: [],

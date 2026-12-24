@@ -129,7 +129,7 @@ const doc: ComponentDoc = {
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size: 12px, 14px or 16px. Rows keep a 24px minimum so fold toggles stay 24px targets. Unknown values fall back to `md`.' },
     { name: 'label', type: 'string', description: 'Accessible name of the code region. Required unless `filename` is set.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
-    { name: 'windowAfter', type: 'number', default: '2000', description: 'Above this many visible rows only the rows in view are in the DOM, and the region is capped at the screen height unless `maxHeight` is set. `Infinity` renders every row.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many visible rows only the rows in view are in the DOM, and the region is capped at the screen height unless `maxHeight` is set. Set it (for example 2000) when thousands of rows make the page slow; browser find then sees only the rows in view. The default renders every row.' },
     { name: 'labels', type: 'Partial<CodeViewerLabels>', description: 'Replaces built-in text: `copy`, `copied`, `copyFailed`, `source` (`{language}`), `plainText`, `highlighted`, `fold` (`{from}`, `{to}`), `hiddenLines` and `unfold` with plural forms such as `unfoldOne`. Also read from `ConfigProvider` as `codeViewer.<key>`.' },
   ],
   emits: [
@@ -194,9 +194,9 @@ const doc: ComponentDoc = {
       state: () => ({ line: 'replicas: 2' }),
     },
     {
-      title: 'Every row in the DOM',
-      description: 'Raise windowAfter when the whole source must be searchable with the browser, at the cost of a slower page.',
-      code: `<YamlViewer :value="{ port: 8080 }" :window-after="100000" filename="sample-full" />`,
+      title: 'Windowed long source',
+      description: 'Set windowAfter for sources of thousands of rows. Only the rows in view are rendered, so browser find sees only those.',
+      code: `<YamlViewer :value="{ port: 8080 }" :window-after="2000" filename="sample-full" />`,
     },
     {
       title: 'Translated copy button',
@@ -222,7 +222,7 @@ const doc: ComponentDoc = {
     'Use `default-fold-depth` to open large manifests as an outline; use `highlight-lines` with displayed line numbers.',
     'Circular values render a `# Cannot render ...` comment instead of throwing; `yamlStringify` itself throws a TypeError.',
     'Use JsonViewer to explore a live JS value as a tree, CodeBlock for short snippets in prose.',
-    'Long sources are windowed above `windowAfter` rows: browser find only sees the rows in view.',
+    'Set `window-after` (for example 2000) only for very long sources: browser find then sees only the rows in view.',
     'Translate built-in text with `labels` or `ConfigProvider` keys `codeViewer.*`.',
   ],
   replaces: [],

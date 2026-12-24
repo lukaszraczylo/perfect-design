@@ -27,7 +27,7 @@ export interface CodeViewerBaseProps extends BaseProps {
   size?: CodeViewerSize
   /** Overrides the accessible name of the code region. */
   label?: string
-  /** Above this many visible rows only the rows in view are in the DOM. Default 2000; `Infinity` renders every row. */
+  /** Above this many visible rows only the rows in view are in the DOM. Default `Infinity`: every row is rendered. Browser find sees only rendered rows. */
   windowAfter?: number
   /** Replaces built-in text. Keys also come from `ConfigProvider` as `codeViewer.<key>`. */
   labels?: Partial<CodeViewerLabels>

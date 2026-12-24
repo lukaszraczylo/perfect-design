@@ -26,7 +26,7 @@ export interface CodeViewerProps extends CodeViewerBaseProps {
 const LANGUAGE_NAMES: Record<CodeLanguage, string> = { json: 'JSON', yaml: 'YAML', go: 'Go', toml: 'TOML', shell: 'Shell', plain: 'Plain text' }
 /** Above this many visible rows each row opts into `content-visibility: auto` so the browser skips off-screen layout and paint. */
 const LAZY_ROWS = 400
-const WINDOW_AFTER = 2000
+const WINDOW_AFTER = Infinity
 /** First guess for a row; the real height is measured. */
 const ROW_PX = 24
 

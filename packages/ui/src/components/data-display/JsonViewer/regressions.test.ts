@@ -66,8 +66,8 @@ describe('JsonViewer copy', () => {
 describe('JsonViewer windowing', () => {
   const value = Array.from({ length: 3000 }, (_, i) => i)
 
-  it('keeps the rows in view and the focused row above 500 rows', async () => {
-    make({ value, maxItems: Infinity })
+  it('keeps the rows in view and the focused row above windowAfter rows', async () => {
+    make({ value, maxItems: Infinity, windowAfter: 500 })
     expect(rows().length).toBeLessThan(100)
     expect(w!.classes()).toEqual(expect.arrayContaining(['max-h-screen', 'overflow-auto']))
     await rows()[0]!.trigger('keydown', { key: 'End' })
@@ -81,8 +81,8 @@ describe('JsonViewer windowing', () => {
     expect(rows().filter((r) => r.attributes('tabindex') === '0')).toHaveLength(1)
   })
 
-  it('renders every row when windowAfter is raised', () => {
-    make({ value, maxItems: Infinity, windowAfter: Infinity })
+  it('renders every row by default', () => {
+    make({ value, maxItems: Infinity })
     expect(rows()).toHaveLength(3001)
   })
 

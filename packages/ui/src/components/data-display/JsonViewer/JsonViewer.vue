@@ -85,7 +85,7 @@ const props = withDefaults(defineProps<JsonViewerProps>(), {
   size: 'md',
   label: 'JSON',
   copyValue: false,
-  windowAfter: 500,
+  windowAfter: Infinity,
   labels: undefined,
 })
 /** Paths of open containers (`v-model:expanded`). Leave unbound for uncontrolled use driven by `defaultExpandDepth`. */
@@ -145,7 +145,7 @@ const tabbableKey = computed(() => rows.value[tabbableIndex.value]!.key)
 
 /* ---- windowing: a very large tree keeps the rows in view, and the focused row, in the DOM */
 const ROW_PX = 24
-const windowed = computed(() => rows.value.length > (typeof props.windowAfter === 'number' && props.windowAfter >= 0 ? props.windowAfter : 500))
+const windowed = computed(() => rows.value.length > (typeof props.windowAfter === 'number' && props.windowAfter >= 0 ? props.windowAfter : Infinity))
 const viewportH = ref(0)
 const win = useVirtualWindow({ count: () => rows.value.length, rowHeight: () => undefined, estimate: () => ROW_PX, viewport: () => viewportH.value || 600, overscan: 20 })
 watch(rows, () => win.reset())
