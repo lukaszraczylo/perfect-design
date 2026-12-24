@@ -816,6 +816,8 @@ const de: LocaleLabels = {
   'numberInput.invalidLabel': 'Keine Zahl, Wert wiederhergestellt',
   'numberInput.adjustedLabel': 'Angepasst auf',
   'offlineIndicator.label': 'Du bist offline. Änderungen werden möglicherweise nicht gespeichert.',
+  'pageHeader.backLabel': 'Zurück',
+  'pageHeader.tabsLabel': 'Registerkarten',
   'pageLoadingBar.label': 'Seite wird geladen',
   'pagination.nav': 'Seitennavigation',
   'pagination.first': 'Erste Seite',

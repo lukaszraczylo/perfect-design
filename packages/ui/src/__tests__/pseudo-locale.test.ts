@@ -24,6 +24,9 @@ const KNOWN: Record<string, readonly string[]> = {
   MermaidDiagram: ['Connections', 'End', 'Gantt chart with 5 tasks in 2 sections, from 2026-03-02 to 2026-04-09'],
 }
 
+/** Rows an example numbers itself, which read like the `Item {n}` label. */
+const items = (count: number) => Array.from({ length: count }, (_, i) => `Item ${i + 1}`)
+
 /** Text an example composes itself, which reads like a label template. */
 const OWN_TEXT: Record<string, readonly string[]> = {
   // item label of the example
@@ -42,8 +45,12 @@ const OWN_TEXT: Record<string, readonly string[]> = {
   FunnelChart: ['Sample data: bars'],
   // bound title of the example
   NewsletterSignup: ['Release notes, size lg', 'Release notes, size md', 'Release notes, size sm'],
+  // row text of the example
+  InfiniteScroll: items(8),
   // readout of the example
   Rating: ['3 out of 5'],
+  // row text of the example
+  ScrollArea: items(20),
   // the `status` value of the example, humanised
   StatusBadge: ['Failed', 'In progress', 'Running'],
   // row checkbox names of the example

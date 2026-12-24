@@ -7,6 +7,7 @@ import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { adapterFor, NAV_LINK_KEY } from '../../navigation/NavLink/context'
 import { useScrollable } from '../../primitives/ScrollArea/scrollable'
+import { useConfigText } from '../ConfigProvider/config'
 import {
   pageHeaderBackgrounds,
   pageHeaderTitleVariants,
@@ -54,11 +55,12 @@ const props = withDefaults(defineProps<PageHeaderProps>(), {
   titleAs: 'h1',
   variant: 'default',
   sticky: false,
-  backLabel: 'Back',
+  backLabel: undefined,
   linkAs: undefined,
-  tabsLabel: 'Tabs',
+  tabsLabel: undefined,
   as: 'header',
 })
+const text = useConfigText('pageHeader', props, { backLabel: 'Back', tabsLabel: 'Tabs' })
 const slots = useSlots()
 const tabsEl = ref<HTMLElement | null>(null)
 // The tabs row scrolls sideways on narrow screens: it is a Tab stop only while it actually overflows.
@@ -138,7 +140,7 @@ const backClasses = computed(() =>
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 rtl:-scale-x-100">
         <path d="M10 3.5 5.5 8l4.5 4.5" />
       </svg>
-      {{ backLabel }}
+      {{ text.backLabel }}
     </component>
     <div v-if="$slots.breadcrumb" data-slot="page-header-breadcrumb" :class="cn('text-sm', muted)">
       <slot name="breadcrumb" />
@@ -162,7 +164,7 @@ const backClasses = computed(() =>
       data-slot="page-header-tabs"
       :tabindex="tabsScrollable ? 0 : undefined"
       :role="tabsScrollable ? 'region' : undefined"
-      :aria-label="tabsScrollable ? tabsLabel : undefined"
+      :aria-label="tabsScrollable ? text.tabsLabel : undefined"
       :class="cn('min-w-0 overflow-x-auto', focusRing, center && 'self-stretch')"
     >
       <slot name="tabs" />

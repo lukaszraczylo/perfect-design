@@ -876,6 +876,8 @@ const es: LocaleLabels = {
   'numberInput.invalidLabel': 'No es un número, se ha restaurado el valor',
   'numberInput.adjustedLabel': 'Ajustado a',
   'offlineIndicator.label': 'No tienes conexión. Puede que los cambios no se guarden.',
+  'pageHeader.backLabel': 'Atrás',
+  'pageHeader.tabsLabel': 'Pestañas',
   'pageLoadingBar.label': 'Cargando la página',
   'pagination.nav': 'Paginación',
   'pagination.first': 'Primera página',

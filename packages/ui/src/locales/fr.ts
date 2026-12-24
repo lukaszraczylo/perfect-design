@@ -876,6 +876,8 @@ const fr: LocaleLabels = {
   'numberInput.invalidLabel': 'Ce n’est pas un nombre, valeur rétablie',
   'numberInput.adjustedLabel': 'Ajusté à',
   'offlineIndicator.label': 'Vous êtes hors ligne. Les modifications risquent de ne pas être enregistrées.',
+  'pageHeader.backLabel': 'Retour',
+  'pageHeader.tabsLabel': 'Onglets',
   'pageLoadingBar.label': 'Chargement de la page',
   'pagination.nav': 'Pagination',
   'pagination.first': 'Première page',

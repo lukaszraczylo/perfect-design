@@ -936,6 +936,8 @@ const pl: LocaleLabels = {
   'numberInput.invalidLabel': 'To nie liczba, przywrócono wartość',
   'numberInput.adjustedLabel': 'Poprawiono na',
   'offlineIndicator.label': 'Jesteś offline. Zmiany mogą nie zostać zapisane.',
+  'pageHeader.backLabel': 'Wstecz',
+  'pageHeader.tabsLabel': 'Karty',
   'pageLoadingBar.label': 'Wczytywanie strony',
   'pagination.nav': 'Stronicowanie',
   'pagination.first': 'Pierwsza strona',

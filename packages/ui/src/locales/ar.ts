@@ -1056,6 +1056,8 @@ const ar: LocaleLabels = {
   'numberInput.invalidLabel': 'ليس رقمًا، تمت استعادة القيمة',
   'numberInput.adjustedLabel': 'عُدّل إلى',
   'offlineIndicator.label': 'أنت غير متصل. قد لا يتم حفظ التغييرات.',
+  'pageHeader.backLabel': 'رجوع',
+  'pageHeader.tabsLabel': 'علامات التبويب',
   'pageLoadingBar.label': 'جارٍ تحميل الصفحة',
   'pagination.nav': 'التنقل بين الصفحات',
   'pagination.first': 'الصفحة الأولى',

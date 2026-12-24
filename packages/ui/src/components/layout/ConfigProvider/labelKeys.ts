@@ -88,6 +88,7 @@ export const CONFIG_LABEL_KEYS = {
   notificationList: ['markAllLabel', 'showMoreLabel', 'showLessLabel', 'emptyLabel', 'dismissLabel', 'label', 'loadingLabel', 'unreadItemLabel', 'unreadCount*', 'allRead'],
   numberInput: ['decrementLabel', 'incrementLabel', 'invalidLabel', 'adjustedLabel'],
   offlineIndicator: ['label'],
+  pageHeader: ['backLabel', 'tabsLabel'],
   pageLoadingBar: ['label'],
   pagination: ['nav', 'first', 'previous', 'next', 'last', 'page', 'summary'],
   palettePicker: ['label', 'default', 'graphite', 'saffron', 'glacier', 'nocturne', 'harbor'],
