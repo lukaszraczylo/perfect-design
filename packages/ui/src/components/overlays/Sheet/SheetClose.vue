@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { DialogClose as RekaClose, type DialogCloseProps } from 'reka-ui'
 
-const props = defineProps<DialogCloseProps>()
+export type SheetCloseProps = DialogCloseProps
+
+const props = defineProps<SheetCloseProps>()
 </script>
 
 <template>

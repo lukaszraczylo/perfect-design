@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { AlertDialogTrigger as RekaTrigger, type AlertDialogTriggerProps } from 'reka-ui'
+import { AlertDialogTrigger as RekaTrigger, type AlertDialogTriggerProps as RekaAlertDialogTriggerProps } from 'reka-ui'
+
+export type AlertDialogTriggerProps = RekaAlertDialogTriggerProps
 
 const props = defineProps<AlertDialogTriggerProps>()
 </script>

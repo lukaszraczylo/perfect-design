@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { computed, provide, useAttrs, type HTMLAttributes } from 'vue'
+import { computed, provide, ref, useAttrs, type HTMLAttributes } from 'vue'
 import {
   AlertDialogContent as RekaContent,
   AlertDialogOverlay as RekaOverlay,
   AlertDialogPortal as RekaPortal,
   useForwardPropsEmits,
   type AlertDialogContentEmits,
-  type AlertDialogContentProps,
+  type AlertDialogContentProps as RekaAlertDialogContentProps,
 } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
 import { normalizeOverlayTone, type OverlayTone } from '../overlayTone'
-import { ALERT_DIALOG_TONE_KEY } from './context'
+import { useReturnFocus } from '../Dialog/contentEvents'
+import { ALERT_DIALOG_PENDING_KEY, ALERT_DIALOG_TONE_KEY } from './context'
 import { alertDialogContentVariants, alertDialogSizes, alertDialogVariantNames, type AlertDialogSize, type AlertDialogVariant } from './variants'
 
 export interface AlertDialogContentOwnProps {
@@ -24,7 +25,9 @@ export interface AlertDialogContentOwnProps {
   tone?: OverlayTone
 }
 
-const props = withDefaults(defineProps<AlertDialogContentProps & AlertDialogContentOwnProps>(), { size: 'md', variant: 'default', tone: 'neutral' })
+export type AlertDialogContentProps = RekaAlertDialogContentProps & AlertDialogContentOwnProps
+
+const props = withDefaults(defineProps<AlertDialogContentProps>(), { size: 'md', variant: 'default', tone: 'neutral' })
 defineOptions({ inheritAttrs: false })
 
 const attrs = useAttrs()
@@ -37,24 +40,33 @@ const delegated = computed(() => {
   return rest
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
+const returnFocus = useReturnFocus()
 
 const sizeKey = computed<AlertDialogSize>(() => (alertDialogSizes.includes(props.size) ? props.size : 'md'))
 const variantKey = computed<AlertDialogVariant>(() => (alertDialogVariantNames.includes(props.variant) ? props.variant : 'default'))
 const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
 provide(ALERT_DIALOG_TONE_KEY, () => toneKey.value)
+const pending = ref(false)
+provide(ALERT_DIALOG_PENDING_KEY, pending)
+function holdWhilePending(event: Event) {
+  if (pending.value) event.preventDefault()
+}
 </script>
 
 <template>
   <RekaPortal>
     <RekaOverlay
       data-slot="alert-dialog-overlay"
-      class="fixed inset-0 z-(--z-overlay) bg-scrim data-[state=open]:animate-ds-fade-in data-[state=closed]:animate-ds-fade-out"
+      class="fixed inset-0 z-(--z-modal) bg-scrim data-[state=open]:animate-ds-fade-in data-[state=closed]:animate-ds-fade-out"
     />
     <RekaContent
       data-slot="alert-dialog-content"
       :data-tone="toneKey === 'neutral' ? undefined : toneKey"
       v-bind="{ ...$attrs, ...forwarded }"
       :class="cn(alertDialogContentVariants({ size: sizeKey, variant: variantKey, tone: toneKey }), props.class)"
+      @escape-key-down="holdWhilePending"
+      @open-auto-focus="returnFocus.onOpenAutoFocus"
+      @close-auto-focus="returnFocus.onCloseAutoFocus"
     >
       <RequiredPartsProbe owner="AlertDialogContent" />
       <slot />

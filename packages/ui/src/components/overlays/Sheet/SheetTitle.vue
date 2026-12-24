@@ -5,7 +5,9 @@ import { cn } from '../../../lib/cn'
 import { useRegisterPart } from '../../../lib/contract'
 
 useRegisterPart('SheetContent', 'SheetTitle')
-const props = defineProps<DialogTitleProps & { class?: HTMLAttributes['class'] }>()
+export type SheetTitleProps = DialogTitleProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<SheetTitleProps>()
 const delegated = computed(() => {
   const { class: _c, ...rest } = props
   return rest

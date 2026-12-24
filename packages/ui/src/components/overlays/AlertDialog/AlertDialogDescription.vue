@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { AlertDialogDescription as RekaDescription, useForwardProps, type AlertDialogDescriptionProps } from 'reka-ui'
+import { AlertDialogDescription as RekaDescription, useForwardProps, type AlertDialogDescriptionProps as RekaAlertDialogDescriptionProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRegisterPart } from '../../../lib/contract'
 
 useRegisterPart('AlertDialogContent', 'AlertDialogDescription')
-const props = defineProps<AlertDialogDescriptionProps & { class?: HTMLAttributes['class'] }>()
+export type AlertDialogDescriptionProps = RekaAlertDialogDescriptionProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<AlertDialogDescriptionProps>()
 const delegated = computed(() => {
   const { class: _c, ...rest } = props
   return rest

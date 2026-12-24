@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { DialogClose as RekaClose, type DialogCloseProps } from 'reka-ui'
+import { DialogClose as RekaClose, type DialogCloseProps as RekaDialogCloseProps } from 'reka-ui'
+
+export type DialogCloseProps = RekaDialogCloseProps
 
 const props = defineProps<DialogCloseProps>()
 </script>

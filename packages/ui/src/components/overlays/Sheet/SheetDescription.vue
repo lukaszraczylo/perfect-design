@@ -3,7 +3,9 @@ import { computed, type HTMLAttributes } from 'vue'
 import { DialogDescription as RekaDescription, useForwardProps, type DialogDescriptionProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 
-const props = defineProps<DialogDescriptionProps & { class?: HTMLAttributes['class'] }>()
+export type SheetDescriptionProps = DialogDescriptionProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<SheetDescriptionProps>()
 const delegated = computed(() => {
   const { class: _c, ...rest } = props
   return rest

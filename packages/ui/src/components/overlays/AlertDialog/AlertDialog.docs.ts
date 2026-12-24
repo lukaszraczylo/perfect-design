@@ -37,6 +37,7 @@ const doc: ComponentDoc = {
       props: [
         { name: 'variant', type: 'ButtonVariant', default: "'default' ('destructive' inside a danger dialog)", description: "Button variant; an explicit value always wins. Use 'destructive' for destructive confirmations." },
         { name: 'size', type: 'ButtonSize', default: "'md'", description: 'Button size.' },
+        { name: 'action', type: '(event: MouseEvent) => unknown', description: 'Async confirm. The button shows a spinner and `aria-busy`, Cancel and Escape wait, the dialog closes when it resolves and stays open when it throws or rejects. The `error` event receives the failure; without a listener it goes to the app error handler. Without `action` the button closes at once.' },
         { name: 'class', type: 'string | object | array', description: 'Merged last.' },
       ],
     },
@@ -145,6 +146,28 @@ function confirm() { status.value = 'archived' }`,
         return { open, status, confirm: () => (status.value = 'archived') }
       },
     },
+    {
+      title: 'Async confirm that can fail',
+      description: 'The dialog stays open while the action runs and when it rejects. Show the reason inside the dialog.',
+      code: `<AlertDialog>
+  <AlertDialogTrigger as-child><Button variant="outline">Delete sample report</Button></AlertDialogTrigger>
+  <AlertDialogContent tone="danger">
+    <AlertDialogHeader>
+      <AlertDialogTitle>Delete the sample report?</AlertDialogTitle>
+      <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+    </AlertDialogHeader>
+    <p v-if="message" role="alert" class="text-sm text-destructive">{{ message }}</p>
+    <AlertDialogFooter>
+      <AlertDialogCancel>Keep it</AlertDialogCancel>
+      <AlertDialogAction :action="remove" @error="message = 'The sample request failed. Try again.'">Delete report</AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>`,
+      state: () => ({
+        message: ref(''),
+        remove: () => new Promise((_, reject) => setTimeout(() => reject(new Error('sample failure')), 800)),
+      }),
+    },
   ],
   a11y: [
     'role="alertdialog", aria-labelledby on AlertDialogTitle, aria-describedby on AlertDialogDescription. Page content behind it is inert.',
@@ -152,6 +175,7 @@ function confirm() { status.value = 'archived' }`,
     'Esc cancels. A click on the overlay does not close it: an explicit choice is required.',
     'Tone is a border colour (and the default action colour for danger). The title and description must say what is at stake in words.',
     'The panel is capped at the viewport width minus 2rem, keeps `100dvh` minus 2rem as max height and scrolls inside itself. Scroll chaining to the page is stopped.',
+    'While an `action` runs the action button keeps focus with `aria-busy` and `aria-disabled`, Cancel is disabled and Escape does nothing.',
   ],
   related: ['Dialog', 'Sheet', 'Popover'],
   requires: [
@@ -164,6 +188,7 @@ function confirm() { status.value = 'archived' }`,
     'Destructive confirmations: <AlertDialogAction variant="destructive"> or tone="danger" on AlertDialogContent; keep Cancel as the safe default.',
     'size (xs, sm, md, lg), variant (default, centered) and tone (neutral, danger, warning, success, info) fall back to md, default and neutral when unknown.',
     'AlertDialogAction/Cancel close the dialog by themselves; do not also toggle open manually.',
+    'For a request that can fail use <AlertDialogAction :action="fn" @error="...">, not @click: the dialog stays open until fn resolves.',
   ],
   replaces: ['shadcn-vue AlertDialog'],
 }

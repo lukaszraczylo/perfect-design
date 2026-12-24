@@ -35,6 +35,14 @@ const doc: ComponentDoc = {
     { name: 'SheetHeader', description: 'Stacks title + description.' },
     { name: 'SheetTitle', description: 'Required accessible name.' },
     { name: 'SheetDescription', description: 'Supporting text (aria-describedby).' },
+    {
+      name: 'SheetBody',
+      description: 'Scrolling middle part: header, footer and close button stay in place. It may sit inside a `<form>` together with SheetFooter. While it scrolls it is a focusable, named region.',
+      props: [
+        { name: 'labels', type: 'Partial<{ label: string }>', description: 'Region name, default `Sheet content`. A ConfigProvider can set `sheetBody.label`.' },
+        { name: 'class', type: 'string | object | array', description: 'Merged last.' },
+      ],
+    },
     { name: 'SheetFooter', description: 'Action row pushed to the bottom of the panel.' },
     { name: 'SheetClose', description: 'Closes the sheet; use as-child on a Button.' },
   ],
@@ -135,6 +143,24 @@ const doc: ComponentDoc = {
 </Sheet>`,
       state: () => ({ open: ref(false) }),
     },
+    {
+      title: 'Fixed header and footer, scrolling body',
+      code: `<Sheet>
+  <SheetTrigger as-child><Button variant="outline">Edit sample settings</Button></SheetTrigger>
+  <SheetContent>
+    <SheetHeader>
+      <SheetTitle>Sample settings</SheetTitle>
+      <SheetDescription>Only the fields scroll.</SheetDescription>
+    </SheetHeader>
+    <SheetBody>
+      <Field v-for="n in 12" :key="n" :label="'Sample field ' + n" class="mb-3"><Input /></Field>
+    </SheetBody>
+    <SheetFooter>
+      <SheetClose as-child><Button>Save settings</Button></SheetClose>
+    </SheetFooter>
+  </SheetContent>
+</Sheet>`,
+    },
   ],
   a11y: [
     'role=dialog, aria-modal, aria-labelledby on SheetTitle and aria-describedby on SheetDescription. Content outside is inert.',
@@ -142,6 +168,7 @@ const doc: ComponentDoc = {
     'Panels scroll inside themselves, stop scroll chaining and respect the safe-area inset on the docked edge. Side sheets are 75% of the viewport wide below `sm`.',
     'Tone is a border colour only; state the situation in the title and description. The flush variant keeps the focusable close button and the safe-area padding.',
     'Slide animations respect reduced motion through the theme animation tokens.',
+    'Using a toast or a Tour does not close the sheet. Without a SheetTrigger, focus returns to the element that had it when the sheet opened.',
   ],
   related: ['Dialog', 'AlertDialog', 'Popover'],
   requires: [
@@ -155,6 +182,7 @@ const doc: ComponentDoc = {
     'Use variant="flush" when the content has its own full-width rows; tone only tints the border.',
     'Unknown side/size/variant/tone values fall back to right/md/default/neutral; the class prop is merged last and wins.',
     'Do not put destructive confirmations in a Sheet; use AlertDialog.',
+    'For long content put it in <SheetBody> between SheetHeader and SheetFooter; do not add your own overflow container.',
   ],
   replaces: ['shadcn-vue Sheet'],
 }

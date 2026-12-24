@@ -15,6 +15,7 @@ import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { normalizeOverlayTone, type OverlayTone } from '../overlayTone'
+import { keepOpenForLayersAbove, useReturnFocus } from '../Dialog/contentEvents'
 import { sheetSides, sheetSizes, sheetVariantNames, sheetVariants, type SheetSide, type SheetSize, type SheetVariant } from './variants'
 import Icon from '../../primitives/Icon/Icon.vue'
 
@@ -36,7 +37,9 @@ export interface SheetContentOwnProps {
   tone?: OverlayTone
 }
 
-const props = withDefaults(defineProps<DialogContentProps & SheetContentOwnProps>(), {
+export type SheetContentProps = DialogContentProps & SheetContentOwnProps
+
+const props = withDefaults(defineProps<SheetContentProps>(), {
   side: 'right',
   size: 'md',
   showClose: true,
@@ -56,10 +59,16 @@ const delegated = computed(() => {
   return rest
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
+const returnFocus = useReturnFocus()
 // Precedence: `closeLabel` prop, then a surrounding ConfigProvider (`dialog.close`), then the English default.
 const configured = useConfigLabels('dialog', { close: 'Close' })
 const closeName = computed(() => props.closeLabel?.trim() || configured.value.close)
 
+// The header and a bare title stay clear of the close button (a flush sheet sets its own padding).
+const closeClearance = '[&_[data-slot=sheet-header]]:pe-6 [&>[data-slot=sheet-title]]:pe-6 pointer-coarse:[&_[data-slot=sheet-header]]:pe-8 pointer-coarse:[&>[data-slot=sheet-title]]:pe-8'
+// With a SheetBody (alone or inside a form) only the body scrolls.
+const bodyLayout =
+  'has-[>[data-slot=sheet-body]]:overflow-hidden has-[>form>[data-slot=sheet-body]]:overflow-hidden [&>form:has(>[data-slot=sheet-body])]:flex [&>form:has(>[data-slot=sheet-body])]:min-h-0 [&>form:has(>[data-slot=sheet-body])]:flex-1 [&>form:has(>[data-slot=sheet-body])]:flex-col [&>form:has(>[data-slot=sheet-body])]:gap-4'
 const sideKey = computed<SheetSide>(() => (sheetSides.includes(props.side) ? props.side : 'right'))
 const sizeKey = computed<SheetSize>(() => (sheetSizes.includes(props.size) ? props.size : 'md'))
 const variantKey = computed<SheetVariant>(() => (sheetVariantNames.includes(props.variant) ? props.variant : 'default'))
@@ -70,7 +79,7 @@ const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
   <RekaPortal>
     <RekaOverlay
       data-slot="sheet-overlay"
-      class="fixed inset-0 z-(--z-overlay) bg-scrim data-[state=open]:animate-ds-fade-in data-[state=closed]:animate-ds-fade-out"
+      class="fixed inset-0 z-(--z-modal) bg-scrim data-[state=open]:animate-ds-fade-in data-[state=closed]:animate-ds-fade-out"
     />
     <RekaContent
       data-slot="sheet-content"
@@ -79,7 +88,10 @@ const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
       :data-variant="variantKey === 'default' ? undefined : variantKey"
       :data-tone="toneKey === 'neutral' ? undefined : toneKey"
       v-bind="{ ...$attrs, ...forwarded }"
-      :class="cn(sheetVariants({ side: sideKey, size: sizeKey, inset, variant: variantKey, tone: toneKey }), props.class)"
+      :class="cn(sheetVariants({ side: sideKey, size: sizeKey, inset, variant: variantKey, tone: toneKey }), bodyLayout, showClose && variantKey === 'default' && closeClearance, props.class)"
+      @open-auto-focus="returnFocus.onOpenAutoFocus"
+      @close-auto-focus="returnFocus.onCloseAutoFocus"
+      @interact-outside="keepOpenForLayersAbove"
     >
       <RequiredPartsProbe owner="SheetContent" />
       <slot />

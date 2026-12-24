@@ -32,6 +32,14 @@ const doc: ComponentDoc = {
     { name: 'DialogHeader', description: 'Stacks title + description.' },
     { name: 'DialogTitle', description: 'Required accessible name.' },
     { name: 'DialogDescription', description: 'Supporting text (aria-describedby).' },
+    {
+      name: 'DialogBody',
+      description: 'Scrolling middle part: header, footer and close button stay in place. It may sit inside a `<form>` together with DialogFooter. While it scrolls it is a focusable, named region.',
+      props: [
+        { name: 'labels', type: 'Partial<{ label: string }>', description: 'Region name, default `Dialog content`. A ConfigProvider can set `dialogBody.label`.' },
+        { name: 'class', type: 'string | object | array', description: 'Merged last.' },
+      ],
+    },
     { name: 'DialogFooter', description: 'Right-aligned action row.' },
     { name: 'DialogClose', description: 'Closes the dialog; use as-child on a Button.' },
   ],
@@ -151,6 +159,24 @@ const doc: ComponentDoc = {
 </Dialog>`,
       state: () => ({ open: ref(false) }),
     },
+    {
+      title: 'Fixed header and footer, scrolling body',
+      code: `<Dialog>
+  <DialogTrigger as-child><Button variant="outline">Edit sample settings</Button></DialogTrigger>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Sample settings</DialogTitle>
+      <DialogDescription>Only the fields scroll.</DialogDescription>
+    </DialogHeader>
+    <DialogBody>
+      <Field v-for="n in 12" :key="n" :label="'Sample field ' + n" class="mb-3"><Input /></Field>
+    </DialogBody>
+    <DialogFooter>
+      <DialogClose as-child><Button>Save settings</Button></DialogClose>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>`,
+    },
   ],
   a11y: [
     'role=dialog, aria-modal, aria-labelledby on DialogTitle and aria-describedby on DialogDescription. Content outside is inert.',
@@ -158,6 +184,7 @@ const doc: ComponentDoc = {
     'The panel is at most the viewport width minus 2rem, has `100dvh` minus 2rem as max height and scrolls inside itself. Body scroll is locked without a layout shift and scroll chaining is stopped.',
     'Tone is a border colour only. It never replaces words: write the risk or the outcome in the title and description.',
     'The close button is 28px square, 40px on coarse pointers, and is positioned with logical properties. The fullscreen and bottom-drawer variants respect the safe-area inset.',
+    'Using a toast or a Tour does not close the dialog. Without a DialogTrigger, focus returns to the element that had it when the dialog opened (for a menu item, the menu trigger); call `preventDefault` on `close-auto-focus` to place it yourself.',
   ],
   related: ['AlertDialog', 'Sheet', 'Popover'],
   requires: [
@@ -170,6 +197,7 @@ const doc: ComponentDoc = {
     'size only sets max width from the sm breakpoint; fullscreen ignores it. Unknown variant/size values fall back to default/md.',
     'tone (neutral, danger, warning, success, info) only tints the border; say the situation in the title. Unknown tones fall back to neutral.',
     'Override anything with the class prop; it is merged last.',
+    'For long content put it in <DialogBody> between DialogHeader and DialogFooter; do not add your own overflow container.',
   ],
   replaces: ['shadcn-vue Dialog'],
 }

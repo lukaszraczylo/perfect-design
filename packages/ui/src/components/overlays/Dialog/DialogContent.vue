@@ -7,7 +7,7 @@ import {
   DialogPortal as RekaPortal,
   useForwardPropsEmits,
   type DialogContentEmits,
-  type DialogContentProps,
+  type DialogContentProps as RekaDialogContentProps,
 } from 'reka-ui'
 import { faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -15,6 +15,7 @@ import { RequiredPartsProbe, useRequiredParts } from '../../../lib/contract'
 import { focusRing } from '../../../lib/styles'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { normalizeOverlayTone, type OverlayTone } from '../overlayTone'
+import { keepOpenForLayersAbove, useReturnFocus } from './contentEvents'
 import { dialogSizes, dialogVariantNames, dialogContentVariants, type DialogSize, type DialogVariant } from './variants'
 import Icon from '../../primitives/Icon/Icon.vue'
 
@@ -34,7 +35,9 @@ export interface DialogContentOwnProps {
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<DialogContentProps & DialogContentOwnProps>(), {
+export type DialogContentProps = RekaDialogContentProps & DialogContentOwnProps
+
+const props = withDefaults(defineProps<DialogContentProps>(), {
   size: 'md',
   variant: 'default',
   tone: 'neutral',
@@ -50,10 +53,16 @@ const delegated = computed(() => {
   return rest
 })
 const forwarded = useForwardPropsEmits(delegated, emits)
+const returnFocus = useReturnFocus()
 // Precedence: `closeLabel` prop, then a surrounding ConfigProvider (`dialog.close`), then the English default.
 const configured = useConfigLabels('dialog', { close: 'Close' })
 const closeName = computed(() => props.closeLabel?.trim() || configured.value.close)
 
+// The header and a bare title stay clear of the close button.
+const closeClearance = '[&_[data-slot=dialog-header]]:pe-6 [&>[data-slot=dialog-title]]:pe-6 pointer-coarse:[&_[data-slot=dialog-header]]:pe-8 pointer-coarse:[&>[data-slot=dialog-title]]:pe-8'
+// With a DialogBody (alone or inside a form) the panel is a column and only the body scrolls.
+const bodyLayout =
+  'has-[>[data-slot=dialog-body]]:flex has-[>[data-slot=dialog-body]]:flex-col has-[>[data-slot=dialog-body]]:overflow-hidden has-[>form>[data-slot=dialog-body]]:flex has-[>form>[data-slot=dialog-body]]:flex-col has-[>form>[data-slot=dialog-body]]:overflow-hidden [&>form:has(>[data-slot=dialog-body])]:flex [&>form:has(>[data-slot=dialog-body])]:min-h-0 [&>form:has(>[data-slot=dialog-body])]:flex-col [&>form:has(>[data-slot=dialog-body])]:gap-4'
 const sizeKey = computed<DialogSize>(() => (dialogSizes.includes(props.size) ? props.size : 'md'))
 const variantKey = computed<DialogVariant>(() => (dialogVariantNames.includes(props.variant) ? props.variant : 'default'))
 const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
@@ -63,13 +72,16 @@ const toneKey = computed<OverlayTone>(() => normalizeOverlayTone(props.tone))
   <RekaPortal>
     <RekaOverlay
       data-slot="dialog-overlay"
-      class="fixed inset-0 z-(--z-overlay) bg-scrim data-[state=open]:animate-ds-fade-in data-[state=closed]:animate-ds-fade-out"
+      class="fixed inset-0 z-(--z-modal) bg-scrim data-[state=open]:animate-ds-fade-in data-[state=closed]:animate-ds-fade-out"
     />
     <RekaContent
       data-slot="dialog-content"
       :data-tone="toneKey === 'neutral' ? undefined : toneKey"
       v-bind="{ ...attrs, ...forwarded }"
-      :class="cn(dialogContentVariants({ variant: variantKey, size: sizeKey, tone: toneKey }), props.class)"
+      :class="cn(dialogContentVariants({ variant: variantKey, size: sizeKey, tone: toneKey }), bodyLayout, showClose && closeClearance, props.class)"
+      @open-auto-focus="returnFocus.onOpenAutoFocus"
+      @close-auto-focus="returnFocus.onCloseAutoFocus"
+      @interact-outside="keepOpenForLayersAbove"
     >
       <RequiredPartsProbe owner="DialogContent" />
       <slot />

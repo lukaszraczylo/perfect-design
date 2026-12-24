@@ -71,6 +71,7 @@ export const sheetVariants = cva(
       { side: ['top', 'bottom'], size: 'lg', class: 'max-h-[75dvh]' },
       { side: ['top', 'bottom'], size: 'xl', class: 'max-h-[90dvh]' },
       { side: ['top', 'bottom'], size: 'full', class: 'h-dvh max-h-none' },
+      { side: ['top', 'bottom'], size: 'full', inset: true, class: 'h-[calc(100dvh-1rem)]' },
     ],
     defaultVariants: { side: 'right', size: 'md', inset: false, variant: 'default', tone: 'neutral' },
   },

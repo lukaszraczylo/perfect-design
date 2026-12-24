@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import { DialogTitle as RekaTitle, useForwardProps, type DialogTitleProps } from 'reka-ui'
+import { DialogTitle as RekaTitle, useForwardProps, type DialogTitleProps as RekaDialogTitleProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRegisterPart } from '../../../lib/contract'
 
 useRegisterPart('DialogContent', 'DialogTitle')
-const props = defineProps<DialogTitleProps & { class?: HTMLAttributes['class'] }>()
+export type DialogTitleProps = RekaDialogTitleProps & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<DialogTitleProps>()
 const delegated = computed(() => {
   const { class: _c, ...rest } = props
   return rest

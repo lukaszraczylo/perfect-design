@@ -2,7 +2,9 @@
 import type { HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
 
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+export type SheetHeaderProps = { class?: HTMLAttributes['class'] }
+
+const props = defineProps<SheetHeaderProps>()
 </script>
 
 <template>
