@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import NumberInput from './NumberInput.vue'
 import ConfigProvider from '../../layout/ConfigProvider/ConfigProvider.vue'
 
@@ -65,12 +65,73 @@ describe('NumberInput with a locale', () => {
     expect(val(w)).toBe('')
   })
 
-  it('takes the locale of a ConfigProvider, and the prop wins', async () => {
-    const Host = defineComponent({
-      render: () => h(ConfigProvider, { locale: 'de-DE' }, { default: () => [h(NumberInput, { modelValue: 1.5, 'aria-label': 'A' }), h(NumberInput, { modelValue: 1.5, locale: 'en-US', 'aria-label': 'B' })] }),
-    })
-    const w = mount(Host)
-    expect(w.findAll('input').map((i) => (i.element as HTMLInputElement).value)).toEqual(['1,5', '1.5'])
+  const inProvider = (props: Record<string, unknown>[]) =>
+    mount(
+      defineComponent({
+        render: () => h('form', [h(ConfigProvider, { locale: 'de-DE' }, { default: () => props.map((p, i) => h(NumberInput, { 'aria-label': `N${i}`, name: `n${i}`, ...p })) })]),
+      }),
+      { attachTo: document.body },
+    )
+  const shown = (w: ReturnType<typeof inProvider>) => w.findAll('[data-slot=number-input-field]').map((i) => (i.element as HTMLInputElement).value)
+  const posted = (w: ReturnType<typeof inProvider>) => [...new FormData(w.element as HTMLFormElement).values()]
+
+  it('leaves a field without locale or formatOptions plain under a ConfigProvider locale', async () => {
+    const w = inProvider([{ modelValue: 8080 }])
+    expect(shown(w)).toEqual(['8080'])
+    await w.find('input').setValue('1.5')
+    expect(posted(w)).toEqual(['1.5'])
+    await w.find('input').trigger('blur')
+    expect(w.findComponent(NumberInput).emitted('update:modelValue')).toEqual([[1.5]])
+    w.unmount()
+  })
+
+  it('takes a missing locale of formatOptions from the ConfigProvider, and the prop wins', () => {
+    const w = inProvider([{ modelValue: 1.5, formatOptions: {} }, { modelValue: 1.5, locale: 'en-US' }])
+    expect(shown(w)).toEqual(['1,5', '1.5'])
+    w.unmount()
+  })
+
+  it.each([
+    [{ locale: 'de-DE' }, '8.080,5'],
+    [{ locale: 'en-US' }, '8,080.5'],
+    [{ formatOptions: { style: 'currency', currency: 'EUR' } }, '8.080,50 €'],
+  ])('submits the plain number while %o shows localized text', (props, text) => {
+    const w = inProvider([{ modelValue: 8080.5, ...props }])
+    expect(shown(w).map((t) => t.replace(/\u00a0/g, ' '))).toEqual([text])
+    expect(posted(w)).toEqual(['8080.5'])
+    w.unmount()
+  })
+
+  it('submits what was typed or stepped before the next render, and nothing when empty', async () => {
+    const w = inProvider([{ modelValue: 1, locale: 'de-DE', precision: 2 }])
+    const field = w.find('input').element as HTMLInputElement
+    expect(posted(w)).toEqual(['1.00'])
+    field.value = '1.234,5'
+    field.dispatchEvent(new Event('input'))
+    expect(posted(w)).toEqual(['1234.50'])
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+    expect(posted(w)).toEqual(['1235.50'])
+    field.value = ''
+    field.dispatchEvent(new Event('input'))
+    expect(posted(w)).toEqual([''])
+    w.unmount()
+  })
+
+  it('keeps typed text when the parent renders again with inline formatOptions', async () => {
+    const tick = ref(0)
+    const w = mount(
+      defineComponent(() => () => h('div', { 'data-tick': tick.value }, h(NumberInput, { modelValue: 5, 'aria-label': 'A', formatOptions: { style: 'currency', currency: 'USD' } }))),
+    )
+    await w.find('input').setValue('1234')
+    tick.value++
+    await flushPromises()
+    expect((w.find('input').element as HTMLInputElement).value).toBe('1234')
+  })
+
+  it('shows the new format when the options change', async () => {
+    const w = make({ modelValue: 5, formatOptions: { style: 'currency', currency: 'USD' } })
+    await w.setProps({ formatOptions: { style: 'percent' } })
+    expect(val(w)).toBe('500%')
   })
 })
 

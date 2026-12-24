@@ -26,7 +26,7 @@ export interface NumberInputProps {
   precision?: number
   /**
    * BCP 47 locale for the decimal and group separators, both when typing and when displaying.
-   * Defaults to the ConfigProvider locale. Without any locale a plain number is shown.
+   * Localized text is on only with `locale` or `formatOptions`; the ConfigProvider locale then fills a missing `locale`.
    */
   locale?: string
   /** `Intl.NumberFormat` options for the displayed text: currency, unit, percent, grouping. The model stays a plain number. */
@@ -109,7 +109,17 @@ function normalize(v: number | null | undefined): number | null {
 }
 
 const config = useConfig()
-const codec = computed(() => createNumberCodec(props.locale ?? config.value.locale, props.formatOptions, props.precision))
+// A ConfigProvider locale alone must not change what an app shows, reads or submits.
+const localized = computed(() => props.locale !== undefined || props.formatOptions !== undefined)
+// The content, not the object: an inline `:format-options` is a new object on every parent render.
+const optionsKey = computed(() => (props.formatOptions ? JSON.stringify(props.formatOptions) : ''))
+const codec = computed(() =>
+  createNumberCodec(
+    localized.value ? (props.locale ?? config.value.locale) : undefined,
+    optionsKey.value ? (JSON.parse(optionsKey.value) as Intl.NumberFormatOptions) : undefined,
+    props.precision,
+  ),
+)
 const format = (v: number | null): string => (v === null ? '' : codec.value.format(v))
 
 const initial = normalize(props.modelValue)
@@ -125,6 +135,23 @@ watch(
 
 watch([codec, value], () => (text.value = format(value.value)))
 const settle = useRejectableModel(() => (props.modelValue === undefined ? undefined : normalize(props.modelValue)), value, null, Object.is)
+
+/** The plain number a form receives when the field shows localized text. */
+function submitted(): string {
+  const shown = text.value === format(value.value) || !text.value.trim()
+  const n = shown ? (text.value.trim() ? value.value : null) : (codec.value.parse(text.value) ?? value.value)
+  if (n === null) return ''
+  return props.precision !== undefined ? n.toFixed(props.precision) : String(n)
+}
+const formValueEl = ref<HTMLInputElement | null>(null)
+// Synchronous: Enter commits and submits the form before the next render.
+watch(
+  [text, value],
+  () => {
+    if (formValueEl.value) formValueEl.value.value = submitted()
+  },
+  { flush: 'sync' },
+)
 
 useNativeValidation(inputEl)
 useFormReset(inputEl, () => {
@@ -267,7 +294,8 @@ const statusId = `number-input-${useId()}-status`
 function inputAttrs() {
   const base = (attrs['aria-describedby'] as string | undefined) ?? control.describedBy.value
   const describedBy = [base, kind.value === 'success' || kind.value === 'warning' ? statusId : ''].filter(Boolean).join(' ') || undefined
-  return { ...attrs, 'aria-describedby': describedBy }
+  const { name, ...rest } = attrs
+  return { ...(localized.value ? rest : { ...rest, name }), 'aria-describedby': describedBy }
 }
 </script>
 
@@ -316,6 +344,16 @@ function inputAttrs() {
       @input="onInput"
       @keydown="onKeydown"
       @blur="commitText"
+    />
+    <input
+      v-if="localized && $attrs.name"
+      ref="formValueEl"
+      data-slot="number-input-value"
+      type="hidden"
+      :name="String($attrs.name)"
+      :form="$attrs.form as string | undefined"
+      :value="submitted()"
+      :disabled="control.disabled.value"
     />
     <button
       v-if="showSteppers"

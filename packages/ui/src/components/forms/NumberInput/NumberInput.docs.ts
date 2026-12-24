@@ -15,8 +15,8 @@ const doc: ComponentDoc = {
     { name: 'max', type: 'number', description: 'Upper bound applied on commit and when stepping.' },
     { name: 'step', type: 'number', default: '1', description: 'Increment for steppers and ArrowUp/ArrowDown. PageUp/PageDown move by 10 steps. Stepping is float-safe (0.1 + 0.2 = 0.3).' },
     { name: 'precision', type: 'number', description: 'Fixed decimals: values are rounded and displayed padded (`1.50`). Omit to keep typed decimals.' },
-    { name: 'locale', type: 'string', default: 'ConfigProvider locale', description: 'BCP 47 locale for the decimal and group separators and digits, both when typing and when displaying (`de-DE` reads `1.234,5`). Without any locale the value shows as a plain number, a single comma or dot is a decimal and `1,000` is refused as ambiguous.' },
-    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Displayed format: currency, unit, percent, grouping. The model stays a number (`50%` is `0.5`). Typed values are rounded to the digits shown unless `precision` is set. `notation` is always `standard`. Uses `en-US` when no locale is known.' },
+    { name: 'locale', type: 'string', description: 'BCP 47 locale for the decimal and group separators and digits, both when typing and when displaying (`de-DE` reads `1.234,5`). Localized text is on only with `locale` or `formatOptions`; the ConfigProvider locale then fills a missing `locale`. Without both props the value shows as a plain number, a single comma or dot is a decimal and `1,000` is refused as ambiguous.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Displayed format: currency, unit, percent, grouping. The model stays a number (`50%` is `0.5`). Typed values are rounded to the digits shown unless `precision` is set. `notation` is always `standard`. Uses the ConfigProvider locale when `locale` is missing, then `en-US`.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables the input and both steppers.' },
     { name: 'readonly', type: 'boolean', default: 'false', description: 'Value is visible and focusable but cannot be changed by typing, keys or steppers.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'Native required attribute.' },
@@ -116,6 +116,7 @@ const doc: ComponentDoc = {
   llmNotes: [
     'v-model is number | null, never a string.',
     'For money or units set `formatOptions` (and `locale`); never put the symbol into the model or parse the text yourself.',
+    'A native form post of a `name` always carries the plain number (`8080.5`), whatever the field shows.',
     'A native form reset restores the initial value and emits it.',
     'Set `min`/`max` rather than validating after the fact; the value is clamped on commit.',
     'Give an `aria-label` or wrap in `Field` with a label.',
