@@ -41,12 +41,15 @@ The table gives the blocker and high findings of each seat with the commit that 
 
 Multi-line imports and more slop patterns are now checked (`e377ec5`). Label keys have a guard (`3745c0e`). A component that enforces a contract check must list `requires`.
 
-Still open: `requires-tested` does not ask for one assertion per rule. Tests assert message text, and few name the rule id, so this needs a change in each component test folder.
+`requires-rules.test.ts` asserts each contract rule by its id.
 
 ## Backlog
 
-- A shared tooltip for charts.
-- Overlays opened inside a `StyleScope` lose the look of the region.
-- DateRangePicker uses the device time zone.
-- The close button scrolls away with long dialog content.
-- A protected environment for the npm publish job.
+v0.6.1 closes the rest of this audit, which includes the medium and low findings. `CHANGELOG.md` lists the changes. Four proposals were not built:
+
+| Proposal | Decision | Reason |
+|---|---|---|
+| 01-Prop1: one CSS source list per component | Not built | The package README documents the cost and the `@source` line. A list per component must also follow every internal import. An incomplete list removes styles without an error. |
+| 05-P1: one URL policy for the whole app | Not built | Each component that renders a link filters script URLs through `lib/safe-href.ts`. A policy that an app can relax adds a way to turn that filter off. |
+| 27-P1: screenshot comparison | Not built | Font rendering differs between macOS and the CI runners, so the images must be kept per platform. The contrast tests, the class check and the browser sweep cover the defects that this audit found. |
+| 27-P4: mutation check for contract calls | Moves to the test clean-up | The clean-up replaces repeated component tests with shared matrices. It must break each rule on purpose to prove that a matrix finds the defect. |

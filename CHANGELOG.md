@@ -15,10 +15,13 @@ Right-to-left pages
 
 Forms
 
-- Combobox, Select and MultiSelect accept numbers as values. A handler typed for strings must accept `string | number | null`.
-- A form reset restores these controls and emits the restored value: Combobox, Select, MultiSelect, ModelPicker, the text inputs and PlanPicker.
+- Combobox, Select and MultiSelect accept numbers as values. With string options the types stay `string`. With number values, or in an untyped use such as `h()`, a handler must accept `string | number | null`.
+- TypeScript only: these three are generic components now, so `InstanceType<typeof Select>` does not compile. Use the exported `SelectExposed`, `ComboboxExposed` and `MultiSelectExposed` types.
+- A form reset restores every control and emits the restored value. RadioGroup, RadioCardGroup, SegmentedControl and PlanPicker can emit `undefined` when they started empty.
 - An empty required TagsInput or Editable blocks the submit. A blocked submit shows the error in its Field.
-- A disabled TimeInput submits nothing.
+- A disabled TimeInput submits nothing. Its segments sit in a new `<span data-slot="time-input-segments" dir="ltr">`, so a child selector in your CSS can miss them.
+- MultiSelect emits `update:open` with `false` when it becomes disabled.
+- FileDropzone shows sizes in the units of the ConfigProvider locale.
 - PromptInput shows the model again when the app rejects a change.
 - Combobox stays closed while the app holds `open` at `false`.
 
@@ -28,7 +31,7 @@ Dates
 
 Focus and buttons
 
-- A button that loads keeps the focus. It is `aria-disabled` and no longer `disabled`, so a test that looks for `disabled` fails.
+- The loading button in ConfirmDialog, ErrorState, StaleNotice, NewsletterSignup and ActivityFeed keeps the focus. It is `aria-disabled` and no longer `disabled`, so a test that looks for `disabled` fails. A plain `<Button loading>` stays `disabled`.
 - Tab stays inside an open Tour. The close button of Dialog and Sheet stays in view in long content.
 - Tour, Lightbox and MobileNav open in the container of `teleportTo`.
 
@@ -54,7 +57,7 @@ Data
 - StyleScope `portal`: overlays keep the look of the region. It needs reka-ui 2.10 or later.
 - Theme store `init({ root })` for an embedded widget, and `setDefaultDurations` for toasts.
 - Charts: `tooltip`, a synced `v-model:cursor`, `maxPoints` and `tableRows`. NetworkGraph has `zoomable`, and Treemap has a drill-down.
-- DataTable, Tree, CodeViewer and JsonViewer: `windowAfter` renders long content in windows. DataTable has `selectAllMatching`.
+- DataTable and Tree: `windowAfter` renders long content in windows. DataTable has `selectAllMatching`.
 - CodeViewer `tokenize` and `maxSourceLength`, and DiffViewer `showLineEndings`.
 - DatePicker `editable`, and TimeInput `touchEntry`.
 - TreeSelect: search on the server with `ignoreFilter`, and `virtual` rows for large trees.
