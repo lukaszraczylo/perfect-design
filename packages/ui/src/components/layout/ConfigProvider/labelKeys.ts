@@ -30,6 +30,7 @@ export const CONFIG_LABEL_KEYS = {
   dateInput: ['min', 'max', 'overnight'],
   datePicker: ['placeholder', 'clear', 'required', 'dialog', 'open', 'invalid', 'unavailable', 'yyyy', 'mm', 'dd'],
   dateRangePicker: ['placeholder', 'clear', 'required', 'dialog', 'presets'],
+  dateTimePicker: ['placeholder', 'clear', 'required', 'dialog', 'time', 'done', 'zone'],
   descriptionList: ['copy', 'copyValue', 'copied', 'copyFailed'],
   dialog: ['close'],
   dialogBody: ['label'],
