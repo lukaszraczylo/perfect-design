@@ -3,7 +3,7 @@
  * output is the same on the server and in the browser.
  */
 import { MAX_INSTANT, MIN_INSTANT, wallParts, zonedToInstant } from '../../forms/TimeRangePicker/timeRange'
-import { edgeAnchor, estimateTextWidth } from './chartKit'
+import { edgeAnchor, estimateTextWidth, fitText } from './chartKit'
 
 /** A moment: Date, epoch milliseconds or an ISO 8601 string. */
 export type ChartTime = string | number | Date
@@ -242,6 +242,19 @@ function extentOf(tick: TimeTick, fontPx: number): [number, number] {
   return [left, left + w]
 }
 
+/** The only label of an axis, kept inside a chart narrower than its full text. */
+function alone(t: number, label: string, o: TimeTickOptions): TimeTick {
+  const fontPx = o.fontPx ?? 12
+  const tick = place(t, label, o)
+  const [left, right] = extentOf(tick, fontPx)
+  if (left >= 0 && right <= o.viewWidth) return tick
+  let text = label
+  if (!o.format && estimateTextWidth(text, fontPx) > o.viewWidth) text = formatTime(t, { zone: o.zone, locale: o.locale, precision: 'day' })
+  text = fitText(text, o.viewWidth, fontPx)
+  const half = estimateTextWidth(text, fontPx) / 2
+  return { t, x: Math.max(half, Math.min(o.viewWidth - half, tick.x)), anchor: 'middle', text }
+}
+
 /**
  * Ticks for [min, max] on the finest round step whose labels neither overlap nor repeat. When no step fits, the labels
  * of the coarsest one are thinned.
@@ -253,7 +266,7 @@ export function timeTicks(o: TimeTickOptions): { unit: ChartTimeUnit; ticks: Tim
     const precision = precisionOf([min], zone)
     const unit: ChartTimeUnit = precision === 'day' ? 'day' : precision
     const label = o.format ? o.format(min, unit) : formatTime(min, { zone, locale, precision })
-    return { unit, ticks: [place(min, label, o)] }
+    return { unit, ticks: [alone(min, label, o)] }
   }
   const span = max - min
   // At least two, so a step close to the span itself stays a candidate.
@@ -289,9 +302,10 @@ export function timeTicks(o: TimeTickOptions): { unit: ChartTimeUnit; ticks: Tim
   }
   if (!fallback) {
     const label = o.format ? o.format(min, 'day') : formatTime(min, { zone, locale, precision: precisionOf([min], zone) })
-    return { unit: 'day', ticks: [place(min, label, o)] }
+    return { unit: 'day', ticks: [alone(min, label, o)] }
   }
   const kept: TimeTick[] = []
   for (const tick of fallback.ticks) if (!kept.length || fits([kept.at(-1)!, tick])) kept.push(tick)
+  if (kept.length === 1) return { unit: fallback.unit, ticks: [alone(kept[0]!.t, kept[0]!.text, o)] }
   return { unit: fallback.unit, ticks: kept }
 }

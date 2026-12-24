@@ -143,6 +143,14 @@ describe('timeTicks', () => {
     expect(r.ticks[0]!.x).toBe(300)
     expect(r.ticks[0]!.text).toContain('10:30')
   })
+  it.each([40, 90, 160])('keeps the single label inside a %i px chart', (width) => {
+    const t = at('2026-03-01T10:30:00Z')
+    const r = timeTicks({ min: t, max: t, zone: 'UTC', locale: 'en', position: () => width / 2, viewWidth: width, plotWidth: width })
+    const [tick] = r.ticks
+    const half = estimateTextWidth(tick!.text, 12) / 2
+    expect(tick!.x - half).toBeGreaterThanOrEqual(0)
+    expect(tick!.x + half).toBeLessThanOrEqual(width)
+  })
   it('a custom formatter is used and its repeats are dropped', () => {
     const min = at('2026-03-01T00:00:00Z')
     const max = at('2026-03-01T06:00:00Z')

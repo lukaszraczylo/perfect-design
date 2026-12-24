@@ -121,3 +121,20 @@ describe('NetworkGraph zoom', () => {
     w.unmount()
   })
 })
+
+describe('right-to-left page', () => {
+  it.each([
+    ['Sparkline', () => mount(Sparkline, { props: { data: [1, 5, 2], maxPoints: 2, label: 'Sample' }, attachTo: document.body })],
+    ['KpiTile', () => mount(KpiTile, { props: { label: 'Sample', value: 4, progress: 40 }, attachTo: document.body })],
+    ['Leaderboard', () => mount(Leaderboard, { props: { bars: true, label: 'Sample', entries: [{ id: 'a', label: 'a', value: 3 }] }, attachTo: document.body })],
+  ])('%s renders the same markup', (_name, make) => {
+    const ltr = make()
+    const before = ltr.html()
+    ltr.unmount()
+    document.documentElement.dir = 'rtl'
+    const rtl = make()
+    expect(rtl.html()).toBe(before)
+    rtl.unmount()
+    document.documentElement.removeAttribute('dir')
+  })
+})

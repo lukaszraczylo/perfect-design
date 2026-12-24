@@ -144,3 +144,23 @@ export interface FlowCanvasProps extends BaseProps {
   /** Built-in strings to replace, for example for translation. A `ConfigProvider` sets them as `flowCanvas.<key>`. */
   labels?: FlowCanvasLabels
 }
+
+/** What a template ref on `FlowCanvas` exposes. */
+export interface FlowCanvasExposed {
+  /** Fit every node into view. */
+  fit: () => void
+  zoomIn: () => void
+  zoomOut: () => void
+  zoomTo: (zoom: number) => void
+  /** Arrange the nodes with the layered layout. */
+  autoLayout: () => void
+  undo: () => void
+  redo: () => void
+  /** Forget every undo and redo step. */
+  clearHistory: () => void
+  deleteSelected: () => void
+  selectAll: () => void
+  clearSelection: () => void
+  getViewport: () => FlowViewport
+  setViewport: (next: Partial<FlowViewport>) => void
+}

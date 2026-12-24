@@ -21,6 +21,7 @@ import { DEFAULT_FLOW_CANVAS_LABELS, FLOW_CANVAS_PLURALS } from './labels'
 import type {
   FlowCanvasProps, FlowChangeEvent, FlowChangeReason, FlowConnectEvent, FlowDisconnectEvent, FlowEdge, FlowNode, FlowNodeMoveEvent, FlowNodeSlotProps, FlowSelection,
   FlowToolbarSlotProps, FlowViewport,
+  FlowCanvasExposed,
 } from './types'
 import { FLOW_EDGE_STYLES, FLOW_HEIGHTS, FLOW_SIZES, FLOW_VARIANTS, flowCanvasVariants, flowCanvasViewportVariants } from './variants'
 
@@ -1023,7 +1024,7 @@ const toolbarApi = computed<FlowToolbarSlotProps>(() => ({
 const minimapView = computed(() => visibleRect(vp.value, vw.value, vh.value, 0))
 const dash = (line: NormEdge['style']) => (line === 'solid' ? undefined : DASH[line])
 
-defineExpose({
+defineExpose<FlowCanvasExposed>({
   /** Fit every node into view. */
   fit: fitView,
   zoomIn,
