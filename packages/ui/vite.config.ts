@@ -1,3 +1,4 @@
+import { globSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
@@ -23,7 +24,7 @@ export default defineConfig(({ command }) => ({
   ...(command === 'build'
     ? {
         build: {
-          lib: { entry: ['src/index.ts', 'src/resolver.ts'], formats: ['es'] },
+          lib: { entry: ['src/index.ts', 'src/resolver.ts', ...globSync('src/locales/*.ts', { exclude: ['src/locales/types.ts'] })], formats: ['es'] },
           outDir: 'dist',
           emptyOutDir: true,
           // One module per source file instead of a single 2 MB index.js: a consumer importing one

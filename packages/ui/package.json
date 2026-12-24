@@ -61,6 +61,11 @@
       "import": "./dist/stores/*.js",
       "default": "./dist/stores/*.js"
     },
+    "./locales/*": {
+      "types": "./dist/locales/*.d.ts",
+      "import": "./dist/locales/*.js",
+      "default": "./dist/locales/*.js"
+    },
     "./theme.css": "./src/styles/theme.css",
     "./themes/*.css": "./src/styles/themes/*.css",
     "./packs.css": "./src/styles/packs.css",
