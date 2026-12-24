@@ -35,7 +35,7 @@ const doc: ComponentDoc = {
     'Give `columns` and `rows`; the table renders them with `Table` parts. Sorting cycles none → asc → desc → none (stable; null/NaN/Invalid Date always last), selection is per page (header checkbox selects the visible page and keeps other pages), pagination is a built-in simple pager. `v-model:sort`, `v-model:selected` and `v-model:page` work controlled or uncontrolled. By default sorting and paging happen in the browser. For server data set `manualSort` (headers keep writing `v-model:sort`, rows keep their order) and `manualPagination` with `totalRows` (`rows` is the current page); set `loading` during each request, so the page is not clamped and the pager stays in place. `toCsv(columns, rows, options)` returns the rows as CSV text with spreadsheet formulas neutralised. Each row renders as its own component, so selecting stays fast with many rows; use `pageSize` or `DataGrid` above about 1,000 rows to keep the first render short. Without `selectable`, duplicate or missing row keys are tolerated (rendering uses a unique internal key). With `selectable`, selection stores the id from `rowKey`, so every row needs a unique string or number id: a missing or repeated one throws a ContractError, because those rows would be selected together. Name the table with `caption` or `label`. Look props (all combinable): `density`, `size`, `variant`, `striped`, `bordered`, `stickyHeader`; `layout="cards"` turns rows into cards on narrow screens. The header row is hidden visually there, so below 640px a visible control bar appears above the cards: a "Sort by" select with a direction button for the sortable columns, and a "Select all" checkbox when `selectable` is set. It writes the same `v-model:sort` and `v-model:selected` values as the header (one source of truth). Relabel it with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel` and `selectAllLabel`, or hide it with `:card-controls="false"`.',
   status: 'stable',
   props: [
-    { name: 'columns', type: 'DataTableColumn<T>[]', required: true, description: '`{ key, header, sortable?, align?, numeric?, rowHeader?, actions?, width?, accessor?, class? }`. `accessor(row)` defaults to `row[key]`; `width` is an inline CSS width; `numeric` right-aligns with tabular figures; `rowHeader` renders the column as `<th scope="row">` and names the row checkbox; `actions` marks a row-actions column, which in `layout="cards"` has no "Actions:" label and closes the card at the end with a rule.' },
+    { name: 'columns', type: 'DataTableColumn<T>[]', required: true, description: '`{ key, header, sortable?, align?, numeric?, rowHeader?, actions?, pinned?, width?, accessor?, class? }`. `accessor(row)` defaults to `row[key]`; `width` is an inline CSS width; `numeric` right-aligns with tabular figures; `rowHeader` renders the column as `<th scope="row">` and names the row checkbox; `actions` marks a row-actions column, which in `layout="cards"` has no "Actions:" label and closes the card at the end with a rule. `pinned: \'start\' | \'end\'` keeps a column at that edge while the table scrolls sideways: start columns move first, end columns last, and the expander and checkbox columns are pinned with a start column. Offsets are measured from the header cells, so `width` is not required. Pinning is released while the pinned columns cover more than half of the table, and is ignored with `layout="cards"`.' },
     { name: 'rows', type: 'T[]', required: true, description: 'Source rows (never mutated).' },
     { name: 'rowKey', type: "keyof T | ((row: T, index: number) => string | number)", default: "'id'", description: 'Row property name or function giving a unique string or number id, used for selection. Required to resolve for every row when `selectable` is set; otherwise missing ids fall back to the row index.' },
     { name: 'sort', type: '{ key: string; direction: "asc" | "desc" } | null', default: 'null', description: 'v-model:sort. Controlled or uncontrolled.' },
@@ -446,6 +446,45 @@ const csv = computed(() => toCsv(columns, rows, { selected: selected.value }))`,
       },
     },
     {
+      title: 'Pinned columns',
+      description: 'The name stays at the start and the row actions stay at the end while the other columns scroll. Narrow the window: when the pinned columns would cover more than half of the table, they scroll with the rest. Sample data.',
+      script: `const columns = [
+  { key: 'name', header: 'Name', pinned: 'start', rowHeader: true, sortable: true },
+  { key: 'owner', header: 'Owner', width: '14rem' },
+  { key: 'region', header: 'Region', width: '14rem' },
+  { key: 'plan', header: 'Plan', width: '14rem' },
+  { key: 'seats', header: 'Seats', width: '10rem', numeric: true, sortable: true },
+  { key: 'open', header: 'Actions', pinned: 'end', actions: true },
+]
+const rows = [
+  { id: 1, name: 'Item A', owner: 'Sample team 1', region: 'Sample region 1', plan: 'Plan 1', seats: 12 },
+  { id: 2, name: 'Item B', owner: 'Sample team 2', region: 'Sample region 2', plan: 'Plan 2', seats: 40 },
+  { id: 3, name: 'Item C', owner: 'Sample team 1', region: 'Sample region 1', plan: 'Plan 3', seats: 3 },
+]
+const selected = ref([2])`,
+      code: `<DataTable v-model:selected="selected" :columns="columns" :rows="rows" selectable striped sticky-header table-class="min-w-4xl" container-class="max-h-64" label="Sample data: items with pinned columns">
+  <template #cell-open="{ row }">
+    <Button variant="outline" size="sm" :aria-label="'Open ' + row.name">Open</Button>
+  </template>
+</DataTable>`,
+      state: () => ({
+        columns: [
+          { key: 'name', header: 'Name', pinned: 'start', rowHeader: true, sortable: true },
+          { key: 'owner', header: 'Owner', width: '14rem' },
+          { key: 'region', header: 'Region', width: '14rem' },
+          { key: 'plan', header: 'Plan', width: '14rem' },
+          { key: 'seats', header: 'Seats', width: '10rem', numeric: true, sortable: true },
+          { key: 'open', header: 'Actions', pinned: 'end', actions: true },
+        ],
+        rows: [
+          { id: 1, name: 'Item A', owner: 'Sample team 1', region: 'Sample region 1', plan: 'Plan 1', seats: 12 },
+          { id: 2, name: 'Item B', owner: 'Sample team 2', region: 'Sample region 2', plan: 'Plan 2', seats: 40 },
+          { id: 3, name: 'Item C', owner: 'Sample team 1', region: 'Sample region 1', plan: 'Plan 3', seats: 3 },
+        ],
+        selected: ref<(string | number)[]>([2]),
+      }),
+    },
+    {
       title: 'Translated text',
       description: 'The `labels` prop replaces the pager, checkbox and announcement text. Sample data.',
       script: `${rowsScript}
@@ -458,6 +497,7 @@ const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', ne
     'Native table semantics; sortable headers are buttons inside <th scope="col">. Only the sorted column carries `aria-sort` (ascending or descending); unsorted columns have no `aria-sort`. Focus stays on the header button after a sort, and a visually hidden `role="status"` announces "Sorted by Name, ascending".',
     'Mark the identifying column `rowHeader: true` so its cells are `<th scope="row">`.',
     'Loading sets aria-busy on the table.',
+    'Pinned columns are reordered in the DOM, so reading and Tab order match what is shown, and `toCsv` writes the same order. The scroll region gets `scroll-padding` for the pinned widths, so a focused control is not left under them. The pinned edge is a border, which stays visible in forced-colors mode.',
     'With the `expanded` slot each row starts with a button named "Details for <row header text>" with `aria-expanded`, and `aria-controls` while its detail row is in the table. The detail row follows its row, so it is next in reading and Tab order. The button is 24px, 44px on coarse pointers.',
     'Selection checkboxes are labelled "Select all rows" (header, indeterminate when partially selected) and "Select <row header text>" (or "Select row n" without a row header column). They are 20px targets with 12px cell padding around them.',
     'The scroll container is a focusable `role="region"` named by `label` or `caption`, so a wide table scrolls with the arrow keys; `stickyHeader` pins the header inside a height-bounded container.',
@@ -485,6 +525,7 @@ const labels = { summary: '{from} bis {to} von {total}', previous: 'Zurück', ne
     'Look props: `density` padding, `size` text, `variant` rules and header band, `striped`, `bordered`; `layout="cards"` for phones: below 640px it shows its own "Sort by" select, direction button and "Select all" checkbox (same `v-model:sort` / `v-model:selected` state as the header; relabel with `sortByLabel`, `sortDirectionLabel`, `sortDefaultLabel`, `sortAscendingLabel`, `sortDescendingLabel`, `selectAllLabel`; hide with `:card-controls="false"`).',
     'Bind `v-model:activeKey` and listen to `row-activate` for a directory-and-detail layout; give the panel (a `Sheet`) the row found by the key. Keep `rowKey` stable so the active row survives sorting.',
     'For server data set `manual-sort` and `manual-pagination` with `total-rows` and `page-size`; fetch on `update:sort` and `update:page`, reset `page` to 1 when the sort changes, and set `loading` while the request runs.',
+    'For a wide table set `pinned: \'start\'` on the identifying column (and `\'end\'` on actions) and give the table a minimum width with `table-class`; do not write your own sticky classes. Pinned cells use the `background` token; footer and detail-row cells are not pinned.',
     'Export with `toCsv(columns, rows, { selected })`; keep `neutralizeFormulas` on for data other people open in a spreadsheet.',
     'Translate built-in text with `labels` or `dataTable.*` labels on a `ConfigProvider`.',
   ],

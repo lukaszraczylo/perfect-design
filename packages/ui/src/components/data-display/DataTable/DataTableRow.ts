@@ -8,6 +8,7 @@ import TableHead from '../Table/TableHead.vue'
 import TableRow from '../Table/TableRow.vue'
 import { tableCheckboxClasses } from './selectStyles'
 import type { DataTableColumn, RowId } from './types'
+import type { PinnedAttrs } from './usePinnedColumns'
 
 export interface DataTableEntry<T = unknown> {
   row: T
@@ -36,6 +37,8 @@ export interface DataTableRowApi {
   detailId: (entry: DataTableEntry) => string
   colCount: () => number
   onExpand: (entry: DataTableEntry) => void
+  /** Sticky offset and classes of a pinned column's cell; undefined when it scrolls. */
+  pin: (key: string) => PinnedAttrs | undefined
 }
 
 /**
@@ -66,10 +69,11 @@ export default defineComponent({
       const cells = entry.cells.map(({ column, value }) => {
         const scope = { row: entry.row, value, column, index: entry.index }
         const content = () => [renderSlot(slotFns, `cell-${column.key}`, scope, () => [renderSlot(slotFns, 'cell', scope, () => [api.format(value)])])]
-        const shared = { key: column.key, align: api.alignOf(column) }
+        const pin = api.pin(column.key)
+        const shared = { key: column.key, align: api.alignOf(column), ...pin?.bind }
         return column.rowHeader
-          ? h(TableHead, { ...shared, scope: 'row', class: cn(api.headerClass(), column.class, api.cellExtra(column)) }, { default: content })
-          : h(TableCell, { ...shared, numeric: api.isNumeric(column), label: api.cellLabel(column), class: cn(column.class, api.cellExtra(column)) }, { default: content })
+          ? h(TableHead, { ...shared, scope: 'row', class: cn(api.headerClass(), column.class, api.cellExtra(column), pin?.class) }, { default: content })
+          : h(TableCell, { ...shared, numeric: api.isNumeric(column), label: api.cellLabel(column), class: cn(column.class, api.cellExtra(column), pin?.class) }, { default: content })
       })
       if (props.selectable) {
         const box = h('input', {
@@ -80,7 +84,9 @@ export default defineComponent({
           checked: props.selected,
           onChange: (event: Event) => api.onToggle(entry, event),
         })
-        cells.unshift(h(TableCell, { key: '__select', label: api.selectLabel(), class: api.selectCellClass() }, { default: () => [box] }))
+        const pin = api.pin('__select')
+        const attrs = { key: '__select', label: api.selectLabel(), class: cn(api.selectCellClass(), pin?.class), ...pin?.bind }
+        cells.unshift(h(TableCell, attrs, { default: () => [box] }))
       }
       if (props.expandable) {
         const toggle = h(
@@ -96,7 +102,9 @@ export default defineComponent({
           },
           [h(Icon, { icon: props.expanded ? faChevronDown : faChevronRight, class: cn('size-3', !props.expanded && 'rtl:rotate-180') })],
         )
-        cells.unshift(h(TableCell, { key: '__expand', label: api.expandLabel(), class: api.selectCellClass() }, { default: () => [toggle] }))
+        const pin = api.pin('__expand')
+        const attrs = { key: '__expand', label: api.expandLabel(), class: cn(api.selectCellClass(), pin?.class), ...pin?.bind }
+        cells.unshift(h(TableCell, attrs, { default: () => [toggle] }))
       }
       const main = h(
         TableRow,

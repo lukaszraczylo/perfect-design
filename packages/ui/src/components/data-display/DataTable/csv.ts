@@ -1,4 +1,5 @@
 import { neutralizeFormula } from '../DataGrid/tsv'
+import { orderPinned } from './pinned'
 import type { DataTableColumn, RowId } from './types'
 
 export interface CsvOptions<R> {
@@ -21,10 +22,10 @@ function text(value: unknown): string {
   return String(value)
 }
 
-/** RFC 4180 CSV of a table's columns (actions columns left out): a header line, then one line per row. */
+/** RFC 4180 CSV of a table's columns (actions columns left out, pinned ones in shown order): a header line, then one line per row. */
 export function toCsv<R>(columns: readonly DataTableColumn<R>[], rows: readonly R[], options: CsvOptions<R> = {}): string {
   const { selected, rowKey = 'id' as keyof R, neutralizeFormulas = true, delimiter = ',' } = options
-  const used = (Array.isArray(columns) ? columns : []).filter((c) => !c.actions)
+  const used = orderPinned((Array.isArray(columns) ? columns : []).filter((c) => !c.actions))
   if (used.length === 0) return ''
   const field = (value: unknown): string => {
     if (typeof value === 'number') return Number.isFinite(value) ? String(value) : ''

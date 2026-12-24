@@ -1,4 +1,5 @@
 import type { BaseProps } from '../../../lib/types'
+import type { DataGridPinned } from '../DataGrid/types'
 import type { DataTableLabels } from './labels'
 import type { TableDensity, TableLayout, TableSize, TableVariant } from '../Table/variants'
 
@@ -25,6 +26,12 @@ export interface DataTableColumn<T = unknown> {
   rowHeader?: boolean
   /** Row actions column (buttons, a menu). With `layout="cards"` below `sm` the cell has no label and sits at the end of the card, separated by a rule. Has no effect on the table layout. */
   actions?: boolean
+  /**
+   * Keep the column at the inline start or end edge while the table scrolls sideways. Pinned-start columns move first and
+   * pinned-end columns last. Released while the pinned columns cover more than half of the table's width, and ignored
+   * with `layout="cards"`.
+   */
+  pinned?: DataGridPinned
   /** CSS width of the column, e.g. `'8rem'` or `'20%'`. */
   width?: string
   /** Read the cell value from a row. Defaults to `row[key]`. Also used for sorting. */

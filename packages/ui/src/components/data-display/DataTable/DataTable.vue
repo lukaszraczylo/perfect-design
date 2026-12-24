@@ -23,6 +23,8 @@ import SortHeaderButton from './SortHeaderButton.vue'
 import TableCardControls from './TableCardControls.vue'
 import DataTableRow, { type DataTableEntry, type DataTableRowApi } from './DataTableRow'
 import { DATA_TABLE_LABELS } from './labels'
+import { orderPinned } from './pinned'
+import { usePinnedColumns } from './usePinnedColumns'
 import { tableCheckboxClasses } from './selectStyles'
 import { isMissing, nextSort, sortRows } from './sort'
 import type { DataTableCellSlotProps, DataTableColumn, DataTableProps, RowId, SortState } from './types'
@@ -141,7 +143,12 @@ useMountedCheck(checkContract, [() => props.rows, () => props.rows?.length, () =
 
 const safeRows = computed<T[]>(() => (Array.isArray(props.rows) ? props.rows : []))
 const safeColumns = computed(() => (Array.isArray(props.columns) ? props.columns : []))
-const shownColumns = computed(() => safeColumns.value.filter((c) => !hidden.value.includes(c.key)))
+// Cards stack every column, so pinning (and its column order) applies to the table layout only.
+const pinning = computed(() => props.layout !== 'cards')
+const shownColumns = computed(() => {
+  const list = safeColumns.value.filter((c) => !hidden.value.includes(c.key))
+  return pinning.value ? orderPinned(list) : list
+})
 
 const sortedRows = computed(() => {
   const s = props.manualSort ? null : sort.value
@@ -357,6 +364,23 @@ watch(activeKey, async () => {
   await nextTick()
   if (own && activeIndex.value >= 0) rootEl.value?.querySelector<HTMLElement>('[data-active]')?.scrollIntoView?.({ block: 'nearest' })
 })
+// The expander and checkbox columns come before a pinned-start column, so they are pinned with it.
+const pins = usePinnedColumns({
+  root: rootEl,
+  columns: () => {
+    const sideOf = (c: DataTableColumn<T>) => (pinning.value && (c.pinned === 'start' || c.pinned === 'end') ? c.pinned : undefined)
+    const data = shownColumns.value.map((c) => ({ key: c.key, side: sideOf(c) }))
+    const side = data.some((c) => c.side === 'start') ? ('start' as const) : undefined
+    return [...(slots.expanded ? [{ key: '__expand', side }] : []), ...(props.selectable ? [{ key: '__select', side }] : []), ...data]
+  },
+  variant: () => props.variant,
+  striped: () => props.striped,
+})
+function headStyle(column: DataTableColumn<T>) {
+  const pin = pins.head(column.key)
+  const width = column.width ? { width: column.width } : undefined
+  return pin ? { ...width, ...pin.bind.style } : width
+}
 const dateLocale = useDateLocale(props)
 function formatDate(date: Date): string {
   try {
@@ -433,6 +457,7 @@ const rowApi: DataTableRowApi = {
   detailId: (entry) => `${uid}-detail-${entry.index}`,
   colCount: () => colCount.value,
   onExpand: (entry) => toggleExpanded(entry as Entry),
+  pin: (key) => pins.body(key),
 }
 // Rows are skipped when their props are equal, which misses parent values a slot captured without reactivity (a `v-for`
 // variable). Vue marks such slots as not stable (`_` other than 1): then every parent render re-renders every row.
@@ -456,7 +481,7 @@ const rowClasses = computed(() =>
 </script>
 
 <template>
-  <div ref="rootEl" data-slot="data-table" :class="rootClasses">
+  <div ref="rootEl" data-slot="data-table" :class="rootClasses" @focusin="pins.reveal">
     <TableCardControls
       v-if="showCardControls"
       v-model:sort="sort"
@@ -493,10 +518,18 @@ const rowClasses = computed(() =>
       <TableCaption v-if="caption" hidden>{{ caption }}</TableCaption>
       <TableHeader>
         <TableRow class="hover:bg-transparent">
-          <TableHead v-if="$slots.expanded" class="w-10">
+          <TableHead
+            v-if="$slots.expanded"
+            :class="cn('w-10', pins.head('__expand')?.class)"
+            v-bind="pins.head('__expand')?.bind"
+          >
             <span class="sr-only">{{ labels.detailsColumn }}</span>
           </TableHead>
-          <TableHead v-if="selectable" class="w-10">
+          <TableHead
+            v-if="selectable"
+            :class="cn('w-10', pins.head('__select')?.class)"
+            v-bind="pins.head('__select')?.bind"
+          >
             <input
               ref="headerCheckbox"
               type="checkbox"
@@ -512,8 +545,9 @@ const rowClasses = computed(() =>
             v-for="column in shownColumns"
             :key="column.key"
             :align="alignOf(column)"
-            :class="column.class"
-            :style="column.width ? { width: column.width } : undefined"
+            :class="pins.head(column.key) ? cn(column.class, pins.head(column.key)!.class) : column.class"
+            :style="headStyle(column)"
+            :data-pinned="pins.head(column.key)?.bind['data-pinned']"
             :aria-sort="column.sortable ? ariaSort(column) : undefined"
           >
             <SortHeaderButton
@@ -531,9 +565,9 @@ const rowClasses = computed(() =>
       <TableBody>
         <template v-if="loading">
           <TableRow v-for="n in skeletonRows" :key="`skeleton-${n}`" data-slot="data-table-skeleton-row">
-            <TableCell v-if="$slots.expanded" :label="labels.detailsColumn" :class="selectCellClasses"><div class="size-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
-            <TableCell v-if="selectable" :label="labels.select" :class="selectCellClasses"><div class="h-4 w-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
-            <TableCell v-for="column in shownColumns" :key="column.key" :label="cellLabel(column)" :class="cn(column.class, cellExtra(column))">
+            <TableCell v-if="$slots.expanded" :label="labels.detailsColumn" :class="cn(selectCellClasses, pins.body('__expand')?.class)" v-bind="pins.body('__expand')?.bind"><div class="size-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
+            <TableCell v-if="selectable" :label="labels.select" :class="cn(selectCellClasses, pins.body('__select')?.class)" v-bind="pins.body('__select')?.bind"><div class="h-4 w-4 rounded bg-muted motion-safe:animate-pulse" /></TableCell>
+            <TableCell v-for="column in shownColumns" :key="column.key" :label="cellLabel(column)" :class="cn(column.class, cellExtra(column), pins.body(column.key)?.class)" v-bind="pins.body(column.key)?.bind">
               <div data-slot="data-table-skeleton" class="h-4 rounded bg-muted motion-safe:animate-pulse" />
             </TableCell>
           </TableRow>
