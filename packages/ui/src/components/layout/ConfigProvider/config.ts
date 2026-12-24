@@ -146,3 +146,19 @@ export function useConfigLabels<D extends { [K in keyof D]: string }>(prefix: st
     return out as D & Record<string, string>
   })
 }
+
+/**
+ * Text props with an English default (`dismissLabel`): the prop, then the provider's `<prefix>.<prop>`, then the default.
+ * Declare the props without a default, so that a value the app set can be told apart.
+ */
+export function useConfigText<D extends { [K in keyof D]: string }>(prefix: string, props: { readonly [K in keyof D]?: string }, defaults: D): ComputedRef<D> {
+  const configured = useConfigLabels(prefix, defaults)
+  return computed(() => {
+    const out: Record<string, string> = { ...configured.value }
+    for (const name of Object.keys(defaults)) {
+      const own = (props as Record<string, string | undefined>)[name]
+      if (own !== undefined) out[name] = own
+    }
+    return out as D
+  })
+}
