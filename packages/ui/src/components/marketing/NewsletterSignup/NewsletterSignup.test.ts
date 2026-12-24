@@ -130,7 +130,7 @@ describe('NewsletterSignup', () => {
     it('loading: button disabled + aria-busy, input readonly, no emit', async () => {
       const w = mount(NewsletterSignup, { props: { status: 'loading' } })
       const btn = w.find('button')
-      expect(btn.attributes('disabled')).toBeDefined()
+      expect(btn.attributes('aria-disabled')).toBe('true')
       expect(btn.attributes('aria-busy')).toBe('true')
       expect(w.find('form').attributes('aria-busy')).toBe('true')
       expect(w.find('input').attributes('readonly')).toBeDefined()

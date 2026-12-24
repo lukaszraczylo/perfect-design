@@ -206,7 +206,7 @@ describe('NewsletterSignup variations', () => {
         for (const shape of NEWSLETTER_SHAPES) {
           const w = signup({ size, shape, status: 'loading' })
           expect(button(w).attributes('aria-busy')).toBe('true')
-          expect(button(w).attributes('disabled')).toBeDefined()
+          expect(button(w).attributes('aria-disabled')).toBe('true')
           expect(input(w).attributes('readonly')).toBeDefined()
         }
     })

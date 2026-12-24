@@ -196,7 +196,7 @@ const buttonRounded = computed(() => NEWSLETTER_BUTTON_ROUNDED[shape.value])
         :aria-describedby="error ? errorId : undefined"
         @update:model-value="onInput"
       />
-      <Button type="submit" :size="controlSize" :rounded="buttonRounded" :loading="loading" :class="buttonClass">{{ buttonLabel }}</Button>
+      <Button type="submit" :size="controlSize" :rounded="buttonRounded" :loading="loading" focusable-while-loading :class="buttonClass">{{ buttonLabel }}</Button>
     </form>
     <p v-if="error" :id="errorId" data-slot="newsletter-signup-error" role="alert" :class="cn('text-sm text-destructive', sideClass())">{{ error }}</p>
     <!-- Persistent live region: announcements are more reliable when the region exists before its text changes. -->
