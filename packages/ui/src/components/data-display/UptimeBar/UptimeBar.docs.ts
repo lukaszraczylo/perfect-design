@@ -89,7 +89,7 @@ const doc: ComponentDoc = {
     'Translate state names with `stateLabels`; use `StatusDot` for one current state instead.',
     'Do not invent uptime numbers in examples; label sample data as sample.',
     'Long histories compress: passing segments shrink first, so failures stay visible. Translate text with `labels` or `ConfigProvider` `chart.*` keys.',
-    'Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself.',
+    'Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it, more than about 320 down or degraded segments are clipped on a 320px screen.',
   ],
   replaces: ['hand-rolled div strips of coloured status squares'],
 }

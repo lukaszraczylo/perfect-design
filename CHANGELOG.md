@@ -10,17 +10,21 @@ Check these in each app.
 
 Forms
 
+- A required `Rating` at 0 and a required empty `TimeInput` now block a native form submit.
 - Slider, Rating, ColorPicker, NumberInput, TagsInput, PinInput, Editable and DatePicker no longer move when you pass a fixed `modelValue` and do not update it. Use `v-model`.
 - Required choice controls and a required PlanPicker block form submit when empty.
-- Disabled MultiSelect and Rating submit nothing. A form reset restores the initial value.
-- NumberInput without a locale refuses `1,000`. Before, it read the value as 1.
-- A required NativeSelect without a value shows and submits its first option. Give it a `placeholder` when people must choose.
-- Field raises a ContractError when two controls take its id.
+- A control clears when its bound model becomes `undefined`. Before, many controls kept the last choice. A selectable Card does the same.
+- Disabled MultiSelect and Rating submit nothing.
+- A form reset restores the value from setup, or the last value that the app set, such as loaded data. A value that you set right after `form.reset()` wins.
+- NumberInput refuses `1,000`. Before, it read the value as 1. It localizes its text only with its own `locale` or `formatOptions`, and a `name` always submits the plain number.
+- NativeSelect with a bound model shows nothing selected while the model is `undefined`. Without a bound model it shows and submits its first option. Give it a `placeholder` when people must choose.
+- Field logs a warning when two controls share its id. A later version can raise it to an error.
 - On touch screens TimeRangePicker uses the native time input, which ignores `hour12`.
 
 Dates and numbers
 
-- DatePicker without a `locale` formats in English. A value with a time of day is read in the ConfigProvider `timeZone`.
+- The DatePicker calendar uses the browser locale when no `locale` is set, as its trigger does. Before, the calendar was in English. Server rendering uses English and switches after hydration.
+- DatePicker reads a value with a time of day in the ConfigProvider `timeZone`.
 - BlogCard reads a date without a zone as UTC.
 - Price and the TieredPricing and RateCard totals use the decimal digits of the currency.
 - RelativeTime, FormattedNumber, BlogCard, StatCounter, StatGrid and the charts follow the ConfigProvider locale.
@@ -39,6 +43,9 @@ Theme, feedback and packaging
 
 - Style packs now show their shadows. Under a pack, `shadow-<colour>` and `shadow-md/50` do not recolour or fade them.
 - `data-theme` works on any element. The theme choice syncs across tabs.
+- `useThemeStore().init()` adopts a `dark` class on `<html>` only when it differs from the system preference.
+- Tabs follow the direction of the page or of the ConfigProvider.
+- In forced colours, controls show an outline only on focus.
 - Toast countdowns pause on hover, on focus and in a hidden tab.
 - Library warnings now appear in development builds of apps.
 - DataGrid `rowKey` as a string has no autocomplete of field names.
