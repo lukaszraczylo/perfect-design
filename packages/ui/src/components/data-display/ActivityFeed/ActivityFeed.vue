@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, useSlots } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, useSlots, watch } from 'vue'
 import { violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
-import { fillTemplate, mergeLabels } from '../../../lib/plural'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { faCircleCheck, faCircleInfo, faCircleXmark, faTriangleExclamation } from '../../../lib/icons'
 import type { IconDefinition } from '../../../lib/icons-tools'
@@ -67,6 +67,10 @@ export interface ActivityFeedLabels {
   warning: string
   danger: string
   info: string
+  /** Control and announcement for held events (`holdNew`); `{count}` is filled in. */
+  newEvents?: string
+  /** `newEvents` for one event. */
+  newEventsOne?: string
 }
 
 export interface ActivityFeedProps extends BaseProps {
@@ -94,6 +98,8 @@ export interface ActivityFeedProps extends BaseProps {
   timeZone?: string
   /** Heading level of the group headings in `grouped`, 2 to 6. */
   headingLevel?: 2 | 3 | 4 | 5 | 6
+  /** Hold events added at the start of `events` behind an "N new events" button, and announce the count politely. */
+  holdNew?: boolean
   /** More events exist: shows the load more button (or the `load-more` slot). */
   hasMore?: boolean
   /** The next page is loading: the button is disabled and the feed is `aria-busy`. */
@@ -114,6 +120,7 @@ const props = withDefaults(defineProps<ActivityFeedProps>(), {
   headingLevel: 3,
   hasMore: false,
   loading: false,
+  holdNew: false,
 })
 const emit = defineEmits<{
   /** The load more button was pressed. */
@@ -122,6 +129,8 @@ const emit = defineEmits<{
   toggle: [event: { id: string | number; expanded: boolean }]
   /** New list of open ids (for `v-model:expanded`). */
   'update:expanded': [ids: (string | number)[]]
+  /** The held events were shown; receives how many there were. */
+  'show-new': [count: number]
 }>()
 const slots = useSlots()
 defineSlots<{
@@ -142,9 +151,11 @@ const DEFAULT_LABELS: ActivityFeedLabels = {
   warning: 'Warning',
   danger: 'Error',
   info: 'Info',
+  newEvents: '{count} new events',
+  newEventsOne: '{count} new event',
 }
-const provided = useConfigLabels('activityFeed', DEFAULT_LABELS)
-const text = computed(() => mergeLabels(provided.value, props.labels))
+const provided = useConfigLabels('activityFeed', DEFAULT_LABELS, ['newEvents'])
+const text = computed(() => mergeLabels(provided.value, props.labels, ['newEvents']))
 
 const attrs = useAttrs()
 const uid = useId()
@@ -167,6 +178,33 @@ useMountedCheck(
   },
   [() => props.events, () => props.label],
 )
+
+/* -------------------------------------------------------------------------- held events */
+const held = ref(new Set<string | number>())
+let known = new Set(list.value.map((e) => e?.id))
+watch(
+  () => list.value.map((e) => e?.id),
+  (ids) => {
+    const first = ids.findIndex((id) => known.has(id))
+    const added = props.holdNew && first > 0 ? ids.slice(0, first) : []
+    held.value = new Set([...added, ...ids.filter((id) => held.value.has(id))])
+    known = new Set(ids)
+  },
+)
+watch(() => props.holdNew, (on) => !on && (held.value = new Set()))
+const heldText = computed(() => (held.value.size ? pluralText(text.value, 'newEvents', held.value.size, dateLocale.locale.value) : ''))
+const root = ref<HTMLElement | null>(null)
+function showHeld() {
+  const count = held.value.size
+  held.value = new Set()
+  emit('show-new', count)
+  // The button is gone: focus moves to the first event it revealed.
+  void nextTick(() => {
+    const first = root.value?.querySelector<HTMLElement>('[data-slot="activity-feed-item"]')
+    first?.setAttribute('tabindex', '-1')
+    first?.focus()
+  })
+}
 
 /* -------------------------------------------------------------------------- appearance */
 const variant = computed<ActivityFeedVariant>(() => (ACTIVITY_FEED_VARIANTS.includes(props.variant) ? props.variant : 'list'))
@@ -213,7 +251,7 @@ const rows = computed<Row[]>(() => {
   const used = new Set<string>()
   const f = fmt.value
   const now = props.relative ? referenceNow.value : null
-  return list.value.filter((e) => e && typeof e === 'object').map((event, index) => {
+  return list.value.filter((e) => e && typeof e === 'object' && !held.value.has(e.id)).map((event, index) => {
     let key = String(event.id ?? index)
     while (used.has(key)) key += '~'
     used.add(key)
@@ -281,6 +319,7 @@ const toggleClass = cn('-ms-1.5 mt-0.5 inline-flex min-h-6 items-center rounded-
 
 <template>
   <div
+    ref="root"
     data-slot="activity-feed"
     role="group"
     :aria-label="label"
@@ -290,6 +329,9 @@ const toggleClass = cn('-ms-1.5 mt-0.5 inline-flex min-h-6 items-center rounded-
     :data-density="density === 'comfortable' ? undefined : density"
     :class="classes"
   >
+    <div v-if="heldText" class="mb-2 flex justify-center">
+      <Button data-slot="activity-feed-new" variant="outline" size="sm" @click="showHeld">{{ heldText }}</Button>
+    </div>
     <div v-if="rows.length === 0" data-slot="activity-feed-empty" class="rounded-md border border-dashed p-4 text-center text-muted-foreground">
       <slot name="empty">{{ text.empty }}</slot>
     </div>
@@ -352,9 +394,9 @@ const toggleClass = cn('-ms-1.5 mt-0.5 inline-flex min-h-6 items-center rounded-
     </template>
     <div v-if="hasMore" data-slot="activity-feed-more" class="mt-3 flex justify-center">
       <slot name="load-more" :loading="loading">
-        <Button data-slot="activity-feed-load-more" variant="outline" size="sm" :loading="loading" @click="emit('load-more')">{{ loadMoreLabel ?? text.loadMore }}</Button>
+        <Button data-slot="activity-feed-load-more" variant="outline" size="sm" :loading="loading" focusable-while-loading @click="emit('load-more')">{{ loadMoreLabel ?? text.loadMore }}</Button>
       </slot>
     </div>
-    <span data-slot="activity-feed-status" role="status" class="sr-only">{{ loading ? text.loading : '' }}</span>
+    <span data-slot="activity-feed-status" role="status" class="sr-only">{{ loading ? text.loading : heldText }}</span>
   </div>
 </template>

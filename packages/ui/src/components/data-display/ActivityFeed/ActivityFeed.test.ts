@@ -219,7 +219,7 @@ describe('ActivityFeed load more', () => {
     expect(w.emitted('load-more')).toHaveLength(1)
     await w.setProps({ loading: true, loadMoreLabel: 'More' })
     expect(w.attributes('aria-busy')).toBe('true')
-    expect(w.find('[data-slot="activity-feed-load-more"]').attributes('disabled')).toBeDefined()
+    expect(w.find('[data-slot="activity-feed-load-more"]').attributes('aria-disabled')).toBe('true')
     expect(w.find('[data-slot="activity-feed-status"]').text()).toBe('Loading more activity.')
     expect(w.find('[data-slot="activity-feed-status"]').attributes('role')).toBe('status')
     await w.setProps({ loading: false })

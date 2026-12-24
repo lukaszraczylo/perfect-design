@@ -47,8 +47,9 @@ const doc: ComponentDoc = {
     { name: 'loading', type: 'boolean', default: 'false', description: 'The next page is loading: the button is disabled, the feed is `aria-busy` and a polite status says so.' },
     { name: 'loadMoreLabel', type: 'string', default: "'Load more activity'", description: 'Text of the load more button.' },
     { name: 'expanded', type: '(string | number)[]', description: 'Ids of the events whose details are open (`v-model:expanded`). Leave it unset for uncontrolled use.' },
-    { name: 'labels', type: 'Partial<ActivityFeedLabels>', description: 'Built-in texts: `empty`, `loadMore`, `loading`, `showDetails`, `hideDetails`, `detailsFor` (`{summary}`), `undated`, `success`, `warning`, `danger`, `info`. `ConfigProvider` keys: `activityFeed.*`.' },
+    { name: 'labels', type: 'Partial<ActivityFeedLabels>', description: 'Built-in texts: `empty`, `loadMore`, `loading`, `showDetails`, `hideDetails`, `detailsFor` (`{summary}`), `undated`, `success`, `warning`, `danger`, `info`, `newEvents` and `newEventsOne` (`{count}`). `ConfigProvider` keys: `activityFeed.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'holdNew', type: 'boolean', default: 'false', description: 'Hold events added at the start of `events` behind a "{count} new events" button and announce the count politely. Events added at the end, and a replaced list, show at once.' },
   ],
   slots: [
     { name: 'empty', description: 'Shown instead of the list when there are no events. Default: "No activity yet."' },
@@ -59,6 +60,7 @@ const doc: ComponentDoc = {
     { name: 'load-more', description: 'The load more button was pressed.' },
     { name: 'toggle', payload: '[event: { id: string | number; expanded: boolean }]', description: 'An event\'s details were opened or closed.' },
     { name: 'update:expanded', payload: '[ids: (string | number)[]]', description: 'New list of open ids, for `v-model:expanded`.' },
+    { name: 'show-new', payload: '[count: number]', description: 'The held events were shown with the new-events button.' },
   ],
   examples: [
     {
@@ -169,6 +171,22 @@ function more() {
       description: '`labels` replaces the built-in words.',
       code: `<ActivityFeed label="Sample activity" :events="[{ id: 1, actor: 'Deploy bot', action: 'finished', target: 'sample job', time: '2026-03-02T09:05:00Z', tone: 'success', details: 'Sample details' }]" :labels="{ showDetails: 'Details zeigen', success: 'Erfolg', detailsFor: 'zu {summary}' }" />`,
     },
+    {
+      title: 'Hold new events until the reader asks',
+      description: 'With `hold-new`, events added at the start wait behind a button, so the list does not move under the reader.',
+      code: `<div class="grid gap-3">
+  <Button variant="outline" size="sm" class="w-fit" @click="add">Add a sample event</Button>
+  <ActivityFeed label="Sample activity" hold-new :events="events" />
+</div>`,
+      script: `const events = ref([{ id: 1, action: 'Sample job finished', time: '2026-03-04T10:00:00Z' }])
+function add() {
+  events.value = [{ id: events.value.length + 1, action: 'Sample job started', time: '2026-03-04T11:00:00Z' }, ...events.value]
+}`,
+      state: () => {
+        const events = ref([{ id: 1, action: 'Sample job finished', time: '2026-03-04T10:00:00Z' }])
+        return { events, add: () => (events.value = [{ id: events.value.length + 1, action: 'Sample job started', time: '2026-03-04T11:00:00Z' }, ...events.value]) }
+      },
+    },
   ],
   a11y: [
     'The root is `role="group"` named by `label` (required). Events are one ordered list (`ol` / `li`); in `grouped` each day is a `role="group"` named by its heading, and the heading level is `headingLevel`.',
@@ -192,6 +210,7 @@ function more() {
     'Use generic actors ("Deploy bot", "Reviewer 1"); never invent real people. Put the outcome in `action` or `tone`, not only in colour.',
     'Use `variant="grouped"` for long histories, `compact` for side panels, `timeline` when order is the point. Use `hasMore` with `@load-more` for paging.',
     'Details and `empty` text are plain text. Use the `details` slot for richer content you have already made safe.',
+    'Use `hold-new` on a live feed; put new events at the start of `events`.',
   ],
   replaces: ['hand-rolled activity feed markup in app code'],
 }
