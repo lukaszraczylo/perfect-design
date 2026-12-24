@@ -13,7 +13,7 @@ const doc: ComponentDoc = {
     'Inside a `Field` the trigger receives the label id, description and invalid state automatically. `class` and extra attributes go to the trigger button.',
   status: 'stable',
   props: [
-    { name: 'modelValue', type: 'Date | null', description: 'v-model. A local-midnight Date is that calendar day. A Date with a time of day is an instant: its day is read in the ConfigProvider `timeZone`, else the runtime zone. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.' },
+    { name: 'modelValue', type: 'Date | null', description: 'v-model. A Date at local midnight or at the end of the local day (23:59:59 or later) is that calendar day. A Date with another time of day is an instant: its day is read in the ConfigProvider `timeZone`, else the runtime zone. Invalid dates and non-Date values count as empty. Uncontrolled when omitted.' },
     { name: 'placeholder', type: 'string', default: "'Pick a date'", description: 'Text shown while empty.' },
     { name: 'timeZone', type: 'string', description: 'IANA zone for today and for the day of a value or preset with a time of day. Default: the ConfigProvider `timeZone`, else the device zone. Unknown names are ignored.' },
     { name: 'locale', type: 'string', description: 'BCP 47 locale for calendar names and the displayed value. Default: the ConfigProvider locale, else the browser locale (`en` in server render and hydration, then the browser locale after mount). Unknown tags fall back to the runtime default.' },
@@ -155,7 +155,7 @@ const due = ref<Date | null>(null)`,
   ],
   llmNotes: [
     'Set `editable` for dates people know by heart or enter in bulk.',
-    'Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; local-midnight Dates need no zone.',
+    'Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; Dates at local midnight or at the end of the local day (23:59:59 or later) need no zone.',
     'With SSR, set `locale` (else the server renders English and the browser locale appears after mount) and pass date-only values, or set ConfigProvider `timeZone`: server and browser zones differ, so a Date with a time of day can render another day on each.',
     'Use `v-model` with `Date | null`; never mutate the Date in place.',
     'For a birth date set `captionLayout="dropdown"` with `max`; `numberOfMonths`, `weekNumbers` and `calendarLabels` configure the calendar.',

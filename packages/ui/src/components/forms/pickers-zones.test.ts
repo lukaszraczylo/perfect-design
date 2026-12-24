@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
+import ConfigProvider from '../layout/ConfigProvider/ConfigProvider.vue'
 import DateRangePicker from './DateRangePicker/DateRangePicker.vue'
 import TimeRangePicker from './TimeRangePicker/TimeRangePicker.vue'
 import TimeInput from './TimeInput/TimeInput.vue'
@@ -53,6 +54,18 @@ describe.each(['America/New_York', 'Asia/Tokyo', 'UTC'])('with TZ=%s', (tz) => {
     expect([iso(model.value!.start), iso(model.value!.end)]).toEqual([from, to])
     const data = new FormData(wrapper.element as HTMLFormElement)
     expect([data.get('days[from]'), data.get('days[to]')]).toEqual([from, to])
+  })
+
+  // New York is west of the provider zone and Tokyo east of it.
+  it('DateRangePicker keeps the days of a range that ends at the device end of day under a provider zone', async () => {
+    const modelValue = { start: new Date(2024, 2, 10), end: new Date(2024, 2, 12, 23, 59, 59, 999) }
+    wrapper = mount(
+      defineComponent(() => () => h(ConfigProvider, { timeZone: 'UTC' }, () => h('form', [h(DateRangePicker, { 'aria-label': 'Days', name: 'days', locale: 'en-US', modelValue })]))),
+      { attachTo: document.body },
+    )
+    await flushPromises()
+    const data = new FormData(document.querySelector('form')!)
+    expect([data.get('days[from]'), data.get('days[to]')]).toEqual(['2024-03-10', '2024-03-12'])
   })
 
   // [zone of the picker, typed from, typed to, expected instants]

@@ -6,13 +6,15 @@ export function pickerZone(...zones: (string | undefined)[]): string | undefined
   return zones.find(isValidTimeZone)
 }
 
+const isWholeDay = (d: Date) => d.getTime() === startOfDay(d).getTime() || (d.getHours() === 23 && d.getMinutes() === 59 && d.getSeconds() === 59)
+
 /**
- * Calendar day of a value in a zone. A value at device-local midnight is a calendar day already; one with a time of day
- * is an instant, whose day depends on the zone.
+ * Calendar day of a value in a zone. A value at device-local midnight or at the end of the device day (23:59:59 or
+ * later) is a calendar day already; one with another time of day is an instant, whose day depends on the zone.
  */
 export function dayInZone(value: unknown, zone: string | undefined): Date | null {
   const day = toSingle(value)
-  if (!day || !zone || (value as Date).getTime() === startOfDay(value as Date).getTime()) return day
+  if (!day || !zone || isWholeDay(value as Date)) return day
   const p = wallParts((value as Date).getTime(), zone)
   return createDate(p.year, p.month - 1, p.day)
 }

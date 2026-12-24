@@ -162,7 +162,7 @@ const presets = [
     'Throws a ContractError when an entry of `presets` has a blank `label` or a `range` without two valid dates.',
   ],
   llmNotes: [
-    'Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; local-midnight Dates need no zone.',
+    'Set `timeZone` (or ConfigProvider `timeZone`) when values carry a time of day; Dates at local midnight or at the end of the local day (23:59:59 or later) need no zone.',
     'Translate with ConfigProvider `dateRangePicker.*` and `calendar.*` labels; `calendarLabels`, `weekNumbers` and `captionLayout` configure the calendar.',
     'Inside a native form, a reset restores the initial value and emits it.',
     'Use `v-model` with `{ start: Date, end: Date } | null`; the emitted range is always normalised (start <= end).',
