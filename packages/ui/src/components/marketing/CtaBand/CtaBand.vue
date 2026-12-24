@@ -5,7 +5,7 @@ import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import type { BaseProps } from '../../../lib/types'
 import { headingTag, oneOf } from '../shared/pick'
-import { onPrimary } from '../shared/styles'
+import { bandPair, invertedPrimary, onPrimary } from '../shared/styles'
 import {
   ctaBandActionsVariants,
   ctaBandHeadlineVariants,
@@ -60,11 +60,12 @@ const sizeName = computed(() => resolveCtaBandSize(props.size))
 const shapeName = computed(() => resolveCtaBandShape(props.shape))
 const hasText = computed(() => !!(props.headline || props.subtext || slots.headline || slots.subtext))
 const tag = computed(() => headingTag(props.level, 'h2'))
+const onBand = computed(() => (toneName.value === 'primary' ? invertedPrimary : undefined))
 const classes = computed(() => cn(ctaBandVariants({ variant: kind.value, tone: toneName.value, size: sizeName.value, shape: shapeName.value }), toneName.value === 'primary' && onPrimary, props.class))
 </script>
 
 <template>
-  <Primitive data-slot="cta-band" :as="as" :data-variant="kind" :data-tone="toneName" :data-size="sizeName" :data-shape="shapeName" :class="classes">
+  <Primitive data-slot="cta-band" :as="as" :data-variant="kind" :data-tone="toneName" :data-size="sizeName" :data-shape="shapeName" :class="classes" :style="onBand && bandPair">
     <div data-slot="cta-band-inner" :class="ctaBandInnerVariants({ variant: kind })">
       <div v-if="hasText" data-slot="cta-band-text" :class="ctaBandTextVariants({ variant: kind })">
         <component :is="tag" v-if="headline || $slots.headline" data-slot="cta-band-headline" :class="ctaBandHeadlineVariants({ variant: kind, size: sizeName })">
@@ -74,16 +75,16 @@ const classes = computed(() => cn(ctaBandVariants({ variant: kind.value, tone: t
           <slot name="subtext">{{ subtext }}</slot>
         </p>
       </div>
-      <div v-if="kind === 'newsletter' && $slots.form" data-slot="cta-band-form" class="w-full max-w-md">
+      <div v-if="kind === 'newsletter' && $slots.form" data-slot="cta-band-form" class="w-full max-w-md" :style="onBand">
         <slot name="form" />
       </div>
-      <div v-if="$slots.actions" data-slot="cta-band-actions" :class="ctaBandActionsVariants({ variant: kind })">
+      <div v-if="$slots.actions" data-slot="cta-band-actions" :class="ctaBandActionsVariants({ variant: kind })" :style="onBand">
         <slot name="actions" />
       </div>
       <div
         v-if="kind === 'split' && ($slots.media || $slots.form)"
         data-slot="cta-band-media"
-        class="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1"
+        class="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1" :style="onBand"
       >
         <slot name="media" />
         <slot name="form" />

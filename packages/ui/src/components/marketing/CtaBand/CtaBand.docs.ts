@@ -121,6 +121,7 @@ const doc: ComponentDoc = {
     'There is no gradient tone. Do not fade text with opacity utilities inside the band.',
     'The `form` slot renders only in `newsletter` and `split`; `media` only in `split`.',
     'Do not invent customer counts or claims in the headline or subtext.',
+    'On a primary background, a default Button in the actions or form slot inverts by itself; do not restyle it.',
   ],
   replaces: ['hand-rolled CtaBand markup in app code'],
 }

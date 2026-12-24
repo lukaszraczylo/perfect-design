@@ -242,6 +242,7 @@ const doc: ComponentDoc = {
     'Variant-specific props and slots (stats, logos, form, bento, announcement) only render in their own variant.',
     'On full-bleed with an image use default Buttons (text sits on a solid panel); without an image the surface is primary, so use `secondary` Buttons.',
     'Give images an alt that describes them; the cover `image` is decorative by design.',
+    'In `background="image"` without an `image`, a default Button in the actions or form slot inverts by itself.',
   ],
   replaces: ['hand-rolled Hero markup in app code'],
 }
