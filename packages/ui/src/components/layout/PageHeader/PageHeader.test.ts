@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import PageHeader from './PageHeader.vue'
 import { pageHeaderTitleVariants, pageHeaderVariants } from './variants'
@@ -389,5 +389,22 @@ describe('PageHeader tabs row accessibility', () => {
     set(false)
     await nextTick()
     expect(tabs.attributes('tabindex')).toBeUndefined()
+  })
+})
+
+describe('PageHeader router back link', () => {
+  const RouterLink = defineComponent({ props: ['to'], setup: (p, { slots }) => () => h('a', { href: `#${p.to}` }, slots.default?.()) })
+  it('renders linkAs with backTo', () => {
+    const a = mount(PageHeader, { props: { title: 'Sample', linkAs: RouterLink, backTo: '/list' } }).find('[data-slot="page-header-back"]')
+    expect(a.attributes('href')).toBe('#/list')
+    expect(a.text()).toBe('Back')
+  })
+  it('passes backHref as `to` when only that is set', () => {
+    const w = mount(PageHeader, { props: { title: 'Sample', linkAs: RouterLink, backHref: '/up' } })
+    expect(w.find('[data-slot="page-header-back"]').attributes('href')).toBe('#/up')
+  })
+  it('uses a string backTo as the href of a plain anchor', () => {
+    const w = mount(PageHeader, { props: { title: 'Sample', backTo: '/list' } })
+    expect(w.find('[data-slot="page-header-back"]').attributes('href')).toBe('/list')
   })
 })

@@ -35,6 +35,10 @@ export interface PageHeaderProps extends BaseProps {
   backgroundImage?: string
   /** Renders a "back" link above the title pointing here. Use the `back` slot for a router link. Empty values render nothing. */
   backHref?: string
+  /** Router target of the back link, passed to `linkAs` as `to`. A string also works as the href of a plain anchor. */
+  backTo?: string | Record<string, unknown>
+  /** Element or component of the back link, such as `RouterLink`. It receives `backTo`, else `backHref`, as `to`. */
+  linkAs?: PrimitiveProps['as']
   /** Text of the back link. */
   backLabel?: string
   /** Accessible name of the `tabs` row while it overflows and scrolls horizontally (then it is a focusable region). */
@@ -49,6 +53,7 @@ const props = withDefaults(defineProps<PageHeaderProps>(), {
   variant: 'default',
   sticky: false,
   backLabel: 'Back',
+  linkAs: 'a',
   tabsLabel: 'Tabs',
   as: 'header',
 })
@@ -73,6 +78,14 @@ const background = computed<PageHeaderBackground | undefined>(() => {
   return wanted ?? 'muted'
 })
 const onPrimary = computed(() => background.value === 'primary')
+
+const backLink = computed(() => {
+  const target = props.backTo || props.backHref
+  if (!target) return undefined
+  if (props.linkAs !== 'a') return { to: target }
+  const href = props.backHref || (typeof props.backTo === 'string' ? props.backTo : undefined)
+  return href ? { href } : undefined
+})
 
 const classes = computed(() => cn(pageHeaderVariants({ sticky: props.sticky, variant: variant.value, background: background.value }), props.class))
 const titleClasses = computed(() => cn(pageHeaderTitleVariants({ variant: variant.value })))
@@ -116,12 +129,12 @@ const backClasses = computed(() =>
     <div v-if="$slots.back" data-slot="page-header-back" :class="cn('flex', center && 'justify-center')">
       <slot name="back" />
     </div>
-    <a v-else-if="backHref" data-slot="page-header-back" :href="backHref" :class="backClasses">
+    <component :is="linkAs" v-else-if="backLink" data-slot="page-header-back" v-bind="backLink" :class="backClasses">
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 rtl:-scale-x-100">
         <path d="M10 3.5 5.5 8l4.5 4.5" />
       </svg>
       {{ backLabel }}
-    </a>
+    </component>
     <div v-if="$slots.breadcrumb" data-slot="page-header-breadcrumb" :class="cn('text-sm', muted)">
       <slot name="breadcrumb" />
     </div>

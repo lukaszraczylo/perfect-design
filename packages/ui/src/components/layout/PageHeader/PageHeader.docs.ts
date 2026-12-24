@@ -26,6 +26,8 @@ const doc: ComponentDoc = {
     { name: 'sticky', type: 'boolean', default: 'false', description: 'sticky top-0 with z-sticky, an opaque bg-background, border-b and padding.' },
     { name: 'tabsLabel', type: 'string', default: "'Tabs'", description: 'Accessible name of the `tabs` row while it overflows and scrolls: then it is a focusable `region` with this name.' },
     { name: 'as', type: 'string | Component', default: "'header'", description: 'Root element.' },
+    { name: 'backTo', type: 'string | Record<string, unknown>', description: 'Router target of the back link, passed to `linkAs` as `to`. A string also works as the href of a plain anchor.' },
+    { name: 'linkAs', type: 'string | Component', default: "'a'", description: 'Element or component of the back link, such as RouterLink. It receives `backTo`, else `backHref`, as `to`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [
@@ -38,6 +40,11 @@ const doc: ComponentDoc = {
     { name: 'background', description: 'Hero only: custom background art, absolutely positioned behind the content (decorative; mark aria-hidden).' },
   ],
   examples: [
+    {
+      title: 'Back link by route',
+      description: 'back-to sets the target. Add link-as with your router link component to avoid a full reload.',
+      code: `<PageHeader title-as="h4" title="Sample record" back-to="/components" back-label="All components" />`,
+    },
     {
       title: 'Title and description',
       code: `<PageHeader title-as="h4" title="Sample title" description="Sample description under the title." />`,
@@ -126,6 +133,7 @@ const doc: ComponentDoc = {
     'Responsive: actions wrap under the heading below `sm`; the title uses `text-balance` and the heading block has `min-w-0`, so long titles wrap at 320px instead of overflowing.', 'The back link is a real <a> with visible focus ring; the chevron is aria-hidden. Hero background images have an empty alt and are aria-hidden: do not put information in them.', 'Give the tabs slot content its own accessible name (e.g. `aria-label` on TabsList).'],
   related: ['AppShell', 'Section', 'Button'],
   llmNotes: [
+    'For router navigation pass `:link-as="RouterLink"` with `back-to`.',
     'Use variant="hero" once per landing page; use compact for sub-pages and dense dashboards.',
     'Use backHref for simple links and the #back slot for router links; use the #tabs slot for page sub-navigation (Tabs/TabsList).',
     'Hero backgrounds are flat tokens: `muted`, `primary` or an image. There are no gradients.',
