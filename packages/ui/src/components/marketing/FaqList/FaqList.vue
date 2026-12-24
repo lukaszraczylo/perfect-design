@@ -11,6 +11,8 @@ import FaqEntry from './FaqEntry.vue'
 import { faqGroupClass, faqListVariants, resolveFaqListVariant, type FaqCategoryMode, type FaqListVariant } from './variants'
 
 export interface FaqItem {
+  /** Stable identity for the open state; without it `q` identifies the item. */
+  id?: string
   q: string
   a: string
   /** Group name used by the `with-categories` variant. Items without one go to `uncategorizedLabel`. */
@@ -62,31 +64,45 @@ onMounted(async () => {
   violation('FaqList', 'requires-item-text', `requires a non-empty ${what} in every item (items[${i}] has none). Fill it in, or drop the item; an answer may be empty only when the \`answer\` slot renders it.`)
 })
 
-function initial(): number[] {
-  const valid = props.defaultOpen.filter((i) => Number.isInteger(i) && i >= 0 && i < props.items.length)
-  return props.single ? valid.slice(0, 1) : [...new Set(valid)]
+// Open state is kept per item, so filtering or reordering `items` does not move it to another question.
+const keys = computed(() => {
+  const seen = new Map<string, number>()
+  return props.items.map((item) => {
+    const base = String(item?.id ?? item?.q)
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    return n ? `${base}#${n}` : base
+  })
+})
+function initial(): string[] {
+  const valid = props.defaultOpen.filter((i) => Number.isInteger(i) && i >= 0 && i < keys.value.length)
+  return (props.single ? valid.slice(0, 1) : [...new Set(valid)]).map((i) => keys.value[i])
 }
-const openIndexes = ref<number[]>(initial())
+let seeded = props.items.length > 0
+const openKeys = ref<string[]>(initial())
 
 // When switching to single mode, collapse to one answer.
 watch(
   () => props.single,
   (single) => {
-    if (single && openIndexes.value.length > 1) openIndexes.value = openIndexes.value.slice(0, 1)
+    if (single && openKeys.value.length > 1) openKeys.value = openKeys.value.slice(0, 1)
   },
 )
-// Drop indexes that no longer exist.
+// Drop items that no longer exist; `defaultOpen` applies when the first items arrive.
 watch(
-  () => props.items.length,
-  (len) => {
-    openIndexes.value = openIndexes.value.filter((i) => i < len)
+  () => keys.value.join('\n'),
+  () => {
+    if (!seeded && keys.value.length > 0) {
+      seeded = true
+      openKeys.value = initial()
+    } else openKeys.value = openKeys.value.filter((k) => keys.value.includes(k))
   },
 )
 
 const uid = useId()
 const variant = computed(() => resolveFaqListVariant(props.variant))
 const classes = computed(() => cn(faqListVariants({ variant: variant.value }), props.class))
-const isOpen = (i: number) => openIndexes.value.includes(i)
+const isOpen = (i: number) => openKeys.value.includes(keys.value[i])
 
 interface Group {
   label: string
@@ -113,8 +129,9 @@ const activeCategory = computed(() => groups.value.find((g) => g.label === picke
 function onToggle(i: number, e: Event) {
   const open = (e.target as HTMLDetailsElement).open
   if (open === isOpen(i)) return
-  if (open) openIndexes.value = props.single ? [i] : [...openIndexes.value, i]
-  else openIndexes.value = openIndexes.value.filter((x) => x !== i)
+  const key = keys.value[i]
+  if (open) openKeys.value = props.single ? [key] : [...openKeys.value, key]
+  else openKeys.value = openKeys.value.filter((k) => k !== key)
   emit('toggle', { index: i, open })
 }
 </script>
@@ -124,7 +141,7 @@ function onToggle(i: number, e: Event) {
     <template v-if="mode === 'flat'">
       <FaqEntry
         v-for="e in flat"
-        :key="e.index"
+        :key="keys[e.index]"
         :item="e.item"
         :index="e.index"
         :open="isOpen(e.index)"
@@ -142,7 +159,7 @@ function onToggle(i: number, e: Event) {
         <div :class="faqGroupClass">
           <FaqEntry
             v-for="e in g.entries"
-            :key="e.index"
+            :key="keys[e.index]"
             :item="e.item"
             :index="e.index"
             :open="isOpen(e.index)"
@@ -163,7 +180,7 @@ function onToggle(i: number, e: Event) {
         <div :class="faqGroupClass">
           <FaqEntry
             v-for="e in g.entries"
-            :key="e.index"
+            :key="keys[e.index]"
             :item="e.item"
             :index="e.index"
             :open="isOpen(e.index)"

@@ -24,7 +24,7 @@ const doc: ComponentDoc = {
     'Use for real support questions on landing and pricing pages. It uses native `<details>`, so it works without JavaScript, is keyboard accessible and findable with in-page search. `single` keeps one answer open at a time. Variants: `bordered` (default rules between items), `separated` (each item a card), `plain` (no chrome), `two-column` (balanced two-column list on `md`+), `with-categories` (group by `category` under headings or switch with tabs), `numbered` (1., 2. ... before each question; only for answers you refer to by number). For app navigation accordions use the navigation Accordion instead.',
   status: 'stable',
   props: [
-    { name: 'items', type: 'FaqItem[]', default: '[]', description: 'Questions and answers: `{ q: string, a: string, category?: string }`.' },
+    { name: 'items', type: 'FaqItem[]', default: '[]', description: 'Questions and answers: `{ q: string, a: string, category?: string, id?: string }`. Open state follows `id`, else `q`.' },
     {
       name: 'variant',
       type: "'bordered' | 'separated' | 'plain' | 'two-column' | 'with-categories' | 'numbered'",
@@ -83,6 +83,12 @@ const doc: ComponentDoc = {
       script: `const items = [...]`,
       state: () => ({ items }),
     },
+    {
+      title: 'Stable ids',
+      description: 'With an `id` the open state survives a change of the question text.',
+      code: `<FaqList :items="items" :default-open="[0]" />`,
+      state: () => ({ items: [{ id: 'billing', q: 'When is the sample plan billed?', a: 'Sample answer: once a month.' }] }),
+    },
   ],
   requires: [
     'Throws a ContractError when an item has an empty `q`, or an empty `a` while the `answer` slot is not used (the first one is named by index).',
@@ -95,6 +101,7 @@ const doc: ComponentDoc = {
   ],
   related: ['SectionHeading', 'CtaBand', 'Tabs', 'Accordion'],
   llmNotes: [
+    'Give items an `id` when questions can change or repeat; open state follows `id`, else `q`.',
     'Answers are plain strings; use the `answer` slot for links/markup.',
     'Use `single` for long lists.',
     'Pair with FAQPage JSON-LD in the app if SEO matters.',
