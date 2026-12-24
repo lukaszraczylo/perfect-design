@@ -87,6 +87,7 @@ export const CONFIG_LABEL_KEYS = {
   testimonial: ['rating'],
   testimonialSlider: ['roleDescription', 'slideRoleDescription', 'slides'],
   textarea: ['count', 'limit'],
+  themeSettings: ['label', 'mode', 'accent', 'palette', 'style', 'font', 'corner', 'surface', 'codeTheme'],
   themeToggle: ['light', 'dark', 'system', 'announce', 'switchLabel', 'groupLabel'],
   tieredPricing: ['usage', 'rate', 'flat', 'yourUsage', 'total', 'upTo', 'between', 'over', 'allUsage', 'graduatedNote', 'volumeNote', 'empty', 'fallbackName'],
   TieredPricing: ['usage', 'rate', 'flat', 'yourUsage', 'total', 'upTo', 'between', 'over', 'allUsage', 'graduatedNote', 'volumeNote', 'empty', 'fallbackName'],

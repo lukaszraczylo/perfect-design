@@ -73,6 +73,8 @@ export interface ThemeInitOptions {
   defaults?: ThemeDefaults
   /** localStorage key, for apps that share an origin. Defaults to `pd-theme`. */
   storageKey?: string
+  /** Element that gets the `dark` class and the data attributes, and is read for start values. Defaults to <html>; set it for an embedded widget. */
+  root?: HTMLElement | null
 }
 
 /** Set by the boot script on <html> when it added `class="dark"` itself, so `init()` does not read the class as a choice. */
@@ -97,10 +99,9 @@ function readPersisted(key: string): Record<string, unknown> {
 
 const prefersDark = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
 
-/** What the app wrote on <html> in its own markup. */
-function readDocument(): Record<string, unknown> {
-  if (typeof document === 'undefined') return {}
-  const root = document.documentElement
+/** What the app wrote on <html>, or on its own root element, in its markup. */
+function readDocument(root: HTMLElement | undefined): Record<string, unknown> {
+  if (!root) return {}
   const out: Record<string, unknown> = {}
   for (const [name, { attr }] of Object.entries(ATTRIBUTE_SETTINGS)) out[name] = root.getAttribute(attr)
   // A class that only repeats the system preference is not a choice: adopting it would pin the visitor to dark.
@@ -133,9 +134,12 @@ export const useThemeStore = defineStore('pd-theme', () => {
   const resolved = computed<'light' | 'dark'>(() => (mode.value === 'system' ? (systemDark.value ? 'dark' : 'light') : mode.value))
   const isDark = computed(() => resolved.value === 'dark')
 
+  let target: HTMLElement | null | undefined
+  const rootElement = () => target ?? (typeof document === 'undefined' ? undefined : document.documentElement)
+
   function apply() {
-    if (typeof document === 'undefined') return
-    const root = document.documentElement
+    const root = rootElement()
+    if (!root) return
     root.classList.toggle('dark', isDark.value)
     for (const name of Object.keys(ATTRIBUTE_SETTINGS) as SettingName[]) {
       const { attr, values } = ATTRIBUTE_SETTINGS[name]
@@ -213,7 +217,8 @@ export const useThemeStore = defineStore('pd-theme', () => {
     if (started) return
     started = true
     storageKey = options.storageKey || THEME_STORAGE_KEY
-    adopt(readDocument())
+    target = options.root
+    adopt(readDocument(rootElement()))
     adopt({ ...options.defaults })
     adopt(readPersisted(storageKey))
     scope.run(() => {

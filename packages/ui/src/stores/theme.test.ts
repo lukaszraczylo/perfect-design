@@ -638,3 +638,40 @@ describe('two tabs', () => {
     write.mockRestore()
   })
 })
+
+describe('theme store root', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+  afterEach(() => {
+    localStorage.clear()
+    document.documentElement.className = ''
+    document.documentElement.removeAttribute('data-style')
+  })
+
+  it('writes the theme to the given element and leaves <html> alone', async () => {
+    const root = document.createElement('div')
+    const theme = useThemeStore()
+    theme.init({ root })
+    theme.setMode('dark')
+    theme.setStyle('workbench')
+    await nextTick()
+    expect(root.classList.contains('dark')).toBe(true)
+    expect(root.getAttribute('data-style')).toBe('workbench')
+    expect(document.documentElement.className).toBe('')
+    expect(document.documentElement.hasAttribute('data-style')).toBe(false)
+  })
+
+  it('reads the start values from that element, not from <html>', () => {
+    document.documentElement.setAttribute('data-style', 'raw')
+    const root = document.createElement('div')
+    root.setAttribute('data-style', 'terminal')
+    const theme = useThemeStore()
+    theme.init({ root })
+    expect(theme.style).toBe('terminal')
+  })
+
+  it('uses <html> when no root is given', () => {
+    const theme = useThemeStore()
+    theme.init({ root: null, defaults: { style: 'raw' } })
+    expect(document.documentElement.getAttribute('data-style')).toBe('raw')
+  })
+})
