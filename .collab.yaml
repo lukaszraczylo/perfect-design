@@ -3,6 +3,7 @@ gates:
   - "pnpm install --frozen-lockfile --prefer-offline --silent && pnpm typecheck && pnpm test"
 shared:
   - packages/ui/src/components/layout/ConfigProvider/config.ts
+  - packages/ui/src/components/layout/ConfigProvider/labelKeys.ts
   - packages/ui/src/components/layout/ConfigProvider/ConfigProvider.docs.ts
   - packages/ui/src/components/primitives/index.ts
   - packages/ui/src/components/forms/index.ts
