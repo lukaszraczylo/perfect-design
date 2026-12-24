@@ -51,8 +51,8 @@ describe('MultiSelect option values', () => {
     expect(errors).toHaveLength(1)
     expect(errors[0].message).toContain('MultiSelect: requires a non-empty string `value` on every option')
   })
-  it('throws for a value that is not a string (it would be dropped silently)', async () => {
-    await mountTree(() => multi({ ...named, options: [{ value: 1, label: 'One' }] }))
+  it('throws for a value that is neither a string nor a number (it would be dropped silently)', async () => {
+    await mountTree(() => multi({ ...named, options: [{ value: true, label: 'One' }] }))
     expect(errors).toHaveLength(1)
   })
   it('throws for a duplicate value, naming it', async () => {

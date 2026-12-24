@@ -1,5 +1,5 @@
-<script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type FunctionalComponent, type HTMLAttributes } from 'vue'
+<script setup lang="ts" generic="V extends string | number = string">
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, shallowRef, type FunctionalComponent, type HTMLAttributes } from 'vue'
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
@@ -10,7 +10,9 @@ import Icon from '../../primitives/Icon/Icon.vue'
 import { checkOptionValues } from '../CheckboxCard/contract-helpers'
 import { mergeLabels, fillTemplate, pluralText } from '../../../lib/plural'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
-import { flattenOptions, groupOptions, limitGroups, normalizeLimit, PassThrough, type OptionGroup } from '../Combobox/options'
+import { contractValues, groupOptions, isOptionValue, limitGroups, normalizeLimit, PassThrough, type OptionGroup } from '../Combobox/options'
+import { useInheritedDirection } from '../../../lib/use-direction'
+import { useFormReset, useResetModel, type ResetTarget } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import { formatLabel } from '../Field/format-label'
 import { useControllable } from '../CheckboxCard/use-controllable'
@@ -19,15 +21,15 @@ import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { multiSelectTriggerVariants } from './variants'
 
-export interface MultiSelectOption {
-  value: string
+export interface MultiSelectOption<V extends string | number = string> {
+  value: V
   label: string
   disabled?: boolean
   /** Group heading for a flat list. Options with the same `group` are gathered under one heading. */
   group?: string
 }
 
-export type MultiSelectOptionGroup = OptionGroup<MultiSelectOption>
+export type MultiSelectOptionGroup<V extends string | number = string> = OptionGroup<MultiSelectOption<V>>
 
 export interface MultiSelectLabels {
   more: string
@@ -53,15 +55,15 @@ export interface MultiSelectLabels {
   moreOptionsMany?: string
 }
 
-export interface MultiSelectProps {
+export interface MultiSelectProps<V extends string | number = string> {
   /** Selected values (v-model). Omit for uncontrolled use. */
-  modelValue?: string[]
+  modelValue?: V[]
   /** Initial selection when uncontrolled. */
-  defaultValue?: string[]
+  defaultValue?: V[]
   /** Open state (v-model:open). Omit for uncontrolled use. */
   open?: boolean
   /** Options, flat (with an optional `group` each) or as `{ label, options }` groups. */
-  options?: Array<MultiSelectOption | MultiSelectOptionGroup>
+  options?: Array<MultiSelectOption<V> | MultiSelectOptionGroup<V>>
   placeholder?: string
   /** Show the search box. When false, typing jumps to the first option starting with the typed text. */
   searchable?: boolean
@@ -109,11 +111,13 @@ export interface MultiSelectProps {
   id?: string
   /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
   labels?: Partial<MultiSelectLabels>
+  /** Reading direction. Defaults to the `ConfigProvider`, then the page. */
+  dir?: 'ltr' | 'rtl'
   class?: HTMLAttributes['class']
 }
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<MultiSelectProps>(), {
+const props = withDefaults(defineProps<MultiSelectProps<V>>(), {
   modelValue: undefined,
   defaultValue: () => [],
   open: undefined,
@@ -135,7 +139,7 @@ const props = withDefaults(defineProps<MultiSelectProps>(), {
   limit: undefined,
 })
 const emit = defineEmits<{
-  'update:modelValue': [value: string[]]
+  'update:modelValue': [value: V[]]
   'update:open': [open: boolean]
   /** The search box text. */
   'update:searchTerm': [term: string]
@@ -203,18 +207,23 @@ onMounted(async () => {
   if (!authorLabel.value && !authorLabelledby.value && !labelled) {
     violation('MultiSelect', 'requires-accessible-name', 'needs an accessible name for its trigger. Wrap it in `Field` with a `label`, wrap it in a `<label>`, or set `aria-label` / `aria-labelledby`. The chips or placeholder are not a name.')
   }
-  checkOptionValues('MultiSelect', 'option', flattenOptions<MultiSelectOption>(props.options).map((o) => o?.value))
+  checkOptionValues('MultiSelect', 'option', contractValues(props.options))
 })
 const searchInput = ref<HTMLInputElement>()
 const listbox = ref<HTMLElement>()
 const query = ref('')
-const activeValue = ref<string | undefined>()
+// A value of an option, or `CREATE_VALUE` for the "Create" row.
+const activeValue = shallowRef<V | string | undefined>()
 
-const clean = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : [])
-const model = useControllable<string[]>(
+const clean = (v: unknown): V[] => (Array.isArray(v) ? [...new Set(v.filter(isOptionValue) as V[])] : [])
+const bound = useResetModel(() => props.modelValue)
+const model = useControllable<V[]>(
   () => (props.modelValue === undefined ? undefined : clean(props.modelValue)),
   clean(props.defaultValue),
-  (v) => emit('update:modelValue', v),
+  (v) => {
+    bound.sent()
+    emit('update:modelValue', v)
+  },
   [],
 )
 const openState = useControllable<boolean>(
@@ -230,14 +239,14 @@ watch(
   (disabled) => disabled && openState.value.value && openState.set(false),
 )
 
-const groups = computed(() => groupOptions<MultiSelectOption>(props.options))
+const groups = computed(() => groupOptions<MultiSelectOption<V>>(props.options))
 // Display order: keyboard movement and option ids follow the groups.
 const options = computed(() => groups.value.flatMap((g) => g.options))
 // Server search replaces the options, so a selected value keeps the label it last had.
-const seenLabels = new Map<string, string>()
-function labelOf(value: string): string {
+const seenLabels = new Map<V, string>()
+function labelOf(value: V): string {
   const label = options.value.find((o) => o.value === value)?.label
-  if (label === undefined) return (props.ignoreFilter && seenLabels.get(value)) || value
+  if (label === undefined) return (props.ignoreFilter && seenLabels.get(value)) || String(value)
   seenLabels.set(value, label)
   return label
 }
@@ -257,8 +266,8 @@ const busyText = computed(() => {
   if (props.loading) return props.loadingText ?? labels.value.loading
   return props.loadError ? (props.loadErrorText ?? labels.value.loadError) : ''
 })
-const isSelected = (v: string) => selected.value.includes(v)
-const isLocked = (o: MultiSelectOption) => !!o.disabled || (!isSelected(o.value) && limitReached.value)
+const isSelected = (v: V) => selected.value.includes(v)
+const isLocked = (o: MultiSelectOption<V>) => !!o.disabled || (!isSelected(o.value) && limitReached.value)
 const statusText = computed(() => {
   if (busyText.value) return busyText.value
   if (filtered.value.length === 0) return createText.value ? fillTemplate(labels.value.create, { value: createText.value }) : props.emptyText
@@ -269,7 +278,7 @@ const createText = computed(() =>
 )
 const createId = `${uid}-create`
 const navigable = computed(() => {
-  const list = shown.value.filter((o) => !o.disabled)
+  const list: { value: V | string; label: string }[] = shown.value.filter((o) => !o.disabled)
   return createText.value ? [...list, { value: CREATE_VALUE, label: createText.value }] : list
 })
 function createOption() {
@@ -311,7 +320,7 @@ function close(refocus = false) {
   if (refocus) void nextTick(() => trigger.value?.focus())
 }
 
-function toggle(o: MultiSelectOption) {
+function toggle(o: MultiSelectOption<V>) {
   if (control.disabled.value || isLocked(o)) return
   model.set(isSelected(o.value) ? selected.value.filter((v) => v !== o.value) : [...selected.value, o.value])
 }
@@ -458,6 +467,18 @@ watch(activeValue, () => {
   })
 })
 
+const dir = useInheritedDirection(() => props.dir)
+const initial = clean(props.modelValue ?? props.defaultValue)
+useFormReset(
+  root,
+  (target: ResetTarget) => {
+    const next = target ? clean(target.value) : initial
+    query.value = ''
+    if (next.length !== selected.value.length || next.some((v, i) => v !== selected.value[i])) model.set([...next])
+  },
+  bound,
+)
+
 const requiredInput = ref<HTMLInputElement>()
 useNativeValidation(requiredInput)
 
@@ -477,6 +498,7 @@ const shell = computed(() =>
 const contentProps = computed(() =>
   props.portal
     ? {
+        dir: dir.value,
         side: 'bottom',
         align: 'start',
         sideOffset: 4,
@@ -500,6 +522,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     data-slot="multi-select"
+    :dir="props.dir"
     :data-state="isOpen ? 'open' : 'closed'"
     :data-disabled="control.disabled.value ? '' : undefined"
     :class="cn('relative w-full', props.class)"

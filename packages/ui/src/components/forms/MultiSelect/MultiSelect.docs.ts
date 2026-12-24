@@ -49,6 +49,7 @@ const doc: ComponentDoc = {
     { name: 'limit', type: 'number', description: 'Render at most this many matching options, with a note that counts the rest. Unset renders all.' },
     { name: 'portal', type: 'boolean', default: 'false', description: 'Render the panel in a portal on `<body>`, so a dialog or a scroll box cannot clip it.' },
     { name: 'creatable', type: 'boolean', default: 'false', description: 'Offer a "Create" row for typed text that no option has as its label.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the control and the panel. Defaults to the `ConfigProvider`, then the page.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root (`data-slot="multi-select"`); use it to set the width.' },
   ],
   slots: [
@@ -215,6 +216,8 @@ const fruit = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Ba
     'Throws a ContractError when an option `value` is missing, not a string, empty or used twice.',
   ],
   llmNotes: [
+    'Values are strings or numbers; `v-model` is an array of the same type as the option values.',
+    'A form reset restores the initial selection; no handler is needed.',
     'With `creatable`, handle `create`: add the option, then set the model.',
     'For server lookups set `ignore-filter`, replace `options` on `update:searchTerm` and set `loading` or `load-error`.',
     'For hundreds of options set `limit`, for example 50.',

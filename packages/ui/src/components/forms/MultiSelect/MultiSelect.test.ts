@@ -108,7 +108,7 @@ describe('MultiSelect', () => {
 
     it('supports v-model from a parent', async () => {
       const v = ref<string[]>([])
-      const w = mount(defineComponent({ setup: () => () => h(MultiSelect, { options: OPTIONS, modelValue: v.value, 'onUpdate:modelValue': (x: string[]) => (v.value = x) }) }))
+      const w = mount(defineComponent({ setup: () => () => h(MultiSelect, { options: OPTIONS, modelValue: v.value, 'onUpdate:modelValue': (x: (string | number)[]) => (v.value = x as string[]) }) }))
       await w.find('[data-slot="multi-select-trigger"]').trigger('click')
       await w.findAll('[data-slot="multi-select-option"]')[2].trigger('click')
       expect(v.value).toEqual(['cherry'])
@@ -550,7 +550,7 @@ describe('MultiSelect', () => {
 
     it('tolerates a non-array modelValue, duplicate and non-string entries', () => {
       expect(chips(mount(MultiSelect, { props: { options: OPTIONS, modelValue: 'apple' as never } }))).toEqual([])
-      expect(chips(mount(MultiSelect, { props: { options: OPTIONS, modelValue: ['apple', 'apple', 1, null] as never } }))).toEqual(['Apple'])
+      expect(chips(mount(MultiSelect, { props: { options: OPTIONS, modelValue: ['apple', 'apple', true, null] as never } }))).toEqual(['Apple'])
       expect(chips(mount(MultiSelect, { props: { options: OPTIONS, defaultValue: 'x' as never } }))).toEqual([])
     })
 
