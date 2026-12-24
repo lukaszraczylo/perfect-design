@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef, type HTMLAttributes } from 'vue'
+import { computed, useAttrs, shallowRef, type HTMLAttributes } from 'vue'
 import { ListboxContent, useForwardProps, type ListboxContentProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
@@ -7,7 +7,9 @@ import { triggerElement } from '../triggerCheck'
 import { useCommandSize } from './commandContext'
 import { commandListVariants } from './variants'
 
-const props = withDefaults(defineProps<ListboxContentProps & { class?: HTMLAttributes['class']; label?: string }>(), { label: 'Results' })
+export type CommandListProps = ListboxContentProps & { class?: HTMLAttributes['class']; label?: string }
+
+const props = withDefaults(defineProps<CommandListProps>(), { label: 'Results' })
 const attrs = useAttrs()
 const delegated = computed(() => {
   const { class: _c, label: _l, ...rest } = props
@@ -16,13 +18,15 @@ const delegated = computed(() => {
 const forwarded = useForwardProps(delegated)
 
 const size = useCommandSize()
-const list = useTemplateRef('list')
+// A function ref keeps the reka instance type out of the emitted declarations.
+const list = shallowRef<unknown>(null)
+const setRef = (el: unknown) => (list.value = el)
 useRequireAccessibleName('CommandList', () => triggerElement(list.value), 'It defaults to `label="Results"`; do not blank it, pass a descriptive `label` or `aria-labelledby` instead.')
 </script>
 
 <template>
   <ListboxContent
-    ref="list"
+    :ref="setRef"
     data-slot="command-list"
     v-bind="forwarded"
     :aria-label="attrs['aria-labelledby'] ? undefined : label"

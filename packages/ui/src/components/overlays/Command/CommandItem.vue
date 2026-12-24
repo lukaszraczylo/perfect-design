@@ -7,7 +7,9 @@ import { menuItem } from '../menuStyles'
 import { useCommand, useCommandGroup, useCommandSize } from './commandContext'
 import { commandItemVariants } from './variants'
 
-const props = defineProps<ListboxItemProps & { class?: HTMLAttributes['class']; keywords?: string[] }>()
+export type CommandItemProps = ListboxItemProps & { class?: HTMLAttributes['class']; keywords?: string[] }
+
+const props = defineProps<CommandItemProps>()
 const emits = defineEmits<ListboxItemEmits>()
 
 const delegated = computed(() => {

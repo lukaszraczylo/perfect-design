@@ -5,7 +5,9 @@ import { cn } from '../../../lib/cn'
 import { provideCommandGroup, useCommand, useCommandSize } from './commandContext'
 import { commandHeadingVariants } from './variants'
 
-const props = defineProps<ListboxGroupProps & { heading?: string; class?: HTMLAttributes['class'] }>()
+export type CommandGroupProps = ListboxGroupProps & { heading?: string; class?: HTMLAttributes['class'] }
+
+const props = defineProps<CommandGroupProps>()
 const delegated = computed(() => {
   const { class: _c, heading: _h, ...rest } = props
   return rest

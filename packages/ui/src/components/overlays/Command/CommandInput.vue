@@ -11,7 +11,9 @@ import { commandInputVariants, commandInputWrapperVariants } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<Omit<ListboxFilterProps, 'modelValue'> & { class?: HTMLAttributes['class'] }>()
+export type CommandInputProps = Omit<ListboxFilterProps, 'modelValue'> & { class?: HTMLAttributes['class'] }
+
+const props = defineProps<CommandInputProps>()
 /** The text lives in the parent Command (v-model:search); CommandInput must be used inside a Command. */
 const command = useCommand()
 

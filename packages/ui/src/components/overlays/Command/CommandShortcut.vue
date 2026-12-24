@@ -5,7 +5,9 @@ import { menuShortcut } from '../menuStyles'
 import { useCommandSize } from './commandContext'
 import { commandShortcutVariants } from './variants'
 
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+export type CommandShortcutProps = { class?: HTMLAttributes['class'] }
+
+const props = defineProps<CommandShortcutProps>()
 const size = useCommandSize()
 </script>
 

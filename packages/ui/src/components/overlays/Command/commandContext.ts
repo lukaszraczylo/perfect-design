@@ -11,6 +11,10 @@ export interface CommandContext {
   matches: (haystack: string) => boolean
   /** Item values by registration order, used to detect duplicates (a duplicate value selects two rows at once). */
   values: Map<unknown, string[]>
+  /** Built-in text of this Command, after the `labels` prop and ConfigProvider. */
+  text: Ref<{ noResults: string; loading: string }>
+  /** Mounted CommandLoading parts; results are pending while there is one. */
+  loading: Set<string>
 }
 
 export interface CommandGroupContext {
@@ -28,11 +32,12 @@ export function matchesSearch(haystack: string, search: string): boolean {
   return tokens.every((t) => h.includes(t))
 }
 
-export function provideCommand(ctx: Omit<CommandContext, 'visible' | 'matches' | 'values'>): CommandContext {
+export function provideCommand(ctx: Omit<CommandContext, 'visible' | 'matches' | 'values' | 'loading'>): CommandContext {
   const full: CommandContext = {
     ...ctx,
     visible: reactive(new Set<string>()) as Set<string>,
     values: new Map<unknown, string[]>(),
+    loading: reactive(new Set<string>()) as Set<string>,
     matches: (h) => !ctx.shouldFilter.value || matchesSearch(h, ctx.search.value),
   }
   provide(COMMAND_KEY, full)

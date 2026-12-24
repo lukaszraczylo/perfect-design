@@ -9,8 +9,10 @@ import DialogTitle from '../Dialog/DialogTitle.vue'
 import Command from './Command.vue'
 import { commandDialogWidth, normalizeCommandSize, type CommandSize } from './variants'
 
+export type CommandDialogProps = DialogRootProps & { title?: string; description?: string; shouldFilter?: boolean; size?: CommandSize; class?: HTMLAttributes['class'] }
+
 const props = withDefaults(
-  defineProps<DialogRootProps & { title?: string; description?: string; shouldFilter?: boolean; size?: CommandSize; class?: HTMLAttributes['class'] }>(),
+  defineProps<CommandDialogProps>(),
   { title: 'Command palette', description: 'Search for a command and press Enter to run it.', shouldFilter: true, size: 'md' },
 )
 defineOptions({ inheritAttrs: false })
@@ -44,11 +46,11 @@ const sizeKey = computed(() => normalizeCommandSize(props.size))
     <DialogContent
       v-bind="$attrs"
       :show-close="false"
-      :class="['top-4 translate-y-0 gap-0 overflow-hidden p-0 sm:top-24', commandDialogWidth[sizeKey], props.class]"
+      :class="['top-4 flex translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:top-24 sm:max-h-[calc(100dvh-7rem)]', commandDialogWidth[sizeKey], props.class]"
     >
       <DialogTitle class="sr-only">{{ title }}</DialogTitle>
       <DialogDescription class="sr-only">{{ description }}</DialogDescription>
-      <Command v-model:search="search" :should-filter="shouldFilter" :size="sizeKey">
+      <Command v-model:search="search" :should-filter="shouldFilter" :size="sizeKey" class="min-h-0">
         <slot />
       </Command>
     </DialogContent>

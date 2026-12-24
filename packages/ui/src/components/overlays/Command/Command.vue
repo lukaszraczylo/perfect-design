@@ -9,9 +9,9 @@ import { provideCommand } from './commandContext'
 import { commandVariants, normalizeCommandSize, normalizeCommandVariant, type CommandSize, type CommandVariant } from './variants'
 
 /** Status text read to screen readers while the user types. `results` has `{count}`; add `resultsOne`, `resultsFew` and the other plural forms a language needs. */
-export type CommandLabels = { noResults: string } & PluralLabel<'results'>
+export type CommandLabels = { noResults: string; loading: string } & PluralLabel<'results'>
 
-const DEFAULT_LABELS = { noResults: 'No results found.', results: '{count} results available', resultsOne: '{count} result available' }
+const DEFAULT_LABELS = { noResults: 'No results found.', loading: 'Loading results…', results: '{count} results available', resultsOne: '{count} result available' }
 
 export interface CommandOwnProps {
   class?: HTMLAttributes['class']
@@ -21,11 +21,13 @@ export interface CommandOwnProps {
   variant?: CommandVariant
   /** Density of the search row, rows and list height: `sm`, `md` (default) or `lg`. */
   size?: CommandSize
-  /** Status text for i18n: `noResults`, and `results` with `{count}` plus plural forms (`resultsOne`, `resultsFew`). Also read from a ConfigProvider as `command.*`. */
+  /** Status text for i18n: `noResults`, `loading`, and `results` with `{count}` plus plural forms (`resultsOne`, `resultsFew`). Also read from a ConfigProvider as `command.*`. */
   labels?: Partial<CommandLabels>
 }
 
-const props = withDefaults(defineProps<ListboxRootProps & CommandOwnProps>(), {
+export type CommandProps = ListboxRootProps & CommandOwnProps
+
+const props = withDefaults(defineProps<CommandProps>(), {
   shouldFilter: true,
   variant: 'palette',
   size: 'md',
@@ -43,22 +45,36 @@ const delegated = computed(() => {
 const forwarded = useForwardPropsEmits(delegated, emits)
 
 useRequiredParts('Command', [{ part: 'CommandEmpty', hint: 'Render <CommandEmpty> inside the list so an empty search result is announced (it has a default message).' }])
-const command = provideCommand({ search, shouldFilter: computed(() => props.shouldFilter), size: computed(() => normalizeCommandSize(props.size)) })
-const variantKey = computed(() => normalizeCommandVariant(props.variant))
 // Precedence per string: `labels` prop, then a surrounding ConfigProvider (`command.*`), then the English default.
 const config = useConfig()
 const configured = useConfigLabels('command', DEFAULT_LABELS, ['results'])
-// Visually hidden live region: reports the result count while the user types (not in the listbox, where only options are allowed).
+const text = computed(() => {
+  const merged = mergeLabels(configured.value, props.labels, ['results'])
+  return { ...merged, noResults: merged.noResults || DEFAULT_LABELS.noResults, loading: merged.loading || DEFAULT_LABELS.loading }
+})
+const command = provideCommand({ search, shouldFilter: computed(() => props.shouldFilter), size: computed(() => normalizeCommandSize(props.size)), text })
+const variantKey = computed(() => normalizeCommandVariant(props.variant))
+// Visually hidden live region: reports loading, then the result count while the user types (not in the listbox, where only options are allowed).
 const statusText = computed(() => {
+  if (command.loading.size) return text.value.loading
   if (!search.value.trim()) return ''
   const n = command.visible.size
-  const text = mergeLabels(configured.value, props.labels, ['results'])
-  return n === 0 ? text.noResults || DEFAULT_LABELS.noResults : pluralText(text, 'results', n, config.value.locale)
+  return n === 0 ? text.value.noResults : pluralText(text.value, 'results', n, config.value.locale)
 })
 
-const root = useTemplateRef<{ highlightFirstItem: () => void }>('root')
+const root = useTemplateRef<{ $el: HTMLElement; highlightedElement: HTMLElement | null; highlightFirstItem: () => void }>('root')
 // Keep the first remaining item highlighted so Enter always runs the best match.
 watch(search, () => nextTick(() => root.value?.highlightFirstItem()))
+// Results can arrive after the search text. Without a search field, highlighting would move focus, so it is left alone.
+watch(
+  () => [...command.visible].join(' '),
+  () =>
+    nextTick(() => {
+      const list = root.value
+      if (!list?.$el.querySelector?.('[data-slot="command-input"]') || list.highlightedElement?.isConnected) return
+      list.highlightFirstItem()
+    }),
+)
 
 defineExpose({ highlightFirstItem: () => root.value?.highlightFirstItem() })
 </script>

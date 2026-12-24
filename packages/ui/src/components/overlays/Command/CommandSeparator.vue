@@ -4,7 +4,9 @@ import { cn } from '../../../lib/cn'
 import { menuSeparator } from '../menuStyles'
 import { useCommand } from './commandContext'
 
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+export type CommandSeparatorProps = { class?: HTMLAttributes['class'] }
+
+const props = defineProps<CommandSeparatorProps>()
 const command = useCommand()
 </script>
 

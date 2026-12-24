@@ -28,7 +28,7 @@ const doc: ComponentDoc = {
     { name: 'highlightOnHover', type: 'boolean', default: 'true', description: 'Highlight the item under the pointer.' },
     { name: 'variant', type: "'palette' | 'inline'", default: "'palette'", description: 'Surface: `palette` fills its container without a border, `inline` adds a border and light shadow (unknown values fall back to palette). Adds data-variant when inline.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Search row height, row padding and type, and list max height (unknown values fall back to md). Adds data-size when not md.' },
-    { name: 'labels', type: 'Partial<CommandLabels>', description: 'Screen-reader status text for i18n: `noResults` (default `No results found.`), and `results` with `{count}` (default `{count} results available`) plus plural forms `resultsOne`, `resultsFew`, `resultsMany`, `resultsTwo`, `resultsZero` chosen with `Intl.PluralRules` and the ConfigProvider locale. Setting any form of `results` replaces all English forms. A ConfigProvider can set the same keys as `command.*`.' },
+    { name: 'labels', type: 'Partial<CommandLabels>', description: 'Built-in text for i18n: `noResults` (default `No results found.`, also the CommandEmpty default), `loading` (default `Loading results…`, used by CommandLoading), and `results` with `{count}` (default `{count} results available`) plus plural forms `resultsOne`, `resultsFew`, `resultsMany`, `resultsTwo`, `resultsZero` chosen with `Intl.PluralRules` and the ConfigProvider locale. Setting any form of `results` replaces all English forms. A ConfigProvider can set the same keys as `command.*`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged onto the root.' },
   ],
   emits: [
@@ -43,7 +43,12 @@ const doc: ComponentDoc = {
       description: 'Scrollable listbox (max-h-80) that contains the groups and items.',
       props: [{ name: 'label', type: 'string', default: "'Results'", description: 'Accessible name of the listbox. Ignored when `aria-labelledby` is passed.' }],
     },
-    { name: 'CommandEmpty', description: 'Shown only when no item matches. Default text "No results found."' },
+    { name: 'CommandEmpty', description: 'Shown only when no item matches and no CommandLoading is mounted. Default text: the `noResults` label of the Command, a ConfigProvider, or "No results found."' },
+    {
+      name: 'CommandLoading',
+      description: 'Spinner row for results that are still on their way. While mounted the status region announces the `loading` label and CommandEmpty stays hidden. The default slot replaces the visible text.',
+      props: [{ name: 'class', type: 'string | object | array', description: 'Merged last.' }],
+    },
     {
       name: 'CommandGroup',
       description: 'Labelled group; hidden while none of its items match.',
@@ -139,6 +144,20 @@ const picked = ref('none')`,
 </CommandDialog>`,
       state: () => ({ open: ref(false), picked: ref('none') }),
     },
+    {
+      title: 'Server search with a loading row',
+      description: 'Render CommandLoading while the request runs, so the empty message does not show early.',
+      code: `<Command v-model:search="search" :should-filter="false" variant="inline" class="max-w-md">
+  <CommandInput placeholder="Search sample records..." />
+  <CommandList>
+    <CommandLoading v-if="pending" />
+    <CommandEmpty />
+    <CommandItem v-for="name in results" :key="name" :value="name">{{ name }}</CommandItem>
+  </CommandList>
+</Command>
+<Button class="mt-2" variant="outline" size="sm" @click="pending = !pending">Toggle pending request</Button>`,
+      state: () => ({ search: ref(''), pending: ref(true), results: ref<string[]>([]) }),
+    },
   ],
   a11y: [
     'CommandInput is the combobox-style text field (default aria-label "Search", override it). CommandList is a named listbox (`label`, default "Results") and items are role=option. The highlighted option is exposed through aria-activedescendant.',
@@ -163,6 +182,7 @@ const picked = ref('none')`,
     'For a global Cmd/Ctrl+K shortcut register the keydown listener in your app and toggle CommandDialog v-model:open (and remove the listener on unmount).',
     'Use shouldFilter=false when results come from the server.',
     'Use variant="inline" for a command list placed in a page (border and shadow); the default palette variant is for CommandDialog and popovers. size (sm, md, lg) and variant fall back to md and palette when unknown.',
+    'With server search, render <CommandLoading v-if="pending" /> in the list; results that arrive later are highlighted automatically.',
   ],
   replaces: ['hand-rolled Command markup in app code'],
 }
