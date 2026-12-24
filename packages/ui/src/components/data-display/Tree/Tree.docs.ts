@@ -28,6 +28,7 @@ const doc: ComponentDoc = {
     { name: 'label', type: 'string', description: 'Accessible name of the tree (`aria-label`). Required: set `label`, or pass `aria-label` or `aria-labelledby` as an attribute.' },
     { name: 'lines', type: 'boolean', default: 'false', description: 'Draw connector lines (also set by `variant="lines"`): a vertical rule per ancestor level that ends in an elbow at the last child.' },
     { name: 'labels', type: 'Partial<TreeLabels>', description: 'Built-in text: `loading`, announced with a node whose children are loading. A `ConfigProvider` sets it as `tree.loading`.' },
+    { name: 'windowAfter', type: 'number', default: 'Infinity', description: 'Above this many visible nodes only the nodes in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. Browser find then sees only the nodes in view. The default renders every node.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
   ],
   slots: [{ name: 'item', props: '{ item: TreeItem; level: number; expanded: boolean; selected: boolean }', description: 'Replace the icon + label inside a row.' }],
@@ -39,6 +40,13 @@ const doc: ComponentDoc = {
     { name: 'load-children', payload: '[item: TreeItem]', description: 'An open node has `hasChildren` and no `children`. Emitted once per opening; close and open the node to retry.' },
   ],
   examples: [
+    {
+      title: 'Large tree',
+      description: '`windowAfter` renders only the nodes in view once the tree has more visible nodes than that. Give the tree a height with `class`.',
+      script: `const many = Array.from({ length: 5000 }, (_, i) => ({ id: 'file-' + i, label: 'Sample file ' + i }))`,
+      code: `<Tree aria-label="Sample files" :items="many" :window-after="500" class="h-64 max-w-xs" />`,
+      state: () => ({ many: Array.from({ length: 5000 }, (_, i) => ({ id: 'file-' + i, label: 'Sample file ' + i })) }),
+    },
     {
       title: 'Uncontrolled',
       code: `<Tree aria-label="Project files" :items="items" class="max-w-xs" />`,
@@ -150,6 +158,7 @@ function load(node) {
     'Throws a ContractError when a node has no non-empty string `id`, or two nodes anywhere in the tree (collapsed branches included) share an `id`.',
   ],
   llmNotes: [
+    'Set `window-after` (for example 500) when thousands of nodes can be open at once, and give the tree a height.',
     'Always give nodes stable unique string ids; v-model values are ids, not objects.',
     'Always set `aria-label` on Tree.',
     'Use `checkboxes` + `v-model:checked` for multi-pick trees; checked values are leaf ids only, branch state is derived.',

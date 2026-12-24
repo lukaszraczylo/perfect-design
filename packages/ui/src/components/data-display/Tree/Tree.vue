@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import { violation } from '../../../lib/contract'
 import { faCheck, faChevronRight, faMinus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
@@ -8,6 +8,8 @@ import type { BaseProps } from '../../../lib/types'
 import { isRtl } from '../../../lib/direction'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { innerControl, isTextEntry } from '../_shared/interactive'
+import { useVirtualWindow } from '../_shared/useVirtualWindow'
+import { windowRows } from '../_shared/windowRows'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { hasAriaName, hasText, useMountedCheck } from '../_shared/contract'
 import { branchIds, checkState, connectorGuides, enabledLeafIds, flattenTree, type FlatTreeNode, type TreeCheckState, type TreeItem } from './flatten'
@@ -49,9 +51,11 @@ export interface TreeProps extends BaseProps {
   label?: string
   /** Built-in text, for translation. A `ConfigProvider` can set it too (`tree.*`). */
   labels?: Partial<TreeLabels>
+  /** Above this many visible nodes only the nodes in view are in the DOM and the tree scrolls itself. Default: every node is rendered. */
+  windowAfter?: number
 }
 
-const props = withDefaults(defineProps<TreeProps>(), { density: 'default', size: undefined, variant: 'default', checkboxes: false, lines: false })
+const props = withDefaults(defineProps<TreeProps>(), { density: 'default', size: undefined, variant: 'default', checkboxes: false, lines: false, windowAfter: Infinity })
 const attrs = useAttrs()
 const configured = useConfigLabels('tree', { loading: 'Loading' })
 const text = computed(() => ({ ...configured.value, ...props.labels }))
@@ -141,6 +145,50 @@ function activate(node: FlatTreeNode) {
   select(node)
   toggle(node)
 }
+// A button or link in the `item` slot acts for itself.
+function onClick(node: FlatTreeNode, e: Event) {
+  if (!innerControl(e.target, els.get(node.item.id) ?? null)) activate(node)
+}
+
+/* ---- windowing: a very large tree keeps the nodes in view, and the focused node, in the DOM */
+const root = useTemplateRef<HTMLElement>('root')
+const windowed = computed(() => flat.value.length > (typeof props.windowAfter === 'number' && props.windowAfter >= 0 ? props.windowAfter : Infinity))
+const viewportH = ref(0)
+const win = useVirtualWindow({
+  count: () => flat.value.length,
+  rowHeight: () => undefined,
+  estimate: () => (density.value === 'compact' ? 20 : 28),
+  viewport: () => viewportH.value || 600,
+  overscan: 20,
+})
+watch(flat, () => win.reset())
+const visible = computed(() => {
+  if (!windowed.value) return flat.value.map((node) => ({ node, index: undefined, space: undefined }))
+  const keep = flat.value.findIndex((n) => n.item.id === tabbableId.value)
+  return windowRows(win, keep).map(({ index, before, after }) => ({
+    node: flat.value[index]!,
+    index,
+    space: { marginTop: before ? `${before}px` : undefined, marginBottom: after ? `${after}px` : undefined },
+  }))
+})
+const measure = () => {
+  if (windowed.value) win.measure(root.value)
+}
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  const read = () => (viewportH.value = root.value?.clientHeight ?? 0)
+  read()
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    observer = new ResizeObserver(read)
+    observer.observe(root.value)
+  }
+  measure()
+})
+onUpdated(measure)
+onBeforeUnmount(() => observer?.disconnect())
+function onScroll() {
+  if (windowed.value && root.value) win.scrollTop.value = root.value.scrollTop
+}
 
 // One request per opening; closing the node allows another, so a failed load can be retried.
 const requested = new Set<string>()
@@ -149,6 +197,8 @@ function syncLazy() {
   let next: Set<string> | undefined
   for (const { item } of flat.value) {
     if (item.hasChildren !== true) continue
+    // Loaded: a later refetch that drops the children has to ask again.
+    if (item.children !== undefined) requested.delete(item.id)
     if (item.children === undefined) {
       if (!expandedSet.value.has(item.id) || item.loading || item.disabled || requested.has(item.id)) continue
       requested.add(item.id)
@@ -224,6 +274,8 @@ const classes = computed(() =>
     treeVariants({ density: density.value, size: size.value, lines: showLines.value, boxed: boxed.value }),
     // `compact` implies the small type scale; an explicit `md` restores the regular one.
     density.value === 'compact' && explicitSize.value === 'md' && 'text-sm',
+    // Row gaps would not be part of the measured heights.
+    windowed.value && 'max-h-screen gap-0 overflow-auto',
     props.class,
   ),
 )
@@ -231,6 +283,7 @@ const classes = computed(() =>
 
 <template>
   <ul
+    ref="root"
     data-slot="tree"
     role="tree"
     :aria-label="label"
@@ -238,12 +291,14 @@ const classes = computed(() =>
     :data-variant="variant === 'default' ? undefined : variant"
     :class="classes"
     @keydown="onKeydown"
+    @scroll.passive="onScroll"
   >
     <li
-      v-for="node in flat"
+      v-for="{ node, index, space } in visible"
       :key="node.item.id"
       :ref="(el) => setEl(node.item.id, el)"
       data-slot="tree-item"
+      :data-index="index"
       role="treeitem"
       :data-id="node.item.id"
       :aria-level="node.level"
@@ -256,7 +311,7 @@ const classes = computed(() =>
       :aria-busy="node.item.loading ? 'true' : undefined"
       :data-state="selected === node.item.id ? 'selected' : undefined"
       :tabindex="tabbableId === node.item.id ? 0 : -1"
-      :style="{ paddingInlineStart: indent(node.level) }"
+      :style="[{ paddingInlineStart: indent(node.level) }, space]"
       :class="
         cn(
           treeItemVariants({ density, lines: showLines }),
@@ -266,7 +321,7 @@ const classes = computed(() =>
           node.item.disabled && 'pointer-events-none opacity-50',
         )
       "
-      @click="activate(node)"
+      @click="onClick(node, $event)"
       @focus="focusedId = node.item.id"
     >
       <template v-if="showLines">
