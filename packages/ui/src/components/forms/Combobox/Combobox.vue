@@ -207,7 +207,8 @@ function onUpdate(v: unknown) {
   emit('update:modelValue', value)
 }
 function onOpen(open: boolean) {
-  openState.value = open
+  // A controlled `open` stays with the parent until it answers.
+  openState.value = props.open ?? open
   if (!open) search.reset()
   emit('update:open', open)
 }

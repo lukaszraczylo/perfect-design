@@ -224,6 +224,11 @@ const openState = useControllable<boolean>(
 )
 const isOpen = computed(() => openState.value.value && !control.disabled.value)
 const selected = model.value
+// Disabling closes the list for good; enabling must not bring it back.
+watch(
+  () => control.disabled.value,
+  (disabled) => disabled && openState.value.value && openState.set(false),
+)
 
 const groups = computed(() => groupOptions<MultiSelectOption>(props.options))
 // Display order: keyboard movement and option ids follow the groups.
@@ -401,8 +406,14 @@ function onPanelKeydown(e: KeyboardEvent) {
       e.preventDefault()
       e.stopPropagation()
       return close(true)
-    case 'Tab':
+    case 'Tab': {
+      if (!props.portal) return close()
+      // The panel is at the end of <body>, so Tab has to go on from the trigger. reka's focus loop must not see the key.
+      e.stopPropagation()
+      if (e.shiftKey) e.preventDefault()
+      trigger.value?.focus()
       return close()
+    }
     default:
       if (!props.searchable && printable(e)) typeAhead(e.key)
   }
@@ -559,7 +570,8 @@ onBeforeUnmount(() => {
       v-bind="contentProps"
       data-slot="multi-select-content"
       :class="cn(floatingSurface, portal ? 'w-(--reka-popover-trigger-width) min-w-48 overflow-hidden p-1' : 'absolute start-0 top-full mt-1 w-full min-w-48 overflow-hidden p-1')"
-      @keydown="onPanelKeydown"
+      @keydown.capture="portal && $event.key === 'Tab' && onPanelKeydown($event)"
+      @keydown="(e: KeyboardEvent) => (!portal || e.key !== 'Tab') && onPanelKeydown(e)"
       @focusout="portal && onFocusout($event)"
     >
       <div v-if="searchable" data-slot="multi-select-search" class="relative mb-1">
