@@ -14,7 +14,7 @@ const doc: ComponentDoc = {
   subgroup: 'File and media',
   summary: 'Files attached to a prompt, with size, upload status and progress, remove and retry.',
   description:
-    'Use `PromptAttachments` in the `header` slot of `PromptInput` to show what will be sent. It only displays: pick files with `FileDropzone` or a file input, upload them in the app and pass the state in `items`.',
+    'Use `PromptAttachments` in the `header` slot of `PromptInput` to show what will be sent. It only displays: take files with `attachable` on `PromptInput` (button, paste and drop) or with `FileDropzone`, upload them in the app and pass the state in `items`.',
   status: 'stable',
   props: [
     { name: 'items', type: '{ id, name, size?, status?, progress?, error? }[]', default: '[]', description: "Files in display order. `status` is `'pending'` (default), `'uploading'`, `'done'` or `'error'`; `progress` is 0 to 100, without it the bar is indeterminate." },
@@ -59,7 +59,7 @@ const doc: ComponentDoc = {
   ],
   requires: ['Throws a ContractError when a file has no `id`, when two files share an `id`, or when a file has an empty `name`.'],
   llmNotes: [
-    'Render it in the `header` slot of `PromptInput`; keep uploading in the app and pass `status` and `progress`.',
+    'Render it in the `header` slot of `PromptInput` with `attachable` on the prompt; add `@attach` files to `items`, keep uploading in the app and pass `status` and `progress`.',
     'Handle `remove` and `retry` by changing `items`; the component holds no files.',
   ],
   related: ['PromptInput', 'FileDropzone', 'Progress'],

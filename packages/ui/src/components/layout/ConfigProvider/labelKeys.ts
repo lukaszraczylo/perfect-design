@@ -60,6 +60,7 @@ export const CONFIG_LABEL_KEYS = {
   price: ['was', 'now', 'noPrice'],
   Price: ['was', 'now', 'noPrice'],
   promptAttachments: ['list', 'remove', 'retry', 'pending', 'uploading', 'done', 'error', 'progress', 'announcement'],
+  promptInput: ['attach', 'drop', 'added', 'addedMany', 'typeNotAllowed', 'tooLarge', 'onlyOne', 'atMost', 'pastedImage'],
   RateCard: ['item', 'unit', 'rate', 'included', 'overage', 'empty', 'fallbackName'],
   rating: ['name', 'value', 'required'],
   sheetBody: ['label'],

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
-import { faArrowUp, faCircleExclamation } from '../../../lib/icons'
+import { faArrowUp, faCircleExclamation, faCloudArrowUp, faPlus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
+import type { FileRejection } from '../FileDropzone/FileDropzone.vue'
 import { stopIcon } from './icons'
+import { useAttachments, type PromptInputLabels } from './useAttachments'
 import { normalizePromptSize, normalizePromptVariant, promptInputVariants, type PromptInputSize, type PromptInputVariant } from './variants'
 
 export interface PromptInputProps {
@@ -43,6 +45,22 @@ export interface PromptInputProps {
   limitNearLabel?: string
   /** Shown beside the counter and announced politely once when the text is over `maxLength`. */
   limitOverLabel?: string
+  /** Takes files: adds an attach button, and accepts files that are pasted or dropped on the prompt. */
+  attachable?: boolean
+  /** Native `accept` syntax: MIME types, wildcards and extensions, e.g. `image/*,.pdf`. */
+  accept?: string
+  /** Maximum size per file in bytes. */
+  maxSize?: number
+  /** Maximum number of files in total, `fileCount` included (only meaningful with `multiple`). */
+  maxFiles?: number
+  /** Take several files at once. Otherwise one file per paste, drop or pick. */
+  multiple?: boolean
+  /** Number of files the app holds for this prompt. */
+  fileCount?: number
+  /** Allow sending with no text when `fileCount` is above 0; `submit` then carries `''`. */
+  sendFilesOnly?: boolean
+  /** Text overrides for the attach button, the drop state, file messages and pasted image names. */
+  labels?: Partial<PromptInputLabels>
   /** Merged onto the root (the prompt box). Other attributes go to the `<textarea>`. */
   class?: HTMLAttributes['class']
 }
@@ -61,7 +79,17 @@ const props = withDefaults(defineProps<PromptInputProps>(), {
   limitNearLabel: 'Close to the character limit',
   limitOverLabel: 'Over the character limit',
 })
-const emit = defineEmits<{ 'update:modelValue': [value: string]; submit: [value: string]; stop: [] }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  submit: [value: string]
+  stop: []
+  /** Files that passed `accept`, `maxSize` and the file limit. The app keeps them. */
+  attach: [files: File[]]
+  /** Files that were not accepted, each with the reason. */
+  reject: [rejections: FileRejection[]]
+  /** Readable summary of the same rejection. */
+  error: [message: string]
+}>()
 
 const BUTTON_SIZES = { sm: 'icon-sm', md: 'icon', lg: 'icon-lg' } as const
 /** Share of `maxLength` at which the polite warning is announced. */
@@ -95,9 +123,30 @@ const liveMessage = computed(() => (over.value ? props.limitOverLabel : near.val
 
 const trimmed = computed(() => model.value.trim())
 const locked = computed(() => control.disabled.value || !!props.readonly)
-const canSubmit = computed(() => !locked.value && !props.loading && trimmed.value !== '' && !over.value)
+const filesOnly = computed(() => !!props.sendFilesOnly && (props.fileCount ?? 0) > 0)
+const canSubmit = computed(() => !locked.value && !props.loading && (trimmed.value !== '' || filesOnly.value) && !over.value)
 
 const root = ref<HTMLElement | null>(null)
+const {
+  text: attachText,
+  announcement,
+  dragging,
+  input: fileInput,
+  open: openPicker,
+  onPick,
+  onPaste,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+} = useAttachments(props, {
+  root,
+  locked,
+  attach: (files) => emit('attach', files),
+  reject: (rejections, message) => {
+    emit('reject', rejections)
+    emit('error', message)
+  },
+})
 const part = (name: 'submit' | 'stop') => root.value?.querySelector<HTMLElement>(`[data-slot=prompt-input-${name}]`)
 const focused = (node: HTMLElement | null | undefined) => !!node && document.activeElement === node
 
@@ -190,7 +239,12 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
     data-slot="prompt-input"
     :data-loading="loading ? '' : undefined"
     :aria-busy="loading ? 'true' : undefined"
-    :class="cn(promptInputVariants({ variant, size }), props.class)"
+    :data-dragging="dragging ? '' : undefined"
+    :class="cn(promptInputVariants({ variant, size }), attachable && 'relative data-dragging:outline-2 data-dragging:outline-dashed data-dragging:outline-primary', props.class)"
+    @dragenter="onDragOver"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
   >
     <div v-if="$slots.header" data-slot="prompt-input-header" class="min-w-0">
       <slot name="header" />
@@ -211,9 +265,22 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
       class="block w-full min-w-0 resize-none overflow-y-auto bg-transparent px-2 py-1.5 break-words text-inherit focus-visible:outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
       @input="onInput"
       @keydown="onKeydown"
+      @paste="onPaste"
     />
     <div data-slot="prompt-input-toolbar" class="flex min-w-0 flex-wrap items-center gap-2">
-      <div v-if="$slots.attach" data-slot="prompt-input-attach" class="flex min-w-0 items-center gap-1">
+      <div v-if="attachable || $slots.attach" data-slot="prompt-input-attach" class="flex min-w-0 items-center gap-1">
+        <Button
+          v-if="attachable"
+          data-slot="prompt-input-attach-button"
+          variant="ghost"
+          :size="BUTTON_SIZES[size]"
+          rounded="full"
+          :disabled="locked"
+          :aria-label="attachText.attach"
+          @click="openPicker"
+        >
+          <Icon :icon="faPlus" />
+        </Button>
         <slot name="attach" />
       </div>
       <div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
@@ -258,5 +325,17 @@ defineExpose({ el, resize, submit, focus: () => el.value?.focus() })
     <div v-if="$slots.footer" data-slot="prompt-input-footer" class="min-w-0 px-2 text-xs text-muted-foreground">
       <slot name="footer" />
     </div>
+    <template v-if="attachable">
+      <input ref="fileInput" data-slot="prompt-input-file" type="file" hidden :accept="accept" :multiple="multiple" :disabled="locked" @change="onPick" />
+      <span data-slot="prompt-input-attach-status" role="status" class="sr-only">{{ announcement }}</span>
+      <div
+        v-if="dragging"
+        data-slot="prompt-input-drop"
+        class="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 rounded-[inherit] bg-accent px-4 text-center text-sm font-medium text-accent-foreground"
+      >
+        <Icon :icon="faCloudArrowUp" />
+        <span>{{ attachText.drop }}</span>
+      </div>
+    </template>
   </div>
 </template>
