@@ -3,6 +3,8 @@ import { computed, nextTick, Text, useId, useSlots } from 'vue'
 import { cn } from '../../../lib/cn'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { fillTemplate } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import CopyButton from '../_shared/CopyButton.vue'
 import { diffKind, parseHighlightLines } from './lines'
 import {
@@ -27,6 +29,20 @@ export interface CodeBlockTab {
   id?: string
   /** Overrides the block `language` for this tab. */
   language?: string
+}
+
+export interface CodeBlockLabels {
+  copy: string
+  copied: string
+  copyFailed: string
+  /** Name of the file tab list. */
+  files: string
+  /** `{language}` is filled in. */
+  codeRegion: string
+  code: string
+  added: string
+  removed: string
+  highlighted: string
 }
 
 export interface CodeBlockProps extends BaseProps {
@@ -60,6 +76,20 @@ export interface CodeBlockProps extends BaseProps {
   copyable?: boolean
   /** Accessible name of the scrollable code region. Defaults to the file name, else `<language> code`, else `Code`. */
   label?: string
+  /** Replaces built-in text. Keys also come from `ConfigProvider` as `codeBlock.<key>`. */
+  labels?: Partial<CodeBlockLabels>
+}
+
+const DEFAULT_LABELS: CodeBlockLabels = {
+  copy: 'Copy code',
+  copied: 'Code copied',
+  copyFailed: 'Copy failed',
+  files: 'Files',
+  codeRegion: '{language} code',
+  code: 'Code',
+  added: 'Added:',
+  removed: 'Removed:',
+  highlighted: 'Highlighted:',
 }
 
 const props = withDefaults(defineProps<CodeBlockProps>(), { copyable: true, variant: 'default', size: 'md' })
@@ -68,6 +98,9 @@ const activeTab = defineModel<string | undefined>('activeTab')
 defineEmits<{ copy: [text: string] }>()
 const slots = useSlots()
 const uid = useId()
+const config = useConfig()
+const configured = useConfigLabels('codeBlock', DEFAULT_LABELS)
+const text = computed(() => ({ ...configured.value, ...props.labels }))
 
 const variant = computed<CodeBlockVariant>(() => (CODE_BLOCK_VARIANTS.includes(props.variant) ? props.variant : 'default'))
 const size = computed<CodeBlockSize>(() => (CODE_BLOCK_SIZES.includes(props.size) ? props.size : 'md'))
@@ -100,7 +133,7 @@ interface LineView {
   diff: CodeBlockDiffKind
   highlighted: boolean
 }
-const diffLabels: Record<CodeBlockDiffKind, string> = { none: '', add: 'Added: ', remove: 'Removed: ', hunk: '' }
+const diffLabel = (diff: CodeBlockDiffKind) => (diff === 'add' ? text.value.added : diff === 'remove' ? text.value.removed : '')
 function lineViews(all: string[]): LineView[] {
   const marked = props.highlightLines === undefined || props.highlightLines === null ? null : parseHighlightLines(props.highlightLines, all.length)
   return all.map((raw, i) => {
@@ -112,7 +145,11 @@ function lineViews(all: string[]): LineView[] {
     }
   })
 }
-const gutter = (count: number) => `${String(count).length}ch`
+/** Built once per render: splitting inside the line loop is quadratic. */
+function view() {
+  const all = lines()
+  return { views: lineViews(all), width: `${String(all.length).length}ch` }
+}
 const markerChar = (diff: CodeBlockDiffKind) => (diff === 'add' ? '+' : diff === 'remove' ? '-' : '')
 
 const showHeader = computed(() => !!props.language || props.copyable || !!props.filename || hasTabs.value || framed.value)
@@ -121,7 +158,7 @@ const headerClasses = computed(() => cn(codeBlockHeaderVariants({ variant: varia
 const titleClasses = computed(() => cn('min-w-0 truncate font-mono', props.filename && !terminal.value && 'text-foreground'))
 const copyClasses = computed(() => cn('ms-auto', terminal.value && 'text-background/70 hover:bg-background/15 hover:text-background'))
 const showLanguageLabel = computed(() => (framed.value ? !props.filename : !props.filename || !!props.language))
-const regionLabel = computed(() => props.label || props.filename || (effectiveLanguage.value ? `${effectiveLanguage.value} code` : 'Code'))
+const regionLabel = computed(() => props.label || props.filename || (effectiveLanguage.value ? fillTemplate(text.value.codeRegion, { language: effectiveLanguage.value }, config.value.locale) : text.value.code))
 const dense = computed(() => !!props.diff || props.highlightLines !== undefined)
 
 function selectTab(index: number, focus = false) {
@@ -142,7 +179,7 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 <template>
   <div data-slot="code-block" :data-variant="variant === 'default' ? undefined : variant" :data-size="size === 'md' ? undefined : size" :data-language="effectiveLanguage" :class="classes" :style="maxHeight ? { maxHeight } : undefined">
     <div v-if="showHeader" data-slot="code-block-header" :class="headerClasses">
-      <div v-if="hasTabs" data-slot="code-block-tabs" role="tablist" aria-label="Files" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      <div v-if="hasTabs" data-slot="code-block-tabs" role="tablist" :aria-label="text.files" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         <button
           v-for="t in tabList"
           :id="tabId(t.index)"
@@ -163,7 +200,7 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
         <span v-if="filename" data-slot="code-block-filename" :class="titleClasses">{{ filename }}</span>
         <span v-if="showLanguageLabel" data-slot="code-block-language" :class="cn('font-mono', filename && 'ms-1')">{{ language }}</span>
       </template>
-      <CopyButton v-if="copyable" :class="copyClasses" :text="source" label="Copy code" copied-label="Code copied" @copy="(t) => $emit('copy', t)" />
+      <CopyButton v-if="copyable" :class="copyClasses" :text="source" :label="text.copy" :copied-label="text.copied" :failed-label="text.copyFailed" @copy="(t) => $emit('copy', t)" />
     </div>
     <pre
       :id="hasTabs ? `${uid}-panel` : undefined"
@@ -173,6 +210,6 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
       :aria-label="hasTabs ? undefined : regionLabel"
       :aria-labelledby="hasTabs && current ? tabId(current.index) : undefined"
       :class="cn('min-h-0 flex-1 overflow-auto p-3 font-mono leading-relaxed focus-visible:ring-inset', wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre', focusRing)"
-    ><code :class="cn(effectiveLanguage && `language-${effectiveLanguage}`, dense && 'block w-fit min-w-full') || undefined"><template v-for="(line, i) in lineViews(lines())" :key="i"><span data-slot="code-block-line" :data-diff="line.diff === 'none' ? undefined : line.diff" :data-highlighted="line.highlighted ? '' : undefined" :class="codeBlockLineVariants({ diff: line.diff, highlighted: line.highlighted })"><span v-if="lineNumbers" data-slot="code-block-line-number" aria-hidden="true" :class="cn('me-4 inline-block select-none text-end text-muted-foreground', terminal && 'text-background/70')" :style="{ minWidth: gutter(lines().length) }">{{ i + 1 }}</span><span v-if="line.highlighted" class="sr-only">Highlighted: </span><template v-if="diff"><span v-if="diffLabels[line.diff]" class="sr-only">{{ diffLabels[line.diff] }}</span><span data-slot="code-block-marker" aria-hidden="true" :class="codeBlockMarkerVariants({ diff: line.diff })">{{ markerChar(line.diff) }}</span></template>{{ line.text }}</span></template></code></pre>
+    ><code :class="cn(effectiveLanguage && `language-${effectiveLanguage}`, dense && 'block w-fit min-w-full') || undefined"><template v-for="v in [view()]" :key="0"><template v-for="(line, i) in v.views" :key="i"><span data-slot="code-block-line" :data-diff="line.diff === 'none' ? undefined : line.diff" :data-highlighted="line.highlighted ? '' : undefined" :class="codeBlockLineVariants({ diff: line.diff, highlighted: line.highlighted })"><span v-if="lineNumbers" data-slot="code-block-line-number" aria-hidden="true" :class="cn('me-4 inline-block select-none text-end text-muted-foreground', terminal && 'text-background/70')" :style="{ minWidth: v.width }">{{ i + 1 }}</span><span v-if="line.highlighted" class="sr-only">{{ `${text.highlighted} ` }}</span><template v-if="diff"><span v-if="diffLabel(line.diff)" class="sr-only">{{ `${diffLabel(line.diff)} ` }}</span><span data-slot="code-block-marker" aria-hidden="true" :class="codeBlockMarkerVariants({ diff: line.diff })">{{ markerChar(line.diff) }}</span></template>{{ line.text }}</span></template></template></code></pre>
   </div>
 </template>

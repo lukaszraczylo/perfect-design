@@ -25,6 +25,7 @@ const doc: ComponentDoc = {
     { name: 'copyable', type: 'boolean', default: 'true', description: 'Show the copy button.' },
     { name: 'label', type: 'string', description: 'Accessible name of the scrollable code region. Defaults to `filename`, else `"<language> code"`, else `"Code"`. Give blocks on one page distinct names so the regions are distinguishable.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<CodeBlockLabels>', description: 'Replaces built-in text: `copy`, `copied`, `copyFailed`, `files`, `codeRegion` (`{language}`), `code`, `added`, `removed`, `highlighted`. Also read from `ConfigProvider` as `codeBlock.<key>`.' },
   ],
   slots: [{ name: 'default', description: 'Plain text source used when `code` is not set.' }],
   emits: [
@@ -116,6 +117,11 @@ const active = ref('pnpm')`,
 <CodeBlock class="mt-3" language="ts" label="Array highlight" :highlight-lines="[1, 4]" :code="snippet" />`,
       state: () => ({ snippet: 'const a = 1\nconst b = 2\nconst c = a + b\nconsole.log(c)' }),
     },
+    {
+      title: 'Translated copy button',
+      description: 'labels replaces the built-in names and announcements.',
+      code: `<CodeBlock code="pnpm test" language="bash" :labels="{ copy: 'Code kopieren', copied: 'Code kopiert' }" />`,
+    },
   ],
   a11y: [
     'The scrollable `pre` is focusable (`tabindex=0`, shared focus ring) and is a `role="region"` named by `label`, the file name or `"<language> code"`, so keyboard users can scroll it with the arrow keys. Give blocks on one page distinct names.',
@@ -135,6 +141,7 @@ const active = ref('pnpm')`,
     'Use `variant="window"|"terminal"` for showcase/shell snippets, `filename` for files, `tabs` for multi-file or per-package-manager snippets.',
     'Use `diff` only with unified-diff text (+/-/@@ prefixes); use `highlight-lines` to point at lines in normal code.',
     'Tabs: pass `code` inside each tab; give tabs stable `id`s when using `v-model:activeTab`.',
+    'Translate built-in text with `labels` or `ConfigProvider` keys `codeBlock.*`.',
   ],
   replaces: ['hand-rolled CodeBlock markup in app code'],
 }
