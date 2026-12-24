@@ -2044,7 +2044,7 @@
         {
           "name": "href",
           "type": "string",
-          "description": "Destination. Omitted while `disabled`."
+          "description": "Destination. Omitted while `disabled`. `javascript:`, `vbscript:` and `data:` URLs are dropped; a link with `download` keeps `data:`."
         },
         {
           "name": "external",
@@ -5733,7 +5733,7 @@
         {
           "name": "backHref",
           "type": "string",
-          "description": "Renders a back link (chevron + label) above the breadcrumb pointing here. Empty values render nothing; the `back` slot wins."
+          "description": "Renders a back link (chevron + label) above the breadcrumb pointing here. Empty values and `javascript:`, `vbscript:` or `data:` URLs render nothing; the `back` slot wins."
         },
         {
           "name": "backLabel",
@@ -15842,7 +15842,7 @@
         {
           "name": "actionHref",
           "type": "string",
-          "description": "Turns the built-in call-to-action into a link."
+          "description": "Turns the built-in call-to-action into a link. With a `javascript:`, `vbscript:` or `data:` URL it stays a button."
         },
         {
           "name": "icon",
@@ -21029,7 +21029,7 @@
           "name": "href",
           "type": "string",
           "default": "'/'",
-          "description": "Target when rendered as an anchor. Ignored when `as` is a component: pass `to` there."
+          "description": "Target when rendered as an anchor; `javascript:`, `vbscript:` and `data:` URLs are dropped. Ignored when `as` is a component: pass `to` there."
         },
         {
           "name": "size",
@@ -33289,7 +33289,7 @@
         {
           "name": "maxSegments",
           "type": "number",
-          "description": "Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check."
+          "description": "Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check. Without it, neighbours merge only when the failures do not fit the width."
         },
         {
           "name": "class",
@@ -33358,7 +33358,7 @@
         "Translate state names with `stateLabels`; use `StatusDot` for one current state instead.",
         "Do not invent uptime numbers in examples; label sample data as sample.",
         "Long histories compress: passing segments shrink first, so failures stay visible. Translate text with `labels` or `ConfigProvider` `chart.*` keys.",
-        "Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it, more than about 320 down or degraded segments are clipped on a 320px screen."
+        "Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it the bar merges neighbours only when the failures do not fit its width."
       ],
       "replaces": [
         "hand-rolled div strips of coloured status squares"

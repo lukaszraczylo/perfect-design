@@ -2,6 +2,13 @@
 
 Releases and their packed tarballs are on [GitHub](https://github.com/lukaszraczylo/perfect-design/releases).
 
+## Unreleased
+
+### Fixed
+
+- Link, BrandLink, Banner `actionHref` and PageHeader back links drop `javascript:`, `vbscript:` and `data:` URLs. A Link with `download` keeps `data:`.
+- UptimeBar merges neighbours when its failures do not fit the width. Before, the newest failures were cut off.
+
 ## 0.5.0 (2026-12-24)
 
 ### Upgrade notes

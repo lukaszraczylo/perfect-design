@@ -1998,7 +1998,7 @@ import { Link } from '@perfect-design/ui'
 Props:
 - variant: 'default' | 'underline' | 'muted' | 'subtle' | 'plain' | 'destructive' = 'default' - default = primary, underline on hover; underline = always underlined; muted = grey; subtle = foreground colour with underline; plain = inherits the text colour, underlined; destructive = destructive colour, underlined. Unknown values fall back to default.
 - size: 'inherit' | 'sm' | 'md' | 'lg' = 'inherit' - inherit keeps the size of the surrounding text; sm, md, lg set text-sm, text-base, text-lg. Unknown values fall back to inherit.
-- href: string - Destination. Omitted while `disabled`.
+- href: string - Destination. Omitted while `disabled`. `javascript:`, `vbscript:` and `data:` URLs are dropped; a link with `download` keeps `data:`.
 - external: boolean = false - target="_blank", rel="noopener noreferrer", trailing icon and sr-only hint.
 - externalLabel: string = '(opens in new tab)' - Visually hidden hint read after an external link. Use it to translate the text; a `ConfigProvider` label `link.externalHint` sets it for a whole subtree and this prop wins.
 - externalIcon: boolean = true - Show the trailing arrow icon on external links.
@@ -5220,7 +5220,7 @@ Props:
 - align: 'start' | 'center' = 'start' - Centre the content for any variant (same as `variant="centered"`). Unknown values fall back to start.
 - background: 'muted' | 'primary' | 'image' = 'muted' - Hero only. `muted` = flat muted surface; `primary` = solid primary with primary-foreground text; `image` = `backgroundImage` under an overlay (falls back to muted without an image). Defaults to `image` when only `backgroundImage` is set. The former `gradient` value was removed and falls back to `muted`. Ignored by other variants.
 - backgroundImage: string - Hero only: image URL drawn behind the content (an `img` with empty alt, `object-cover`, under a bg-background/70 overlay so text stays readable).
-- backHref: string - Renders a back link (chevron + label) above the breadcrumb pointing here. Empty values render nothing; the `back` slot wins.
+- backHref: string - Renders a back link (chevron + label) above the breadcrumb pointing here. Empty values and `javascript:`, `vbscript:` or `data:` URLs render nothing; the `back` slot wins.
 - backLabel: string = 'Back' - Text of the back link.
 - sticky: boolean = false - sticky top-0 with z-sticky, an opaque bg-background, border-b and padding.
 - tabsLabel: string = 'Tabs' - Accessible name of the `tabs` row while it overflows and scrolls: then it is a focusable `region` with this name.
@@ -12301,7 +12301,7 @@ Props:
 - layout: 'default' | 'centered' = 'default' - `centered` centres the message and the actions (announcement strips). Unknown values fall back to `default`. Non-default values add `data-layout`.
 - sticky: boolean = false - Sticks to the top of the scroll container (z-sticky); with `placement="bottom"` it sticks to the bottom. Ignored for `floating` and `inline`.
 - actionLabel: string - Built-in call-to-action label (small outlined button, or a link with `actionHref`). Blank values render nothing. The `action` slot overrides it.
-- actionHref: string - Turns the built-in call-to-action into a link.
+- actionHref: string - Turns the built-in call-to-action into a link. With a `javascript:`, `vbscript:` or `data:` URL it stays a button.
 - icon: IconDefinition - Optional leading FontAwesome icon.
 - dismissible: boolean = false - Shows a dismiss button.
 - open: boolean = true - Whether it is shown (v-model:open). Dismissing sets it to false; set it to true to show it again.
@@ -16231,7 +16231,7 @@ import { BrandLink } from '@perfect-design/ui'
 Props:
 - name*: string - Product name. It is the accessible name of the link; a blank value throws a ContractError.
 - icon: IconDefinition - Logo icon, decorative and `text-primary`. The `logo` slot replaces it.
-- href: string = '/' - Target when rendered as an anchor. Ignored when `as` is a component: pass `to` there.
+- href: string = '/' - Target when rendered as an anchor; `javascript:`, `vbscript:` and `data:` URLs are dropped. Ignored when `as` is a component: pass `to` there.
 - size: 'sm' | 'md' | 'lg' = 'md' - Logo and name size: `sm` is a 20px logo with base text, `md` 24px with large text, `lg` 32px with extra large text. Unknown values fall back to `md`.
 - as: string | Component = 'a' - Element or component to render. Pass a RouterLink plus `to` for client-side routing.
 - asChild: boolean = false - Render the single child instead of an anchor. The child supplies its own content, so the logo and name are not rendered.
@@ -26315,7 +26315,7 @@ Props:
 - emptyText: string = 'No checks yet' - Shown when there are no segments.
 - locale: string - Locale for the counts and plurals. Default: the `ConfigProvider` locale, else English.
 - labels: ChartLabels - Replaces built-in text such as `noChecks`, `checks`, `up` and `down` (`chart.*` keys). `stateLabels` wins for state names.
-- maxSegments: number - Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check.
+- maxSegments: number - Draw at most this many segments. Neighbours merge and take the worst state (down, degraded, unknown, up). The summary counts every check. Without it, neighbours merge only when the failures do not fit the width.
 - class: string | object | array - Merged last with tailwind-merge onto the root element.
 
 Slots:
@@ -26331,7 +26331,7 @@ Rules:
 - Translate state names with `stateLabels`; use `StatusDot` for one current state instead.
 - Do not invent uptime numbers in examples; label sample data as sample.
 - Long histories compress: passing segments shrink first, so failures stay visible. Translate text with `labels` or `ConfigProvider` `chart.*` keys.
-- Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it, more than about 320 down or degraded segments are clipped on a 320px screen.
+- Set `maxSegments` (about 90) for long histories in narrow cards; do not merge or average the data yourself. Without it the bar merges neighbours only when the failures do not fit its width.
 
 Accessibility:
 - The strip is a `role="img"` named "<label>: <summary>", so a screen reader gets the counts without 200 separate stops. Segments are not focusable.
