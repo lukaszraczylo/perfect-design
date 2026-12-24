@@ -44,7 +44,7 @@ import { useToastStore } from '@perfect-design/ui'\nconst toasts = useToastStore
     {
       title: 'Six position presets',
       description: 'Pick any of top-left, top-center, top-right, bottom-left, bottom-center, bottom-right. Only mount one Toaster in a real app; this demo switches the position of a single one.',
-      script: `import { ref } from 'vue'\nconst position = ref('bottom-right')\nconst positions = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right']`,
+      script: `const toasts = useToastStore()\nconst position = ref<ToasterPosition>('bottom-right')\nconst positions: ToasterPosition[] = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right']`,
       code: `<div class="flex flex-wrap gap-2">
   <Button v-for="p in positions" :key="p" size="sm" :variant="position === p ? 'default' : 'outline'" @click="position = p; toasts.push({ title: p, description: 'Toast position', duration: 3000, key: 'pos-demo' })">{{ p }}</Button>
 </div>

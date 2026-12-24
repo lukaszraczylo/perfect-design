@@ -51,7 +51,7 @@ const doc: ComponentDoc = {
     {
       title: 'Tone, size and centred layout',
       description: 'The tone adds a status icon beside the title, so the meaning never rests on colour. `danger` makes the confirm button destructive without `destructive`.',
-      script: `const open = ref(false)\nconst tone = ref('warning')\nfunction show(next) { tone.value = next; open.value = true }\nfunction apply() { /* save it */ }`,
+      script: `const open = ref(false)\nconst tone = ref<ConfirmOptions['tone']>('warning')\nfunction show(next: ConfirmOptions['tone']) { tone.value = next; open.value = true }\nfunction apply() { /* save it */ }`,
       code: `<div class="flex flex-wrap gap-2">
   <Button variant="outline" @click="show('danger')">Danger</Button>
   <Button variant="outline" @click="show('warning')">Warning</Button>
@@ -83,7 +83,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Promise-based with useConfirm()',
-      script: `const { confirm } = useConfirm()\nasync function run() { if (await confirm({ title: 'Reset settings?', destructive: true })) result.value = 'reset' }`,
+      script: `const { confirm } = useConfirm()\nconst result = ref('')\nasync function run() {\n  result.value = (await confirm({ title: 'Reset settings?', destructive: true })) ? 'reset' : 'cancelled'\n}`,
       code: `<Button variant="outline" @click="run">Reset settings</Button>
 <span class="ml-2 text-sm text-muted-foreground">{{ result }}</span>
 <ConfirmHost />`,

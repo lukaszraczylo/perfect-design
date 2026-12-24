@@ -69,13 +69,13 @@ const doc: ComponentDoc = {
 <p class="mt-2 text-sm text-muted-foreground">{{ log || 'No events yet' }}</p>`,
       script: `import { ref } from 'vue'
 import { faBell, faCircleCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
-const items = ref([
-  { id: 1, title: 'Deploy finished', description: 'Build #42 is live.', time: Date.now() - 5 * 60_000, read: false, tone: 'success', icon: faCircleCheck },
-  { id: 2, title: 'New comment on your report', time: Date.now() - 3 * 3600_000, read: false, icon: faBell, href: '/components/feedback/alert' },
+const items = ref<NotificationItem[]>([
+  { id: 1, title: 'Deploy finished', description: 'Build #42 is live in production.', time: Date.now() - 5 * 60_000, read: false, tone: 'success', icon: faCircleCheck },
+  { id: 2, title: 'New comment on your report', description: '"The numbers match the source."', time: Date.now() - 3 * 3600_000, read: false, icon: faBell, href: '/components/feedback/alert' },
   { id: 3, title: 'Invoice overdue', time: Date.now() - 2 * 86400_000, read: true, tone: 'danger', icon: faTriangleExclamation },
 ])
 const log = ref('')`,
-      state: () => ({ items: ref(sample()), log: ref('') }),
+      state: () => ({ items: ref(sample().map((n) => (n.id === 2 ? { ...n, href: '/components/feedback/alert' } : n))), log: ref('') }),
     },
     {
       title: 'Variant: compact with groups',
@@ -100,7 +100,7 @@ const log = ref('')`,
   <NotificationList label="Notifications, flush" appearance="flush" shape="square" :items="items" :show-mark-all="false" />
 </div>`,
       script: `import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
-const items = [{ id: 1, title: 'Deploy finished', time: Date.now() - 5 * 60_000, read: false, tone: 'success', icon: faCircleCheck }]`,
+const items: NotificationItem[] = [{ id: 1, title: 'Deploy finished', time: Date.now() - 5 * 60_000, read: false, tone: 'success', icon: faCircleCheck }]`,
       state: () => ({ items: [{ id: 1, title: 'Deploy finished', time: Date.now() - 5 * 60_000, read: false, tone: 'success', icon: faCircleCheck }] }),
     },
     {

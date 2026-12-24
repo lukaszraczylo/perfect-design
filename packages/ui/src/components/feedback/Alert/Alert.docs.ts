@@ -130,7 +130,7 @@ const doc: ComponentDoc = {
     },
     {
       title: 'Dismissible',
-      script: `import { ref } from 'vue'\nconst dismissed = ref(0)`,
+      script: `import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'\nconst dismissed = ref(0)`,
       code: `<Alert variant="warning" dismissible :icon="faTriangleExclamation" @dismiss="dismissed++">
   <AlertTitle>Your trial ends in 3 days</AlertTitle>
   <AlertDescription>Add a payment method to keep your projects.</AlertDescription>

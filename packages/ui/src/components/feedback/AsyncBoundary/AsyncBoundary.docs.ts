@@ -46,7 +46,7 @@ const doc: ComponentDoc = {
     {
       title: 'Move through the states',
       description: 'The buttons set `state`; the boundary swaps the built-in states and the content.',
-      script: `const current = ref('success')\nconst states = ['loading', 'error', 'empty', 'success']`,
+      script: `const current = ref<AsyncBoundaryState>('success')\nconst states: AsyncBoundaryState[] = ['loading', 'error', 'empty', 'success']`,
       code: `<div class="grid gap-3">
   <div class="flex flex-wrap gap-2">
     <Button v-for="s in states" :key="s" size="sm" :variant="current === s ? 'default' : 'outline'" :aria-pressed="current === s" @click="current = s">{{ s }}</Button>
@@ -60,12 +60,12 @@ const doc: ComponentDoc = {
     {
       title: 'Follow a promise',
       description: 'Starting a load swaps in a new promise. Pending shows the loader, a rejection shows the error, and Try again starts over.',
-      script: `const promise = ref(null)\nlet attempt = 0\nfunction load() {\n  attempt += 1\n  const ok = attempt % 2 === 0\n  promise.value = new Promise((resolve, reject) => setTimeout(() => (ok ? resolve(['Sample row']) : reject(new Error('Sample request failed'))), 700))\n}`,
+      script: `const promise = ref<Promise<string[]> | null>(null)\nlet attempt = 0\nfunction load() {\n  attempt += 1\n  const ok = attempt % 2 === 0\n  promise.value = new Promise((resolve, reject) => setTimeout(() => (ok ? resolve(['Sample row']) : reject(new Error('Sample request failed'))), 700))\n}`,
       code: `<div class="grid gap-3">
   <div><Button size="sm" @click="load">Load sample rows</Button></div>
   <AsyncBoundary :promise="promise" loading-label="Loading sample rows" empty-title="No sample rows" @retry="load">
     <template #idle><p class="text-sm text-muted-foreground">Nothing requested yet.</p></template>
-    <template #default="{ data }"><p>Loaded {{ data ? data.length : 0 }} sample row.</p></template>
+    <template #default="{ data }"><p>Loaded {{ Array.isArray(data) ? data.length : 0 }} sample row.</p></template>
   </AsyncBoundary>
 </div>`,
       state: () => {
@@ -82,7 +82,7 @@ const doc: ComponentDoc = {
     {
       title: 'No flash: delay and minimum time',
       description: 'With `delay` the loader only appears when a load is slow. With `minDuration` a loader that did appear stays long enough to read. Try a quick load and a slow one.',
-      script: `const current = ref('success')\nfunction run(ms) {\n  current.value = 'loading'\n  setTimeout(() => (current.value = 'success'), ms)\n}`,
+      script: `const current = ref<AsyncBoundaryState>('success')\nfunction run(ms: number) {\n  current.value = 'loading'\n  setTimeout(() => (current.value = 'success'), ms)\n}`,
       code: `<div class="grid gap-3">
   <div class="flex flex-wrap gap-2">
     <Button size="sm" variant="outline" @click="run(150)">Quick load (150 ms)</Button>
@@ -162,10 +162,10 @@ const doc: ComponentDoc = {
     {
       title: 'Keep the content while refetching',
       description: '`keepContent` leaves the last value on screen until the new promise settles.',
-      script: `const load = (n) => new Promise((done) => setTimeout(() => done('Sample report ' + n), 800))
-const count = ref(1)
+      script: `const load = (n: number) => new Promise<string>((done) => setTimeout(() => done('Sample report ' + n), 800))
+let count = 1
 const report = ref(load(1))
-const refetch = () => (report.value = load(++count.value))`,
+const refetch = () => (report.value = load(++count))`,
       code: `<div class="grid gap-2">
   <Button variant="outline" size="sm" class="w-fit" @click="refetch">Fetch again</Button>
   <AsyncBoundary :promise="report" keep-content variant="card" loading-label="Loading the sample report" @retry="refetch">

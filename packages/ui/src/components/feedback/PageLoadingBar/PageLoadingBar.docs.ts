@@ -25,6 +25,7 @@ const doc: ComponentDoc = {
     {
       title: 'Toggle with a button',
       description: 'delay 0 and a short minDuration make the bar easy to see in this demo.',
+      script: 'const loading = ref(false)',
       code: `<div class="space-y-3">
   <Button size="sm" variant="outline" @click="loading = !loading">{{ loading ? 'Finish loading' : 'Start loading' }}</Button>
   <PageLoadingBar :active="loading" :delay="0" :min-duration="600" label="Loading sample page" />
