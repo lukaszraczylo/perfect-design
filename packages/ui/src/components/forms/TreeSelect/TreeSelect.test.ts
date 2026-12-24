@@ -148,6 +148,23 @@ describe('TreeSelect: trigger and popup', () => {
     expect(classes({ size: 'huge', variant: 'x', shape: 'y', status: 'z' })).toEqual(classes({}))
     expect(classes({ size: 'sm' })).not.toEqual(classes({}))
   })
+  it('clear in cascade mode keeps the leaves of a disabled branch', async () => {
+    const tree = [{ id: 'd', label: 'Archive', disabled: true, children: [{ id: 'a', label: 'Old file' }] }, { id: 'x', label: 'File' }]
+    const w = await open({ items: tree, multiple: true, cascade: true, clearable: true, defaultValue: ['a', 'x'], open: false })
+    await click(slot('tree-select-clear')!)
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([['a']])
+  })
+  it.each(['disabled', 'readonly'])('closes for good when %s turns on while it is open', async (state) => {
+    const w = await open({ open: undefined })
+    if (!slot('tree-select-content')) await click(trigger())
+    expect(slot('tree-select-content')).not.toBeNull()
+    await w.setProps({ [state]: true })
+    await tick()
+    expect(w.emitted('update:open')!.at(-1)).toEqual([false])
+    await w.setProps({ [state]: false })
+    await tick()
+    expect(slot('tree-select-content')).toBeNull()
+  })
   it('clear empties the selection, keeps disabled picks and focuses the trigger', async () => {
     const w = await open({ multiple: true, clearable: true, defaultValue: ['locked', 'media'], open: false })
     await click(slot('tree-select-clear')!)
@@ -250,6 +267,15 @@ describe('TreeSelect: search', () => {
 })
 
 describe('TreeSelect: keyboard', () => {
+  it.each(['Enter', 'ArrowDown', 'ArrowUp'])('leaves %s to an input method while it composes', async (name) => {
+    await open()
+    const input = slot('tree-select-search-input')!
+    const event = new KeyboardEvent('keydown', { key: name, isComposing: true, bubbles: true, cancelable: true })
+    input.dispatchEvent(event)
+    await tick()
+    expect(event.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(input)
+  })
   it('moves from the search box into the tree and back', async () => {
     await open()
     const input = slot('tree-select-search-input')!

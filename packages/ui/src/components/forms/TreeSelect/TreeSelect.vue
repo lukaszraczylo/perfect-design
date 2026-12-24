@@ -192,6 +192,7 @@ function setOpen(next: boolean) {
   if (next === opening.value.value || (next && locked.value)) return
   opening.set(next)
 }
+watch(locked, (now) => now && setOpen(false))
 
 // Every node, collapsed ones included.
 const index = computed(() => new Map(flattenTree(props.items, new Set(branchIds(props.items))).map((n) => [n.item.id, n])))
@@ -296,9 +297,19 @@ function activate(node: FlatTreeNode) {
   if (targets(node).length) pick(node)
   else toggle(node)
 }
+/** Cannot be picked again: disabled, or in cascade mode below a disabled branch. */
+function isKept(id: string): boolean {
+  const seen = new Set<string>()
+  for (let node = index.value.get(id); node && !seen.has(node.item.id); node = index.value.get(node.parentId ?? '')) {
+    if (node.item.disabled) return true
+    if (!cascading.value) return false
+    seen.add(node.item.id)
+  }
+  return false
+}
 function clear() {
   if (locked.value) return
-  const next = values.value.filter((id) => index.value.get(id)?.item.disabled)
+  const next = values.value.filter(isKept)
   if (next.length !== values.value.length) model.set(next)
   // The button goes away with the selection.
   void nextTick(() => trigger.value?.focus())
@@ -459,6 +470,7 @@ function onTreeKeydown(e: KeyboardEvent) {
 }
 
 function onSearchKeydown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return
   if (e.key === 'ArrowDown' || e.key === 'Enter') focusRow(tabbableId.value)
   else if (e.key === 'ArrowUp') focusRow(rows.value[rows.value.length - 1]?.item.id)
   else return
