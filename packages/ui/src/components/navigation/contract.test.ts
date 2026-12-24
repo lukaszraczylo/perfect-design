@@ -378,7 +378,7 @@ describe('SidebarNav contract', () => {
     await reopen(() => el(SidebarNav, { groups: [{ items: [{ label: 'Run it' }] }], onNavigate: () => {} }))
     expect(errors).toEqual([])
     expect(document.querySelector('[data-slot="nav-link"]')?.tagName).toBe('BUTTON')
-    await reopen(() => el(SidebarNav, { groups: [{ items: [{ label: 'Off', disabled: true }, { label: 'Router', to: { name: 'home' }, as: 'a' }] }] }))
+    await reopen(() => el(SidebarNav, { groups: [{ items: [{ label: 'Off', disabled: true }, { label: 'Router', to: { name: 'home' } }] }], linkAs: defineComponent({ template: '<a href="#home"><slot /></a>' }) }))
     expect(errors).toEqual([])
   })
   it('renders an action item nested under a parent as a button too', async () => {

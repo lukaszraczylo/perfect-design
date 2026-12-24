@@ -4,6 +4,7 @@ import { Primitive, type PrimitiveProps } from 'reka-ui'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName, violation } from '../../../lib/contract'
+import { safeHref } from '../../../lib/safe-href'
 import type { BaseProps } from '../../../lib/types'
 import Badge from '../../primitives/Badge/Badge.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
@@ -11,7 +12,7 @@ import { NAV_IS_ACTIVE_KEY } from './context'
 import { NAV_LINK_SHAPES, NAV_LINK_SIZES, NAV_LINK_VARIANTS, navLinkVariants, type NavLinkShape, type NavLinkSize, type NavLinkVariant } from './variants'
 
 export interface NavLinkProps extends BaseProps {
-  /** Plain URL. Rendered as `href` on `<a>`. */
+  /** Plain URL. Rendered as `href` on `<a>`; `javascript:`, `vbscript:` and `data:` URLs are dropped. */
   href?: string
   /** Router target. A string is also used as the target for the injected `isActive` predicate; objects are forwarded as `to` to a component passed via `as`. */
   to?: string | Record<string, unknown>
@@ -40,6 +41,7 @@ defineSlots<{ default?: () => unknown; icon?: () => unknown; badge?: () => unkno
 const isActiveFn = inject(NAV_IS_ACTIVE_KEY, undefined)
 
 const target = computed(() => props.href ?? (typeof props.to === 'string' ? props.to : undefined))
+const href = computed(() => safeHref(target.value))
 const isActive = computed(() => {
   if (props.active !== undefined) return props.active
   if (!isActiveFn || target.value === undefined) return false
@@ -55,9 +57,17 @@ const isComponent = computed(() => typeof props.as !== 'string')
 /** Only bind href/to when they apply: an explicit `undefined` would override a rendered component's own attribute. */
 const linkAttrs = computed(() => {
   if (props.asChild) return {}
-  if (isAnchor.value) return props.disabled || target.value === undefined ? {} : { href: target.value }
-  if (isComponent.value) return { to: props.to ?? props.href }
+  if (isAnchor.value) return props.disabled || href.value === undefined ? {} : { href: href.value }
+  if (isComponent.value) return { to: props.to ?? safeHref(props.href) }
   return {}
+})
+/** A rendered router link sets these itself, so they are bound only when this component decides them. */
+const stateAttrs = computed(() => {
+  const decided = props.active !== undefined || (!!isActiveFn && target.value !== undefined)
+  return {
+    ...((decided || isActive.value) && { 'aria-current': isActive.value ? ('page' as const) : undefined }),
+    ...(props.disabled && { 'aria-disabled': 'true' as const, tabindex: -1 }),
+  }
 })
 /** Unknown values fall back to the defaults instead of dropping the classes. */
 const pick = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback)
@@ -77,7 +87,7 @@ onMounted(async () => {
   await nextTick()
   // A disabled link needs no target; `as-child` leaves the target to the child; a string `as` other than `a` (a button) runs @click.
   const needsTarget = !props.asChild && !props.disabled && (isAnchor.value || isComponent.value)
-  if (needsTarget && !(props.href || props.to)) {
+  if (needsTarget && !(isAnchor.value ? target.value : props.href || props.to)) {
     violation('NavLink', 'requires-href', 'requires `href` or `to`. A link without a target is not focusable and goes nowhere; pass `as="button"` for an action, or `disabled`.')
   }
 })
@@ -102,10 +112,7 @@ function onClick(e: MouseEvent) {
     data-slot="nav-link"
     :as="as"
     :as-child="asChild"
-    v-bind="linkAttrs"
-    :aria-current="isActive ? 'page' : undefined"
-    :aria-disabled="disabled ? 'true' : undefined"
-    :tabindex="disabled ? -1 : undefined"
+    v-bind="{ ...linkAttrs, ...stateAttrs }"
     :data-active="isActive ? '' : undefined"
     :class="classes"
     @click.capture="onClick"

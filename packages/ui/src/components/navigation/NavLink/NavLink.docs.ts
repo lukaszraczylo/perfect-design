@@ -11,7 +11,7 @@ const doc: ComponentDoc = {
     'Renders an `<a>`. Set `active` explicitly, or provide an app-wide predicate once with `provide(NAV_IS_ACTIVE_KEY, (target) => boolean)` and NavLink derives `aria-current="page"` from its `href`/string `to`. Works without vue-router: for client-side routing pass `as` a RouterLink (it receives `to`) or wrap one with `as-child`. `variant` selects the active treatment: `default` (text colour), `pill` (accent background), `sidebar` (sidebar tokens), `underline` (bottom border), `plain` (body text, bold when current), `solid` (primary chip) and `outline` (bordered chip). `size` runs from `xs` (24px) to `lg` (44px) and `shape` rounds the corners (`rounded`, `pill`, `square`). Use `Link` from primitives for inline text links; use NavLink for navigation lists.',
   status: 'stable',
   props: [
-    { name: 'href', type: 'string', description: 'Plain URL for the anchor.' },
+    { name: 'href', type: 'string', description: 'Plain URL for the anchor. `javascript:`, `vbscript:` and `data:` URLs are dropped.' },
     { name: 'to', type: 'string | object', description: 'Router target. A string doubles as the target for the injected isActive predicate; forwarded as `to` when `as` is a component.' },
     { name: 'active', type: 'boolean', description: 'Explicit active state. When omitted, the injected NAV_IS_ACTIVE_KEY predicate decides (inactive if none).' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Removes href, sets aria-disabled, blocks clicks.' },
@@ -96,7 +96,7 @@ const doc: ComponentDoc = {
   ],
   related: ['SidebarNav', 'DocsSidebar', 'Tabs'],
   requires: [
-    'Throws a ContractError when a `NavLink` rendered as an anchor or a router component has no `href` or `to` (unless `disabled`, `as-child` or `as="button"`).',
+    'Throws a ContractError when a `NavLink` rendered as an anchor or a router component has no `href` or `to` (unless `disabled`, `as-child` or `as="button"`). An object `to` needs a router component in `as`.',
     'Throws a ContractError when a `NavLink` has no accessible name (text or `aria-label`).',
   ],
   llmNotes: [
@@ -104,6 +104,7 @@ const doc: ComponentDoc = {
     'Prefer providing NAV_IS_ACTIVE_KEY once over setting `active` on each link.',
     'Use `collapsed` together with a `title` for icon-only links.',
     'Icons are FontAwesome IconDefinition objects, not strings.',
+    'With a router link leave `active` unset: its own aria-current is kept.',
   ],
   replaces: ['hand-rolled NavLink markup in app code'],
 }

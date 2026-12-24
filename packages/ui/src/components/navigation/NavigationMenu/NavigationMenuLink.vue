@@ -1,10 +1,30 @@
 <script setup lang="ts">
-import { computed, inject, ref, type HTMLAttributes } from 'vue'
+import { cloneVNode, Comment, computed, defineComponent, Fragment, inject, ref, type HTMLAttributes, type VNode } from 'vue'
 import { NavigationMenuLink as RekaLink, useForwardPropsEmits, type NavigationMenuLinkEmits, type NavigationMenuLinkProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import { NAVIGATION_MENU_SIZE_KEY } from './context'
 import { navigationMenuLinkVariants, navigationMenuTriggerStyle, type NavigationMenuLinkVariant, type NavigationMenuTriggerVariant } from './variants'
+
+/**
+ * reka sets `aria-current` and `data-active` to `undefined` on an inactive link, which would erase what a router link
+ * sets on itself. Drop unset values before they reach the child. A component, so `ref` still resolves to the element.
+ */
+const KeepChildState = defineComponent({
+  inheritAttrs: false,
+  setup(_, { attrs, slots }) {
+    const first = (nodes: VNode[]): VNode | undefined => {
+      for (const node of nodes) {
+        if (node.type === Comment) continue
+        return node.type === Fragment ? first(node.children as VNode[]) : node
+      }
+    }
+    return () => {
+      const child = first(slots.default?.() ?? [])
+      return child ? cloneVNode(child, Object.fromEntries(Object.entries(attrs).filter(([, v]) => v !== undefined))) : null
+    }
+  },
+})
 
 const props = defineProps<
   NavigationMenuLinkProps & {
@@ -35,7 +55,13 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <RekaLink ref="link" data-slot="navigation-menu-link" v-bind="forwarded" :class="classes">
+  <RekaLink v-if="!asChild && typeof (as ?? 'a') === 'string'" ref="link" data-slot="navigation-menu-link" v-bind="forwarded" :class="classes">
     <slot />
+  </RekaLink>
+  <RekaLink v-else ref="link" data-slot="navigation-menu-link" v-bind="forwarded" as="template" as-child :class="classes">
+    <KeepChildState>
+      <slot v-if="asChild" />
+      <component :is="as" v-else><slot /></component>
+    </KeepChildState>
   </RekaLink>
 </template>
