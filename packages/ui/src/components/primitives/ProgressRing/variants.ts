@@ -25,6 +25,7 @@ export type ProgressRingShape = 'round' | 'butt'
 /** Preset diameters. `size` also accepts any number of px. */
 export type ProgressRingSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
+export const PROGRESS_RING_TONES: readonly ProgressRingTone[] = ['neutral', 'primary', 'success', 'warning', 'danger', 'info']
 export const PROGRESS_RING_VARIANTS: readonly ProgressRingVariant[] = ['default', 'bare']
 export const PROGRESS_RING_SHAPES: readonly ProgressRingShape[] = ['round', 'butt']
 export const PROGRESS_RING_SIZES: readonly ProgressRingSize[] = ['xs', 'sm', 'md', 'lg', 'xl']

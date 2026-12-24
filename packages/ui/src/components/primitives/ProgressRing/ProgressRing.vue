@@ -6,6 +6,7 @@ import type { BaseProps } from '../../../lib/types'
 import {
   PROGRESS_RING_SHAPES,
   PROGRESS_RING_SIZES,
+  PROGRESS_RING_TONES,
   PROGRESS_RING_VARIANTS,
   progressRingSizeScale,
   progressRingVariants,
@@ -92,7 +93,7 @@ const textSize = computed(() => (safeSize.value >= 120 ? 'text-xl' : safeSize.va
 const rootClasses = computed(() => cn('relative inline-flex shrink-0 items-center justify-center', props.class))
 const arcClasses = computed(() =>
   cn(
-    progressRingVariants({ tone: props.tone }),
+    progressRingVariants({ tone: PROGRESS_RING_TONES.includes(props.tone) ? props.tone : 'primary' }),
     'transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none',
     fraction.value === 0 && 'opacity-0',
   ),

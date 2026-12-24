@@ -15,3 +15,10 @@ describe('ProgressRing valueText and stroke clamp', () => {
     expect(Number(arc.attributes('stroke-width'))).toBeLessThanOrEqual(32)
   })
 })
+
+describe('ProgressRing unknown tone', () => {
+  it('falls back to primary', () => {
+    const w = mount(ProgressRing, { props: { value: 40, label: 'Sample', tone: 'error' as never } })
+    expect(w.find('[data-slot="progress-ring-value"]').classes()).toContain('stroke-primary')
+  })
+})
