@@ -29,7 +29,7 @@ describe('CookieConsent variations', () => {
       make()
       expect(panel().tagName).toBe('SECTION')
       expect(panel().getAttribute('data-variant')).toBe('banner')
-      expect(tokens(panel().className)).toEqual(tokens('flex w-full flex-col gap-4 border-y bg-card p-4 text-card-foreground sm:p-6'))
+      expect(tokens(panel().className)).toEqual(tokens('flex max-h-dvh w-full flex-col gap-4 overflow-y-auto border-y bg-card p-4 text-card-foreground sm:p-6'))
       expect(document.body.querySelector('[data-slot="cookie-consent-categories"]')).toBeNull()
     })
     it('the actions row stacks below sm and wraps from sm', () => {

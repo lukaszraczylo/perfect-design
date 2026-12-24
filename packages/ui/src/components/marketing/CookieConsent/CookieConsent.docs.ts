@@ -53,6 +53,7 @@ const doc: ComponentDoc = {
     { name: 'alwaysOnLabel', type: 'string', default: "'Always on'", description: 'Text added to the description of a necessary category, so the locked state is not only a dimmed switch.' },
     { name: 'categoriesLabel', type: 'string', default: "'Cookie categories'", description: 'Accessible name of the list of categories.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last; wins over internal classes. Attributes fall through to the root (the section, or the dialog content in `modal`).' },
+    { name: 'placement', type: '\'static\' | \'bottom\'', default: '\'static\'', description: '`banner` only: `bottom` fixes the bar to the bottom of the viewport, clear of the device safe area, and scrolls it when it is taller than the screen.' },
   ],
   slots: [
     { name: 'title', description: 'Rich title content; replaces the `title` prop.' },
@@ -153,6 +154,11 @@ function onSave(choice) {
         return { ...demo(), stored, onSave }
       },
     },
+    {
+      title: 'Fixed to the bottom',
+      code: `<CookieConsent placement="bottom" :open="false" />
+<p class="text-sm text-muted-foreground">Set open to true to show the bar at the bottom of the viewport.</p>`,
+    },
   ],
   a11y: [
     'The banner and the inline card are a `section` named by the title (`aria-labelledby`), so they are a region landmark: give each one on a page a different title (or `aria-label`). The modal is a reka Dialog: focus moves in, Tab stays inside, Escape closes it and focus returns to what had it before. The dialog title is required (the Dialog contract).',
@@ -166,6 +172,7 @@ function onSave(choice) {
   ],
   related: ['Dialog', 'Switch', 'Button', 'NewsletterSignup', 'ConfirmDialog'],
   llmNotes: [
+    'For a bar at the bottom of the screen set `placement="bottom"`; do not build the fixed wrapper yourself.',
     'The component stores nothing: handle `@change`, persist the result (`writeConsent` helps) and only load scripts for categories whose value is `true`.',
     'Never pre-tick an optional category, never style accept and reject differently, never hide reject behind a second screen, and never write guilt copy; the defaults already avoid all four.',
     'Show it again only when no saved choice exists, or when the user opens a "Cookie settings" link (use `v-model:open`).',

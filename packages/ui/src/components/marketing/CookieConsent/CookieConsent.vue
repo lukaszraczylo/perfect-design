@@ -11,7 +11,7 @@ import DialogTitle from '../../overlays/Dialog/DialogTitle.vue'
 import DialogDescription from '../../overlays/Dialog/DialogDescription.vue'
 import { headingTag, oneOf } from '../shared/pick'
 import { buildChoice, cleanCategories, resolveChoices, type ConsentCategory, type ConsentChoice } from './categories'
-import { COOKIE_CONSENT_VARIANTS, cookieConsentActionsVariants, cookieConsentVariants, type CookieConsentVariant } from './variants'
+import { COOKIE_CONSENT_VARIANTS, cookieConsentActionsVariants, cookieConsentBottomClass, cookieConsentVariants, type CookieConsentPlacement, type CookieConsentVariant } from './variants'
 
 export interface CookieConsentProps extends BaseProps {
   /** Look: `banner` (full-width bar, categories behind a button), `modal` (dialog with a focus trap) or `inline` (card, categories always shown). Unknown values fall back to `banner`. */
@@ -36,6 +36,8 @@ export interface CookieConsentProps extends BaseProps {
   alwaysOnLabel?: string
   /** Accessible name of the list of categories. */
   categoriesLabel?: string
+  /** `banner` only: `bottom` fixes the bar to the bottom of the viewport, clear of the device safe area. Default `static`. */
+  placement?: CookieConsentPlacement
 }
 
 defineOptions({ inheritAttrs: false })
@@ -53,6 +55,7 @@ const props = withDefaults(defineProps<CookieConsentProps>(), {
   manageLabel: 'Choose categories',
   alwaysOnLabel: 'Always on',
   categoriesLabel: 'Cookie categories',
+  placement: 'static',
 })
 const emit = defineEmits<{
   /** The user picked an action. Closing the dialog with Escape or the close button never emits this. */
@@ -88,7 +91,7 @@ const isOpen = computed(() => (typeof props.open === 'boolean' ? props.open : in
 const choices = ref<Record<string, boolean>>(resolveChoices(cats.value, props.modelValue))
 watch([cats, () => props.modelValue], () => {
   choices.value = resolveChoices(cats.value, props.modelValue ?? choices.value)
-})
+}, { deep: true })
 
 const expanded = ref(false)
 const showCategories = computed(() => cats.value.length > 0 && (variant.value !== 'banner' || expanded.value))
@@ -139,7 +142,8 @@ const panelAttrs = computed(() => {
   const base = { ...attrs, 'data-slot': 'cookie-consent', 'data-variant': variant.value }
   return modal.value ? base : { ...base, 'aria-labelledby': attrs['aria-labelledby'] ?? (hasTitle.value ? titleId : undefined) }
 })
-const rootClass = computed(() => cn(cookieConsentVariants({ variant: variant.value }), props.class))
+const fixedBottom = computed(() => variant.value === 'banner' && props.placement === 'bottom')
+const rootClass = computed(() => cn(cookieConsentVariants({ variant: variant.value }), fixedBottom.value && cookieConsentBottomClass, props.class))
 const actionsClass = cookieConsentActionsVariants()
 // Same variant, size and classes on accept and reject: neither is easier to reach or to see than the other.
 const choiceButton = 'w-full sm:w-auto'
