@@ -75,6 +75,13 @@ describe('style packs: slop and safety rules', () => {
       expect(css[name], name).toMatch(/\[data-slot="copy-field-input"\]\s*\{\s*min-block-size:\s*1\.5rem;\s*\}/)
     }
   })
+  it('dense packs keep small list links and the password field at 24px', () => {
+    for (const name of ['workbench', 'terminal']) {
+      for (const slot of ['nav-link', 'table-of-contents-link', 'password-input-field']) {
+        expect(css[name], `${name}: ${slot}`).toMatch(new RegExp(`:is\\([^{]*\\[data-slot="${slot}"\\][^{]*\\)\\s*\\{\\s*min-block-size:\\s*1\\.5rem;`))
+      }
+    }
+  })
   it('packs override only tokens that exist in theme.css', () => {
     for (const [name, text] of Object.entries(css)) {
       for (const m of stripComments(text).matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)) {

@@ -41,3 +41,7 @@
 [data-style="terminal"] [data-slot="copy-field-input"] {
   min-block-size: 1.5rem;
 }
+/* Small links in a list and the small password field sit too close to their neighbours to use the spacing exception. */
+[data-style="terminal"] :is([data-slot="nav-link"], [data-slot="table-of-contents-link"], [data-slot="password-input-field"]) {
+  min-block-size: 1.5rem;
+}
