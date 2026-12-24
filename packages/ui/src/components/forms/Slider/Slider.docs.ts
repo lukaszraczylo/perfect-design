@@ -30,6 +30,7 @@ const doc: ComponentDoc = {
     { name: 'name', type: 'string', description: 'Form field name. Inside a native form hidden inputs `name[0]`, `name[1]`... are rendered.' },
     { name: 'ariaLabel', type: 'string', description: 'Accessible name for every thumb. With several thumbs the index is appended ("Price 1 of 2").' },
     { name: 'thumbLabels', type: 'string[]', description: 'Per-thumb accessible names, e.g. `["Minimum price", "Maximum price"]`. Wins over `ariaLabel`.' },
+    { name: 'labels', type: 'Partial<SliderLabels>', description: 'Built-in text: `thumb` (`{label}`, `{index}`, `{count}`). Wins over `ConfigProvider` labels (`slider.<key>`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes.' },
   ],
   emits: [
@@ -137,6 +138,10 @@ const labelled = [{ value: 0, label: 'منخفض' }, { value: 50, label: 'متو
   <Slider :default-value="[90]" invalid aria-label="Too high" />
 </div>`,
     },
+    {
+      title: 'Translated thumb names',
+      code: `<Slider class="max-w-xs" :model-value="[20, 80]" aria-label="Cena" :labels="{ thumb: '{label} {index} z {count}' }" />`,
+    },
   ],
   a11y: [
     'Each thumb is a `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-orientation`.',
@@ -154,6 +159,7 @@ const labelled = [{ value: 0, label: 'منخفض' }, { value: 50, label: 'متو
     'Throws a ContractError when `modelValue` or `defaultValue` is set but is not an array of numbers (use `ref([40])`, not `ref(40)`).',
   ],
   llmNotes: [
+    'With `v-model` or `:model-value`, the slider follows the model: a parent that keeps the old value keeps the thumb.',
     'v-model is ALWAYS number[]: use `v-model="vol"` with `ref([40])`, never `ref(40)`.',
     'Always set `aria-label` (single) or `thumb-labels` (range), or wrap in `Field` with a label; an unnamed thumb raises a ContractError.',
     'Use @value-commit, not update:modelValue, for network requests.',

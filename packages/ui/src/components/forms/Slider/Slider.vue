@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch, type HTMLAttri
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { mergeLabels, fillTemplate } from '../../../lib/plural'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { useRejectableModel } from '../Field/useControlledValue'
 import { useFieldControl } from '../Field/useFieldContext'
 import {
   normalizeSliderOrientation,
@@ -23,6 +26,10 @@ import {
 export interface SliderMark {
   value: number
   label?: string
+}
+
+export interface SliderLabels {
+  thumb: string
 }
 
 export interface SliderProps {
@@ -67,6 +74,8 @@ export interface SliderProps {
   ariaLabel?: string
   /** One accessible label per thumb (wins over `ariaLabel`), e.g. `['Minimum price', 'Maximum price']`. */
   thumbLabels?: string[]
+  /** Built-in text. Wins over `ConfigProvider` labels and the English defaults. */
+  labels?: Partial<SliderLabels>
   class?: HTMLAttributes['class']
 }
 
@@ -91,6 +100,9 @@ const emit = defineEmits<{
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 
 const uid = useId()
+const configured = useConfigLabels('slider', { thumb: '{label} {index} of {count}' })
+const labels = computed(() => mergeLabels(configured.value, props.labels as Record<string, string> | undefined))
+const config = useConfig()
 const rootRef = ref<{ $el: HTMLElement } | null>(null)
 
 // Reka positions thumbs from the left unless it is given a direction (it also writes `dir` on its root, so an
@@ -137,17 +149,26 @@ watch(
   },
 )
 
+const settle = useRejectableModel<number[]>(
+  () => (isNumbers(props.modelValue) ? [...props.modelValue] : undefined),
+  model,
+  [],
+  (a, b) => a.length === b.length && a.every((n, i) => n === b[i]),
+)
+
 function onUpdate(v: number[] | undefined) {
   const next = [...(v ?? [])]
   model.value = next
   emit('update:modelValue', next)
+  settle()
 }
 
 function labelFor(i: number): string | undefined {
   const explicit = props.thumbLabels?.[i]
   if (explicit) return explicit
   if (!props.ariaLabel) return undefined
-  return model.value.length > 1 ? `${props.ariaLabel} ${i + 1} of ${model.value.length}` : props.ariaLabel
+  if (model.value.length < 2) return props.ariaLabel
+  return fillTemplate(labels.value.thumb, { label: props.ariaLabel, index: i + 1, count: model.value.length }, config.value.locale)
 }
 
 /** Field label name for thumbs without their own label; several thumbs append reka's own "Minimum"/"Maximum". */

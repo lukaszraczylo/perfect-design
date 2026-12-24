@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import Slider from './Slider.vue'
 
 let wrapper: VueWrapper | undefined
@@ -16,8 +16,11 @@ afterEach(() => {
 /** Mounts the slider inside a plain wrapper so the ancestor direction can be set. */
 async function make(props: Record<string, unknown> = {}, ancestorDir?: string) {
   const attrs = ancestorDir ? { dir: ancestorDir } : {}
+  // The parent accepts every change, as `v-model` does.
+  const value = ref((props.modelValue as number[] | undefined) ?? [30])
+  const bound = () => ({ 'aria-label': 'Sample level', ...props, modelValue: value.value, 'onUpdate:modelValue': (v: number[]) => (value.value = v) })
   wrapper = mount(
-    defineComponent({ render: () => h('div', { id: 'holder', ...attrs }, [h(Slider, { modelValue: [30], 'aria-label': 'Sample level', ...props })]) }),
+    defineComponent({ render: () => h('div', { id: 'holder', ...attrs }, [h(Slider, bound())]) }),
     { attachTo: document.body },
   ) as unknown as VueWrapper
   await nextTick()
