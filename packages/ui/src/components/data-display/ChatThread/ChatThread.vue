@@ -31,7 +31,7 @@ export interface ChatThreadLabels {
   /** Summary announced when messages arrive. */
   newMessages: (count: number) => string
   /** Text of the divider above the first unread message. */
-  newDivider: string
+  newDivider?: string
 }
 
 export interface ChatThreadExposed {
@@ -121,7 +121,7 @@ const AT_TOP_PX = 1
 const ANNOUNCE_MS = 1000
 const ANNOUNCE_CLEAR_MS = 5000
 
-const DEFAULT_LABELS: ChatThreadLabels = {
+const DEFAULT_LABELS: Required<ChatThreadLabels> = {
   jump: 'Jump to latest',
   unread: (n) => `${n} new`,
   loadOlder: 'Load older messages',
@@ -140,7 +140,7 @@ const provided = useConfigLabels('chatThread', {
   empty: DEFAULT_LABELS.empty,
   newDivider: DEFAULT_LABELS.newDivider,
 })
-const text = computed<ChatThreadLabels>(() => ({ ...DEFAULT_LABELS, ...provided.value, ...(props.labels ?? {}) }))
+const text = computed<Required<ChatThreadLabels>>(() => ({ ...DEFAULT_LABELS, ...provided.value, ...(props.labels ?? {}) }))
 const typingName = computed(() => (typeof props.typing === 'string' ? props.typing.trim() : ''))
 const isTyping = computed(() => props.typing === true || typingName.value !== '')
 const typingLabel = computed(() => (typingName.value ? text.value.typingBy(typingName.value) : text.value.typing))

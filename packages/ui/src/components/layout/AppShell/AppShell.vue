@@ -62,7 +62,7 @@ export interface AppShellSlotProps {
   /** Collapses/expands the primary sidebar on desktop and opens/closes its drawer below the drawer breakpoint. */
   toggle: () => void
   /** Closes the drawer this slot is in (the `sidebar-end` slot closes the end drawer), e.g. after a link is clicked. */
-  close: () => void
+  close?: () => void
   /** `id` of the primary sidebar; `aria-controls` target. */
   sidebarId: string
   /** Whether the primary sidebar is currently shown (desktop: not collapsed, drawer breakpoint and below: open). */
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
   media?.removeEventListener('change', onMediaChange)
 })
 
-const slotProps = computed<AppShellSlotProps>(() => {
+const slotProps = computed<Required<AppShellSlotProps>>(() => {
   const expanded = desktop.value ? !collapsed.value : open.value
   return {
   collapsed: collapsed.value,

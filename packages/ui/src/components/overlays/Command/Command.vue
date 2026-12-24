@@ -9,7 +9,7 @@ import { provideCommand } from './commandContext'
 import { commandVariants, normalizeCommandSize, normalizeCommandVariant, type CommandSize, type CommandVariant } from './variants'
 
 /** Status text read to screen readers while the user types. `results` has `{count}`; add `resultsOne`, `resultsFew` and the other plural forms a language needs. */
-export type CommandLabels = { noResults: string; loading: string } & PluralLabel<'results'>
+export type CommandLabels = { noResults: string; loading?: string } & PluralLabel<'results'>
 
 const DEFAULT_LABELS = { noResults: 'No results found.', loading: 'Loading results…', results: '{count} results available', resultsOne: '{count} result available' }
 
