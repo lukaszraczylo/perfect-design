@@ -73,6 +73,17 @@ export function duplicates(values: readonly unknown[]): string[] {
 
 export const isBlank = (v: unknown): boolean => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 
+/** A scroll container given as an element or a CSS selector; `null` when unset, missing or not a valid selector. */
+export function resolveElement(target: string | HTMLElement | null | undefined): HTMLElement | null {
+  if (typeof target !== 'string') return target ?? null
+  if (typeof document === 'undefined' || !target) return null
+  try {
+    return document.querySelector<HTMLElement>(target)
+  } catch {
+    return null
+  }
+}
+
 /** True when the parent passed a listener for `event` (`'navigate'` for `@navigate`, `'update:open'` for `v-model:open`). */
 export function hasListener(event: string): boolean {
   const props = getCurrentInstance()?.vnode.props

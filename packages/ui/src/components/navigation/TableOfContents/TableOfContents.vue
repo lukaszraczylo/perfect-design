@@ -2,8 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
+import { hasModifier } from '../../../lib/direction'
 import type { BaseProps } from '../../../lib/types'
-import { duplicates } from '../contract'
+import { duplicates, resolveElement } from '../contract'
 import {
   TOC_SIZES,
   TOC_VARIANTS,
@@ -37,6 +38,8 @@ export interface TableOfContentsProps extends BaseProps {
   variant?: TableOfContentsVariant
   /** Text size: `sm`, `md` (default) or `lg`. Unknown values fall back to `md`. */
   size?: TableOfContentsSize
+  /** Scroll container that holds the headings, as a CSS selector or an element. The viewport when omitted. */
+  target?: string | HTMLElement | null
 }
 
 const props = withDefaults(defineProps<TableOfContentsProps>(), { modelValue: undefined, title: 'On this page', offset: 80, smooth: true, variant: 'line', size: 'md' })
@@ -64,6 +67,8 @@ function setActive(id: string) {
 }
 
 let observer: IntersectionObserver | null = null
+let mutations: MutationObserver | null = null
+let watched: (Element | null)[] = []
 const visible = new Set<string>()
 
 function disconnect() {
@@ -75,7 +80,8 @@ function disconnect() {
 function observe() {
   disconnect()
   if (typeof IntersectionObserver === 'undefined' || typeof document === 'undefined') return
-  const targets = list.value.map((i) => document.getElementById(i.id)).filter((el): el is HTMLElement => el !== null)
+  watched = scan()
+  const targets = watched.slice(1).filter((el): el is Element => el !== null)
   if (!targets.length) return
   observer = new IntersectionObserver(
     (entries) => {
@@ -87,9 +93,16 @@ function observe() {
       if (first) setActive(first.id)
     },
     // The top band under the sticky header counts as "reading"; the bottom 60% of the viewport does not.
-    { rootMargin: `-${Math.max(0, props.offset)}px 0px -60% 0px`, threshold: 0 },
+    { root: watched[0], rootMargin: `-${Math.max(0, props.offset)}px 0px -60% 0px`, threshold: 0 },
   )
   for (const el of targets) observer.observe(el)
+}
+
+/** The scroll root, then the element of each item. */
+const scan = (): (Element | null)[] => [resolveElement(props.target), ...list.value.map((i) => document.getElementById(i.id))]
+// Headings can render after mount, and a new page can reuse the same ids on new nodes.
+function reobserveWhenReplaced() {
+  if (scan().some((el, i) => el !== watched[i])) observe()
 }
 
 function syncFromHash() {
@@ -122,21 +135,29 @@ onMounted(async () => {
   window.addEventListener('hashchange', syncFromHash)
   await nextTick()
   observe()
+  if (typeof IntersectionObserver !== 'undefined' && typeof MutationObserver !== 'undefined') {
+    mutations = new MutationObserver(reobserveWhenReplaced)
+    mutations.observe(document.body, { childList: true, subtree: true })
+  }
 })
-watch([() => list.value.map((i) => i.id).join('\u0000'), () => props.offset], () => nextTick(observe))
+watch([() => list.value.map((i) => i.id).join('\u0000'), () => props.offset, () => props.target], () => nextTick(observe))
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', syncFromHash)
+  mutations?.disconnect()
   disconnect()
 })
 
 function onClick(e: MouseEvent, item: TocItem) {
+  // A modified or middle click opens a new tab or window.
+  if (e.button !== 0 || e.shiftKey || hasModifier(e)) return
   const el = typeof document === 'undefined' ? null : document.getElementById(item.id)
   if (el) {
     e.preventDefault()
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ behavior: props.smooth && !reduce ? 'smooth' : 'auto', block: 'start' })
     try {
-      history.replaceState(history.state, '', `#${encodeURIComponent(item.id)}`)
+      // Under hash routing the hash is the route.
+      if (!location.hash.startsWith('#/')) history.replaceState(history.state, '', `#${encodeURIComponent(item.id)}`)
     } catch {
       /* history unavailable (sandboxed iframe): scrolling still worked */
     }

@@ -14,6 +14,7 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'button' | 'pill'", default: "'button'", description: '`button`: icon-only circle. `pill`: the arrow plus the `label` as visible text. Unknown values fall back to `button`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Circle: 36px, 44px or 56px. Pill: 32px, 36px or 44px high (at least 44px on coarse pointers). Unknown values fall back to `md`.' },
     { name: 'smooth', type: 'boolean', default: 'true', description: 'Smooth scrolling (ignored under prefers-reduced-motion).' },
+    { name: 'target', type: 'string | HTMLElement', description: 'Scroll container to follow and scroll, as a CSS selector or an element. The window when omitted.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last (e.g. `left-6 right-auto`).' },
   ],
   slots: [{ name: 'default', description: 'Replaces the arrow icon (and, in the `pill` variant, the visible label).' }],
@@ -30,6 +31,16 @@ const doc: ComponentDoc = {
       title: 'Pill with a visible label',
       code: `<div class="text-sm text-muted-foreground">Scroll the page down: a pill with the arrow and the label appears at the bottom end corner.<BackToTop variant="pill" size="sm" :threshold="200" label="Back to top" /></div>`,
     },
+    {
+      title: 'Inner scroll container',
+      description: 'Follows the box with `target` instead of the window.',
+      code: `<div>
+  <div id="back-to-top-box" tabindex="0" role="region" aria-label="Sample scroll box" class="h-32 overflow-y-auto rounded-lg border p-3 text-sm">
+    <p v-for="n in 20" :key="n">Sample line {{ n }}</p>
+  </div>
+  <BackToTop target="#back-to-top-box" :threshold="50" label="Back to the start of the box" />
+</div>`,
+    },
   ],
   a11y: [
     'Native button with an accessible name (`label`, also used as the title); not rendered at all while hidden, so it is never a hidden tab stop.',
@@ -37,7 +48,7 @@ const doc: ComponentDoc = {
     'It sits at the end of the DOM-order tab sequence only when the page is scrolled; place it last in the document.',
   ],
   related: ['SkipLink', 'TableOfContents'],
-  llmNotes: ['Mount a single BackToTop per page.', 'Do not wrap it in a container with transform/overflow that breaks position: fixed.'],
+  llmNotes: ['Mount a single BackToTop per page.', 'When the app scrolls an inner container, pass it as `target`.', 'Do not wrap it in a container with transform/overflow that breaks position: fixed.'],
   replaces: ['hand-rolled BackToTop markup in app code'],
 }
 export default doc

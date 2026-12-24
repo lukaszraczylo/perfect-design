@@ -24,6 +24,7 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'line' | 'rail' | 'boxed'", default: "'line'", description: '`line`: a thin rule with a marker on the current entry. `rail`: a thicker rule. `boxed`: a bordered card where the current entry is filled. Unknown values fall back to `line`.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size of the title and entries. Unknown values fall back to `md`.' },
     { name: 'smooth', type: 'boolean', default: 'true', description: 'Smooth scroll on click (ignored under prefers-reduced-motion).' },
+    { name: 'target', type: 'string | HTMLElement', description: 'Scroll container that holds the headings, as a CSS selector or an element. The viewport when omitted.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last.' },
   ],
   emits: [
@@ -67,6 +68,17 @@ const doc: ComponentDoc = {
 </div>`,
       state: () => ({ items, active: ref('toc-demo-install') }),
     },
+    {
+      title: 'Inside a scroll container',
+      description: 'Sections scroll in a box, passed as `target`.',
+      code: `<div class="flex gap-4">
+  <TableOfContents :items="[{ id: 'toc-box-first', label: 'First' }, { id: 'toc-box-second', label: 'Second' }]" target="#toc-box" :offset="0" title="Sample box" class="w-32" />
+  <div id="toc-box" tabindex="0" role="region" aria-label="Sample sections" class="h-32 flex-1 overflow-y-auto rounded-lg border p-3 text-sm">
+    <h3 id="toc-box-first" class="mb-32">First</h3>
+    <h3 id="toc-box-second" class="mb-32">Second</h3>
+  </div>
+</div>`,
+    },
   ],
   a11y: [
     '`<nav aria-label>` (the title, or "Table of contents"): use a different `title` for each TableOfContents on a page.',
@@ -80,7 +92,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `items` is empty or not an array.',
     'Throws a ContractError when an item has a blank `id` or `label`, or two items share an `id`. Whether an id exists in the page is not checked, because routes render later.',
   ],
-  llmNotes: ['Every `id` must exist on an element in the page, otherwise that entry is not tracked.', 'Render it once the heading list is known: empty `items` throws.', 'Set `offset` to your sticky header height.', 'Make it sticky with a class (`sticky top-20`), not inside the component.'],
+  llmNotes: ['Every `id` must exist on an element in the page, otherwise that entry is not tracked.', 'Render it once the heading list is known: empty `items` throws.', 'Set `offset` to your sticky header height.', 'Pass `target` when the headings scroll inside a container, not the window.', 'Make it sticky with a class (`sticky top-20`), not inside the component.'],
   replaces: ['hand-rolled TableOfContents markup in app code'],
 }
 export default doc
