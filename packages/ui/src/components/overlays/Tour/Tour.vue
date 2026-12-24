@@ -97,6 +97,8 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
+// A server-rendered teleport would not hydrate, so the body teleport waits for the client.
+const mounted = ref(false)
 const uid = useId()
 const titleId = `${uid}-title`
 const descId = `${uid}-desc`
@@ -324,6 +326,7 @@ watch(
   { flush: 'post' },
 )
 onMounted(() => {
+  mounted.value = true
   if (!visible.value) return
   onOpen()
   return checkContract()
@@ -342,7 +345,7 @@ defineExpose({ start, next, prev, skip, finish })
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!teleport">
+  <Teleport v-if="mounted || !teleport" to="body" :disabled="!teleport">
     <div v-if="visible" v-bind="$attrs" data-slot="tour" :class="cn('pointer-events-auto fixed inset-0 z-[calc(var(--z-modal)+1)]', props.class)">
       <div data-slot="tour-backdrop" aria-hidden="true" :class="cn('fixed inset-0', !spotlight && 'bg-scrim')" @click="onBackdropClick">
         <template v-if="spotlight">
