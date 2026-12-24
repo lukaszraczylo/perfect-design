@@ -172,7 +172,7 @@ describe('NumberInput combinations and class override', () => {
 
 describe('NumberInput edge cases', () => {
   it('steppers still step and respect min and max in a variation', async () => {
-    const w = m({ variant: 'filled', shape: 'pill', status: 'success', min: 5, max: 6 })
+    const w = m({ variant: 'filled', shape: 'pill', status: 'success', min: 5, max: 6, 'onUpdate:modelValue': (v: number) => w.setProps({ modelValue: v }) })
     expect(w.find('[data-slot=number-input-decrement]').attributes('disabled')).toBeDefined()
     await w.find('[data-slot=number-input-increment]').trigger('click')
     expect(w.emitted('update:modelValue')?.[0]).toEqual([6])

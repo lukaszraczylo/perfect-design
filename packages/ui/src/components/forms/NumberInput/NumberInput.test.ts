@@ -11,6 +11,11 @@ const type = async (w: ReturnType<typeof mount>, text: string, commit: 'blur' | 
   if (commit === 'blur') await field(w).trigger('blur')
   else await field(w).trigger('keydown', { key: 'Enter' })
 }
+/** A parent that accepts every change, as `v-model` does. */
+function bound(props: Record<string, unknown>) {
+  const w: ReturnType<typeof mount> = mount(NumberInput, { props: { ...props, 'onUpdate:modelValue': (v: number | null) => w.setProps({ modelValue: v }) } })
+  return w
+}
 const val = (w: ReturnType<typeof mount>) => (field(w).element as HTMLInputElement).value
 
 describe('NumberInput', () => {
@@ -68,7 +73,7 @@ describe('NumberInput', () => {
     })
 
     it('increment and decrement buttons step', async () => {
-      const w = mount(NumberInput, { props: { modelValue: 5, step: 2 } })
+      const w = bound({ modelValue: 5, step: 2 })
       await w.find('[data-slot=number-input-increment]').trigger('click')
       expect(last(w)).toEqual([7])
       await w.find('[data-slot=number-input-decrement]').trigger('click')
@@ -77,7 +82,7 @@ describe('NumberInput', () => {
     })
 
     it('ArrowUp/ArrowDown step and prevent default', async () => {
-      const w = mount(NumberInput, { props: { modelValue: 5 } })
+      const w = bound({ modelValue: 5 })
       const up = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true })
       field(w).element.dispatchEvent(up)
       expect(up.defaultPrevented).toBe(true)
@@ -88,7 +93,7 @@ describe('NumberInput', () => {
     })
 
     it('PageUp/PageDown step by 10x', async () => {
-      const w = mount(NumberInput, { props: { modelValue: 50, step: 2 } })
+      const w = bound({ modelValue: 50, step: 2 })
       await field(w).trigger('keydown', { key: 'PageUp' })
       expect(last(w)).toEqual([70])
       await field(w).trigger('keydown', { key: 'PageDown' })
@@ -135,7 +140,7 @@ describe('NumberInput', () => {
     })
 
     it('empty draft commits null', async () => {
-      const w = mount(NumberInput, { props: { modelValue: 4 } })
+      const w = bound({ modelValue: 4 })
       await type(w, '')
       expect(last(w)).toEqual([null])
       expect(val(w)).toBe('')
@@ -237,7 +242,7 @@ describe('NumberInput', () => {
     })
 
     it('ten steps of 0.1 land on exactly 1', async () => {
-      const w = mount(NumberInput, { props: { modelValue: 0, step: 0.1 } })
+      const w = bound({ modelValue: 0, step: 0.1 })
       for (let i = 0; i < 10; i++) await field(w).trigger('keydown', { key: 'ArrowUp' })
       expect(last(w)).toEqual([1])
     })
@@ -335,7 +340,7 @@ describe('NumberInput', () => {
     })
 
     it('rapid stepper clicks accumulate', async () => {
-      const w = mount(NumberInput, { props: { modelValue: 0 } })
+      const w = bound({ modelValue: 0 })
       const btn = w.find('[data-slot=number-input-increment]')
       for (let i = 0; i < 25; i++) await btn.trigger('click')
       expect(last(w)).toEqual([25])

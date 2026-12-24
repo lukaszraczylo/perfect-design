@@ -3,11 +3,16 @@ import { computed, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { faMinus, faPlus } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName } from '../../../lib/contract'
+import { useConfig } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
+import { useRejectableModel } from '../Field/useControlledValue'
+import { useFormReset } from '../Field/useFormReset'
+import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeShape, normalizeStatus, normalizeVariant, type FieldShape, type FieldSize, type FieldStatus, type FieldVariant } from '../Field/field-variants'
 import { useAnnouncer } from '../TimeInput/announce'
+import { createNumberCodec } from './number-codec'
 import { numberInputVariants } from './variants'
 
 export interface NumberInputProps {
@@ -19,6 +24,13 @@ export interface NumberInputProps {
   step?: number
   /** Fixed number of decimals. Values are rounded to it and displayed padded (`1.50`). Omit to keep what was typed. */
   precision?: number
+  /**
+   * BCP 47 locale for the decimal and group separators, both when typing and when displaying.
+   * Defaults to the ConfigProvider locale. Without any locale a plain number is shown.
+   */
+  locale?: string
+  /** `Intl.NumberFormat` options for the displayed text: currency, unit, percent, grouping. The model stays a plain number. */
+  formatOptions?: Intl.NumberFormatOptions
   disabled?: boolean
   readonly?: boolean
   required?: boolean
@@ -96,21 +108,12 @@ function normalize(v: number | null | undefined): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
-function format(v: number | null): string {
-  if (v === null) return ''
-  return props.precision !== undefined ? v.toFixed(props.precision) : String(v)
-}
+const config = useConfig()
+const codec = computed(() => createNumberCodec(props.locale ?? config.value.locale, props.formatOptions, props.precision))
+const format = (v: number | null): string => (v === null ? '' : codec.value.format(v))
 
-/** Strict decimal parser: optional sign, digits, optional single separator. Returns null for anything else. */
-function parse(text: string): number | null {
-  const t = text.trim().replace(/\s+/g, '')
-  const normalized = /^[+-]?\d*,\d+$/.test(t) ? t.replace(',', '.') : t
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalized)) return null
-  const n = Number(normalized)
-  return Number.isFinite(n) ? n : null
-}
-
-const value = ref<number | null>(normalize(props.modelValue))
+const initial = normalize(props.modelValue)
+const value = ref<number | null>(initial)
 const text = ref(format(value.value))
 watch(
   () => props.modelValue,
@@ -120,6 +123,22 @@ watch(
   },
 )
 
+watch([codec, value], () => (text.value = format(value.value)))
+const settle = useRejectableModel(() => (props.modelValue === undefined ? undefined : normalize(props.modelValue)), value, null, Object.is)
+
+useNativeValidation(inputEl)
+useFormReset(inputEl, () => {
+  const changed = value.value !== initial
+  value.value = initial
+  text.value = format(initial)
+  // The browser put the value attribute back, which is not what the field shows.
+  if (inputEl.value) inputEl.value.value = text.value
+  if (changed) {
+    emit('update:modelValue', initial)
+    settle()
+  }
+})
+
 const locked = computed(() => control.disabled.value || props.readonly)
 
 /** Only typed or key-driven commits report clamping; stepper buttons announce the new value instead. */
@@ -127,19 +146,30 @@ let announceAdjust = true
 
 function commitNumber(next: number | null) {
   if (next === null) {
-    if (value.value !== null) emit('update:modelValue', null)
+    const had = value.value !== null
     value.value = null
     text.value = ''
+    if (had) {
+      emit('update:modelValue', null)
+      settle()
+    }
     return
   }
   let n = clamp(next)
-  if (props.precision !== undefined) n = clamp(round(n, props.precision))
+  const places = props.precision ?? codec.value.decimals
+  if (places !== undefined) n = clamp(round(n, places))
   if (n !== next && announceAdjust) announce(`${props.adjustedLabel} ${format(n)}`)
   const changed = n !== value.value
   value.value = n
   text.value = format(n)
-  if (changed) emit('update:modelValue', n)
+  if (changed) {
+    emit('update:modelValue', n)
+    settle()
+  }
 }
+
+/** Text that is exactly the formatted value is not read back: the format may have dropped digits. */
+const untouched = () => codec.value.lossy && text.value === format(value.value)
 
 /** Commit the draft text: empty -> null, valid -> clamped number, anything else -> revert. */
 function commitText() {
@@ -147,8 +177,9 @@ function commitText() {
     text.value = format(value.value)
     return
   }
+  if (untouched()) return
   if (text.value.trim() === '') return commitNumber(null)
-  const parsed = parse(text.value)
+  const parsed = codec.value.parse(text.value)
   if (parsed === null) {
     text.value = format(value.value)
     announce(props.invalidLabel)
@@ -160,7 +191,7 @@ function commitText() {
 function stepBy(multiplier: number) {
   if (locked.value) return
   const draft = text.value.trim()
-  const base = draft === '' ? 0 : (parse(draft) ?? value.value ?? 0)
+  const base = untouched() ? (value.value ?? 0) : draft === '' ? 0 : (codec.value.parse(draft) ?? value.value ?? 0)
   const d = Math.max(decimals(base), decimals(props.step), props.precision ?? 0)
   commitNumber(round(base + multiplier * props.step, d))
 }

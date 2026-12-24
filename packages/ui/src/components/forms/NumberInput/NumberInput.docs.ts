@@ -15,6 +15,8 @@ const doc: ComponentDoc = {
     { name: 'max', type: 'number', description: 'Upper bound applied on commit and when stepping.' },
     { name: 'step', type: 'number', default: '1', description: 'Increment for steppers and ArrowUp/ArrowDown. PageUp/PageDown move by 10 steps. Stepping is float-safe (0.1 + 0.2 = 0.3).' },
     { name: 'precision', type: 'number', description: 'Fixed decimals: values are rounded and displayed padded (`1.50`). Omit to keep typed decimals.' },
+    { name: 'locale', type: 'string', default: 'ConfigProvider locale', description: 'BCP 47 locale for the decimal and group separators and digits, both when typing and when displaying (`de-DE` reads `1.234,5`). Without any locale the value shows as a plain number, a single comma or dot is a decimal and `1,000` is refused as ambiguous.' },
+    { name: 'formatOptions', type: 'Intl.NumberFormatOptions', description: 'Displayed format: currency, unit, percent, grouping. The model stays a number (`50%` is `0.5`). Typed values are rounded to the digits shown unless `precision` is set. `notation` is always `standard`. Uses `en-US` when no locale is known.' },
     { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables the input and both steppers.' },
     { name: 'readonly', type: 'boolean', default: 'false', description: 'Value is visible and focusable but cannot be changed by typing, keys or steppers.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'Native required attribute.' },
@@ -51,6 +53,19 @@ const doc: ComponentDoc = {
   <NumberInput v-model="amount" :step="0.1" :precision="2" :min="0" />
 </Field>`,
       state: () => ({ amount: ref<number | null>(9.9) }),
+    },
+    {
+      title: 'Currency, unit and locale',
+      description: 'The field shows the formatted text; the model stays a plain number.',
+      script: `const price = ref(1250)`,
+      code: `<div class="grid w-56 gap-3">
+  <Field label="Price (sample)">
+    <NumberInput v-model="price" locale="de-DE" :format-options="{ style: 'currency', currency: 'EUR' }" :min="0" />
+  </Field>
+  <NumberInput :model-value="90" :format-options="{ style: 'unit', unit: 'kilometer-per-hour' }" aria-label="Speed limit" />
+  <NumberInput :model-value="0.25" :step="0.05" :format-options="{ style: 'percent' }" aria-label="Discount" />
+</div>`,
+      state: () => ({ price: ref<number | null>(1250) }),
     },
     {
       title: 'Variants, shapes and sizes',
@@ -100,6 +115,8 @@ const doc: ComponentDoc = {
   ],
   llmNotes: [
     'v-model is number | null, never a string.',
+    'For money or units set `formatOptions` (and `locale`); never put the symbol into the model or parse the text yourself.',
+    'A native form reset restores the initial value and emits it.',
     'Set `min`/`max` rather than validating after the fact; the value is clamped on commit.',
     'Give an `aria-label` or wrap in `Field` with a label.',
     'Use `status` for validation feedback (it adds the icon) and still show the message through `Field error` or `hint`.',
