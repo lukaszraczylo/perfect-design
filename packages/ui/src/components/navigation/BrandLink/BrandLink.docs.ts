@@ -19,7 +19,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'name', type: 'string', required: true, description: 'Product name. It is the accessible name of the link; a blank value throws a ContractError.' },
     { name: 'icon', type: 'IconDefinition', description: 'Logo icon, decorative and `text-primary`. The `logo` slot replaces it.' },
-    { name: 'href', type: 'string', default: "'/'", description: 'Target when rendered as an anchor. Ignored when `as` is a component: pass `to` there.' },
+    { name: 'href', type: 'string', default: "'/'", description: 'Target when rendered as an anchor; `javascript:`, `vbscript:` and `data:` URLs are dropped. Ignored when `as` is a component: pass `to` there.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Logo and name size: `sm` is a 20px logo with base text, `md` 24px with large text, `lg` 32px with extra large text. Unknown values fall back to `md`.' },
     { name: 'as', type: 'string | Component', default: "'a'", description: 'Element or component to render. Pass a RouterLink plus `to` for client-side routing.' },
     { name: 'asChild', type: 'boolean', default: 'false', description: 'Render the single child instead of an anchor. The child supplies its own content, so the logo and name are not rendered.' },

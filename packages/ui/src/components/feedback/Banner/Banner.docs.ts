@@ -18,7 +18,7 @@ const doc: ComponentDoc = {
     { name: 'layout', type: "'default' | 'centered'", default: "'default'", description: '`centered` centres the message and the actions (announcement strips). Unknown values fall back to `default`. Non-default values add `data-layout`.' },
     { name: 'sticky', type: 'boolean', default: 'false', description: 'Sticks to the top of the scroll container (z-sticky); with `placement="bottom"` it sticks to the bottom. Ignored for `floating` and `inline`.' },
     { name: 'actionLabel', type: 'string', description: 'Built-in call-to-action label (small outlined button, or a link with `actionHref`). Blank values render nothing. The `action` slot overrides it.' },
-    { name: 'actionHref', type: 'string', description: 'Turns the built-in call-to-action into a link.' },
+    { name: 'actionHref', type: 'string', description: 'Turns the built-in call-to-action into a link. With a `javascript:`, `vbscript:` or `data:` URL it stays a button.' },
     { name: 'icon', type: 'IconDefinition', description: 'Optional leading FontAwesome icon.' },
     { name: 'dismissible', type: 'boolean', default: 'false', description: 'Shows a dismiss button.' },
     { name: 'open', type: 'boolean', default: 'true', description: 'Whether it is shown (v-model:open). Dismissing sets it to false; set it to true to show it again.' },

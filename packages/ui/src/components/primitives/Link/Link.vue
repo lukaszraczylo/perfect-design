@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, useAttrs } from 'vue'
 import { faArrowUpRightFromSquare } from '../../../lib/icons'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { useRequireAccessibleName, violation } from '../../../lib/contract'
+import { safeHref } from '../../../lib/safe-href'
 import type { BaseProps } from '../../../lib/types'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../Icon/Icon.vue'
@@ -14,6 +15,7 @@ export interface LinkProps extends BaseProps {
   variant?: LinkVariant
   /** Text size: `inherit` keeps the surrounding size; `sm`, `md` and `lg` set it. */
   size?: LinkSize
+  /** Destination. `javascript:`, `vbscript:` and `data:` URLs are dropped; a link with `download` keeps `data:`. */
   href?: string
   /** Opens in a new tab with rel="noopener noreferrer", adds an icon and an sr-only hint. */
   external?: boolean
@@ -60,10 +62,17 @@ onMounted(async () => {
 // An icon-only link has no text to name it.
 useRequireAccessibleName('Link', el, 'An icon-only link needs `aria-label` (or `aria-labelledby`, or visible text).', () => !!el()?.matches('a[href],[role=link]'))
 
+const fallthrough = useAttrs()
+const target = () => {
+  const isDataFile = 'download' in fallthrough && /^data:/i.test(props.href ?? '')
+  return isDataFile ? props.href : safeHref(props.href)
+}
+
 /** Only defined attributes are bound: an explicit `href: undefined` would override a RouterLink's computed href. */
 const linkAttrs = computed(() => {
   const attrs: Record<string, string | number> = {}
-  if (props.href && !props.disabled) attrs.href = props.href
+  const href = target()
+  if (href && !props.disabled) attrs.href = href
   if (props.external) {
     attrs.target = '_blank'
     attrs.rel = 'noopener noreferrer'

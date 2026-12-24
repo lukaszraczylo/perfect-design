@@ -157,3 +157,17 @@ describe('Link disabled semantics', () => {
     expect(icon.classes()).not.toContain('ml-1')
   })
 })
+
+describe('Link unsafe targets', () => {
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'vbscript:x', 'data:text/html,x'])('drops %j', (href) => {
+    expect(mount(Link, { props: { href }, slots: { default: 'Open' } }).attributes('href')).toBeUndefined()
+  })
+  it.each(['/a', '#a', '?q=1', 'mailto:a@example.com', 'slack://open', 'blob:https://example.com/1'])('keeps %j', (href) => {
+    expect(mount(Link, { props: { href }, slots: { default: 'Open' } }).attributes('href')).toBe(href)
+  })
+  it('keeps a data: file for a download link only', () => {
+    const link = (href: string) => mount(Link, { props: { href }, attrs: { download: 'rows.csv' }, slots: { default: 'Save' } }).attributes('href')
+    expect(link('data:text/csv,a')).toBe('data:text/csv,a')
+    expect(link('javascript:alert(1)')).toBeUndefined()
+  })
+})

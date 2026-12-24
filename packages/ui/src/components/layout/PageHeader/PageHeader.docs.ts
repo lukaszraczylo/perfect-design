@@ -21,7 +21,7 @@ const doc: ComponentDoc = {
     { name: 'align', type: "'start' | 'center'", default: "'start'", description: 'Centre the content for any variant (same as `variant="centered"`). Unknown values fall back to start.' },
     { name: 'background', type: "'muted' | 'primary' | 'image'", default: "'muted'", description: 'Hero only. `muted` = flat muted surface; `primary` = solid primary with primary-foreground text; `image` = `backgroundImage` under an overlay (falls back to muted without an image). Defaults to `image` when only `backgroundImage` is set. The former `gradient` value was removed and falls back to `muted`. Ignored by other variants.' },
     { name: 'backgroundImage', type: 'string', description: 'Hero only: image URL drawn behind the content (an `img` with empty alt, `object-cover`, under a bg-background/70 overlay so text stays readable).' },
-    { name: 'backHref', type: 'string', description: 'Renders a back link (chevron + label) above the breadcrumb pointing here. Empty values render nothing; the `back` slot wins.' },
+    { name: 'backHref', type: 'string', description: 'Renders a back link (chevron + label) above the breadcrumb pointing here. Empty values and `javascript:`, `vbscript:` or `data:` URLs render nothing; the `back` slot wins.' },
     { name: 'backLabel', type: 'string', default: "'Back'", description: 'Text of the back link.' },
     { name: 'sticky', type: 'boolean', default: 'false', description: 'sticky top-0 with z-sticky, an opaque bg-background, border-b and padding.' },
     { name: 'tabsLabel', type: 'string', default: "'Tabs'", description: 'Accessible name of the `tabs` row while it overflows and scrolls: then it is a focusable `region` with this name.' },

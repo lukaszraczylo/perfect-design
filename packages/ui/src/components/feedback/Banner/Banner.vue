@@ -4,6 +4,7 @@ import type { IconDefinition } from '../../../lib/icons-tools'
 import { faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { requireText } from '../../../lib/contract'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
@@ -104,6 +105,7 @@ const classes = computed(() =>
   ),
 )
 const hasCta = computed(() => !!props.actionLabel?.trim())
+const ctaHref = computed(() => safeHref(props.actionHref))
 const ctaClasses = cn(
   'inline-flex h-7 items-center rounded-md border border-current/40 px-2.5 text-xs font-medium whitespace-nowrap pointer-coarse:h-10 transition-colors hover:bg-current/10',
   focusRing,
@@ -137,7 +139,7 @@ function dismiss() {
     </div>
     <div v-if="$slots.action || hasCta" data-slot="banner-action" class="flex shrink-0 items-center gap-2">
       <slot name="action">
-        <a v-if="actionHref" data-slot="banner-cta" :href="actionHref" :class="ctaClasses" @click="emit('action')">{{ actionLabel }}</a>
+        <a v-if="ctaHref" data-slot="banner-cta" :href="ctaHref" :class="ctaClasses" @click="emit('action')">{{ actionLabel }}</a>
         <button v-else type="button" data-slot="banner-cta" :class="ctaClasses" @click="emit('action')">{{ actionLabel }}</button>
       </slot>
     </div>

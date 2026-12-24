@@ -408,3 +408,11 @@ describe('PageHeader router back link', () => {
     expect(w.find('[data-slot="page-header-back"]').attributes('href')).toBe('/list')
   })
 })
+
+describe('PageHeader unsafe back targets', () => {
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'vbscript:x', 'data:text/html,x'])('renders no back link for %j', (url) => {
+    for (const props of [{ backHref: url }, { backTo: url }]) {
+      expect(mount(PageHeader, { props: { title: 'Sample', ...props } }).find('[data-slot="page-header-back"]').exists()).toBe(false)
+    }
+  })
+})

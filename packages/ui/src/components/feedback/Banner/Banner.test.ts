@@ -286,3 +286,12 @@ describe('Banner narrow layout', () => {
     expect(mount(Banner, { slots: { default: 'Sample notice' } }).classes()).not.toContain('flex-wrap')
   })
 })
+
+describe('Banner unsafe actionHref', () => {
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'vbscript:x', 'data:text/html,x'])('renders %j as a button that only emits', async (actionHref) => {
+    const w = mount(Banner, { props: { actionLabel: 'Open settings', actionHref }, slots: { default: 'Sample notice' } })
+    expect(w.find('a').exists()).toBe(false)
+    await w.find('[data-slot=banner-cta]').trigger('click')
+    expect(w.emitted('action')).toHaveLength(1)
+  })
+})

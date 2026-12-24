@@ -2,6 +2,7 @@
 import { computed, ref, useSlots } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { safeHref } from '../../../lib/safe-href'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
 import { useScrollable } from '../../primitives/ScrollArea/scrollable'
@@ -83,7 +84,7 @@ const backLink = computed(() => {
   const target = props.backTo || props.backHref
   if (!target) return undefined
   if (props.linkAs !== 'a') return { to: target }
-  const href = props.backHref || (typeof props.backTo === 'string' ? props.backTo : undefined)
+  const href = safeHref(props.backHref || props.backTo)
   return href ? { href } : undefined
 })
 

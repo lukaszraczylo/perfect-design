@@ -11,7 +11,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'variant', type: "'default' | 'underline' | 'muted' | 'subtle' | 'plain' | 'destructive'", default: "'default'", description: 'default = primary, underline on hover; underline = always underlined; muted = grey; subtle = foreground colour with underline; plain = inherits the text colour, underlined; destructive = destructive colour, underlined. Unknown values fall back to default.' },
     { name: 'size', type: "'inherit' | 'sm' | 'md' | 'lg'", default: "'inherit'", description: 'inherit keeps the size of the surrounding text; sm, md, lg set text-sm, text-base, text-lg. Unknown values fall back to inherit.' },
-    { name: 'href', type: 'string', description: 'Destination. Omitted while `disabled`.' },
+    { name: 'href', type: 'string', description: 'Destination. Omitted while `disabled`. `javascript:`, `vbscript:` and `data:` URLs are dropped; a link with `download` keeps `data:`.' },
     { name: 'external', type: 'boolean', default: 'false', description: 'target="_blank", rel="noopener noreferrer", trailing icon and sr-only hint.' },
     { name: 'externalLabel', type: 'string', default: "'(opens in new tab)'", description: 'Visually hidden hint read after an external link. Use it to translate the text; a `ConfigProvider` label `link.externalHint` sets it for a whole subtree and this prop wins.' },
     { name: 'externalIcon', type: 'boolean', default: 'true', description: 'Show the trailing arrow icon on external links.' },

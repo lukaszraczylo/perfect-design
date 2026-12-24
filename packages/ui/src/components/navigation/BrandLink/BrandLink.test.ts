@@ -219,3 +219,9 @@ describe('BrandLink contract', () => {
     spy.mockRestore()
   })
 })
+
+describe('BrandLink unsafe targets', () => {
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'vbscript:x', 'data:text/html,x'])('drops %j', (href) => {
+    expect(mount(BrandLink, { props: { name: 'Sample', href } }).attributes('href')).toBeUndefined()
+  })
+})
