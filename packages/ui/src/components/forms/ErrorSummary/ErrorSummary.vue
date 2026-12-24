@@ -39,16 +39,33 @@ const configured = useConfigLabels('errorSummary', { title: 'Check these fields'
 const heading = computed(() => props.title ?? props.labels?.title ?? configured.value.title)
 const tag = computed(() => `h${Number.isInteger(props.level) && props.level >= 1 && props.level <= 6 ? props.level : 2}`)
 
+// The field order can only be read from the document, after mount.
+const mounted = ref(false)
+onMounted(() => (mounted.value = true))
+const root = ref<HTMLElement | null>(null)
+
+/** Order of the controls on screen; keys without a control keep their order, after the others. */
+function byPosition<T extends { id: string }>(list: T[]): T[] {
+  const doc = root.value?.ownerDocument ?? document
+  const found = list.map((item) => ({ item, node: doc.getElementById(item.id) }))
+  return found
+    .sort((a, b) => {
+      if (!a.node || !b.node) return a.node ? -1 : b.node ? 1 : 0
+      return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+    })
+    .map((entry) => entry.item)
+}
+
 const items = computed(() => {
   const own = props.errors
   const form = own ? undefined : context?.form()
   const toId = props.idFor ?? form?.fieldId ?? ((key: string) => key)
-  return Object.entries(own ?? form?.errors ?? {})
+  const list = Object.entries(own ?? form?.errors ?? {})
     .filter((entry): entry is [string, string] => !!entry[1])
     .map(([key, message]) => ({ key, id: toId(key), message }))
+  return mounted.value ? byPosition(list) : list
 })
 
-const root = ref<HTMLElement | null>(null)
 const unregister = context?.registerSummary(() => root.value)
 onBeforeUnmount(() => unregister?.())
 onMounted(() => {
