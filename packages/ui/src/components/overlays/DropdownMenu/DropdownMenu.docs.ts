@@ -13,6 +13,7 @@ const doc: ComponentDoc = {
     { name: 'open', type: 'boolean', description: 'Controlled open state (v-model:open).' },
     { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Initial state when uncontrolled.' },
     { name: 'modal', type: 'boolean', default: 'true', description: 'Block pointer interaction outside while open.' },
+    { name: 'unmountOnHide', type: 'boolean', default: 'true', description: 'Remove the closed menu from the page. Set it to false to keep the content and its state mounted. Needs reka-ui 2.12 or later.' },
     { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction (affects sub-menu arrow keys). Unset follows the ConfigProvider, then the page.' },
     { name: 'density', type: "'default' | 'compact' | 'comfortable'", default: "'default'", description: 'Row spacing for every part inside, sub menus included (unknown values fall back to default).' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Type scale, icon size and minimum width for every part inside (unknown values fall back to md).' },

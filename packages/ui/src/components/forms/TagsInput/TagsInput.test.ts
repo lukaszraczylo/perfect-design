@@ -81,6 +81,7 @@ describe('TagsInput', () => {
 
     it('removes a tag with its delete button', async () => {
       const w: ReturnType<typeof make> = make({ modelValue: ['a', 'b', 'c'], 'onUpdate:modelValue': (v: string[]) => w.setProps({ modelValue: v }) })
+      await flushPromises()
       await w.findAll('[data-slot=tags-input-item-delete]')[1]!.trigger('click')
       expect(last(w)).toEqual(['a', 'c'])
       expect(w.emitted('remove')?.[0]).toEqual(['b'])
@@ -387,6 +388,7 @@ describe('TagsInput', () => {
 
     it('announces a removed tag and returns focus to the text input', async () => {
       const w = make({ modelValue: ['a', 'b'] })
+      await flushPromises()
       await w.findAll('[data-slot=tags-input-item-delete]')[0]!.trigger('click')
       await flushPromises()
       expect(status(w).text()).toBe('Removed a')

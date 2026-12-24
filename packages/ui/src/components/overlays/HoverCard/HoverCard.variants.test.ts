@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import { cn } from '../../../lib/cn'
 import { floatingSurface } from '../../../lib/styles'
@@ -41,7 +41,7 @@ describe('HoverCard size, variant and arrow', () => {
 
   it('default output is the original class set (w-64 p-4 popover surface), no arrow, no data-variant', async () => {
     make()
-    await nextTick()
+    await flushPromises()
     const original = cn(
       floatingSurface,
       'z-(--z-modal) max-h-(--reka-popper-available-height) w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-4 focus-visible:outline-hidden data-[state=open]:animate-ds-pop-in data-[state=closed]:animate-ds-pop-out',

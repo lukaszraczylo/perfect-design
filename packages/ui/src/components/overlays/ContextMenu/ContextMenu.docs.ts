@@ -11,6 +11,7 @@ const doc: ComponentDoc = {
   props: [
     { name: 'open', type: 'boolean', description: 'Controlled open state (v-model:open).' },
     { name: 'modal', type: 'boolean', default: 'true', description: 'Block pointer interaction outside while open.' },
+    { name: 'unmountOnHide', type: 'boolean', default: 'true', description: 'Remove the closed menu from the page. Set it to false to keep the content and its state mounted. Needs reka-ui 2.12 or later.' },
     { name: 'pressOpenDelay', type: 'number', default: '700', description: 'Touch long-press duration in ms before the menu opens.' },
     { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction (affects sub-menu arrow keys). Unset follows the ConfigProvider, then the page.' },
     { name: 'density', type: "'default' | 'compact' | 'comfortable'", default: "'default'", description: 'Row spacing for every part inside, sub menus included (unknown values fall back to default).' },

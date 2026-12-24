@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import { SimpleTooltip, tooltipSizes, tooltipVariantNames } from './index'
 
@@ -15,7 +15,7 @@ afterEach(() => {
 async function simple(props: Record<string, unknown>) {
   wrapper = mount(SimpleTooltip, { props, slots: { default: () => h('button', { id: 'target' }, 'Target') } as never, attachTo: document.body })
   document.getElementById('target')!.dispatchEvent(new FocusEvent('focus'))
-  await nextTick()
+  await flushPromises()
 }
 const bubble = () => document.body.querySelector('[data-slot="tooltip-content"]') as HTMLElement
 const arrow = () => document.body.querySelector('[data-slot="tooltip-arrow"]') as HTMLElement | null

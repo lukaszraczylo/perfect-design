@@ -13,6 +13,7 @@ const doc: ComponentDoc = {
     { name: 'open', type: 'boolean', description: 'Controlled open state (v-model:open).' },
     { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Initial state when uncontrolled.' },
     { name: 'modal', type: 'boolean', default: 'false', description: 'Trap focus and block outside interaction.' },
+    { name: 'unmountOnHide', type: 'boolean', default: 'true', description: 'Remove the closed content from the page. Set it to false to keep the content and its state mounted. Needs reka-ui 2.12 or later.' },
   ],
   emits: [{ name: 'update:open', payload: '[value: boolean]', description: 'Open state changed.' }],
   slots: [{ name: 'default', description: 'PopoverTrigger, PopoverContent and optionally PopoverAnchor.' }],

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { Popover, PopoverAnchor, PopoverClose, PopoverContent, PopoverTrigger, popoverContentVariants, popoverSizes } from './index'
 
@@ -41,7 +41,7 @@ describe('Popover', () => {
     const { open } = make()
     const t = q('[data-slot="popover-trigger"]')!
     t.click()
-    await nextTick()
+    await flushPromises()
     expect(open.value).toBe(true)
     expect(q('[data-slot="popover-content"]')?.textContent).toContain('Body')
     expect(t.getAttribute('aria-expanded')).toBe('true')

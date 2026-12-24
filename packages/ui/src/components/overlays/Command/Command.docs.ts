@@ -12,6 +12,8 @@ const doc: ComponentDoc = {
   props: [
     { name: 'defaultValue', type: 'string | string[]', description: 'Initially selected value(s) when uncontrolled (reka-ui Listbox).' },
     { name: 'multiple', type: 'boolean', description: 'Allow selecting more than one item.' },
+    { name: 'max', type: 'number', default: '0', description: 'With `multiple`: the most items a person can select. A selection over it emits `invalid`. 0 means no limit. Needs reka-ui 2.12 or later.' },
+    { name: 'keepFocusOnValueChange', type: 'boolean', default: 'false', description: 'A `modelValue` change from code highlights the item and leaves the focus where it is. Needs reka-ui 2.12 or later.' },
     { name: 'orientation', type: "'vertical' | 'horizontal'", description: 'Arrow-key direction (reka-ui Listbox).' },
     { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction for keyboard navigation. Unset follows the ConfigProvider, then the page.' },
     { name: 'disabled', type: 'boolean', description: 'Disable the whole list.' },
@@ -34,6 +36,7 @@ const doc: ComponentDoc = {
   emits: [
     { name: 'update:search', payload: '[value: string]', description: 'Search text changed.' },
     { name: 'update:modelValue', payload: '[value: AcceptableValue]', description: 'An item was selected.' },
+    { name: 'invalid', payload: '[value: AcceptableValue]', description: 'A selection over `max` was blocked. The payload is the first value over the limit.' },
   ],
   slots: [{ name: 'default', description: 'CommandInput and CommandList.' }],
   parts: [

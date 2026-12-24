@@ -14,6 +14,7 @@ const doc: ComponentDoc = {
     { name: 'modelValue', type: 'string', description: 'Value of the open menu (v-model). Empty string = all closed.' },
     { name: 'defaultValue', type: 'string', description: 'Menu opened initially when uncontrolled.' },
     { name: 'loop', type: 'boolean', default: 'false', description: 'Wrap arrow-key focus from the last trigger to the first.' },
+    { name: 'unmountOnHide', type: 'boolean', default: 'true', description: 'Remove the closed menu from the page. Set it to false to keep the content and its state mounted. Needs reka-ui 2.12 or later.' },
     { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction (swaps horizontal arrows). Defaults to the `ConfigProvider` direction, then to `rtl` on a right-to-left page.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Height of the bar and size of its triggers: 32px, 36px or 44px. Unknown values fall back to `md`. The menus that open from it keep the shared menu styling.' },
     classProp,

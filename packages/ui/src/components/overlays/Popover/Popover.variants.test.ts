@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import { cn } from '../../../lib/cn'
 import { Popover, PopoverContent, PopoverTrigger, popoverArrowVariants, popoverContentVariants, popoverSizes, popoverVariantNames } from './index'
@@ -31,7 +31,7 @@ describe('Popover variant and arrow', () => {
 
   it('default output is unchanged: popover surface, md size, no arrow, no data-variant', async () => {
     make()
-    await nextTick()
+    await flushPromises()
     const c = content()
     expect(c.className).toContain('bg-popover')
     expect(c.className).toContain('text-popover-foreground')

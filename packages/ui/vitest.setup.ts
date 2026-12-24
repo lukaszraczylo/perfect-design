@@ -14,24 +14,24 @@ class IO {
 }
 globalThis.IntersectionObserver ??= IO as unknown as typeof IntersectionObserver
 
-if (!window.matchMedia) {
-  window.matchMedia = (query: string) =>
-    ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener() {},
-      removeListener() {},
-      addEventListener() {},
-      removeEventListener() {},
-      dispatchEvent: () => false,
-    }) as MediaQueryList
-}
+// jsdom answers media queries from its own 1024px window. Tests start from "no query matches" and mock what they need.
+window.matchMedia = (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent: () => false,
+  }) as MediaQueryList
 
 Element.prototype.scrollIntoView ??= function () {}
-Element.prototype.hasPointerCapture ??= () => false
-Element.prototype.setPointerCapture ??= () => {}
-Element.prototype.releasePointerCapture ??= () => {}
+// jsdom rejects a capture on a detached element and for a pointer it has not seen; synthetic events have neither.
+Element.prototype.hasPointerCapture = () => false
+Element.prototype.setPointerCapture = () => {}
+Element.prototype.releasePointerCapture = () => {}
 window.HTMLElement.prototype.scrollTo ??= () => {}
 
 // Component unit tests mount partial trees on purpose (a DialogContent without a title, an icon button without a label).
