@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
 import { requireOneOf, violation } from '../../../lib/contract'
 import { cn } from '../../../lib/cn'
 import { faChevronDown, faChevronRight } from '../../../lib/icons'
@@ -9,18 +9,22 @@ import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import Icon from '../../primitives/Icon/Icon.vue'
 import CopyButton from '../_shared/CopyButton.vue'
 import { useMountedCheck } from '../_shared/contract'
-import { useVirtualWindow } from '../_shared/useVirtualWindow'
+import { useWindowedList } from '../_shared/useWindowedList'
 import { buildRows, computeFolds, type FoldRegion } from './fold'
 import { normaliseStartLine, parseLineSpec } from './lineSpec'
-import { normalizeLanguage, splitLines, tokenize, type CodeLanguage } from './tokenize'
+import { normalizeLanguage, splitLines, tokenize as builtinTokenize, type CodeLanguage, type CodeTokenizer, type TokenLines } from './tokenize'
 import type { CodeViewerBaseProps, CodeViewerFoldEvent, CodeViewerLabels } from './types'
 import { CODE_VIEWER_SIZES, CODE_VIEWER_VARIANTS, codeViewerTokenVariants, codeViewerVariants, type CodeViewerSize } from './variants'
 
 export interface CodeViewerProps extends CodeViewerBaseProps {
   /** The text to show. Line endings may be LF, CRLF or CR. */
   source?: string
-  /** Tokenizer and folding rules. Unknown values render as `plain`. */
-  language?: CodeLanguage
+  /** Tokenizer and folding rules. Unknown values render as `plain`, unless `tokenize` colours them. */
+  language?: CodeLanguage | (string & {})
+  /** Own tokenizer, for other languages. Return one token array per line, or nothing to use the built-in one. */
+  tokenize?: CodeTokenizer
+  /** Longer sources (in characters) show as plain text, without colours or folds. Default: no limit. */
+  maxSourceLength?: number
 }
 
 const LANGUAGE_NAMES: Record<CodeLanguage, string> = { json: 'JSON', yaml: 'YAML', go: 'Go', toml: 'TOML', shell: 'Shell', plain: 'Plain text' }
@@ -47,6 +51,8 @@ const DEFAULT_LABELS: CodeViewerLabels = {
 const props = withDefaults(defineProps<CodeViewerProps>(), {
   source: '',
   language: 'plain',
+  tokenize: undefined,
+  maxSourceLength: Infinity,
   lineNumbers: true,
   foldable: true,
   startLine: 1,
@@ -79,14 +85,28 @@ const uid = useId()
 const config = useConfig()
 const configured = useConfigLabels('codeViewer', DEFAULT_LABELS, ['hiddenLines', 'unfold'])
 const t = computed<Record<string, string>>(() => mergeLabels({ ...configured.value }, props.labels as Record<string, string> | undefined, ['hiddenLines', 'unfold']) as Record<string, string>)
-const languageName = computed(() => (language.value === 'plain' ? t.value.plainText : LANGUAGE_NAMES[language.value]))
+// A language only `tokenize` knows is named as written.
+const languageName = computed(() => {
+  if (language.value !== 'plain') return LANGUAGE_NAMES[language.value]
+  return props.tokenize && props.language && props.language !== 'plain' ? props.language : t.value.plainText
+})
 const root = useTemplateRef<HTMLElement>('root')
 
 const text = computed(() => String(props.source ?? ''))
 const language = computed(() => normalizeLanguage(props.language))
 const lines = computed(() => splitLines(text.value))
-const tokens = computed(() => tokenize(text.value, language.value))
-const regions = computed<FoldRegion[]>(() => (props.foldable ? computeFolds(lines.value, tokens.value, language.value) : []))
+const tooLong = computed(() => text.value.length > (typeof props.maxSourceLength === 'number' && props.maxSourceLength >= 0 ? props.maxSourceLength : Infinity))
+// Lines of a custom tokenizer that do not match the source would lose or shift text, so they are dropped.
+function customTokens(): TokenLines | undefined {
+  try {
+    const out = props.tokenize?.(text.value, String(props.language))
+    return Array.isArray(out) && out.length === lines.value.length ? out : undefined
+  } catch {
+    return undefined
+  }
+}
+const tokens = computed(() => (tooLong.value ? builtinTokenize(text.value, 'plain') : (customTokens() ?? builtinTokenize(text.value, language.value))))
+const regions = computed<FoldRegion[]>(() => (props.foldable && !tooLong.value ? computeFolds(lines.value, tokens.value, language.value) : []))
 const first = computed(() => normaliseStartLine(props.startLine))
 const lastNumber = computed(() => first.value + lines.value.length - 1)
 const highlighted = computed(() => (props.highlightLines === undefined || props.highlightLines === null ? new Set<number>() : parseLineSpec(props.highlightLines, first.value, lastNumber.value)))
@@ -110,10 +130,19 @@ function initialCollapsed(list: FoldRegion[]): Set<number> {
 }
 
 const collapsed = ref<Set<number>>(new Set())
+// The first line of each region, to tell a region that stayed from a new one at the same place.
+let known = new Map<number, string>()
 watch(
   regions,
   (list) => {
-    collapsed.value = initialCollapsed(list)
+    const next = initialCollapsed(list)
+    for (const { start } of list) {
+      if (known.get(start) !== lines.value[start]) continue
+      if (collapsed.value.has(start)) next.add(start)
+      else next.delete(start)
+    }
+    known = new Map(list.map((r) => [r.start, lines.value[r.start]!]))
+    collapsed.value = next
   },
   { immediate: true },
 )
@@ -121,44 +150,34 @@ watch(
 const rows = computed(() => buildRows(lines.value.length, regions.value, collapsed.value))
 const number = (line: number) => first.value + line
 
-/* ---- windowing: a very long source keeps only the rows in view in the DOM */
+/* ---- windowing: a very long source keeps the rows in view, and the focused row, in the DOM */
 const scroller = useTemplateRef<HTMLElement>('scroller')
-const code = useTemplateRef<HTMLElement>('code')
-const windowed = computed(() => rows.value.length > (typeof props.windowAfter === 'number' && props.windowAfter >= 0 ? props.windowAfter : WINDOW_AFTER))
-const viewportH = ref(0)
-const win = useVirtualWindow({ count: () => rows.value.length, rowHeight: () => undefined, estimate: () => ROW_PX, viewport: () => viewportH.value || 600, overscan: 20 })
-const lazy = computed(() => !windowed.value && rows.value.length > LAZY_ROWS)
-const visible = computed(() => {
-  const { start, end } = windowed.value ? win.range.value : { start: 0, end: rows.value.length }
-  return rows.value.slice(start, end).map((row, i) => ({ row, index: start + i }))
-})
-// Spacing lives on the first and last row, so the code element holds lines only.
-function spacing(index: number) {
-  if (!windowed.value) return undefined
-  const { start, end } = win.range.value
-  return { marginTop: index === start ? `${win.padTop.value}px` : undefined, marginBottom: index === end - 1 ? `${win.padBottom.value}px` : undefined }
+const focusedLine = ref(-1)
+function onFocusin(event: FocusEvent) {
+  const row = (event.target as Element).closest?.('[data-slot="code-viewer-line"]')
+  focusedLine.value = row ? Number(row.getAttribute('data-line')) - first.value : -1
 }
+const win = useWindowedList({
+  count: () => rows.value.length,
+  windowAfter: () => props.windowAfter ?? WINDOW_AFTER,
+  estimate: () => ROW_PX,
+  keep: () => (windowed.value ? rows.value.findIndex((r) => r.line === focusedLine.value) : -1),
+  scroller: () => scroller.value,
+  data: () => [rows.value, props.wrap, props.size],
+})
+const { windowed, onScroll } = win
+const lazy = computed(() => !windowed.value && rows.value.length > LAZY_ROWS)
+// Spacing lives on the rows next to the gaps, so the code element holds lines only.
+const visible = computed(
+  () =>
+    win.rows.value?.map(({ index, before, after }) => ({
+      row: rows.value[index]!,
+      index,
+      space: { marginTop: before ? `${before}px` : undefined, marginBottom: after ? `${after}px` : undefined },
+    })) ?? rows.value.map((row, index) => ({ row, index, space: undefined })),
+)
 // Keeps the sideways scroll width steady while rows come and go.
 const widest = computed(() => (windowed.value && !props.wrap ? `calc(${lines.value.reduce((n, line) => Math.max(n, line.length), 0)}ch + ${gutterWidth.value} + 5rem)` : undefined))
-watch([rows, () => props.wrap, () => props.size], () => win.reset())
-const measure = () => {
-  if (windowed.value) win.measure(code.value)
-}
-let observer: ResizeObserver | undefined
-onMounted(() => {
-  viewportH.value = scroller.value?.clientHeight ?? 0
-  if (typeof ResizeObserver !== 'undefined' && scroller.value) {
-    observer = new ResizeObserver(() => (viewportH.value = scroller.value?.clientHeight ?? 0))
-    observer.observe(scroller.value)
-  }
-  measure()
-})
-onUpdated(measure)
-onBeforeUnmount(() => observer?.disconnect())
-function onScroll() {
-  if (windowed.value && scroller.value) win.scrollTop.value = scroller.value.scrollTop
-}
-
 function setCollapsed(start: number, value: boolean) {
   const region = regions.value.find((r) => r.start === start)
   if (!region || collapsed.value.has(start) === value) return
@@ -203,14 +222,15 @@ const classes = computed(() => cn(codeViewerVariants({ variant: variant.value, s
       :style="maxHeight ? { maxHeight } : undefined"
       :class="cn('min-h-0 min-w-0 flex-1 overflow-auto focus-visible:ring-inset focus-visible:-outline-offset-2', windowed && !maxHeight && 'max-h-screen', focusRing)"
       @scroll.passive="onScroll"
+      @focusin="onFocusin"
     >
-      <div :id="`${uid}-code`" ref="code" data-slot="code-viewer-code" :style="widest ? { minWidth: widest } : undefined" :class="cn('py-2 font-mono', size === 'lg' ? 'leading-7' : 'leading-6', '[tab-size:4]', wrap ? 'w-full' : 'w-max min-w-full')">
+      <div :id="`${uid}-code`" data-slot="code-viewer-code" :style="widest ? { minWidth: widest } : undefined" :class="cn('py-2 font-mono', size === 'lg' ? 'leading-7' : 'leading-6', '[tab-size:4]', wrap ? 'w-full' : 'w-max min-w-full')">
         <div
-          v-for="{ row, index } in visible"
+          v-for="{ row, index, space } in visible"
           :key="row.line"
           data-slot="code-viewer-line"
           :data-index="windowed ? index : undefined"
-          :style="spacing(index)"
+          :style="space"
           :data-line="number(row.line)"
           :data-highlighted="highlighted.has(number(row.line)) ? '' : undefined"
           :data-folded="row.folded ? '' : undefined"

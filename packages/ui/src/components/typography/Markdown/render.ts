@@ -1,6 +1,7 @@
 import { h, withMemo, type Component, type VNode, type VNodeChild } from 'vue'
 import CodeViewer from '../../data-display/CodeViewer/CodeViewer.vue'
 import type { CodeViewerLabels } from '../../data-display/CodeViewer/types'
+import type { CodeTokenizer } from '../../data-display/CodeViewer/tokenize'
 import CopyButton from '../../data-display/_shared/CopyButton.vue'
 import { fillTemplate } from '../../../lib/plural'
 import type { Block, CodeNode, HeadingNode, Inline, ListItemNode, ListNode, Root, TableNode } from './parse/ast'
@@ -21,6 +22,7 @@ export interface ResolvedOptions {
   baseUrl?: string
   allowedProtocols?: readonly string[]
   highlight: boolean
+  tokenize?: CodeTokenizer
   codeFold: boolean
   size: MarkdownSize
   components: MarkdownComponents
@@ -175,13 +177,16 @@ function renderCode(node: CodeNode, ctx: RenderContext): VNode {
     return typeof custom === 'string' ? h(custom, { 'data-language': language || undefined }, node.value) : h(custom as Component, props)
   }
   const known = LANGUAGES[language.toLowerCase()]
+  // A language the viewer does not know gets one only when the own tokenizer colours it.
+  const own = ctx.o.highlight && !known && language ? ctx.o.tokenize?.(node.value, language) : undefined
   let inner: VNode
-  if (ctx.o.highlight && known) {
+  if (ctx.o.highlight && (known || own)) {
     inner = h(CodeViewer, {
       source: node.value,
-      language: known,
+      language: known ?? language,
+      tokenize: own ? () => own : ctx.o.tokenize,
       filename,
-      label: unique(ctx, filename || fillTemplate(ctx.o.labels.codeRegion, { language: known === 'plain' ? ctx.o.labels.plainText : LANGUAGE_NAMES[known] })),
+      label: unique(ctx, filename || fillTemplate(ctx.o.labels.codeRegion, { language: !known ? language : known === 'plain' ? ctx.o.labels.plainText : LANGUAGE_NAMES[known] })),
       labels: ctx.o.codeLabels,
       foldable: ctx.o.codeFold,
       lineNumbers: ctx.o.codeFold,

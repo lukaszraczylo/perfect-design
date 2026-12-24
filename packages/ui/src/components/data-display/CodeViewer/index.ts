@@ -4,4 +4,4 @@ export type { CodeViewerBaseProps, CodeViewerFoldEvent, CodeViewerLabels } from 
 export { codeViewerVariants, codeViewerTokenVariants, CODE_VIEWER_VARIANTS, CODE_VIEWER_SIZES } from './variants'
 export type { CodeViewerVariants, CodeViewerVariant, CodeViewerSize } from './variants'
 export { CODE_LANGUAGES } from './tokenize'
-export type { CodeLanguage, Token, TokenType } from './tokenize'
+export type { CodeLanguage, CodeTokenizer, Token, TokenLines, TokenType } from './tokenize'

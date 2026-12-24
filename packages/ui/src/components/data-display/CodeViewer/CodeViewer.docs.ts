@@ -66,7 +66,9 @@ const doc: ComponentDoc = {
   status: 'stable',
   props: [
     { name: 'source', type: 'string', default: "''", description: 'The text to show; required, but an empty string is valid. LF, CRLF and lone CR line endings are accepted; one trailing newline is ignored. The copy button copies this exact string.' },
-    { name: 'language', type: "'json' | 'yaml' | 'go' | 'toml' | 'shell' | 'plain'", default: "'plain'", description: 'Tokenizer and folding rules. Unknown values render as `plain` (no colours, no folds).' },
+    { name: 'language', type: "'json' | 'yaml' | 'go' | 'toml' | 'shell' | 'plain' | string", default: "'plain'", description: 'Tokenizer and folding rules. Unknown values render as `plain` (no colours, no folds), unless `tokenize` colours them.' },
+    { name: 'tokenize', type: 'CodeTokenizer', description: '`(source, language) => TokenLines | undefined`. Own colouring, for languages the viewer does not know. Return one token array per line (`{ type, text }`, the texts add up to the line) or nothing to use the built-in tokenizer. A wrong line count or a thrown error falls back too.' },
+    { name: 'maxSourceLength', type: 'number', default: 'Infinity', description: 'A longer source (in characters) shows as plain text without colours or folds, so a very large file does not block the page.' },
     { name: 'filename', type: 'string', description: 'Shown in the header and used as the accessible name of the code region. Set `filename` or `label`: one of them is required, so viewers on one page have distinct names.' },
     { name: 'lineNumbers', type: 'boolean', default: 'true', description: 'Show a line-number gutter. It is `aria-hidden`, not selectable and uses `tabular-nums`, so copying selects clean code.' },
     { name: 'foldable', type: 'boolean', default: 'true', description: 'Show fold toggles for the regions the language defines.' },
@@ -88,6 +90,20 @@ const doc: ComponentDoc = {
     { name: 'fold', payload: '[event: { start: number; end: number; collapsed: boolean }]', description: 'A region was folded or unfolded. `start` and `end` are the displayed line numbers of the region.' },
   ],
   examples: [
+    {
+      title: 'Own tokenizer',
+      description: '`tokenize` colours a language the viewer does not know. This sample marks SQL keywords.',
+      script: `const words = /(SELECT|FROM|WHERE)/\nconst tokenize = (source) => source.split('\\n').map((line) => line.split(words).filter(Boolean).map((text) => ({ type: words.test(text) ? 'keyword' : 'plain', text })))`,
+      code: `<CodeViewer language="sql" filename="sample.sql" source="SELECT name FROM items" :tokenize="tokenize" />`,
+      state: () => ({
+        tokenize: (source: string) => source.split('\n').map((line) => line.split(/(SELECT|FROM|WHERE)/).filter(Boolean).map((text) => ({ type: /^(SELECT|FROM|WHERE)$/.test(text) ? 'keyword' : 'plain', text }))),
+      }),
+    },
+    {
+      title: 'Size limit',
+      description: 'Above `max-source-length` the source shows as plain text.',
+      code: `<CodeViewer language="json" filename="sample.json" source='{ "name": "sample" }' :max-source-length="10" />`,
+    },
     {
       title: 'JSON with folding',
       description: 'Objects and arrays fold; the closing bracket stays visible. Brackets inside strings never create folds.',
@@ -174,6 +190,8 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `source` is not passed as a string. An empty string is valid content.',
   ],
   llmNotes: [
+    'For a language outside the built-in list pass `tokenize`; do not wrap the viewer to colour it.',
+    'Set `max-source-length` when the source comes from files of unknown size.',
     'Use CodeViewer for read-only display of JSON, YAML, Go, TOML or shell text with folding and highlighting. It is not an editor.',
     'Use CodeBlock for short snippets inside prose, tabs, diffs and terminal sessions; use JsonViewer to explore a JS value as a tree.',
     'Pass the exact text in `source` (a prop, not slot text) so whitespace survives. For a JS value use YamlViewer or GoViewer.',

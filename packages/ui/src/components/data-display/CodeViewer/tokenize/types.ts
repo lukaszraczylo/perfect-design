@@ -12,6 +12,9 @@ export type CodeLanguage = (typeof CODE_LANGUAGES)[number]
 /** One token array per source line. Concatenating the `text` of a line's tokens always reproduces the line. */
 export type TokenLines = Token[][]
 
+/** A custom tokenizer (`CodeViewer`, `Markdown`): one token array per line, or nothing for the built-in one. */
+export type CodeTokenizer = (source: string, language: string) => TokenLines | undefined
+
 /** Split source into lines, accepting LF, CRLF and lone CR. A trailing newline does not add an empty last line. */
 export function splitLines(source: string): string[] {
   const text = String(source ?? '').replace(/\r\n?/g, '\n')

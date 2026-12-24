@@ -191,6 +191,7 @@ const doc: ComponentDoc = {
     { name: 'components', type: 'MarkdownComponents', description: 'Custom renderers by node type: `link` (props href, title, external, target, rel; label as default slot), `image` (src, alt, title) and `code` (code, language, info, filename, closed). Each is a component or an element name and only receives checked values.' },
     { name: 'maxDepth', type: 'number', default: '32', description: 'Maximum nesting of block quotes, lists and inline emphasis (clamped to 1..100). Deeper markers stay literal text.' },
     { name: 'maxLength', type: 'number', default: '1000000', description: 'Longer sources render as one unformatted plain-text paragraph.' },
+    { name: 'tokenize', type: 'CodeTokenizer', description: '`(source, language) => TokenLines | undefined`, passed to the code viewers. It also colours languages the viewer does not know; return nothing to keep the plain code block. Needs `highlight`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge. The default measure is `max-w-prose`; override it with e.g. `max-w-none`.' },
     { name: 'images', type: '\'load\' | \'link\' | \'none\'', default: '\'load\'', description: 'What an image becomes. `load` requests it when the text renders; `link` shows a link to it; `none` shows the `alt` text. A remote image URL can carry data to another server without a click, so use `link` or `none` for untrusted text such as LLM replies.' },
     { name: 'maxPaddedCells', type: 'number', default: '10000', description: 'Empty cells that padding short table rows may add across the whole document. A row over the budget, and the rows after it, show as plain text.' },
@@ -199,6 +200,13 @@ const doc: ComponentDoc = {
   slots: [{ name: 'default', description: 'Markdown text used when `source` is not set. Only text nodes count; elements are ignored.' }],
   emits: [{ name: 'headings', payload: '[headings: { level: number; text: string; id: string }[]]', description: 'The heading outline when it first renders and whenever it changes (text, ids, or levels after `headingOffset`). Feed it to TableOfContents.' }],
   examples: [
+    {
+      title: 'Own tokenizer for code blocks',
+      description: '`tokenize` colours fenced code in a language the viewer does not know. This sample marks one SQL keyword.',
+      script: `const tokenize = (source, language) => (language === 'sql' ? source.split('\\n').map((line) => [{ type: 'keyword', text: line }]) : undefined)`,
+      code: `<Markdown :source="'\x60\x60\x60sql\\nSELECT 1\\n\x60\x60\x60'" :tokenize="tokenize" />`,
+      state: () => ({ tokenize: (source: string, language: string) => (language === 'sql' ? source.split('\n').map((line) => [{ type: 'keyword', text: line }]) : undefined) }),
+    },
     {
       title: 'README-style document',
       description: 'Headings start at h4 here (headingOffset 3) so the page keeps its own outline.',
@@ -340,6 +348,7 @@ function reset() {
   ],
   related: ['Prose', 'CodeViewer', 'CodeBlock', 'TableOfContents'],
   llmNotes: [
+    'To colour a code language the viewer does not know, pass `tokenize`.',
     'Render LLM-written or user-written Markdown with Markdown, never with v-html or a separate parser.',
     'Pass the text as `source`; slot text is whitespace-collapsed by the Vue compiler.',
     'Set headingOffset so the page keeps one h1: `:heading-offset="1"` makes # an h2.',

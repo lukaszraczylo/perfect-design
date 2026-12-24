@@ -2,6 +2,9 @@ import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_LENGTH, DEFAULT_MAX_PADDED_CELLS, type B
 import { parseBlocks, type Boundary } from './block'
 import { limit, parseMarkdown } from './parse'
 
+// A line that can start a reference definition, also inside a quote or a list. `a[0]: 1` in code is not one.
+const DEFINITION = /(?:^|\n)[ \t]*(?:(?:>|[-+*]|\d{1,9}[.)])[ \t]*)*\[(?:\\[\s\S]|[^\\[\]]){1,999}\]:/
+
 interface Kept {
   source: string
   blocks: Block[]
@@ -18,7 +21,7 @@ export function createStreamingParser(): (source: string, options?: ParseOptions
   let kept: Kept | null = null
   return (source, options = {}) => {
     const maxLength = limit(options.maxLength, DEFAULT_MAX_LENGTH, 0, Number.MAX_SAFE_INTEGER)
-    if (!options.streaming || options.inline || source.length > maxLength || source.includes(']:')) {
+    if (!options.streaming || options.inline || source.length > maxLength || DEFINITION.test(source)) {
       kept = null
       return parseMarkdown(source, options)
     }

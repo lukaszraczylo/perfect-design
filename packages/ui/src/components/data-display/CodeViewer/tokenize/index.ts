@@ -7,7 +7,7 @@ import { CODE_LANGUAGES, type CodeLanguage, type TokenLines } from './types'
 import { tokenizeYaml } from './yaml'
 
 export { CODE_LANGUAGES, TOKEN_TYPES, splitLines } from './types'
-export type { CodeLanguage, Token, TokenLines, TokenType } from './types'
+export type { CodeLanguage, CodeTokenizer, Token, TokenLines, TokenType } from './types'
 export { tokenizeGo, tokenizeJson, tokenizePlain, tokenizeShell, tokenizeToml, tokenizeYaml }
 
 const TOKENIZERS: Record<CodeLanguage, (source: string) => TokenLines> = {

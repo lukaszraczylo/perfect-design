@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import type { BaseProps } from '../../../lib/types'
+import type { CodeTokenizer } from '../../data-display/CodeViewer/tokenize'
 import type { MarkdownSize, MarkdownTone } from './variants'
 
 /** Props passed to a custom `link` renderer. The label is the default slot. `href` has already passed the URL allow-list. */
@@ -68,6 +69,8 @@ export interface MarkdownOptions {
   baseUrl?: string
   allowedProtocols?: readonly string[]
   highlight?: boolean
+  /** Own tokenizer for code blocks, as on `CodeViewer`. It also colours languages the viewer does not know. */
+  tokenize?: CodeTokenizer
   codeFold?: boolean
   size?: MarkdownSize
   components?: MarkdownComponents
