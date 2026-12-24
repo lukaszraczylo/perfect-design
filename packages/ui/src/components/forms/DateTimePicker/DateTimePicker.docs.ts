@@ -9,7 +9,7 @@ const doc: ComponentDoc = {
   description:
     'Use `DateTimePicker` for one point in time (a meeting start, a publish time). Use `DatePicker` for a day, `TimeRangePicker` for a from and to pair, and `DateInput` with `type="datetime-local"` for the plain native control. ' +
     'v-model is `Date | null`, one instant. It is shown and picked in `timeZone` (prop, then ConfigProvider, then the device zone), and the zone is named under the calendar. A day picked before a time gets 00:00. The dropdown stays open until Done, Escape, an outside click or focus leaving. ' +
-    'With server rendering set `timeZone`: the server and the browser can be in different zones. ' +
+    'With server rendering set `timeZone`: without one (prop or ConfigProvider) the server render and hydration show UTC, and the device zone follows after mount. ' +
     'Inside a `Field` the trigger receives the label id, description and invalid state. `class` and extra attributes go to the trigger button.',
   status: 'stable',
   props: [

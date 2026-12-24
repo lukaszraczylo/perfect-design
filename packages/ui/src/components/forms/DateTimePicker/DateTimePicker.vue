@@ -18,7 +18,7 @@ import FieldIsolate from '../Field/FieldIsolate'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useFormReset, useResetModel } from '../Field/useFormReset'
-import { useShownLocale } from '../Field/useShownLocale'
+import { useShownLocale, useShownZone } from '../Field/useShownLocale'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import TimeInput, { type TimeInputLabels } from '../TimeInput/TimeInput.vue'
 import { formatTimeInput, parseTimeInput } from '../TimeInput/time'
@@ -113,7 +113,7 @@ const provided = useConfigLabels('dateTimePicker', {
 })
 const text = computed<DateTimePickerLabels>(() => ({ ...provided.value, ...props.labels }))
 const localeTag = useShownLocale(() => props.locale ?? config.value.locale)
-const zone = computed(() => pickerZone(props.timeZone, config.value.timeZone) ?? new Intl.DateTimeFormat().resolvedOptions().timeZone)
+const zone = useShownZone(() => pickerZone(props.timeZone, config.value.timeZone))
 const wantedSize = computed<DatePickerSize>(() => {
   const size = (props.size ?? config.value.size) as DatePickerSize
   return DATE_PICKER_SIZES.includes(size) ? size : 'md'
