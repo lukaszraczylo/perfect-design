@@ -14,11 +14,6 @@ const docs = Object.values(import.meta.glob<{ default: ComponentDoc }>('../compo
 
 const PROBLEM = /hydrat|Invalid prop/i
 
-// Known defects, to be removed when the component is fixed.
-const KNOWN = new Set([
-  'TypingIndicator › Named, sizes and looks', // the plain variant renders a <div>, which a <p> cannot contain
-])
-
 beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-10T12:00:00Z') }))
 afterAll(() => vi.useRealTimers())
 
@@ -79,7 +74,7 @@ describe('the server rendering harness', () => {
 
 describe('docs examples server-render and hydrate cleanly', () => {
   const examples = docs.flatMap((d) => d.examples.map((ex) => [`${d.name} › ${ex.title}`, ex] as const))
-  it.each(examples.filter(([name]) => !KNOWN.has(name)))('%s', async (_name, ex) => {
+  it.each(examples)('%s', async (_name, ex) => {
     expect(await problemsOf(ex)).toEqual([])
   })
 })
