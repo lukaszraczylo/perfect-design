@@ -36,8 +36,11 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @perfect-design/ui typecheck
-      - run: pnpm --filter @perfect-design/ui test
+      # After CI these already passed for this commit. A manual run has no such proof.
+      - if: github.event_name == 'workflow_dispatch'
+        run: pnpm --filter @perfect-design/ui typecheck
+      - if: github.event_name == 'workflow_dispatch'
+        run: pnpm --filter @perfect-design/ui test
       - run: pnpm --filter docs build
       - name: Add CNAME
         run: cp docs/public/CNAME docs/dist/CNAME

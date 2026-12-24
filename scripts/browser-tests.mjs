@@ -7,7 +7,7 @@
  *   4. the state check (controls toggle, state is visible, focus is visible; light and dark).
  * The sweep and the state check run side by side (own report file, own browser) to stay near three minutes.
  *   pnpm test:browser          (build first: pnpm --filter docs build)
- *   pnpm test:browser -- --only behaviour|sweep|state      run a single stage
+ *   pnpm test:browser -- --only behaviour,classes          run some stages: behaviour, sweep, state, classes
  *   PORT=4609 DIST=dist pnpm test:browser                  pick the port / the folder (relative to docs/) that is served
  * Needs Google Chrome (CHROME_PATH overrides the macOS default) and a fresh docs build.
  */
@@ -17,13 +17,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const args = process.argv.slice(2)
-const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : ''
+const only = args.includes('--only') ? (args[args.indexOf('--only') + 1] ?? '').split(',') : []
 const STAGES = ['behaviour', 'sweep', 'state', 'classes']
-if (only && !STAGES.includes(only)) {
-  console.error(`--only must be one of ${STAGES.join(', ')} (got "${only}")`)
+if (args.includes('--only') && !only.every((stage) => STAGES.includes(stage))) {
+  console.error(`--only must be one of ${STAGES.join(', ')} (got "${only.join()}")`)
   process.exit(2)
 }
-const want = (stage) => !only || only === stage
+const want = (stage) => !only.length || only.includes(stage)
 const port = process.env.PORT ?? '4399'
 const base = `http://localhost:${port}`
 const server = spawn('node', ['scripts/serve-dist.mjs', port, process.env.DIST ?? 'dist'], { cwd: 'docs', stdio: 'ignore' })
@@ -87,10 +87,11 @@ try {
     } else console.log('self test ok: unstyled-check detects classes without CSS')
   }
   if (want('behaviour')) failed += runSync('behaviour tests (real pointers, focus, layout)', 'scripts/browser/behaviour.mjs', [base]) ? 1 : 0
+  // Before the long stages, not beside them: every stage opens its own set of Chrome pages.
+  if (want('classes')) failed += runSync('unstyled-class check', 'scripts/unstyled-check.mjs', [base]) ? 1 : 0
   const parallel = []
   if (want('sweep')) parallel.push(runAsync('accessibility and responsiveness sweep', 'scripts/a11y-sweep.mjs', [base, '--out', join(reportDir, 'a11y-sweep.json')]))
   if (want('state')) parallel.push(runAsync('state check', 'scripts/state-check.mjs', [base]))
-  if (want('classes')) parallel.push(runAsync('unstyled-class check', 'scripts/unstyled-check.mjs', [base]))
   failed += (await Promise.all(parallel)).filter(Boolean).length
 } finally {
   server.kill()

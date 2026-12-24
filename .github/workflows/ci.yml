@@ -47,10 +47,17 @@ jobs:
           cache: pnpm
       - run: sudo locale-gen de_DE.UTF-8 en_US.UTF-8
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test:coverage
-      - run: pnpm --filter @perfect-design/ui build
+      # Types, coverage and the package do not depend on the locale, so one leg is enough for them.
+      - if: matrix.tz == 'UTC'
+        run: pnpm typecheck
+      - if: matrix.tz == 'UTC'
+        run: pnpm test:coverage
+      - if: matrix.tz != 'UTC'
+        run: pnpm test
+      - if: matrix.tz == 'UTC'
+        run: pnpm --filter @perfect-design/ui build
       - name: A strict app can type-check the packed package
+        if: matrix.tz == 'UTC'
         run: pnpm check:consumer
       # Installs from the registry, so one leg is enough.
       - name: The package works with the oldest peers it allows
@@ -75,6 +82,11 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Together the stages overload one runner.
+        stages: ['behaviour,classes', sweep, state]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,4 +101,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter docs build
       - name: Behaviour, accessibility and state checks in Chrome
-        run: CHROME_PATH="$(command -v google-chrome)" pnpm test:browser
+        run: CHROME_PATH="$(command -v google-chrome)" pnpm test:browser --only ${{ matrix.stages }}
