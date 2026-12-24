@@ -21,6 +21,8 @@ export default defineConfig(({ command }) => ({
               preserveModulesRoot: 'src',
               entryFileNames: '[name].js',
               chunkFileNames: '[name].js',
+              // The maps keep file and line mappings; embedding every source doubled the package.
+              sourcemapExcludeSources: true,
             },
           },
           sourcemap: true,
