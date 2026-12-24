@@ -6,6 +6,7 @@ import { requireText } from '../../../lib/contract'
 import { faChevronDown } from '../../../lib/icons'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../Icon/Icon.vue'
+import { useConfigText } from '../../layout/ConfigProvider/config'
 import {
   SHOW_MORE_ALIGNS,
   SHOW_MORE_APPEARANCES,
@@ -53,11 +54,12 @@ const props = withDefaults(defineProps<ShowMoreProps>(), {
   align: 'start',
   appearance: 'link',
   size: 'md',
-  moreLabel: 'Show more',
-  lessLabel: 'Show less',
+  moreLabel: undefined,
+  lessLabel: undefined,
   icon: true,
   as: 'div',
 })
+const text = useConfigText('showMore', props, { moreLabel: 'Show more', lessLabel: 'Show less' })
 /** `v-model:expanded`. Uncontrolled when the parent passes no `expanded`; controlled when it passes it with an update handler. */
 const expanded = defineModel<boolean>('expanded', { default: false })
 const emit = defineEmits<{
@@ -120,8 +122,8 @@ onMounted(async () => {
     mutations.observe(contentEl.value, { childList: true, characterData: true, subtree: true })
   }
   await nextTick()
-  if (!slots.more) requireText('ShowMore', 'moreLabel', props.moreLabel, 'It is the text of the toggle while collapsed, e.g. moreLabel="Show full description".')
-  if (!slots.less) requireText('ShowMore', 'lessLabel', props.lessLabel, 'It is the text of the toggle while expanded, e.g. lessLabel="Show less".')
+  if (!slots.more) requireText('ShowMore', 'moreLabel', text.value.moreLabel, 'It is the text of the toggle while collapsed, e.g. moreLabel="Show full description".')
+  if (!slots.less) requireText('ShowMore', 'lessLabel', text.value.lessLabel, 'It is the text of the toggle while expanded, e.g. lessLabel="Show less".')
 })
 onBeforeUnmount(() => {
   observer?.disconnect()
@@ -176,8 +178,8 @@ function toggle() {
       @click="toggle"
     >
       <span data-slot="show-more-label">
-        <slot v-if="isExpanded" name="less">{{ lessLabel }}</slot>
-        <slot v-else name="more">{{ moreLabel }}</slot>
+        <slot v-if="isExpanded" name="less">{{ text.lessLabel }}</slot>
+        <slot v-else name="more">{{ text.moreLabel }}</slot>
       </span>
       <Icon v-if="icon" :icon="faChevronDown" size="xs" :class="cn('motion-safe:transition-transform', isExpanded && 'rotate-180')" />
     </button>

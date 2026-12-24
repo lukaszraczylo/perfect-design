@@ -955,6 +955,8 @@ const de: LocaleLabels = {
   'shortcutsDialog.general': 'Allgemein',
   'shortcutsDialog.hotkeyLabel': 'Tastaturkürzel anzeigen',
   'shortcutsDialog.emptyText': 'Auf dieser Seite sind keine Tastaturkürzel registriert.',
+  'showMore.moreLabel': 'Mehr anzeigen',
+  'showMore.lessLabel': 'Weniger anzeigen',
   'sidebarNav.toggle': 'Links unter {label}',
   'sidebarNav.label': 'Seitenleiste',
   'siteFooter.navLabel': 'Fußzeile',

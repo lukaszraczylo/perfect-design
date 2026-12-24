@@ -1015,6 +1015,8 @@ const fr: LocaleLabels = {
   'shortcutsDialog.general': 'Général',
   'shortcutsDialog.hotkeyLabel': 'Afficher les raccourcis clavier',
   'shortcutsDialog.emptyText': 'Aucun raccourci clavier n’est enregistré sur cette page.',
+  'showMore.moreLabel': 'Afficher plus',
+  'showMore.lessLabel': 'Afficher moins',
   'sidebarNav.toggle': 'Liens sous {label}',
   'sidebarNav.label': 'Barre latérale',
   'siteFooter.navLabel': 'Pied de page',

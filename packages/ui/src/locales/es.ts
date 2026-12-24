@@ -1015,6 +1015,8 @@ const es: LocaleLabels = {
   'shortcutsDialog.general': 'General',
   'shortcutsDialog.hotkeyLabel': 'Mostrar atajos de teclado',
   'shortcutsDialog.emptyText': 'No hay atajos de teclado registrados en esta página.',
+  'showMore.moreLabel': 'Mostrar más',
+  'showMore.lessLabel': 'Mostrar menos',
   'sidebarNav.toggle': 'Enlaces de {label}',
   'sidebarNav.label': 'Barra lateral',
   'siteFooter.navLabel': 'Pie de página',

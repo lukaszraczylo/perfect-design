@@ -1195,6 +1195,8 @@ const ar: LocaleLabels = {
   'shortcutsDialog.general': 'عام',
   'shortcutsDialog.hotkeyLabel': 'عرض اختصارات لوحة المفاتيح',
   'shortcutsDialog.emptyText': 'لا توجد اختصارات لوحة مفاتيح مسجلة في هذه الصفحة.',
+  'showMore.moreLabel': 'عرض المزيد',
+  'showMore.lessLabel': 'عرض أقل',
   'sidebarNav.toggle': 'الروابط ضمن {label}',
   'sidebarNav.label': 'الشريط الجانبي',
   'siteFooter.navLabel': 'تذييل الصفحة',

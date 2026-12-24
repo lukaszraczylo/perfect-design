@@ -1075,6 +1075,8 @@ const pl: LocaleLabels = {
   'shortcutsDialog.general': 'Ogólne',
   'shortcutsDialog.hotkeyLabel': 'Pokaż skróty klawiaturowe',
   'shortcutsDialog.emptyText': 'Na tej stronie nie zarejestrowano skrótów klawiaturowych.',
+  'showMore.moreLabel': 'Pokaż więcej',
+  'showMore.lessLabel': 'Pokaż mniej',
   'sidebarNav.toggle': 'Odnośniki w sekcji {label}',
   'sidebarNav.label': 'Panel boczny',
   'siteFooter.navLabel': 'Stopka',

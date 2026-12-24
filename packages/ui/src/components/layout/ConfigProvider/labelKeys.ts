@@ -120,6 +120,7 @@ export const CONFIG_LABEL_KEYS = {
   searchInput: ['clearLabel', 'landmarkLabel'],
   sheetBody: ['label'],
   shortcutsDialog: ['join', 'then', 'control', 'alt', 'option', 'shift', 'command', 'windows', 'escape', 'enter', 'tab', 'space', 'backspace', 'delete', 'insert', 'home', 'end', 'pageUp', 'pageDown', 'arrowUp', 'arrowDown', 'arrowLeft', 'arrowRight', 'questionMark', 'slash', 'period', 'comma', 'plus', 'minus', 'equals', 'leftBracket', 'rightBracket', 'backslash', 'semicolon', 'apostrophe', 'backtick', 'general', 'hotkeyLabel', 'emptyText'],
+  showMore: ['moreLabel', 'lessLabel'],
   sidebarNav: ['toggle', 'label'],
   siteFooter: ['navLabel'],
   siteHeader: ['mobileNav', 'navLabel', 'menuLabel', 'openMenu', 'closeMenu'],
