@@ -6,17 +6,74 @@ import { cn } from '../../../lib/cn'
 import { faArrowDown, faChevronDown, faChevronUp } from '../../../lib/icons'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
+import { fillTemplate, mergeLabels, pluralText } from '../../../lib/plural'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import Button from '../../primitives/Button/Button.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
 import CopyButton from '../_shared/CopyButton.vue'
 import { useMountedCheck } from '../_shared/contract'
 import { useVirtualWindow } from '../_shared/useVirtualWindow'
 import { parseAnsi } from './ansi'
-import { buildRecords, LOG_LEVELS, LOG_LEVEL_TEXT, splitMatches, type LogLevel, type LogLine, type LogRecord } from './logs'
+import { buildRecords, LOG_LEVELS, splitMatches, type LogLevel, type LogLine, type LogRecord } from './logs'
 import {
   ansiClasses, LOG_CHAR_WIDTH, LOG_ROW_HEIGHT, LOG_ROW_TONE, LOG_VIEWER_DENSITIES, LOG_VIEWER_SIZES, LOG_VIEWER_VARIANTS, logLevelBadgeVariants, logViewerVariants,
   type LogViewerDensity, type LogViewerSize, type LogViewerVariant,
 } from './variants'
+
+export interface LogViewerLabels {
+  controls: string
+  filter: string
+  placeholder: string
+  previous: string
+  next: string
+  /** `{shown}` and `{count}` (all kept lines). */
+  lineCount: string
+  lineCountOne?: string
+  lineCountZero?: string
+  lineCountTwo?: string
+  lineCountFew?: string
+  lineCountMany?: string
+  /** `{count}` newest lines kept by `maxLines`. */
+  kept: string
+  levels: string
+  debug: string
+  info: string
+  warn: string
+  error: string
+  clearSelection: string
+  copyVisible: string
+  copySelected: string
+  copySelectedOne?: string
+  copySelectedZero?: string
+  copySelectedTwo?: string
+  copySelectedFew?: string
+  copySelectedMany?: string
+  copied: string
+  copyFailed: string
+  /** `{line}` is the line number. */
+  selectLine: string
+  empty: string
+  noMatches: string
+  jump: string
+  /** `{count}` lines that arrived while paused. */
+  newCount: string
+  /** `{index}` and `{total}` are filled in. */
+  match: string
+  noMatch: string
+  shown: string
+  shownOne?: string
+  shownZero?: string
+  shownTwo?: string
+  shownFew?: string
+  shownMany?: string
+  /** `{count}` and `{tail}` (the latest line). */
+  newLines: string
+  newLinesOne?: string
+  newLinesZero?: string
+  newLinesTwo?: string
+  newLinesFew?: string
+  newLinesMany?: string
+}
 
 export interface LogViewerProps extends BaseProps {
   /** The lines: plain strings (a leading level word such as `ERROR` becomes the badge; ANSI colour codes are rendered) or `{ time?, level?, message, source? }`. */
@@ -57,7 +114,43 @@ export interface LogViewerProps extends BaseProps {
   locale?: string
   /** Time zone for times given as Date or epoch milliseconds. Falls back to `ConfigProvider`, then `UTC`. */
   timeZone?: string
+  /** Replaces built-in text. Keys also come from `ConfigProvider` as `logViewer.<key>`. */
+  labels?: Partial<LogViewerLabels>
 }
+
+const DEFAULT_LABELS: LogViewerLabels = {
+  controls: 'Log controls',
+  filter: 'Filter log lines',
+  placeholder: 'Filter lines',
+  previous: 'Previous match',
+  next: 'Next match',
+  lineCount: '{shown} of {count} lines',
+  lineCountOne: '{shown} of {count} line',
+  kept: 'newest {count} kept',
+  levels: 'Show levels',
+  debug: 'DEBUG',
+  info: 'INFO',
+  warn: 'WARN',
+  error: 'ERROR',
+  clearSelection: 'Clear selection',
+  copyVisible: 'Copy visible lines',
+  copySelected: 'Copy {count} selected lines',
+  copySelectedOne: 'Copy {count} selected line',
+  copied: 'Lines copied',
+  copyFailed: 'Copy failed',
+  selectLine: 'Select line {line}',
+  empty: 'No log lines yet.',
+  noMatches: 'No lines match the current filters.',
+  jump: 'Jump to latest',
+  newCount: '({count} new)',
+  match: 'Match {index} of {total}',
+  noMatch: 'No matching lines',
+  shown: '{count} lines shown',
+  shownOne: '{count} line shown',
+  newLines: '{count} new lines. Latest {tail}',
+  newLinesOne: '{count} new line. Latest {tail}',
+}
+const PLURALS = ['lineCount', 'copySelected', 'shown', 'newLines'] as const
 
 const props = withDefaults(defineProps<LogViewerProps>(), {
   follow: false,
@@ -86,6 +179,8 @@ const emit = defineEmits<{
   /** Following resumed (scrolled to the end, or "Jump to latest"). */
   resume: []
 }>()
+/** Selected lines (`v-model:selected`): `LogLine.id`, else the position of the line counted from the start of the log. */
+const selected = defineModel<(string | number)[]>('selected', { default: () => [] })
 defineSlots<{ empty(): unknown }>()
 
 const attrs = useAttrs()
@@ -103,6 +198,10 @@ const density = computed<LogViewerDensity>(() => (LOG_VIEWER_DENSITIES.includes(
 const rowHeight = computed(() => LOG_ROW_HEIGHT[density.value][size.value])
 
 const dateLocale = useDateLocale(props)
+const configured = useConfigLabels('logViewer', DEFAULT_LABELS, PLURALS)
+const t = computed<Record<string, string>>(() => mergeLabels({ ...configured.value }, props.labels as Record<string, string> | undefined, PLURALS) as Record<string, string>)
+const plural = (name: (typeof PLURALS)[number], n: number, values: Record<string, string | number> = {}) => pluralText(t.value, name, n, dateLocale.locale.value, values)
+const levelText = (level: LogLevel) => t.value[level]!
 const built = computed(() => buildRecords(props.lines, props.maxLines, { locale: dateLocale.locale.value, timeZone: dateLocale.timeZone.value }))
 const records = computed(() => built.value.records)
 const dropped = computed(() => built.value.dropped)
@@ -123,17 +222,22 @@ watch(() => props.levelFilter, (v) => (levels.value = new Set(v ?? LOG_LEVELS)))
 const needle = computed(() => (q.value.trim() ? q.value : ''))
 const lowerNeedle = computed(() => needle.value.toLowerCase())
 const filterText = computed(() => !!needle.value && props.queryMode !== 'highlight')
+/** A line matches on its text, or when the query names its level (the level word is shown as a badge, not as text). */
+function hits(r: LogRecord): boolean {
+  const n = lowerNeedle.value
+  if (r.text.toLowerCase().includes(n)) return true
+  return !!r.level && (n.trim() === r.level || n.trim() === levelText(r.level).toLowerCase())
+}
 
 const visible = computed<number[] | null>(() => {
   const byLevel = levels.value.size < LOG_LEVELS.length
   if (!byLevel && !filterText.value) return null
   const out: number[] = []
   const list = records.value
-  const n = lowerNeedle.value
   for (let i = 0; i < list.length; i++) {
     const r = list[i]
     if (byLevel && r.level && !levels.value.has(r.level)) continue
-    if (filterText.value && !r.text.toLowerCase().includes(n)) continue
+    if (filterText.value && !hits(r)) continue
     out.push(i)
   }
   return out
@@ -144,7 +248,7 @@ const recordAt = (pos: number): LogRecord | undefined => records.value[visible.v
 const matches = computed<number[]>(() => {
   if (!needle.value) return []
   const out: number[] = []
-  for (let pos = 0; pos < count.value; pos++) if (recordAt(pos)!.text.toLowerCase().includes(lowerNeedle.value)) out.push(pos)
+  for (let pos = 0; pos < count.value; pos++) if (hits(recordAt(pos)!)) out.push(pos)
   return out
 })
 const cur = ref(0)
@@ -157,8 +261,8 @@ watch([needle, () => props.queryMode, matches], ([n], [prev]) => {
 })
 const currentPos = computed(() => (matches.value.length ? matches.value[Math.min(cur.value, matches.value.length - 1)] : -1))
 const statusMessage = computed(() => {
-  if (needle.value) return matches.value.length ? `Match ${cur.value + 1} of ${matches.value.length}` : 'No matching lines'
-  return levels.value.size < LOG_LEVELS.length ? `${fmt(count.value)} lines shown` : ''
+  if (needle.value) return matches.value.length ? fillTemplate(t.value.match!, { index: String(cur.value + 1), total: String(matches.value.length) }) : t.value.noMatch!
+  return levels.value.size < LOG_LEVELS.length ? plural('shown', count.value) : ''
 })
 
 function onInput(e: Event) {
@@ -181,13 +285,17 @@ function toggleLevel(level: LogLevel) {
 const measuredH = ref(0)
 const measuredW = ref(0)
 const viewportH = computed(() => measuredH.value || (typeof props.height === 'number' ? props.height : 0))
+// A row with a line break is taller than one line, so heights must be measured.
+const multiline = computed(() => records.value.some((r) => r.text.includes('\n')))
+const measured = computed(() => props.wrap || multiline.value)
 const win = useVirtualWindow({
   count: () => count.value,
-  rowHeight: () => (props.wrap ? undefined : rowHeight.value),
+  rowHeight: () => (measured.value ? undefined : rowHeight.value),
   estimate: (pos) => {
-    const chars = recordAt(pos)?.text.length ?? 0
+    const parts = recordAt(pos)?.text.split('\n') ?? ['']
+    if (!props.wrap) return rowHeight.value * parts.length
     const perRow = Math.max(12, Math.floor(Math.max(240, measuredW.value - 120) / LOG_CHAR_WIDTH[size.value]))
-    return rowHeight.value * Math.max(1, Math.ceil(chars / perRow))
+    return rowHeight.value * parts.reduce((n, part) => n + Math.max(1, Math.ceil(part.length / perRow)), 0)
   },
   viewport: () => viewportH.value,
   overscan: 10,
@@ -256,7 +364,7 @@ watch(count, () => {
   if (sticking.value) void nextTick(scrollToBottom)
 })
 onUpdated(() => {
-  if (props.wrap) win.measure(viewport.value)
+  if (measured.value) win.measure(viewport.value)
   if (sticking.value) scrollToBottom()
 })
 
@@ -286,24 +394,25 @@ function onSearchKey(e: KeyboardEvent) {
 }
 
 // ---- selection and copy
-const selected = ref<Set<number>>(new Set())
-watch(records, (list) => {
-  if (selected.value.size && [...selected.value].some((i) => i >= list.length)) selected.value = new Set([...selected.value].filter((i) => i < list.length))
+const keyOf = (r: LogRecord): string | number => r.id ?? dropped.value + r.index
+const selectedKeys = computed(() => new Set(selected.value))
+const picked = computed(() => (selectedKeys.value.size ? records.value.filter((r) => selectedKeys.value.has(keyOf(r))) : []))
+// Lines that left the log leave the selection too.
+watch(records, () => {
+  if (selected.value.length && picked.value.length < selectedKeys.value.size) selected.value = picked.value.map(keyOf)
 })
-function toggleSelect(index: number) {
-  const s = new Set(selected.value)
-  if (s.has(index)) s.delete(index)
-  else s.add(index)
-  selected.value = s
+function toggleSelect(r: LogRecord) {
+  const key = keyOf(r)
+  selected.value = selectedKeys.value.has(key) ? selected.value.filter((k) => k !== key) : [...selected.value, key]
 }
-const clearSelection = () => (selected.value = new Set())
+const clearSelection = () => (selected.value = [])
 function copyText(): string {
-  if (selected.value.size) return Array.from(selected.value).sort((a, b) => a - b).map((i) => records.value[i].copy).join('\n')
+  if (picked.value.length) return picked.value.map((r) => r.copy).join('\n')
   const out: string[] = []
   for (let pos = 0; pos < count.value; pos++) out.push(recordAt(pos)!.copy)
   return out.join('\n')
 }
-const copyLabel = computed(() => (selected.value.size ? `Copy ${fmt(selected.value.size)} selected ${selected.value.size === 1 ? 'line' : 'lines'}` : 'Copy visible lines'))
+const copyLabel = computed(() => (picked.value.length ? plural('copySelected', picked.value.length) : t.value.copyVisible!))
 
 // ---- live announcements: one throttled polite summary, off while paused
 const liveText = ref('')
@@ -314,8 +423,8 @@ function flushLive() {
   timer = undefined
   if (!pending || !sticking.value) return (pending = 0)
   const last = records.value[records.value.length - 1]
-  const tail = last ? `${last.level ? `${LOG_LEVEL_TEXT[last.level]}: ` : ''}${last.text.slice(0, 120)}` : ''
-  liveText.value = `${fmt(pending)} new ${pending === 1 ? 'line' : 'lines'}. Latest ${tail}`
+  const tail = last ? `${last.level ? `${levelText(last.level)}: ` : ''}${last.text.slice(0, 120)}` : ''
+  liveText.value = plural('newLines', pending, { tail })
   pending = 0
 }
 watch(() => props.lines?.length ?? 0, (len) => {
@@ -342,6 +451,7 @@ function measure() {
 }
 onMounted(() => {
   measure()
+  if (measured.value) win.measure(viewport.value)
   if (typeof ResizeObserver !== 'undefined' && viewport.value) {
     ro = new ResizeObserver(measure)
     ro.observe(viewport.value)
@@ -367,7 +477,7 @@ const rootStyle = computed(() => {
   return { height: typeof h === 'number' ? `${h}px` : h }
 })
 const classes = computed(() => cn(logViewerVariants({ variant: variant.value, size: size.value }), 'h-80', props.class))
-const emptyText = computed(() => (records.value.length === 0 ? 'No log lines yet.' : 'No lines match the current filters.'))
+const emptyText = computed(() => (records.value.length === 0 ? t.value.empty! : t.value.noMatches!))
 const levelButton = 'inline-flex min-h-6 items-center rounded-md border px-2 text-xs font-medium pointer-coarse:min-h-11 aria-pressed:border-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-[pressed=false]:text-muted-foreground aria-[pressed=false]:line-through'
 </script>
 
@@ -382,13 +492,13 @@ const levelButton = 'inline-flex min-h-6 items-center rounded-md border px-2 tex
     :style="rootStyle"
     :class="classes"
   >
-    <div v-if="toolbar" data-slot="log-viewer-toolbar" role="group" aria-label="Log controls" class="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted p-2 font-sans text-foreground">
+    <div v-if="toolbar" data-slot="log-viewer-toolbar" role="group" :aria-label="t.controls" class="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted p-2 font-sans text-foreground">
       <input
         :id="`${uid}-search`"
         data-slot="log-viewer-search"
         type="search"
-        aria-label="Filter log lines"
-        placeholder="Filter lines"
+        :aria-label="t.filter"
+        :placeholder="t.placeholder"
         autocomplete="off"
         :value="q"
         :class="cn('h-8 min-w-32 flex-1 rounded-md border border-input bg-background px-2 text-base text-foreground placeholder:text-muted-foreground md:text-sm pointer-coarse:h-11', focusRing)"
@@ -396,18 +506,18 @@ const levelButton = 'inline-flex min-h-6 items-center rounded-md border px-2 tex
         @keydown="onSearchKey"
       />
       <span data-slot="log-viewer-nav" class="inline-flex items-center gap-1">
-        <Button data-slot="log-viewer-prev" variant="ghost" size="icon-sm" aria-label="Previous match" :disabled="matches.length === 0" @click="prev"><Icon :icon="faChevronUp" size="xs" /></Button>
-        <Button data-slot="log-viewer-next" variant="ghost" size="icon-sm" aria-label="Next match" :disabled="matches.length === 0" @click="next"><Icon :icon="faChevronDown" size="xs" /></Button>
+        <Button data-slot="log-viewer-prev" variant="ghost" size="icon-sm" :aria-label="t.previous" :disabled="matches.length === 0" @click="prev"><Icon :icon="faChevronUp" size="xs" /></Button>
+        <Button data-slot="log-viewer-next" variant="ghost" size="icon-sm" :aria-label="t.next" :disabled="matches.length === 0" @click="next"><Icon :icon="faChevronDown" size="xs" /></Button>
       </span>
       <span data-slot="log-viewer-count" class="text-xs text-muted-foreground tabular-nums">
-        {{ fmt(count) }} of {{ fmt(records.length) }} lines<template v-if="dropped > 0">, newest {{ fmt(records.length) }} kept</template>
+        {{ plural('lineCount', records.length, { shown: fmt(count) }) }}<template v-if="dropped > 0">, {{ fillTemplate(t.kept!, { count: fmt(records.length) }) }}</template>
       </span>
-      <span data-slot="log-viewer-levels" role="group" aria-label="Show levels" class="inline-flex flex-wrap items-center gap-1">
-        <button v-for="level in LOG_LEVELS" :key="level" type="button" data-slot="log-viewer-level" :data-level="level" :aria-pressed="levels.has(level)" :class="cn(levelButton, focusRing)" @click="toggleLevel(level)">{{ LOG_LEVEL_TEXT[level] }}</button>
+      <span data-slot="log-viewer-levels" role="group" :aria-label="t.levels" class="inline-flex flex-wrap items-center gap-1">
+        <button v-for="level in LOG_LEVELS" :key="level" type="button" data-slot="log-viewer-level" :data-level="level" :aria-pressed="levels.has(level)" :class="cn(levelButton, focusRing)" @click="toggleLevel(level)">{{ levelText(level) }}</button>
       </span>
       <span class="ms-auto inline-flex items-center gap-1">
-        <Button v-if="selected.size" data-slot="log-viewer-clear" variant="ghost" size="xs" class="pointer-coarse:min-h-11" @click="clearSelection">Clear selection</Button>
-        <CopyButton :text="copyText" :label="copyLabel" copied-label="Lines copied" @copy="(t) => emit('copy', t)" />
+        <Button v-if="picked.length" data-slot="log-viewer-clear" variant="ghost" size="xs" class="pointer-coarse:min-h-11" @click="clearSelection">{{ t.clearSelection }}</Button>
+        <CopyButton :text="copyText" :label="copyLabel" :copied-label="t.copied" :failed-label="t.copyFailed" @copy="(t) => emit('copy', t)" />
       </span>
     </div>
     <div data-slot="log-viewer-body" class="relative min-h-0 flex-1">
@@ -426,30 +536,30 @@ const levelButton = 'inline-flex min-h-6 items-center rounded-md border px-2 tex
         <div v-else data-slot="log-viewer-lines" :class="wrap ? 'w-full' : 'w-max min-w-full'" :style="{ paddingTop: `${win.padTop.value}px`, paddingBottom: `${win.padBottom.value}px` }">
           <div
             v-for="row in rows"
-            :key="row.rec.index"
+            :key="dropped + row.rec.index"
             data-slot="log-viewer-line"
             :data-index="row.pos"
             :data-line="dropped + row.rec.index + 1"
             :data-level="row.rec.level"
-            :data-selected="selected.has(row.rec.index) ? '' : undefined"
+            :data-selected="selectedKeys.has(keyOf(row.rec)) ? '' : undefined"
             :data-current="row.pos === currentPos ? '' : undefined"
             :aria-current="row.pos === currentPos ? 'true' : undefined"
-            :style="wrap ? { minHeight: `${rowHeight}px` } : { height: `${rowHeight}px` }"
-            :class="cn('flex items-start gap-2 pe-3', row.rec.level && LOG_ROW_TONE[row.rec.level], selected.has(row.rec.index) && 'bg-accent text-accent-foreground', row.pos === currentPos && 'outline outline-1 -outline-offset-1 outline-ring')"
+            :style="wrap || row.rec.text.includes('\n') ? { minHeight: `${rowHeight}px` } : { height: `${rowHeight}px` }"
+            :class="cn('flex items-start gap-2 pe-3', row.rec.level && LOG_ROW_TONE[row.rec.level], selectedKeys.has(keyOf(row.rec)) && 'bg-accent text-accent-foreground', row.pos === currentPos && 'outline outline-1 -outline-offset-1 outline-ring')"
           >
             <span v-if="lineNumbers" data-slot="log-viewer-gutter" class="flex shrink-0 items-start justify-end" :style="{ minWidth: gutter }">
               <button
                 type="button"
                 data-slot="log-viewer-select"
-                :aria-pressed="selected.has(row.rec.index)"
-                :aria-label="`Select line ${dropped + row.rec.index + 1}`"
+                :aria-pressed="selectedKeys.has(keyOf(row.rec))"
+                :aria-label="fillTemplate(t.selectLine!, { line: String(dropped + row.rec.index + 1) })"
                 :class="cn('inline-flex min-h-6 min-w-6 items-center justify-end rounded-sm px-1 text-end text-muted-foreground tabular-nums aria-pressed:font-semibold aria-pressed:text-accent-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11', focusRing)"
                 :style="{ minWidth: `calc(${gutter} + 0.5rem)`, minHeight: `${rowHeight}px` }"
-                @click="toggleSelect(row.rec.index)"
+                @click="toggleSelect(row.rec)"
               >{{ dropped + row.rec.index + 1 }}</button>
             </span>
             <time v-if="timestamps && row.rec.time" data-slot="log-viewer-time" :datetime="row.rec.datetime" class="shrink-0 text-muted-foreground tabular-nums" :style="{ lineHeight: `${rowHeight}px` }">{{ row.rec.time }}</time>
-            <span v-if="row.rec.level" data-slot="log-viewer-level-badge" :class="cn(logLevelBadgeVariants(row.rec.level), 'mt-0.5')">{{ LOG_LEVEL_TEXT[row.rec.level] }}</span>
+            <span v-if="row.rec.level" data-slot="log-viewer-level-badge" :class="cn(logLevelBadgeVariants(row.rec.level), 'mt-0.5')">{{ levelText(row.rec.level) }}</span>
             <span v-if="row.rec.source" data-slot="log-viewer-source" class="shrink-0 text-muted-foreground" :style="{ lineHeight: `${rowHeight}px` }">{{ row.rec.source }}</span>
             <span data-slot="log-viewer-message" :class="cn('min-w-0 flex-1', wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre')" :style="{ lineHeight: `${rowHeight}px` }"
               ><template v-for="(seg, i) in segments(row.rec)" :key="i"
@@ -471,7 +581,7 @@ const levelButton = 'inline-flex min-h-6 items-center rounded-md border px-2 tex
         :class="cn('absolute end-4 bottom-3 inline-flex min-h-8 items-center gap-1.5 rounded-md border bg-background px-3 font-sans text-sm font-medium text-foreground shadow-md pointer-coarse:min-h-11', focusRing)"
         @click="jumpToLatest"
       >
-        <Icon :icon="faArrowDown" size="xs" />Jump to latest<span v-if="newSincePause > 0" class="text-muted-foreground tabular-nums">({{ fmt(newSincePause) }} new)</span>
+        <Icon :icon="faArrowDown" size="xs" />{{ t.jump }}<span v-if="newSincePause > 0" class="text-muted-foreground tabular-nums">{{ fillTemplate(t.newCount!, { count: fmt(newSincePause) }) }}</span>
       </button>
     </div>
     <p data-slot="log-viewer-status" role="status" class="sr-only">{{ statusMessage }}</p>

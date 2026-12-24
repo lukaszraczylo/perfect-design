@@ -54,6 +54,8 @@ const doc: ComponentDoc = {
     { name: 'locale', type: 'string', description: 'BCP 47 locale for numbers and times. Falls back to `ConfigProvider`, then `en` (not the runtime locale).' },
     { name: 'timeZone', type: 'string', description: 'IANA time zone for times given as Date or epoch milliseconds. Falls back to `ConfigProvider`, then `UTC`.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'selected', type: '(string | number)[]', default: '[]', description: 'Selected lines (`v-model:selected`): `LogLine.id`, else the position of the line counted from the start of the log. Works unbound too.' },
+    { name: 'labels', type: 'Partial<LogViewerLabels>', description: 'Replaces built-in text, including `filter`, `placeholder`, `copyVisible`, `copySelected`, `lineCount`, `newLines` (all with plural forms), `selectLine` (`{line}`) and the level names. Also read from `ConfigProvider` as `logViewer.<key>`.' },
   ],
   slots: [{ name: 'empty', description: 'Shown when there are no lines, or none match the search and level filter.' }],
   emits: [
@@ -62,6 +64,7 @@ const doc: ComponentDoc = {
     { name: 'copy', payload: '[text: string]', description: 'Lines were copied.' },
     { name: 'pause', payload: '[]', description: 'Following paused because the reader scrolled up.' },
     { name: 'resume', payload: '[]', description: 'Following resumed (scrolled to the end, or "Jump to latest").' },
+    { name: 'update:selected', payload: '[selected: (string | number)[]]', description: 'The selected lines changed.' },
   ],
   examples: [
     {
@@ -96,6 +99,18 @@ const query = ref('test')`,
 </div>`,
       state: () => ({ lines: sampleLines() }),
     },
+    {
+      title: 'Controlled selection',
+      description: 'Sample data: give lines an id so the selection follows them when the array is trimmed.',
+      state: () => ({ lines: [{ id: 'a1', message: 'Sample line one' }, { id: 'a2', message: 'Sample line two' }], selected: ref(['a2']) }),
+      code: `<LogViewer label="Sample selected lines" :lines="lines" v-model:selected="selected" :height="160" />
+<p class="text-sm text-muted-foreground">Selected: {{ selected.join(', ') || 'none' }}</p>`,
+    },
+    {
+      title: 'Translated controls',
+      description: 'labels replaces the toolbar names and counts.',
+      code: `<LogViewer label="Sample translated log" :lines="['ERROR Sample failure']" :labels="{ filter: 'Zeilen filtern', placeholder: 'Filtern' }" :height="160" />`,
+    },
   ],
   a11y: [
     'The line area is `role="log"` with `aria-live="off"` and is focusable (`tabindex="0"`) so keyboard users can scroll it; it is named by `label`, `aria-label` or `aria-labelledby`.',
@@ -111,6 +126,9 @@ const query = ref('test')`,
     'Set `time-zone` and `locale` (or a `ConfigProvider`) when giving numeric or Date times and the page is server-rendered.',
     'Use `follow` only for logs that grow while open; never auto-scroll a static log.',
     'Use `v-model:query` and `v-model:levelFilter` only when the page needs to own the filters; the toolbar works without them.',
+    'Give every `LogLine` a stable `id` (or none) when the parent trims the array, so `v-model:selected` stays on the same lines.',
+    'A level word counts only in capitals, in brackets or before a colon; typing a level name in the search also matches that level.',
+    'Translate built-in text with `labels` or `ConfigProvider` keys `logViewer.*`.',
   ],
   replaces: ['hand-rolled <pre> log panel with scroll and search'],
 }

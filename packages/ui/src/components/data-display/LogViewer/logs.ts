@@ -5,6 +5,8 @@ export type LogLevel = (typeof LOG_LEVELS)[number]
 export const LOG_LEVEL_TEXT: Record<LogLevel, string> = { debug: 'DEBUG', info: 'INFO', warn: 'WARN', error: 'ERROR' }
 
 export interface LogLine {
+  /** Stable identity for selection when the caller trims the array. Give every line one, or none. */
+  id?: string | number
   /** Text shown as given, or a Date / epoch milliseconds formatted with Intl. */
   time?: string | number | Date
   /** debug, info, warn or error (also trace, notice, warning, err, fatal, critical; any case). Unknown values show no badge. */
@@ -16,6 +18,7 @@ export interface LogLine {
 export interface LogRecord {
   /** Position in the (capped) input. */
   index: number
+  id?: string | number
   level?: LogLevel
   time?: string
   datetime?: string
@@ -38,7 +41,20 @@ export function normaliseLevel(value: unknown): LogLevel | undefined {
 }
 
 // A level word at the very start of a plain string line, optionally in brackets and preceded by colour codes.
-const LEADING_LEVEL = /^((?:\u001b\[[0-9;]*m)*)\[?\s*(trace|debug|dbg|info|notice|warning|warn|error|err|fatal|critical|crit|panic)\s*\]?(?::|\b)(?:\u001b\[[0-9;]*m)*[ \t]*/i
+// Groups: colour codes, `[`, word, `]`, `:`. Only an upper-case word counts without brackets or a colon.
+const LEADING_LEVEL = /^((?:\u001b\[[0-9;]*m)*)(\[?)\s*(trace|debug|dbg|info|notice|warning|warn|error|err|fatal|critical|crit|panic)\s*(\]?)(:?)(?=\s|\u001b|$)(?:\u001b\[[0-9;]*m)*[ \t]*/i
+
+/** A trailing CR is part of a CRLF; any other CR rewinds the line, as a terminal does. */
+function lastRewrite(text: string): string {
+  if (!text.includes('\r')) return text
+  return text
+    .split('\n')
+    .map((part) => {
+      const trimmed = part.replace(/\r+$/, '')
+      return trimmed.slice(trimmed.lastIndexOf('\r') + 1)
+    })
+    .join('\n')
+}
 
 export interface FormatOptions {
   locale?: string
@@ -65,27 +81,29 @@ export function formatTime(time: unknown, options: FormatOptions = {}): { text: 
 }
 
 function fromString(line: string, index: number): LogRecord {
-  let raw = String(line)
+  const whole = lastRewrite(String(line))
+  let raw = whole
   let level: LogLevel | undefined
   const m = LEADING_LEVEL.exec(raw)
-  if (m) {
-    level = normaliseLevel(m[2])
+  if (m && ((m[2] && m[4]) || m[5] || m[3] === m[3].toUpperCase())) {
+    level = normaliseLevel(m[3])
     raw = m[1] + raw.slice(m[0].length)
   }
   const ansi = hasEscapes(raw)
-  const copy = hasEscapes(line) ? stripAnsi(line) : line
+  const copy = hasEscapes(whole) ? stripAnsi(whole) : whole
   return { index, level, raw, text: ansi ? stripAnsi(raw) : raw, ansi, copy }
 }
 
 function fromObject(line: LogLine, index: number, options: FormatOptions): LogRecord {
-  const raw = typeof line.message === 'string' ? line.message : line.message == null ? '' : String(line.message)
+  const raw = lastRewrite(typeof line.message === 'string' ? line.message : line.message == null ? '' : String(line.message))
   const level = normaliseLevel(line.level)
   const time = formatTime(line.time, options)
   const source = typeof line.source === 'string' && line.source.trim() ? line.source.trim() : undefined
   const ansi = hasEscapes(raw)
   const text = ansi ? stripAnsi(raw) : raw
   const copy = [time.text, level ? level.toUpperCase() : '', source ?? '', text].filter(Boolean).join(' ')
-  return { index, level, time: time.text || undefined, datetime: time.datetime, source, raw, text, ansi, copy }
+  const id = typeof line.id === 'string' || typeof line.id === 'number' ? line.id : undefined
+  return { index, id, level, time: time.text || undefined, datetime: time.datetime, source, raw, text, ansi, copy }
 }
 
 /** Normalise the input, keeping only the last `maxLines` entries. Returns the records and how many older lines were dropped. */

@@ -1,5 +1,5 @@
 export { default as LogViewer } from './LogViewer.vue'
-export type { LogViewerProps } from './LogViewer.vue'
+export type { LogViewerProps, LogViewerLabels } from './LogViewer.vue'
 export { logViewerVariants, logLevelBadgeVariants, ansiClasses, LOG_VIEWER_VARIANTS, LOG_VIEWER_SIZES, LOG_VIEWER_DENSITIES } from './variants'
 export type { LogViewerVariants, LogViewerVariant, LogViewerSize, LogViewerDensity } from './variants'
 export { LOG_LEVELS, normaliseLevel } from './logs'
