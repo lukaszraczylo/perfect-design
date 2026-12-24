@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import { DialogContent, DialogRoot, DialogTitle } from 'reka-ui'
 import { faChevronLeft, faChevronRight, faXmark } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
 import { violation } from '../../../lib/contract'
 import { mediaBlurSoftClass, useMediaBlurToggle } from '../../../lib/media-blur'
 import { focusRing } from '../../../lib/styles'
+import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
 import type { BaseProps } from '../../../lib/types'
 import Icon from '../../primitives/Icon/Icon.vue'
 import MediaBlurToggle from '../_media/MediaBlurToggle.vue'
@@ -17,6 +19,11 @@ export interface LightboxImage {
   /** Required (or a `caption`); an empty string marks the image decorative. */
   alt?: string
   caption?: string
+}
+
+export interface LightboxLabels {
+  /** Shown for an image that is missing or fails to load and has no `alt`. */
+  unavailable: string
 }
 
 export interface LightboxProps extends BaseProps {
@@ -44,7 +51,11 @@ export interface LightboxProps extends BaseProps {
   revealLabel?: string
   /** Name of the button that blurs the image again. */
   hideLabel?: string
+  /** Built-in strings. Also read from a ConfigProvider as `lightbox.*`. */
+  labels?: Partial<LightboxLabels>
 }
+
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<LightboxProps>(), {
   open: undefined,
@@ -65,6 +76,10 @@ const props = withDefaults(defineProps<LightboxProps>(), {
 const emit = defineEmits<{ 'update:open': [open: boolean]; 'update:index': [index: number]; 'update:blurred': [blurred: boolean]; close: [] }>()
 const blur = useMediaBlurToggle(() => props.blurred, () => props.defaultBlurred, (v) => emit('update:blurred', v))
 
+const config = useConfig()
+const configured = useConfigLabels('lightbox', { unavailable: 'Image unavailable' })
+const text = computed(() => ({ ...configured.value, ...props.labels }))
+
 const quiet = parentChecksItems()
 onMounted(async () => {
   await nextTick()
@@ -78,7 +93,8 @@ onMounted(async () => {
 const innerOpen = ref(false)
 const innerIndex = ref(0)
 const broken = ref(false)
-const root = ref<HTMLElement | null>(null)
+const content = ref<ComponentPublicInstance | null>(null)
+const root = computed(() => (content.value?.$el ?? null) as HTMLElement | null)
 const closeBtn = ref<HTMLButtonElement | null>(null)
 
 const count = computed(() => props.images.length)
@@ -102,15 +118,16 @@ function go(i: number) {
 }
 const prev = () => canPrev.value && go(current.value - 1)
 const next = () => canNext.value && go(current.value + 1)
-watch(current, () => (broken.value = false))
+watch([current, () => image.value?.src], () => {
+  broken.value = false
+  // A reveal belongs to one image: the next one starts blurred again.
+  if (props.blurred === undefined && !blur.blurred.value && (props.defaultBlurred ?? config.value.blurMedia)) blur.toggle()
+})
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
 function onKeydown(e: KeyboardEvent) {
   if (!visible.value) return
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    setOpen(false)
-  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     // In RTL the "next" image is on the left, so the arrows swap.
     const rtl = !!root.value && getComputedStyle(root.value).direction === 'rtl'
     if ((e.key === 'ArrowRight') !== rtl) next()
@@ -159,6 +176,10 @@ async function activate() {
   await nextTick()
   closeBtn.value?.focus()
 }
+function onAutoFocus(e: Event) {
+  e.preventDefault()
+  closeBtn.value?.focus()
+}
 function deactivate() {
   if (!active) return
   active = false
@@ -183,73 +204,83 @@ const btn = cn(
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      v-if="visible"
-      ref="root"
-      data-slot="lightbox"
-      :data-blurred="blur.blurred.value ? '' : undefined"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="label"
-      tabindex="-1"
-      :class="overlayClasses"
-      @click="onRootClick"
-    >
-      <div data-slot="lightbox-header" class="flex w-full shrink-0 items-center justify-end gap-2">
-        <MediaBlurToggle
-          v-if="revealable && (blur.blurred.value || blur.hideable.value)"
-          placement="inline"
-          :blurred="blur.blurred.value"
-          :reveal-label="revealLabel"
-          :hide-label="hideLabel"
-          @toggle="blur.toggle"
-        />
-        <button ref="closeBtn" type="button" data-slot="lightbox-close" :aria-label="closeLabel" :class="btn" @click="setOpen(false)">
-          <Icon :icon="faXmark" size="lg" />
-        </button>
-      </div>
-      <figure data-slot="lightbox-figure" class="flex min-h-0 w-full max-w-full flex-1 flex-col items-center justify-center gap-3">
-        <img
-          v-if="image && image.src && !broken"
-          data-slot="lightbox-image"
-          :src="image.src"
-          :alt="image.alt ?? image.caption ?? ''"
-          :class="cn('max-h-full min-h-0 max-w-full rounded-md object-contain', mediaBlurSoftClass(blur.blurred.value, revealable))"
-          @error="broken = true"
-        />
-        <p v-else data-slot="lightbox-fallback" role="img" :aria-label="image?.alt || 'Image unavailable'" class="rounded-md border bg-background px-6 py-10 text-sm text-muted-foreground">
-          {{ image?.alt || 'Image unavailable' }}
-        </p>
-        <figcaption v-if="image?.caption" data-slot="lightbox-caption" class="max-w-2xl shrink-0 rounded-md border bg-background px-3 py-1.5 text-center text-sm">
-          {{ image.caption }}
-        </figcaption>
-      </figure>
-      <div v-if="count > 1" data-slot="lightbox-controls" class="flex shrink-0 items-center gap-3">
-        <button
-          type="button"
-          data-slot="lightbox-prev"
-          :aria-label="prevLabel"
-          :aria-disabled="canPrev ? undefined : 'true'"
-          :class="btn"
-          @click="prev"
-        >
-          <Icon :icon="faChevronLeft" size="lg" class="rtl:-scale-x-100" />
-        </button>
-        <p data-slot="lightbox-counter" aria-live="polite" class="rounded-md border bg-background px-3 py-1 text-xs font-medium tabular-nums">
-          {{ current + 1 }} / {{ count }}
-        </p>
-        <button
-          type="button"
-          data-slot="lightbox-next"
-          :aria-label="nextLabel"
-          :aria-disabled="canNext ? undefined : 'true'"
-          :class="btn"
-          @click="next"
-        >
-          <Icon :icon="faChevronRight" size="lg" class="rtl:-scale-x-100" />
-        </button>
-      </div>
-    </div>
-  </Teleport>
+  <DialogRoot :open="visible" @update:open="(v: boolean) => v || setOpen(false)">
+    <!-- A plain Teleport: reka's portal renders only after mount, one tick late. -->
+    <Teleport to="body">
+      <DialogContent
+        v-if="visible"
+        force-mount
+        v-bind="$attrs"
+        ref="content"
+        data-slot="lightbox"
+        :data-blurred="blur.blurred.value ? '' : undefined"
+        aria-modal="true"
+        :aria-label="label"
+        :aria-labelledby="undefined"
+        :aria-describedby="undefined"
+        tabindex="-1"
+        :class="overlayClasses"
+        @click="onRootClick"
+        @open-auto-focus="onAutoFocus"
+        @close-auto-focus="(e: Event) => e.preventDefault()"
+        @interact-outside="(e: Event) => e.preventDefault()"
+      >
+        <DialogTitle class="sr-only">{{ label }}</DialogTitle>
+        <div data-slot="lightbox-header" class="flex w-full shrink-0 items-center justify-end gap-2">
+          <MediaBlurToggle
+            v-if="revealable && (blur.blurred.value || blur.hideable.value)"
+            placement="inline"
+            :blurred="blur.blurred.value"
+            :reveal-label="revealLabel"
+            :hide-label="hideLabel"
+            @toggle="blur.toggle"
+          />
+          <button ref="closeBtn" type="button" data-slot="lightbox-close" :aria-label="closeLabel" :class="btn" @click="setOpen(false)">
+            <Icon :icon="faXmark" size="lg" />
+          </button>
+        </div>
+        <figure data-slot="lightbox-figure" class="flex min-h-0 w-full max-w-full flex-1 flex-col items-center justify-center gap-3">
+          <img
+            v-if="image && image.src && !broken"
+            data-slot="lightbox-image"
+            :src="image.src"
+            :alt="image.alt ?? image.caption ?? ''"
+            :class="cn('max-h-full min-h-0 max-w-full rounded-md object-contain', mediaBlurSoftClass(blur.blurred.value, revealable))"
+            @error="broken = true"
+          />
+          <p v-else data-slot="lightbox-fallback" role="img" :aria-label="image?.alt || text.unavailable" class="rounded-md border bg-background px-6 py-10 text-sm text-muted-foreground">
+            {{ image?.alt || text.unavailable }}
+          </p>
+          <figcaption v-if="image?.caption" data-slot="lightbox-caption" class="max-w-2xl shrink-0 rounded-md border bg-background px-3 py-1.5 text-center text-sm">
+            {{ image.caption }}
+          </figcaption>
+        </figure>
+        <div v-if="count > 1" data-slot="lightbox-controls" class="flex shrink-0 items-center gap-3">
+          <button
+            type="button"
+            data-slot="lightbox-prev"
+            :aria-label="prevLabel"
+            :aria-disabled="canPrev ? undefined : 'true'"
+            :class="btn"
+            @click="prev"
+          >
+            <Icon :icon="faChevronLeft" size="lg" class="rtl:-scale-x-100" />
+          </button>
+          <p data-slot="lightbox-counter" aria-live="polite" class="rounded-md border bg-background px-3 py-1 text-xs font-medium tabular-nums">
+            {{ current + 1 }} / {{ count }}
+          </p>
+          <button
+            type="button"
+            data-slot="lightbox-next"
+            :aria-label="nextLabel"
+            :aria-disabled="canNext ? undefined : 'true'"
+            :class="btn"
+            @click="next"
+          >
+            <Icon :icon="faChevronRight" size="lg" class="rtl:-scale-x-100" />
+          </button>
+        </div>
+      </DialogContent>
+    </Teleport>
+  </DialogRoot>
 </template>

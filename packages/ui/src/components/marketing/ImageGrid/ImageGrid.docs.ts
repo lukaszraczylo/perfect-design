@@ -22,7 +22,7 @@ const doc: ComponentDoc = {
     'Use for galleries and screenshot collections. `variant` selects the layout: `grid` (uniform tiles, default), `masonry` (CSS columns with natural image heights, so mixed portrait/landscape photos pack tightly) and `featured` (the first image spans 2x2 beside smaller tiles). `gap` sets the spacing, `aspect` the tile ratio (`ratio` still works as a legacy alias) and `shape` the tile corners. Each thumbnail is a button labelled "View image: <alt>" that opens the built-in `Lightbox` at that image (state is internal; listen to `open` if you need to know). Set `lightbox=false` for a static grid. Broken thumbnails fall back to their alt text.',
   status: 'stable',
   props: [
-    { name: 'images', type: 'GridImage[]', default: '[]', description: '`{ src, alt, caption?, thumb? }`. `alt` is required (an empty string marks the image decorative; with `lightbox` a `caption` also counts). `thumb` is a smaller image for the grid.' },
+    { name: 'images', type: 'GridImage[]', default: '[]', description: '`{ src, alt, caption?, thumb?, id? }`. `alt` is required (an empty string marks the image decorative; with `lightbox` a `caption` also counts). `thumb` is a smaller image for the grid.' },
     { name: 'variant', type: "'grid' | 'masonry' | 'featured'", default: "'grid'", description: 'Layout. Unknown values fall back to `grid`. Reflected as `data-variant`.' },
     { name: 'columns', type: '2 | 3 | 4', default: '3', description: 'Columns from `sm` upward; invalid falls back to 3. Always 2 on mobile.' },
     { name: 'gap', type: "'none' | 'sm' | 'md' | 'lg'", default: "'md'", description: 'Space between tiles (0 / 0.375rem / 0.75rem / 1.5rem); invalid falls back to `md`.' },
@@ -36,6 +36,7 @@ const doc: ComponentDoc = {
     { name: 'revealLabel', type: 'string', default: "'Show image'", description: 'Name of the reveal button (translate it).' },
     { name: 'hideLabel', type: 'string', default: "'Hide image'", description: 'Name of the button that blurs an image again (translate it).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `unavailable`; also passed to the Lightbox. Also read from a ConfigProvider as `imageGrid.*`.' },
   ],
   emits: [
     { name: 'reveal', payload: '[index: number, revealed: boolean]', description: 'An image was revealed or blurred again, from the grid or from the Lightbox.' },
@@ -97,6 +98,12 @@ const doc: ComponentDoc = {
       script: `const last = ref(null)`,
       state: () => ({ images: gallery().slice(0, 3), last: ref(null) }),
     },
+    {
+      title: 'Ids and a translated fallback',
+      description: 'An `id` keeps a reveal on its image when two images share a `src`.',
+      code: `<ImageGrid :images="images" :labels="{ unavailable: 'Kein Bild' }" blurred revealable />`,
+      state: () => ({ images: [{ id: 'first', src: '', alt: '' }] }),
+    },
   ],
   a11y: [
     'Blur is visual only: alt text and names are unchanged and nothing is hidden from assistive technology; the root gets `data-blurred`. The reveal button is a real button whose name changes with the action (`revealLabel` while blurred, `hideLabel` once shown); it has no `aria-pressed`, because a toggle must not also change its label. Blur is a CSS filter on the media only, so it needs no colour and survives forced-colors mode; its transition runs only under `motion-safe:`.',
@@ -111,6 +118,7 @@ const doc: ComponentDoc = {
   ],
   related: ['Lightbox', 'BeforeAfter', 'MediaFrame'],
   llmNotes: [
+    'Reveals follow `images[].id`, else `src`; set `id` when a `src` can repeat.',
     'Use `blurred` for privacy, not decoration. With `revealable` each image has its own button; the grid-wide `blurred` is the default for all of them.',
     'Always provide meaningful `alt` (it becomes the button label); never remote placeholder URLs in examples.',
     'Provide `thumb` for large originals.',

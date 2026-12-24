@@ -33,6 +33,7 @@ const doc: ComponentDoc = {
     { name: 'revealLabel', type: 'string', default: "'Show image'", description: 'Name of the reveal button (translate it).' },
     { name: 'hideLabel', type: 'string', default: "'Hide image'", description: 'Name of the button that blurs again (translate it).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last onto the overlay; wins over internal classes.' },
+    { name: 'labels', type: 'Partial<Labels>', description: 'Built-in strings: `unavailable`. Also read from a ConfigProvider as `lightbox.*`.' },
   ],
   emits: [
     { name: 'update:blurred', payload: '[value: boolean]', description: 'The reveal button changed the blur.' },
@@ -73,6 +74,10 @@ const doc: ComponentDoc = {
       script: `const open = ref(false)`,
       state: () => ({ open: ref(false), images: [0, 1].map((n) => ({ src: sample(n), alt: `Sample image ${n + 1}` })) }),
     },
+    {
+      title: 'Translated fallback',
+      code: `<Lightbox :open="false" label="Bildansicht" :labels="{ unavailable: 'Kein Bild' }" :images="[]" />`,
+    },
   ],
   a11y: [
     'Blur is visual only: alt text and names are unchanged and nothing is hidden from assistive technology; the root gets `data-blurred`. The reveal button is a real button whose name changes with the action (`revealLabel` while blurred, `hideLabel` once shown); it has no `aria-pressed`, because a toggle must not also change its label. Blur is a CSS filter on the media only, so it needs no colour and survives forced-colors mode; its transition runs only under `motion-safe:`.',
@@ -88,6 +93,7 @@ const doc: ComponentDoc = {
   ],
   related: ['ImageGrid', 'BeforeAfter', 'Dialog'],
   llmNotes: [
+    'Translate the missing-image text with `labels.unavailable` or a ConfigProvider.',
     'Use `blurred` for privacy, not decoration. `revealable` puts the button in the header; ImageGrid passes its own blur state down.',
     'Always bind `v-model:open`; the component never opens itself.', 'Supply `alt` for each image.', 'Prefer ImageGrid unless you need a custom trigger.'],
   replaces: ['hand-rolled Lightbox markup in app code'],

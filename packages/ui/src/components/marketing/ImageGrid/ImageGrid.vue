@@ -4,7 +4,8 @@ import { cn } from '../../../lib/cn'
 import { mediaBlurClass, useMediaBlur } from '../../../lib/media-blur'
 import { focusRing } from '../../../lib/styles'
 import type { BaseProps } from '../../../lib/types'
-import Lightbox from '../Lightbox/Lightbox.vue'
+import { useConfigLabels } from '../../layout/ConfigProvider/config'
+import Lightbox, { type LightboxLabels } from '../Lightbox/Lightbox.vue'
 import { imageAltProblem } from '../Lightbox/contract'
 import MediaBlurToggle from '../_media/MediaBlurToggle.vue'
 import { checkItems, ItemsChecked } from '../shared/itemsContract'
@@ -25,6 +26,8 @@ import {
 } from './variants'
 
 export interface GridImage {
+  /** Stable identity for the reveal state; without it `src` identifies the image. */
+  id?: string
   src: string
   /** Required (or a `caption` when `lightbox` is on); an empty string marks the image decorative. */
   alt?: string
@@ -59,6 +62,8 @@ export interface ImageGridProps extends BaseProps {
   revealLabel?: string
   /** Name of the button that blurs a revealed image again. */
   hideLabel?: string
+  /** Built-in strings, also used by the Lightbox. Also read from a ConfigProvider as `imageGrid.*`. */
+  labels?: Partial<LightboxLabels>
 }
 
 const props = withDefaults(defineProps<ImageGridProps>(), {
@@ -100,17 +105,28 @@ onMounted(async () => {
 
 const isOpen = ref(false)
 const index = ref(0)
-const failed = reactive(new Set<number>())
+const configured = useConfigLabels('imageGrid', { unavailable: 'Image unavailable' })
+const unavailable = computed(() => props.labels?.unavailable ?? configured.value.unavailable)
+const failed = reactive(new Set<string>())
+const source = (img: GridImage) => img.thumb || img.src
 
 const gridBlurred = useMediaBlur(() => props.blurred)
-const revealed = reactive(new Set<number>())
+const identity = (img: GridImage | undefined) => img?.id ?? img?.src ?? ''
+const revealed = reactive(new Set<string>())
 watch(gridBlurred, () => revealed.clear())
-const itemBlurred = (i: number) => gridBlurred.value && !revealed.has(i)
-const hasToggle = (i: number) => props.revealable && gridBlurred.value && (itemBlurred(i) || revealed.has(i))
+// An image that leaves the list is blurred again when it returns.
+watch(
+  () => props.images.map(identity),
+  (ids) => revealed.forEach((id) => ids.includes(id) || revealed.delete(id)),
+  { deep: true },
+)
+const isRevealed = (i: number) => revealed.has(identity(props.images[i]))
+const itemBlurred = (i: number) => gridBlurred.value && !isRevealed(i)
+const hasToggle = (i: number) => props.revealable && gridBlurred.value && (itemBlurred(i) || isRevealed(i))
 function setRevealed(i: number, on: boolean) {
-  if (on === revealed.has(i)) return
-  if (on) revealed.add(i)
-  else revealed.delete(i)
+  if (on === isRevealed(i)) return
+  if (on) revealed.add(identity(props.images[i]))
+  else revealed.delete(identity(props.images[i]))
   emit('reveal', i, on)
 }
 
@@ -143,23 +159,23 @@ const imgClass = (i: number) => cn(fixed(i) ? 'absolute inset-0 size-full object
         @click="lightbox && open(i)"
       >
         <img
-          v-if="!failed.has(i) && (img.thumb || img.src)"
-          :src="img.thumb || img.src"
+          v-if="source(img) && !failed.has(source(img))"
+          :src="source(img)"
           :alt="lightbox ? '' : (img.alt ?? '')"
           loading="lazy"
           :class="imgClass(i)"
-          @error="failed.add(i)"
+          @error="failed.add(source(img))"
         />
         <span
           v-else
           data-slot="image-grid-fallback"
           :class="cn('flex size-full items-center justify-center p-2 text-center text-xs text-muted-foreground', !fixed(i) && 'min-h-24')"
         >
-          {{ img.alt || 'Image unavailable' }}
+          {{ img.alt || unavailable }}
         </span>
       </component>
       <MediaBlurToggle v-if="hasToggle(i)" :blurred="itemBlurred(i)" :reveal-label="revealLabel" :hide-label="hideLabel" @toggle="setRevealed(i, itemBlurred(i))" />
     </li>
-    <ItemsChecked v-if="lightbox"><Lightbox v-model:open="isOpen" v-model:index="index" :images="images" :blurred="itemBlurred(index)" :revealable="revealable && gridBlurred" :reveal-label="revealLabel" :hide-label="hideLabel" @update:blurred="(v: boolean) => setRevealed(index, !v)" /></ItemsChecked>
+    <ItemsChecked v-if="lightbox"><Lightbox v-model:open="isOpen" v-model:index="index" :images="images" :blurred="itemBlurred(index)" :revealable="revealable && gridBlurred" :reveal-label="revealLabel" :hide-label="hideLabel" :labels="labels" @update:blurred="(v: boolean) => setRevealed(index, !v)" /></ItemsChecked>
   </ul>
 </template>
