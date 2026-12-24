@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { h, nextTick } from 'vue'
+import { h, nextTick, reactive } from 'vue'
 import { LogViewer } from './index'
 
 const E = '\u001b'
@@ -271,6 +271,22 @@ describe('LogViewer live region policy', () => {
     await w.find('[data-slot="log-viewer-viewport"]').trigger('scroll')
     await vi.advanceTimersByTimeAsync(600)
     expect(w.find('[data-slot="log-viewer-live"]').text()).toBe('')
+  })
+  it('announces new lines of a rolling log that keeps the same length, by LogLine.id', async () => {
+    const roll = (from: number) => [0, 1, 2].map((i) => ({ id: from + i, message: `line ${from + i}` }))
+    const w = mk({ follow: true, lines: roll(0), announceInterval: 100 })
+    await w.setProps({ lines: roll(2) })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.find('[data-slot="log-viewer-live"]').text()).toBe('2 new lines. Latest line 4')
+  })
+  it('announces a rolling log that the parent mutates in place', async () => {
+    const lines = reactive([{ id: 1, message: 'one' }, { id: 2, message: 'two' }])
+    const w = mk({ follow: true, lines, announceInterval: 100 })
+    lines.shift()
+    lines.push({ id: 3, message: 'three' })
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.find('[data-slot="log-viewer-live"]').text()).toBe('1 new line. Latest three')
   })
   it('clears the pending announcement on unmount', async () => {
     const w = mk({ follow: true, lines: many(3), announceInterval: 5000 })

@@ -417,7 +417,12 @@ const copyLabel = computed(() => (picked.value.length ? plural('copySelected', p
 // ---- live announcements: one throttled polite summary, off while paused
 const liveText = ref('')
 let pending = 0
+const tailId = () => {
+  const last = props.lines?.[props.lines.length - 1]
+  return typeof last === 'object' ? last?.id : undefined
+}
 let lastLength = props.lines?.length ?? 0
+let lastId = tailId()
 let timer: ReturnType<typeof setTimeout> | undefined
 function flushLive() {
   timer = undefined
@@ -427,9 +432,20 @@ function flushLive() {
   liveText.value = plural('newLines', pending, { tail })
   pending = 0
 }
-watch(() => props.lines?.length ?? 0, (len) => {
-  const added = len - lastLength
+// A rolling log keeps its length, so lines after the previous last id count as new.
+function addedSince(id: string | number | undefined, len: number) {
+  if (id !== undefined) {
+    for (let i = len - 1; i >= 0; i--) {
+      const line = props.lines[i]
+      if (typeof line === 'object' && line.id === id) return len - 1 - i
+    }
+  }
+  return len - lastLength
+}
+watch([() => props.lines?.length ?? 0, tailId], ([len, id]) => {
+  const added = addedSince(lastId, len)
   lastLength = len
+  lastId = id
   if (added <= 0 || !props.announce || !sticking.value) return
   pending += added
   if (timer === undefined) timer = setTimeout(flushLive, Math.max(0, props.announceInterval))
