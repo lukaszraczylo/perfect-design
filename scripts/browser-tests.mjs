@@ -9,7 +9,7 @@
  *   pnpm test:browser          (build first: pnpm --filter docs build)
  *   pnpm test:browser -- --only behaviour|sweep|state      run a single stage
  *   PORT=4609 DIST=dist pnpm test:browser                  pick the port / the folder (relative to docs/) that is served
- * Not part of CI: it needs a local Google Chrome and a fresh docs build.
+ * Needs Google Chrome (CHROME_PATH overrides the macOS default) and a fresh docs build.
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'

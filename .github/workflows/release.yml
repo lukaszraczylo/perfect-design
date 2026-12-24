@@ -13,24 +13,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10.26.2
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          # No automatic dependency cache in the release workflow: a poisoned cache must not reach the publish job.
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @perfect-design/ui typecheck
-      - run: pnpm --filter @perfect-design/ui test
-      - run: pnpm --filter @perfect-design/ui build
-      - run: pnpm check:consumer
+    uses: ./.github/workflows/ci.yml
 
   release:
     needs: verify
@@ -44,6 +27,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The full history, to check that the tagged commit is on main.
+          fetch-depth: 0
+      - name: The tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.26.2
@@ -76,9 +63,13 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "packages/ui/$TARBALL" --clobber
           else
+            # A version with a suffix (0.5.0-rc.1) is a prerelease here and on npm.
+            PRERELEASE=()
+            if [[ "$GITHUB_REF_NAME" == *-* ]]; then PRERELEASE=(--prerelease); fi
             gh release create "$GITHUB_REF_NAME" "packages/ui/$TARBALL" \
               --title "perfect-design $GITHUB_REF_NAME" \
               --generate-notes \
+              "${PRERELEASE[@]}" \
               --notes "Install from this release:
 
           \`\`\`
@@ -105,8 +96,10 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           # The Sigstore transparency log occasionally resets the connection, which fails the
           # publish after the tarball upload; retry, and treat an already-present version as done.
+          TAG=latest
+          if [[ "$VERSION" == *-* ]]; then TAG=next; fi
           for attempt in 1 2 3; do
-            if npm publish --provenance --access public; then
+            if npm publish --provenance --access public --tag "$TAG"; then
               echo "::notice::published @perfect-design/ui@$VERSION to npm"
               exit 0
             fi
