@@ -121,7 +121,9 @@ const doc: ComponentDoc = {
     {
       title: 'Blur media in a region',
       description: 'One switch blurs every avatar and photo below it, for screen sharing or a demo. The second avatar sets `blurred` false and stays sharp. Use it for privacy, not decoration.',
-      script: `const blur = ref(false)`,
+      script: `const blur = ref(false)
+const svg = (n: number) => \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="#e4e4e7"/><circle cx="\${160 + n * 160}" cy="180" r="70" fill="#a1a1aa"/></svg>\`
+const images = [0, 1, 2].map((n) => ({ src: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg(n)), alt: \`Sample image \${n + 1}\` }))`,
       code: `<ConfigProvider :blur-media="blur" class="space-y-4 rounded-lg border p-4">
   <Switch v-model="blur" label="Blur people and photos" />
   <AvatarGroup aria-label="Meeting participants">

@@ -203,7 +203,7 @@ const doc: ComponentDoc = {
     {
       title: 'Own tokenizer for code blocks',
       description: '`tokenize` colours fenced code in a language the viewer does not know. This sample marks one SQL keyword.',
-      script: `const tokenize = (source, language) => (language === 'sql' ? source.split('\\n').map((line) => [{ type: 'keyword', text: line }]) : undefined)`,
+      script: `import type { CodeTokenizer } from '@perfect-design/ui'\nconst tokenize: CodeTokenizer = (source, language) => (language === 'sql' ? source.split('\\n').map((line) => [{ type: 'keyword', text: line }]) : undefined)`,
       code: `<Markdown :source="'\x60\x60\x60sql\\nSELECT 1\\n\x60\x60\x60'" :tokenize="tokenize" />`,
       state: () => ({ tokenize: (source: string, language: string) => (language === 'sql' ? source.split('\n').map((line) => [{ type: 'keyword', text: line }]) : undefined) }),
     },
@@ -232,8 +232,8 @@ const doc: ComponentDoc = {
       title: 'Heading anchors and table of contents',
       description: 'The headings event carries the outline; map it to TableOfContents items.',
       script: `${asScript('doc', outline)}
-const items = ref([])
-function onHeadings(list) {
+const items = ref<TocItem[]>([])
+function onHeadings(list: MarkdownHeading[]) {
   items.value = list.map((h) => ({ id: h.id, label: h.text, level: h.level }))
 }`,
       code: `<div class="flex flex-col gap-6 md:flex-row">
@@ -262,7 +262,9 @@ function onHeadings(list) {
     {
       title: 'Streaming simulation',
       description: 'Each click adds a small chunk. Unfinished syntax in the last block is closed or hidden, never shown raw.',
-      script: `const pieces = text.match(/[\\s\\S]{1,14}/g) ?? []
+      script: `${asScript('text', stream.split('\n'))}
+const pieces = text.match(/[\\s\\S]{1,14}/g) ?? []
+const total = pieces.length
 const shown = ref('')
 const count = ref(0)
 function next() {

@@ -65,7 +65,7 @@ const doc: ComponentDoc = {
       script: `import { ref } from 'vue'
 const open = ref(false)
 const step = ref(0)
-const steps = ${demoSteps}`,
+const steps: TourStep[] = ${demoSteps}`,
       state: () => ({
         open: ref(false),
         step: ref(0),
@@ -80,7 +80,7 @@ const steps = ${demoSteps}`,
       title: 'Events and custom labels',
       description: 'Uncontrolled: call `start()` through a template ref and react to events.',
       code: `<div class="flex items-center gap-3">
-  <Button size="sm" @click="tour.start()">Start</Button>
+  <Button size="sm" @click="tour?.start()">Start</Button>
   <span id="tour-demo-badge" class="rounded-full bg-muted px-2 py-0.5 text-xs">New</span>
   <span class="text-sm text-muted-foreground">{{ log || 'No events yet' }}</span>
 </div>
@@ -88,9 +88,9 @@ const steps = ${demoSteps}`,
   :progress-format="(c, t) => 'Step ' + c + ' of ' + t"
   @next="log = 'next ' + $event" @prev="log = 'prev ' + $event" @skip="log = 'skipped at ' + $event" @finish="log = 'finished'" />`,
       script: `import { ref } from 'vue'
-const tour = ref()
+const tour = ref<InstanceType<typeof Tour> | null>(null)
 const log = ref('')
-const steps = [
+const steps: TourStep[] = [
   { target: '#tour-demo-badge', title: 'New badge', description: 'Marks fresh features.', placement: 'top' },
   { target: null, title: 'Welcome', description: 'A step with target null is centred.' },
 ]`,
