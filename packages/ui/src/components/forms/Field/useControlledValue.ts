@@ -3,15 +3,20 @@ import { nextTick, watch, type Ref, type WatchSource } from 'vue'
 /**
  * Returns a function to call after emitting `update:modelValue`. When the parent keeps the old value (it rejected
  * the change), the local value snaps back to the prop on the next tick. Does nothing while `modelValue` is
- * `undefined` (uncontrolled use).
+ * `undefined` (uncontrolled use). Pass `same` for arrays and objects.
  */
-export function useRejectableModel<T extends string | number>(prop: () => T | null | undefined, model: Ref<T>, empty: T) {
+export function useRejectableModel<T>(
+  prop: () => T | null | undefined,
+  model: Ref<T>,
+  empty: T,
+  same: (a: T, b: T) => boolean = (a, b) => String(a) === String(b),
+) {
   return function settle() {
     void nextTick(() => {
       const value = prop()
       if (value === undefined) return
       const next = value ?? empty
-      if (String(next) !== String(model.value)) model.value = next
+      if (!same(next, model.value)) model.value = next
     })
   }
 }

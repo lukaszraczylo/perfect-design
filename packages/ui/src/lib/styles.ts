@@ -34,3 +34,9 @@ export const touchTarget = 'pointer-coarse:min-h-11'
 export const trackSurface = 'bg-input/45'
 /** Same colour for an SVG stroke (the `Gauge` track). */
 export const trackStroke = 'stroke-input/45'
+
+/**
+ * Keeps the fill of a data mark or a selected state in forced-colors mode, where the browser drops every background.
+ * Only for marks whose value is also in text.
+ */
+export const forcedMark = 'forced-colors:forced-color-adjust-none'
