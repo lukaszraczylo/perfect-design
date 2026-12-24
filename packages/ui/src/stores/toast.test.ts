@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { MAX_TOASTS, useToastStore } from './toast'
+import { DEFAULT_TOAST_DURATION, MAX_TOASTS, useToastStore } from './toast'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -191,5 +191,52 @@ describe('promise', () => {
     s.clear()
     await result
     expect(s.toasts.map((t) => t.title)).toEqual(['Saved'])
+  })
+})
+
+describe('default durations', () => {
+  const last = () => useToastStore().toasts.at(-1)!.duration
+
+  it('stay at 5000 ms until set', () => {
+    useToastStore().push({ title: 'a' })
+    expect(last()).toBe(DEFAULT_TOAST_DURATION)
+  })
+  it('take the variant over the app-wide value, and the toast over both', () => {
+    const s = useToastStore()
+    s.setDefaultDurations({ all: 8000, danger: 0 })
+    s.success('a')
+    expect(last()).toBe(8000)
+    s.error('b')
+    expect(last()).toBe(0)
+    s.push({ title: 'c', variant: 'danger', duration: 100 })
+    expect(last()).toBe(100)
+  })
+  it('merges later calls and drops a value set to undefined', () => {
+    const s = useToastStore()
+    s.setDefaultDurations({ all: 8000, info: 1000 })
+    s.setDefaultDurations({ info: undefined })
+    s.info('a')
+    expect(last()).toBe(8000)
+  })
+  it('ignores negative and non-numeric values', () => {
+    const s = useToastStore()
+    s.setDefaultDurations({ all: -1, warning: Number.NaN, info: 'long' as never })
+    s.warning('a')
+    s.info('b')
+    expect(s.toasts.map((t) => t.duration)).toEqual([DEFAULT_TOAST_DURATION, DEFAULT_TOAST_DURATION])
+  })
+  it('dismisses after the configured time', () => {
+    const s = useToastStore()
+    s.setDefaultDurations({ all: 200 })
+    s.push({ title: 'a' })
+    vi.advanceTimersByTime(200)
+    expect(s.toasts).toHaveLength(0)
+  })
+  it('applies to the outcome of a promise toast', async () => {
+    const s = useToastStore()
+    s.setDefaultDurations({ success: 900 })
+    await s.promise(Promise.resolve(1), { loading: 'l', success: 'done', error: 'no' })
+    await Promise.resolve()
+    expect(last()).toBe(900)
   })
 })

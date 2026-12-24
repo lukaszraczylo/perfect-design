@@ -8,7 +8,7 @@ const doc: ComponentDoc = {
   subgroup: 'Toasts',
   summary: 'Fixed-position, screen-reader-announced stack that renders the global toast store.',
   description:
-    'Mount `<Toaster />` ONCE near the app root (requires Pinia). Choose one of six position presets: `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (default; also exported as `TOASTER_POSITIONS`). Top positions render the newest toast nearest the top edge, bottom positions nearest the bottom. Use `showProgress` for visible countdown bars and `hideIcons` for text-only toasts. Push from anywhere with `useToastStore()`: `push({ title, description, variant, duration, action, key })` or the shortcuts `success/error/warning/info(title, description?)`. At most 5 toasts are visible; a `key` replaces an existing toast instead of stacking. Duration 0 or Infinity makes a toast sticky. `store.update(id, patch)` changes a toast in place and `store.promise(work, { loading, success, error })` turns a loading toast into the outcome. With `pauseOnHover` the countdowns stop while the stack is hovered or focused; they also stop while the tab is hidden. A released toast stays at least one second. `store.pause(reason)` and `store.resume(reason)` do the same from your own code. Toasts carried over from a server render start their countdown when the Toaster mounts.',
+    'Mount `<Toaster />` ONCE near the app root (requires Pinia). Choose one of six position presets: `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (default; also exported as `TOASTER_POSITIONS`). Top positions render the newest toast nearest the top edge, bottom positions nearest the bottom. Use `showProgress` for visible countdown bars and `hideIcons` for text-only toasts. Push from anywhere with `useToastStore()`: `push({ title, description, variant, duration, action, key })` or the shortcuts `success/error/warning/info(title, description?)`. At most 5 toasts are visible; a `key` replaces an existing toast instead of stacking. Duration 0 or Infinity makes a toast sticky. A toast without `duration` stays 5000 ms; `store.setDefaultDurations({ all: 8000, danger: 0 })` changes that once for the app and per variant. `store.update(id, patch)` changes a toast in place and `store.promise(work, { loading, success, error })` turns a loading toast into the outcome. With `pauseOnHover` the countdowns stop while the stack is hovered or focused; they also stop while the tab is hidden. A released toast stays at least one second. `store.pause(reason)` and `store.resume(reason)` do the same from your own code. Toasts carried over from a server render start their countdown when the Toaster mounts.',
   status: 'stable',
   props: [
     { name: 'position', type: "'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'", default: "'bottom-right'", description: 'Screen corner/edge. Newest toast is nearest the anchored edge. Unknown values fall back to `bottom-right`.' },
@@ -102,6 +102,14 @@ const save = () => toasts.promise(new Promise((done) => setTimeout(done, 1500)),
 <Toaster :labels="{ label: 'Meldungen', actionsAvailable: 'Aktionen verfügbar', dismiss: 'Meldung schliessen' }" position="top-left" />`,
       state: () => ({ toasts: useToastStore() }),
     },
+    {
+      title: 'Default durations',
+      description: '`setDefaultDurations` is usually called once at startup. Here a button sets it, so errors stay until dismissed.',
+      script: `const toasts = useToastStore()`,
+      state: () => ({ toasts: useToastStore() }),
+      code: `<Button variant="outline" @click="toasts.setDefaultDurations({ danger: 0 }); toasts.error('Export failed', 'Sample error, stays until dismissed')">Make errors sticky</Button>
+<Button variant="ghost" @click="toasts.setDefaultDurations({ danger: undefined })">Restore the built-in duration</Button>`,
+    },
   ],
   a11y: [
     'The stack is one labelled region (`label`, default "Notifications"). Give every Toaster on a page its own label.',
@@ -115,6 +123,7 @@ const save = () => toasts.promise(new Promise((done) => setTimeout(done, 1500)),
     'Throws a ContractError when a `Toaster` has a blank `label` (the toast store already throws for a blank toast title).',
   ],
   llmNotes: [
+    'Set default durations once with `useToastStore().setDefaultDurations({ all, danger })`, not on every push.',
     'For progress then result use `useToastStore().promise()` or `update(id, patch)`; translate built-in strings with `labels` or ConfigProvider `toaster.*`.',
     'Mount <Toaster /> exactly once and install Pinia.',
     'Never create toasts by rendering ToastItem; call useToastStore().',

@@ -7,13 +7,16 @@ export interface ToastInput {
   title: string
   description?: string
   variant?: ToastVariant
-  /** Auto-dismiss delay in ms. 0 or Infinity = sticky. Default 5000. */
+  /** Auto-dismiss delay in ms. 0 or Infinity = sticky. Default: `setDefaultDurations`, else 5000. */
   duration?: number
   /** Optional action button. */
   action?: { label: string; onClick: () => void }
   /** Dedupe key: pushing a toast with an existing key replaces it instead of stacking. */
   key?: string
 }
+
+/** Default auto-dismiss delays in ms: `all` for every toast, a variant name for that variant. 0 or Infinity = sticky. */
+export type ToastDurations = Partial<Record<ToastVariant | 'all', number>>
 
 export interface Toast extends Required<Pick<ToastInput, 'title' | 'variant' | 'duration'>> {
   id: string
@@ -45,6 +48,16 @@ export const useToastStore = defineStore('pd-toasts', () => {
   const reasons = ref<string[]>([])
   /** True while any `pause` reason is held. */
   const paused = computed(() => reasons.value.length > 0)
+
+  const durations = ref<ToastDurations>({})
+  const defaultDuration = (variant: ToastVariant) => durations.value[variant] ?? durations.value.all ?? DEFAULT_TOAST_DURATION
+
+  /** Set app-wide and per-variant defaults. Merged with earlier calls; `undefined` or an invalid value removes that entry. */
+  function setDefaultDurations(next: ToastDurations) {
+    const merged: ToastDurations = { ...durations.value, ...next }
+    for (const [key, ms] of Object.entries(merged)) if (!(typeof ms === 'number' && ms >= 0)) delete merged[key as keyof ToastDurations]
+    durations.value = merged
+  }
 
   function clearTimer(id: string) {
     clearTimeout(timers.get(id)?.handle)
@@ -118,8 +131,9 @@ export const useToastStore = defineStore('pd-toasts', () => {
     let id = `toast-${++counter}`
     // State carried over from a server render already holds ids from another module counter.
     while (toasts.value.some((t) => t.id === id)) id = `toast-${++counter}`
-    const duration = input.duration ?? DEFAULT_TOAST_DURATION
-    const toast: Toast = { id, title, description: input.description, variant: input.variant ?? 'default', duration, action: input.action, key: input.key }
+    const variant = input.variant ?? 'default'
+    const duration = input.duration ?? defaultDuration(variant)
+    const toast: Toast = { id, title, description: input.description, variant, duration, action: input.action, key: input.key }
     toasts.value = [...toasts.value, toast].slice(-MAX_TOASTS)
     // evicted toasts lose their timers
     for (const id of [...timers.keys()]) if (!toasts.value.some((t) => t.id === id)) clearTimer(id)
@@ -158,7 +172,7 @@ export const useToastStore = defineStore('pd-toasts', () => {
   function promise<T>(work: PromiseLike<T> | (() => PromiseLike<T>), messages: ToastPromiseMessages<T>): Promise<T> {
     const id = push({ duration: 0, ...toInput(messages.loading) })
     const finish = (content: ToastContent, variant: ToastVariant) => {
-      const input: ToastInput = { variant, duration: DEFAULT_TOAST_DURATION, description: undefined, action: undefined, ...toInput(content) }
+      const input: ToastInput = { variant, duration: defaultDuration(variant), description: undefined, action: undefined, ...toInput(content) }
       if (!update(id, input)) push(input)
     }
     const result = new Promise<T>((resolve) => resolve(typeof work === 'function' ? work() : work))
@@ -174,5 +188,5 @@ export const useToastStore = defineStore('pd-toasts', () => {
   const warning = (title: string, description?: string) => push({ title, description, variant: 'warning' })
   const info = (title: string, description?: string) => push({ title, description, variant: 'info' })
 
-  return { toasts, paused, push, update, promise, pause, resume, startTimers, dismiss, clear, success, error, warning, info }
+  return { toasts, paused, push, update, promise, setDefaultDurations, pause, resume, startTimers, dismiss, clear, success, error, warning, info }
 })
