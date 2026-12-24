@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, type Ref } from 'vue'
 import { useConfig, useConfigLabels } from '../../layout/ConfigProvider/config'
+import { matchesAccept } from '../FileDropzone/accept'
 import type { FileRejection, FileRejectReason } from '../FileDropzone/FileDropzone.vue'
 import { formatLabel } from '../Field/format-label'
 import { formatFileSize } from '../PromptAttachments/size'
@@ -49,22 +50,6 @@ interface AttachmentOptions {
 /** Name every browser gives a clipboard image that has no file behind it. */
 const GENERIC_IMAGE = /^image\.(png|jpe?g|gif|webp|bmp|tiff?|avif)$/i
 
-// FileDropzone keeps its matching private: keep the two in step.
-function matchesType(file: File, accept: string | undefined): boolean {
-  const tokens = (accept ?? '')
-    .split(',')
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean)
-  if (!tokens.length) return true
-  const name = file.name.toLowerCase()
-  const mime = (file.type || '').toLowerCase()
-  return tokens.some((t) => {
-    if (t.startsWith('.')) return name.endsWith(t)
-    if (t.endsWith('/*')) return mime.startsWith(t.slice(0, -1))
-    return mime === t
-  })
-}
-
 /** A copied file also puts its name on the clipboard as text. Any other text is content the person wants to paste. */
 function isOnlyFileNames(text: string, files: File[]): boolean {
   const names = new Set(files.map((f) => f.name))
@@ -111,7 +96,7 @@ export function useAttachments(props: AttachmentProps, options: AttachmentOption
     const accepted: File[] = []
     const rejections: FileRejection[] = []
     for (const file of incoming) {
-      if (!matchesType(file, props.accept)) rejections.push({ file, reason: 'type' })
+      if (!matchesAccept(file, props.accept)) rejections.push({ file, reason: 'type' })
       else if (props.maxSize !== undefined && file.size > props.maxSize) rejections.push({ file, reason: 'size' })
       else if (accepted.length >= room) rejections.push({ file, reason: 'count' })
       else accepted.push(file)

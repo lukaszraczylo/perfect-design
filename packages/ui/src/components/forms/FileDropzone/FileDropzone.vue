@@ -12,6 +12,7 @@ import { useFormReset, useResetModel } from '../Field/useFormReset'
 import { useNativeValidation } from '../Field/useNativeValidation'
 import FieldStatusIcon from '../Field/FieldStatusIcon.vue'
 import { normalizeFieldSize, normalizeStatus, type FieldSize, type FieldStatus } from '../Field/field-variants'
+import { matchesAccept } from './accept'
 import { FILE_DROPZONE_ICON_SIZES, FILE_DROPZONE_VARIANTS, fileDropzoneVariants, type FileDropzoneVariant } from './variants'
 
 export type FileRejectReason = 'type' | 'size' | 'count'
@@ -134,25 +135,6 @@ onMounted(() => {
 const areaEl = ref<HTMLButtonElement | null>(null)
 useRequireAccessibleName('FileDropzone', () => areaEl.value, 'The drop area is a button named by its content: keep the default prompt or put text in the slot (an icon alone has no name), or set `ariaLabel`, or wrap it in `Field` with a `label`.')
 
-const acceptTokens = computed(() =>
-  (props.accept ?? '')
-    .split(',')
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean),
-)
-
-function matchesType(file: File): boolean {
-  const tokens = acceptTokens.value
-  if (!tokens.length) return true
-  const name = file.name.toLowerCase()
-  const mime = (file.type || '').toLowerCase()
-  return tokens.some((t) => {
-    if (t.startsWith('.')) return name.endsWith(t)
-    if (t.endsWith('/*')) return mime.startsWith(t.slice(0, -1))
-    return mime === t
-  })
-}
-
 const limit = computed(() => (props.multiple ? (props.maxFiles && props.maxFiles > 0 ? props.maxFiles : Infinity) : 1))
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
@@ -206,7 +188,7 @@ function addFiles(incoming: File[]) {
   // Single mode replaces the current file; multiple mode appends to the current ones.
   const base = props.multiple ? files.value : []
   for (const file of incoming) {
-    if (!matchesType(file)) rejections.push({ file, reason: 'type' })
+    if (!matchesAccept(file, props.accept)) rejections.push({ file, reason: 'type' })
     else if (props.maxSize !== undefined && file.size > props.maxSize) rejections.push({ file, reason: 'size' })
     else if (base.some((f) => sameFile(f, file)) || accepted.some((f) => sameFile(f, file))) continue
     else if (base.length + accepted.length >= limit.value) rejections.push({ file, reason: 'count' })
