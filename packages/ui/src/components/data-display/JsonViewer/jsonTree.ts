@@ -54,6 +54,8 @@ export interface JsonViewerRow {
   chunk: number
   /** `circular` rows: path of the ancestor the value points back to. */
   circularPath?: string
+  /** The value of a `node` row, for copying. */
+  value?: unknown
 }
 
 export interface JsonViewerBuildOptions {
@@ -238,7 +240,7 @@ export function buildRows(root: unknown, o: JsonViewerBuildOptions): JsonViewerR
 
   function add(label: string | undefined, indexLabel: boolean, path: string, value: unknown, depth: number, posinset: number, setsize: number, parentKey: string | undefined) {
     const circular = isObj(value) ? ancestors.get(value) : undefined
-    const base = { kind: 'node' as const, key: path, path, depth, label, indexLabel, posinset, setsize, parentKey, remaining: 0, chunk: 0 }
+    const base = { kind: 'node' as const, value, key: path, path, depth, label, indexLabel, posinset, setsize, parentKey, remaining: 0, chunk: 0 }
     if (circular !== undefined) {
       rows.push({ ...base, type: 'circular', text: '[Circular]', truncated: false, expandable: false, expanded: false, size: 0, circularPath: circular })
       return

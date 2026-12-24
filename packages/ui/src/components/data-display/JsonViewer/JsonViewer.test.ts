@@ -418,7 +418,7 @@ describe('JsonViewer', () => {
     })
 
     it('stops at the global row budget with a notice', () => {
-      const w = make({ value: Array.from({ length: JSON_VIEWER_MAX_ROWS + 50 }, (_, i) => i), maxItems: Infinity })
+      const w = make({ value: Array.from({ length: JSON_VIEWER_MAX_ROWS + 50 }, (_, i) => i), maxItems: Infinity, windowAfter: Infinity })
       expect(rowsOf(w)).toHaveLength(JSON_VIEWER_MAX_ROWS + 1)
       expect(w.find('[data-slot="json-viewer-note"]').text()).toContain('truncated')
     }, 30_000) // renders ~JSON_VIEWER_MAX_ROWS rows in jsdom: slow under parallel load or coverage instrumentation

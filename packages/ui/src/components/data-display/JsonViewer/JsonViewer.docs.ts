@@ -34,10 +34,13 @@ const doc: ComponentDoc = {
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Text size: 12px, 14px or 16px. Unknown values fall back to `md`.' },
     { name: 'label', type: 'string', default: "'JSON'", description: 'Accessible name of the tree (`aria-label`).' },
     { name: 'class', type: 'string | object | array', description: 'Merged last with tailwind-merge; wins over internal classes.' },
+    { name: 'copyValue', type: 'boolean', default: 'false', description: 'Show a copy-value button on every row; the `v` key then copies too. Containers are copied as indented JSON.' },
+    { name: 'windowAfter', type: 'number', default: '500', description: 'Above this many rows only the rows in view (and the focused one) are in the DOM, and the tree scrolls itself within the screen height. `Infinity` renders every row.' },
+    { name: 'labels', type: 'Partial<JsonViewerLabels>', description: 'Replaces built-in text: `copyPath` and `copyValue` (`{path}`), `pathCopied`, `valueCopied`, `copyFailed`, `more` and `left` (`{count}`), `truncated`, `circular`, `unreadable`. Also read from `ConfigProvider` as `jsonViewer.<key>`.' },
   ],
   emits: [
     { name: 'update:expanded', payload: '[paths: string[]]', description: 'Open containers changed (click or keyboard).' },
-    { name: 'copy', payload: '[event: { path: string; ok: boolean }]', description: 'A path copy finished; `ok` is false when the clipboard was unavailable or rejected.' },
+    { name: 'copy', payload: '[event: { path: string; ok: boolean; kind?: \'value\' }]', description: 'A copy finished; `ok` is false when the clipboard was unavailable or rejected. `kind` is set when the value was copied.' },
   ],
   examples: [
     {
@@ -104,8 +107,25 @@ node.self = node // circular`,
   <JsonViewer :value="{ a: [1, 2] }" variant="flush" />
 </div>`,
     },
+    {
+      title: 'Copy values',
+      description: 'copyValue adds a second button per row.',
+      code: `<JsonViewer :value="{ plan: 'Sample plan', seats: 5 }" copy-value />`,
+    },
+    {
+      title: 'Long list',
+      description: 'Above windowAfter rows the tree renders only what is in view and scrolls inside itself.',
+      state: () => ({ items: Array.from({ length: 200 }, (_, i) => i) }),
+      code: `<JsonViewer :value="items" :max-items="1000" :window-after="50" class="max-h-64" />`,
+    },
+    {
+      title: 'Translated controls',
+      description: 'labels replaces the built-in text.',
+      code: `<JsonViewer :value="[1, 2, 3]" :max-items="1" :labels="{ more: '{count} weitere' }" />`,
+    },
   ],
   a11y: [
+    'A copy result is announced by one polite status region next to the tree.',
     'Follows the ARIA tree pattern: `role="tree"` with flat `treeitem`s carrying `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded` (containers with children only). Name the tree with `label` or `aria-label` (defaults to "JSON"; falls through to the root).',
     'Roving tabindex: one tab stop. Up/Down move, Home/End jump, Right expands or enters, Left collapses or goes to the parent, Enter/Space toggle (or reveal more), `c` copies the path of the focused row.',
     'Copy buttons are mouse/touch affordances (`tabindex="-1"`, 24px, labelled "Copy path ..."); keyboard users use the `c` key. They appear on hover and focus-within.',
@@ -119,6 +139,8 @@ node.self = node // circular`,
     'Raise `maxItems` only when needed: rows are capped at 10 000 regardless.',
     'It is read-only; do not use it as an editor.',
     'Set `aria-label` when several viewers are on one page.',
+    'Set `copyValue` when users need the data itself, not only its path.',
+    'Translate built-in text with `labels` or `ConfigProvider` keys `jsonViewer.*`.',
   ],
 }
 
