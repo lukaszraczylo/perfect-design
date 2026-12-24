@@ -26,6 +26,7 @@ const doc: ComponentDoc = {
     { name: 'shape', type: "'rounded' | 'pill' | 'square'", default: "'rounded'", description: 'Corners of every cell. `pill` makes each cell a circle. `underline` cells are always square-cornered. Unknown values fall back to `rounded`.' },
     { name: 'status', type: "'default' | 'success' | 'warning' | 'error'", default: "'default'", description: 'Validation status of the whole code. Colours every cell border and adds ONE icon after the last cell; `success` and `warning` also add hidden text that the group\'s `aria-describedby` points at. `error` also sets `aria-invalid="true"` on every cell. Unknown values fall back to `default`.' },
     { name: 'cellClass', type: 'string | object | array', description: 'Extra classes for every cell, merged last (e.g. `size-14 text-2xl`).' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction of the cells. Unset follows the ConfigProvider, then the page. `number` codes stay left to right unless this prop says otherwise.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root group; wins over internal classes. Other attributes go to the root.' },
     { name: 'labels', type: 'Partial<{ cell, digit, character }>', default: "'{label} {index} of {count}', 'Digit', 'Character'", description: 'Translatable parts of the cell names. A ConfigProvider can set `pinInput.cell`, `pinInput.digit` and `pinInput.character`.' },
   ],
@@ -91,6 +92,12 @@ const verified = ref('')`,
       title: 'Disabled',
       code: `<PinInput :length="4" model-value="ABCD" disabled aria-label="Locked code" />`,
     },
+    {
+      title: 'Right to left',
+      code: `<div dir="rtl">
+  <PinInput dir="rtl" :length="4" aria-label="Sample code" />
+</div>`,
+    },
   ],
   a11y: [
     'The root has role="group". Name it with `aria-label`, or put it in a `Field` with a label: the Field label then names the group through `aria-labelledby` (the Field `label for` points at a hidden input, which cannot name a group).',
@@ -109,6 +116,7 @@ const verified = ref('')`,
     'Throws a ContractError when `cellLabel` is set to a blank string.',
   ],
   llmNotes: [
+    'Text codes follow a right-to-left page; `number` codes stay left to right.',
     'v-model is ONE string, not an array. Do not pass arrays.',
     'Submit on `@complete`, not on every update.',
     'Translate cell names with `labels` (or ConfigProvider `pinInput.*`); a form reset restores the initial code.',

@@ -2,6 +2,7 @@
 import { computed, provide, ref, type HTMLAttributes, watch } from 'vue'
 import { RadioGroupRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { useFieldControl } from '../Field/useFieldContext'
 import { useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useRequiredProxy } from '../CheckboxCard/useRequiredProxy'
@@ -30,6 +31,8 @@ export interface RadioGroupProps {
   name?: string
   /** Loop arrow-key focus from last to first item. */
   loop?: boolean
+  /** Reading direction. Unset follows the ConfigProvider, then the page around the component. */
+  dir?: 'ltr' | 'rtl'
   class?: HTMLAttributes['class']
 }
 
@@ -41,9 +44,11 @@ const props = withDefaults(defineProps<RadioGroupProps>(), {
   tone: undefined,
   labelPosition: undefined,
   loop: true,
+  dir: undefined,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
+const dir = useInheritedDirection(() => props.dir)
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 const root = ref<{ $el: HTMLElement } | null>(null)
 const inner = ref(props.defaultValue)
@@ -86,6 +91,7 @@ const classes = computed(() =>
 <template>
   <RadioGroupRoot
     ref="root"
+    :dir="dir"
     data-slot="radio-group"
     :id="control.id.value"
     :model-value="current"

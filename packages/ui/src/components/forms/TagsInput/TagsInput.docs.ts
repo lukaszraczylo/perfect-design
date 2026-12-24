@@ -31,6 +31,7 @@ const doc: ComponentDoc = {
     { name: 'variant', type: "'outline' | 'filled' | 'underline' | 'ghost'", default: "'outline'", description: 'Surface. `outline` is the bordered default, `filled` uses a muted fill, `underline` keeps a bottom rule that thickens while focus is inside, `ghost` shows its border on hover and focus. Unknown values fall back to `outline`.' },
     { name: 'shape', type: "'rounded' | 'pill' | 'square'", default: "'rounded'", description: 'Corners. `pill` is a large radius box (not a full pill) so wrapped tags are never clipped. `underline` is always square-cornered. Unknown values fall back to `rounded`.' },
     { name: 'status', type: "'default' | 'success' | 'warning' | 'error'", default: "'default'", description: 'Validation status. Colours the border and adds an icon in the first row; `success` and `warning` also add hidden text that the text input\'s `aria-describedby` points at. `error` also sets `aria-invalid="true"`. Unknown values fall back to `default`.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Unset follows the ConfigProvider, then the page around the component.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes. Other attributes (id, aria-*, data-*) go to the text input.' },
     { name: 'normalize', type: '(tag: string) => string', description: 'Rewrites every new tag (typed, pasted or added on blur) before it is compared and added. An empty result adds nothing.' },
     { name: 'validate', type: '(tag: string) => string | boolean | null | undefined', description: 'A string (the reason, shown under the field and announced) or `false` rejects a new tag. Typed text stays in the input; pasted entries are skipped. Emits `reject` with reason `invalid`.' },
@@ -119,6 +120,12 @@ const email = (t: string) => t.includes('@') || 'Enter an email address'`,
       title: 'Disabled',
       code: `<TagsInput class="w-80 max-w-full" :model-value="['locked', 'read-only']" disabled aria-label="Locked tags" />`,
     },
+    {
+      title: 'Right to left',
+      code: `<div dir="rtl">
+  <TagsInput dir="rtl" aria-label="Sample tags" :default-value="['first', 'second']" />
+</div>`,
+    },
   ],
   a11y: [
     'The text input keeps native input semantics; tags are listed before it and each remove button is named "Remove <tag>" (the button labels itself, because the library part otherwise names it with the bare tag text). Remove buttons are 24px square (36px on coarse pointers).',
@@ -135,6 +142,7 @@ const email = (t: string) => t.includes('@') || 'Enter an email address'`,
     'Throws a ContractError when the text input has no accessible name: no `Field` label, `for` label, `ariaLabel` or `aria-labelledby`.',
   ],
   llmNotes: [
+    'On a right-to-left page the layout and arrow keys follow; set `dir` only to override.',
     'v-model is string[]; tags are trimmed and case-sensitive unique.',
     'Surface `reject` (reason duplicate | max) with a visible Field error. A screen reader already hears the rejection through the built-in status region.',
     'Use `validate` to refuse bad entries (it shows its own message) and `normalize` to canonicalise them; do not filter the array after `update:modelValue`.',

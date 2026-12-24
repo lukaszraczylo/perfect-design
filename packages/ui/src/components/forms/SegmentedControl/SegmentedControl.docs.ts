@@ -23,6 +23,7 @@ const doc: ComponentDoc = {
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid="true"` on the group. Also set by a Field with an error.' },
     { name: 'name', type: 'string', description: 'Form field name; hidden inputs are rendered when inside a `<form>`.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'A choice must be made before the surrounding form can be submitted. A required `Field` sets it too.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Unset follows the ConfigProvider, then the page around the component.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root; wins over internal classes.' },
   ],
   slots: [{ name: 'option', props: '{ option: SegmentedControlOption }', description: 'Replaces the content (icon + label) of each segment.' }],
@@ -114,6 +115,12 @@ const doc: ComponentDoc = {
   <Button type="submit">Save period</Button>
 </form>`,
     },
+    {
+      title: 'Right to left',
+      code: `<div dir="rtl">
+  <SegmentedControl dir="rtl" default-value="a" aria-label="Sample view" :options="[{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }]" />
+</div>`,
+    },
   ],
   a11y: [
     'Root is `role="radiogroup"` with `role="radio"` segments and `aria-checked`. Name it with `aria-label`, or put it in a Field: the Field label then names it through `aria-labelledby`.',
@@ -130,6 +137,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when an option `value` is missing, empty or used twice.',
   ],
   llmNotes: [
+    'On a right-to-left page the layout and arrow keys follow; set `dir` only to override.',
     'Use `required` (or a required `Field`) when the form must not submit without a choice.',
     'Use for 2-5 short options that change presentation; use Tabs when each option owns a content panel.',
     'Always label the control (`aria-label` or Field). Every option needs a text `label`.',

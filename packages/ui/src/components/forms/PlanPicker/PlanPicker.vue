@@ -3,6 +3,7 @@ import { computed, onMounted, ref, useId, type HTMLAttributes } from 'vue'
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { faCheck } from '../../../lib/icons'
 import { cn } from '../../../lib/cn'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { violation } from '../../../lib/contract'
 import Badge from '../../primitives/Badge/Badge.vue'
 import Icon from '../../primitives/Icon/Icon.vue'
@@ -86,6 +87,8 @@ export interface PlanPickerProps {
   size?: PlanPickerSize
   /** `cards` are bordered radio cards; `list` is one bordered list with dividers. */
   variant?: PlanPickerVariant
+  /** Reading direction. Unset follows the ConfigProvider, then the page around the component. */
+  dir?: 'ltr' | 'rtl'
   class?: HTMLAttributes['class']
 }
 
@@ -104,6 +107,7 @@ const props = withDefaults(defineProps<PlanPickerProps>(), {
   name: undefined,
   size: 'md',
   variant: 'cards',
+  dir: undefined,
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -111,6 +115,7 @@ const emit = defineEmits<{
 }>()
 
 const uid = useId()
+const dir = useInheritedDirection(() => props.dir)
 const config = useConfig()
 const locale = computed(() => props.locale ?? config.value.locale)
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
@@ -213,6 +218,7 @@ function onBilling(value: unknown) {
     <RadioGroupRoot
       ref="root"
       data-slot="plan-picker-group"
+      :dir="dir"
       :id="control.id.value"
       :model-value="model.value.value"
       :disabled="control.disabled.value"

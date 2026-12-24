@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, provide, ref, useId, type HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/cn'
+import { isRtl } from '../../../lib/direction'
 import { useFieldControl } from '../Field/useFieldContext'
 import { createValueRegistry, useRequireGroupName } from '../CheckboxCard/contract-helpers'
 import { useControllable } from '../CheckboxCard/use-controllable'
@@ -98,7 +99,8 @@ function select(value: string) {
 function onKeydown(e: KeyboardEvent) {
   const target = e.target as HTMLElement
   if (target?.tagName !== 'INPUT' || (target as HTMLInputElement).type !== 'radio') return
-  const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
+  const forward = isRtl(target) ? -1 : 1
+  const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: forward, ArrowUp: -1, ArrowLeft: -forward }
   const enabled = radios().filter((r) => !r.disabled)
   const at = enabled.indexOf(target as HTMLInputElement)
   let next: HTMLInputElement | undefined

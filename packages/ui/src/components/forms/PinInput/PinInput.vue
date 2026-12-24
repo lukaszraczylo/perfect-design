@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { PinInputInput, PinInputRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { requireText, useRequireAccessibleName } from '../../../lib/contract'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
 import { formatLabel } from '../Field/format-label'
@@ -55,13 +56,15 @@ export interface PinInputProps {
   shape?: FieldShape
   /** Validation status of the whole code, shown with one icon after the last cell as well as colour. `error` also sets `aria-invalid` on every cell. */
   status?: FieldStatus
+  /** Reading direction of the cells. Unset follows the ConfigProvider, then the page; `number` codes stay left to right. */
+  dir?: 'ltr' | 'rtl'
   /** Extra classes for every cell (the `class` prop styles the root). */
   cellClass?: HTMLAttributes['class']
   class?: HTMLAttributes['class']
 }
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<PinInputProps>(), { length: 6, type: 'text', size: 'md', variant: 'outline', shape: 'rounded', status: 'default' })
+const props = withDefaults(defineProps<PinInputProps>(), { length: 6, type: 'text', size: 'md', variant: 'outline', shape: 'rounded', status: 'default', dir: undefined })
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   /** Fires with the full joined code once every cell is filled. */
@@ -73,6 +76,9 @@ const fieldStatus = computed(() => normalizeStatus(props.status))
 const control = useFieldControl({ invalid: () => props.invalid || fieldStatus.value === 'error', disabled: () => props.disabled, required: () => props.required })
 
 const uid = useId()
+const inherited = useInheritedDirection(() => props.dir)
+// Digits are read left to right in every script.
+const dir = computed(() => (props.type === 'number' ? (props.dir ?? 'ltr') : inherited.value))
 const rootRef = ref<{ $el: HTMLElement } | null>(null)
 // The Field `<label for>` points at a hidden input, so it does not name the group: use aria-labelledby.
 const fieldLabelId = ref<string>()
@@ -203,6 +209,7 @@ const describedBy = computed(
 <template>
   <PinInputRoot
     ref="rootRef"
+    :dir="dir"
     data-slot="pin-input"
     role="group"
     :model-value="cells as never"

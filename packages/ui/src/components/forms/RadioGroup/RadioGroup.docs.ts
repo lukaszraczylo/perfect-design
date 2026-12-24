@@ -38,6 +38,7 @@ const doc: ComponentDoc = {
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid="true"` on the group. Also set by a Field with an error.' },
     { name: 'name', type: 'string', description: 'Form field name; hidden inputs are rendered when inside a `<form>`.' },
     { name: 'loop', type: 'boolean', default: 'true', description: 'Arrow-key focus wraps from last to first item.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Unset follows the ConfigProvider, then the page around the component.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the group; wins over internal classes.' },
   ],
   slots: [{ name: 'default', description: 'RadioGroupItem children. Each item also has a `description` slot for rich helper text under its label.' }],
@@ -140,6 +141,15 @@ const doc: ComponentDoc = {
       code: `<RadioGroup v-model="plan" aria-label="Sample plan"><RadioGroupItem value="a" label="Sample plan A" /><RadioGroupItem value="b" label="Sample plan B" /></RadioGroup>`,
       state: () => ({ plan: ref(null) }),
     },
+    {
+      title: 'Right to left',
+      code: `<div dir="rtl">
+  <RadioGroup dir="rtl" orientation="horizontal" default-value="a" aria-label="Sample choice">
+    <RadioGroupItem value="a" label="First" />
+    <RadioGroupItem value="b" label="Second" />
+  </RadioGroup>
+</div>`,
+    },
   ],
   a11y: [
     'Group has `role="radiogroup"`, items are `role="radio"` with `aria-checked`. Name the group with `aria-label`, or put it in a Field: the Field label then names it through `aria-labelledby`.',
@@ -157,6 +167,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a `RadioGroupItem` has no accessible name: no `label` prop, default slot text, `aria-label` or `aria-labelledby`.',
   ],
   llmNotes: [
+    'On a right-to-left page the layout and arrow keys follow; set `dir` only to override.',
     '`v-model` accepts `null` for no selection.',
     'Always pair RadioGroup with a visible Field label or `aria-label`.',
     'Set `size`, `tone` and `label-position` once on the group; override on an item only when one option must differ. Use `description` on an item for helper text (needs a label).',

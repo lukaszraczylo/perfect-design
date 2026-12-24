@@ -39,6 +39,7 @@ const doc: ComponentDoc = {
     { name: 'invalid', type: 'boolean', default: 'false', description: 'Sets `aria-invalid` on the group and a destructive border on every plan. Also set by a Field with an error.' },
     { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Padding, gap and text size of the plans. Unknown values fall back to `md`.' },
     { name: 'variant', type: "'cards' | 'list'", default: "'cards'", description: '`cards` are separate bordered radio cards; `list` is one bordered list with dividers between rows. Unknown values fall back to `cards`.' },
+    { name: 'dir', type: "'ltr' | 'rtl'", description: 'Reading direction. Unset follows the ConfigProvider, then the page around the component.' },
     { name: 'class', type: 'string | object | array', description: 'Merged last on the root element; wins over internal classes.' },
   ],
   emits: [
@@ -100,6 +101,12 @@ const doc: ComponentDoc = {
       code: `<PlanPicker v-model:billing="billing" show-billing-toggle locale="de-DE" currency="EUR" yearly-note="Jährlich abgerechnet" :billing-labels="{ group: 'Abrechnung', monthly: 'Monatlich', yearly: 'Jährlich' }" :plans="plans" aria-label="Tarif" class="max-w-lg" />`,
       state: () => ({ plans, billing: ref('yearly') }),
     },
+    {
+      title: 'Right to left',
+      code: `<div dir="rtl">
+  <PlanPicker dir="rtl" default-value="a" aria-label="Sample plan" :plans="[{ id: 'a', name: 'Sample plan A', price: 10 }, { id: 'b', name: 'Sample plan B', price: 20 }]" />
+</div>`,
+    },
   ],
   a11y: [
     'The group has `role="radiogroup"` and each plan `role="radio"`. Name the group with a Field label, a Fieldset legend, `aria-label` or `aria-labelledby`. Each plan is named by its `name`, and described by its description, points and price.',
@@ -114,6 +121,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when a plan has an empty `name`.',
   ],
   llmNotes: [
+    'On a right-to-left page the layout and arrow keys follow; set `dir` only to override.',
     'Use PlanPicker for choosing a plan inside a form or settings screen; use PricingGrid for the marketing comparison.',
     'Always name the picker: wrap it in Field with a label, or set `aria-label`.',
     '`required` (or `<Field required>`) blocks a native form submit until a plan is chosen.',

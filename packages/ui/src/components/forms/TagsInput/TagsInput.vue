@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, w
 import { faXmark } from '../../../lib/icons'
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui'
 import { cn } from '../../../lib/cn'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import { useRequireAccessibleName } from '../../../lib/contract'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useConfigLabels } from '../../layout/ConfigProvider/config'
@@ -62,6 +63,8 @@ export interface TagsInputProps {
   shape?: FieldShape
   /** Validation status shown with an icon as well as colour. `error` also sets `aria-invalid`. */
   status?: FieldStatus
+  /** Reading direction. Unset follows the ConfigProvider, then the page around the component. */
+  dir?: 'ltr' | 'rtl'
   class?: HTMLAttributes['class']
 }
 
@@ -77,6 +80,7 @@ const props = withDefaults(defineProps<TagsInputProps>(), {
   variant: 'outline',
   shape: 'rounded',
   status: 'default',
+  dir: undefined,
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
@@ -90,6 +94,7 @@ const emit = defineEmits<{
   reject: [payload: { value: string; reason: TagRejectReason; message?: string }]
 }>()
 const bound = useResetModel(() => props.modelValue)
+const dir = useInheritedDirection(() => props.dir)
 
 const fieldStatus = computed(() => normalizeStatus(props.status))
 const fieldSize = computed(() => normalizeFieldSize(props.size))
@@ -278,6 +283,7 @@ const rootClasses = computed(() =>
   <TagsInputRoot
     ref="root"
     data-slot="tags-input"
+    :dir="dir"
     :model-value="model"
     :delimiter="delimiter"
     :max="max"

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, type HTMLAttributes, watch } from '
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import type { IconDefinition } from '../../../lib/icons-tools'
 import { accessibleName, violation } from '../../../lib/contract'
+import { useInheritedDirection } from '../../../lib/use-direction'
 import Icon from '../../primitives/Icon/Icon.vue'
 import { useFieldControl } from '../Field/useFieldContext'
 import { checkOptionValues, useRequireGroupName } from '../CheckboxCard/contract-helpers'
@@ -40,6 +41,8 @@ export interface SegmentedControlProps {
   invalid?: boolean
   /** Form field name (renders hidden inputs inside a `<form>`). */
   name?: string
+  /** Reading direction. Unset follows the ConfigProvider, then the page around the component. */
+  dir?: 'ltr' | 'rtl'
   class?: HTMLAttributes['class']
 }
 
@@ -51,9 +54,11 @@ const props = withDefaults(defineProps<SegmentedControlProps>(), {
   variant: 'pill',
   tone: 'default',
   orientation: 'horizontal',
+  dir: undefined,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
+const dir = useInheritedDirection(() => props.dir)
 const control = useFieldControl({ invalid: () => props.invalid, disabled: () => props.disabled, required: () => props.required })
 
 const root = ref<{ $el: HTMLElement } | null>(null)
@@ -111,6 +116,7 @@ const itemClasses = computed(() =>
 <template>
   <RadioGroupRoot
     ref="root"
+    :dir="dir"
     data-slot="segmented-control"
     :id="control.id.value"
     :model-value="current"
