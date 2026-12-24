@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { appShellSidebarClasses, type AppShellBreakpoint, type AppShellCollapseMode, type AppShellRailWidth, type AppShellSide, type AppShellSidebarWidth } from './variants'
 
-/** Internal: one `<aside>` of AppShell (start or end side). Not exported from the package. */
+/** Internal: one sidebar landmark of AppShell (start or end side). Not exported from the package. */
 const props = defineProps<{
   side: AppShellSide
   open: boolean
@@ -18,16 +18,15 @@ const props = defineProps<{
   id?: string
 }>()
 
-// An open drawer is a modal dialog, and `aside` may not take role=dialog, so it renders as a plain div while open.
+// Always a div: switching the tag to take role=dialog would remount the sidebar and lose its state.
 const classes = computed(() => appShellSidebarClasses(props))
 </script>
 
 <template>
-  <component
-    :is="modal ? 'div' : 'aside'"
+  <div
     data-slot="app-shell-sidebar"
     :id="id"
-    :role="modal ? 'dialog' : undefined"
+    :role="modal ? 'dialog' : 'complementary'"
     :aria-modal="modal ? 'true' : undefined"
     :aria-label="label"
     :data-side="side === 'end' ? 'end' : undefined"
@@ -37,5 +36,5 @@ const classes = computed(() => appShellSidebarClasses(props))
     :class="open ? [classes, 'outline-hidden'] : classes"
   >
     <slot />
-  </component>
+  </div>
 </template>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import AppShell from './AppShell.vue'
 import { appShellSidebarClasses } from './variants'
@@ -69,13 +69,14 @@ describe('AppShell', () => {
       expect(w.find('footer #f').exists()).toBe(true)
     })
 
-    it('main has id and is focusable target; sidebar is an aside with aria-label', () => {
+    it('main has id and is focusable target; sidebar is a complementary landmark with aria-label', () => {
       const w = make({ slots, props: { mainId: 'content', sidebarLabel: 'Primary' } })
       const main = w.find('main')
       expect(main.attributes('id')).toBe('content')
       expect(main.attributes('tabindex')).toBe('-1')
       const aside = w.find('[data-slot="app-shell-sidebar"]')
-      expect(aside.element.tagName).toBe('ASIDE')
+      expect(aside.element.tagName).toBe('DIV')
+      expect(aside.attributes('role')).toBe('complementary')
       expect(aside.attributes('aria-label')).toBe('Primary')
     })
 
@@ -674,11 +675,11 @@ describe('AppShell accessibility (drawer as modal dialog, landmarks)', () => {
     footer: '<span id="f">Footer</span>',
   }
 
-  it('closed: the sidebar is an aside landmark, nothing is inert', () => {
+  it('closed: the sidebar is a complementary landmark, nothing is inert', () => {
     const w = make({ slots: slotsWithTrigger })
     const aside = w.find('[data-slot="app-shell-sidebar"]')
-    expect(aside.element.tagName).toBe('ASIDE')
-    expect(aside.attributes('role')).toBeUndefined()
+    expect(aside.element.tagName).toBe('DIV')
+    expect(aside.attributes('role')).toBe('complementary')
     expect(aside.attributes('aria-modal')).toBeUndefined()
     expect(w.find('[data-slot="app-shell-content"]').attributes('inert')).toBeUndefined()
     expect(w.find('[data-slot="app-shell-header"]').attributes('inert')).toBeUndefined()
@@ -704,14 +705,14 @@ describe('AppShell accessibility (drawer as modal dialog, landmarks)', () => {
     const [start, end] = w.findAll('[data-slot="app-shell-sidebar"]')
     expect(end!.attributes('role')).toBe('dialog')
     expect(start!.attributes('inert')).toBeDefined()
-    expect(start!.attributes('role')).toBeUndefined()
+    expect(start!.attributes('role')).toBe('complementary')
   })
 
   it('at the desktop breakpoint an open flag does not make anything modal or inert', async () => {
     const restore = mockDesktop(true)
     const w = make({ slots: slotsWithTrigger, props: { open: true } })
     await nextTick()
-    expect(w.find('[data-slot="app-shell-sidebar"]').attributes('role')).toBeUndefined()
+    expect(w.find('[data-slot="app-shell-sidebar"]').attributes('role')).toBe('complementary')
     expect(w.find('[data-slot="app-shell-content"]').attributes('inert')).toBeUndefined()
     restore()
   })
@@ -724,7 +725,7 @@ describe('AppShell accessibility (drawer as modal dialog, landmarks)', () => {
     m.fire(true)
     await nextTick()
     expect(w.emitted('update:open')?.at(-1)).toEqual([false])
-    expect(w.find('[data-slot="app-shell-sidebar"]').attributes('role')).toBeUndefined()
+    expect(w.find('[data-slot="app-shell-sidebar"]').attributes('role')).toBe('complementary')
     m.restore()
   })
 
@@ -768,5 +769,66 @@ describe('AppShell accessibility (drawer as modal dialog, landmarks)', () => {
     expect(c).toContain('max-w-full')
     expect(c).toContain('z-(--z-modal)')
     expect(c).not.toContain('z-[')
+  })
+})
+
+describe('AppShell drawer regressions', () => {
+  const Counter = defineComponent({
+    setup() {
+      const value = ref('')
+      return () => h('input', { id: 'keep', value: value.value, onInput: (e: Event) => (value.value = (e.target as HTMLInputElement).value) })
+    },
+  })
+
+  it('keeps sidebar state across opening and closing the drawer', async () => {
+    const w = mount(AppShell, { slots: { sidebar: () => h(Counter) } })
+    await w.find('#keep').setValue('typed')
+    for (const open of [true, false]) {
+      await w.setProps({ open })
+      expect((w.find('#keep').element as HTMLInputElement).value).toBe('typed')
+      const bar = w.find('[data-slot="app-shell-sidebar"]')
+      expect(bar.element.tagName).toBe('DIV')
+      expect(bar.attributes('role')).toBe(open ? 'dialog' : 'complementary')
+    }
+    w.unmount()
+  })
+
+  it.each([
+    ['top-nav', { sidebar: () => h('p', 'nav') }],
+    ['top-nav-sidebar', {}],
+  ] as const)('ignores toggle and open without a sidebar (%s)', async (layout, extra) => {
+    let toggle!: () => void
+    const w = mount(AppShell, {
+      props: { layout },
+      slots: { ...extra, header: (p: { toggle: () => void }) => ((toggle = p.toggle), h('span', 'head')) },
+    })
+    toggle()
+    await w.setProps({})
+    expect(w.emitted('update:open')).toBeUndefined()
+    await w.setProps({ open: true })
+    expect(w.find('[data-slot="app-shell-content"]').attributes('inert')).toBeUndefined()
+    expect(w.find('[data-slot="app-shell-header"]').attributes('inert')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('leaves Escape to a control that handled it', async () => {
+    const w = mount(AppShell, { props: { open: true }, slots: { sidebar: '<input id="i" />' }, attachTo: document.body })
+    const input = w.find('#i').element
+    input.addEventListener('keydown', (e) => e.preventDefault())
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(w.emitted('update:open')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('gives each sidebar slot a close() for its own drawer', async () => {
+    const button = (id: string) => (p: { close: () => void }) => h('button', { id, onClick: p.close }, 'Close')
+    const w = mount(AppShell, { props: { layout: 'dual-sidebar', open: true, openEnd: true }, slots: { sidebar: button('a'), 'sidebar-end': button('b') } })
+    await w.find('#b').trigger('click')
+    expect(w.emitted('update:openEnd')).toEqual([[false]])
+    expect(w.emitted('update:open')).toBeUndefined()
+    await w.find('#a').trigger('click')
+    expect(w.emitted('update:open')).toEqual([[false]])
+    w.unmount()
   })
 })

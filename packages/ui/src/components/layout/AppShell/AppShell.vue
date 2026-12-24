@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUpdate, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { Primitive, type PrimitiveProps } from 'reka-ui'
 import { cn } from '../../../lib/cn'
 import { requireText, violation } from '../../../lib/contract'
@@ -44,9 +44,9 @@ export interface AppShellProps extends BaseProps {
   mainId?: string
   /** Render the page region as a `<main>` landmark (default). Set `false` when AppShell is nested inside another page that already has one (e.g. a live demo): it becomes a plain `div`. */
   main?: boolean
-  /** Accessible name of the (start) sidebar `<aside>` landmark. */
+  /** Accessible name of the (start) sidebar landmark. */
   sidebarLabel?: string
-  /** Accessible name of the end sidebar `<aside>` landmark (dual-sidebar). */
+  /** Accessible name of the end sidebar landmark (dual-sidebar). */
   sidebarEndLabel?: string
   /** Render a visually hidden "skip to content" link that becomes visible on focus. */
   skipLink?: boolean
@@ -61,6 +61,8 @@ export interface AppShellSlotProps {
   open: boolean
   /** Collapses/expands the primary sidebar on desktop and opens/closes its drawer below the drawer breakpoint. */
   toggle: () => void
+  /** Closes the drawer this slot is in (the `sidebar-end` slot closes the end drawer), e.g. after a link is clicked. */
+  close: () => void
   /** `id` of the primary sidebar; `aria-controls` target. */
   sidebarId: string
   /** Whether the primary sidebar is currently shown (desktop: not collapsed, drawer breakpoint and below: open). */
@@ -133,11 +135,13 @@ function isDesktop(): boolean {
 }
 
 function toggle() {
+  if (!showPrimary()) return
   if (isDesktop()) collapsed.value = !collapsed.value
   else open.value = !open.value
 }
 
 function toggleEnd() {
+  if (!showSecondary()) return
   if (isDesktop()) collapsedEnd.value = !collapsedEnd.value
   else openEnd.value = !openEnd.value
 }
@@ -147,11 +151,25 @@ function closeAll() {
   openEnd.value = false
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') closeAll()
+function close() {
+  open.value = false
+}
+function closeEnd() {
+  openEnd.value = false
 }
 
-const anyOpen = computed(() => open.value || openEnd.value)
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && !e.defaultPrevented) closeAll()
+}
+
+// Without a rendered sidebar there is no drawer, so nothing may turn inert.
+const present = ref({ start: showPrimary(), end: showSecondary() })
+onBeforeUpdate(() => {
+  const start = showPrimary()
+  const end = showSecondary()
+  if (start !== present.value.start || end !== present.value.end) present.value = { start, end }
+})
+const anyOpen = computed(() => (open.value && present.value.start) || (openEnd.value && present.value.end))
 /** A drawer is showing over the page: everything behind it is inert and the drawer is a modal dialog. */
 const modal = computed(() => anyOpen.value && !desktop.value)
 
@@ -244,6 +262,7 @@ const slotProps = computed<AppShellSlotProps>(() => {
   collapsed: collapsed.value,
   open: open.value,
   toggle,
+  close,
   sidebarId: sidebarDomId.value,
   expanded,
   triggerProps: { 'aria-controls': sidebarDomId.value, 'aria-expanded': expanded ? 'true' : 'false' },
@@ -288,7 +307,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
     <div data-slot="app-shell-body" class="flex min-h-0 flex-1">
       <template v-if="showPrimary() || showSecondary()">
         <div
-          v-if="open || openEnd"
+          v-if="anyOpen"
           data-slot="app-shell-backdrop"
           aria-hidden="true"
           :class="backdropClasses"
@@ -362,7 +381,7 @@ const containerClasses = computed(() => containerVariants({ size: contentSize.va
         :modal="modal && openEnd"
         :inert="(modal && !openEnd) || undefined"
       >
-        <slot name="sidebar-end" v-bind="slotProps" />
+        <slot name="sidebar-end" v-bind="slotProps" :close="closeEnd" />
       </AppShellSidebar>
     </div>
   </Primitive>

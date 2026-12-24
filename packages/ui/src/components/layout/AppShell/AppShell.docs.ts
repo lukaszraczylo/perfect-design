@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { faBars } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentDoc } from '../../../docs-types'
 
-const SLOT_PROPS = '{ collapsed: boolean, open: boolean, toggle: () => void, sidebarId: string, expanded: boolean, triggerProps: { \'aria-controls\': string, \'aria-expanded\': \'true\' | \'false\' }, collapsedEnd: boolean, openEnd: boolean, toggleEnd: () => void }'
+const SLOT_PROPS = '{ collapsed: boolean, open: boolean, toggle: () => void, close: () => void, sidebarId: string, expanded: boolean, triggerProps: { \'aria-controls\': string, \'aria-expanded\': \'true\' | \'false\' }, collapsedEnd: boolean, openEnd: boolean, toggleEnd: () => void }'
 
 const doc: ComponentDoc = {
   name: 'AppShell',
@@ -10,7 +10,7 @@ const doc: ComponentDoc = {
   subgroup: 'Page structure',
   summary: 'Application frame with header, collapsible sidebar (drawer on mobile), main content and footer slots.',
   description:
-    'Use `AppShell` as the root layout of dashboards and admin apps. Pick a `layout`: `top-nav-sidebar` (default; full-width header above sidebar and content), `sidebar-left` / `sidebar-right` (full-height sidebar, header over the content column only), `top-nav` (header and content, no sidebar) or `dual-sidebar` (`sidebar` slot on the start side plus a `sidebar-end` slot, e.g. a details panel). Sidebars render in `<aside>` landmarks with the `sidebar-*` tokens; their content is yours. From the drawer breakpoint up (`md` by default, `lg` via `drawerBreakpoint`) a sidebar is always visible and collapses to an icon rail (`railWidth` sm/md/lg, `collapseMode="rail"`) or disappears (`collapseMode="hidden"`) with `v-model:collapsed` (`v-model:collapsed-end` for the end sidebar); `sidebarWidth` sets the expanded width. Below the breakpoint the sidebar is an off-canvas drawer: hidden unless `v-model:open` (`v-model:open-end`) is true, then it is a modal dialog over the page above a backdrop that closes on click and Escape: everything behind it is `inert` (so focus cannot leave the drawer), page scrolling is locked (`lockScroll`), focus moves into the drawer and returns on close, and closes by itself when the viewport grows past the breakpoint. `contentMaxWidth` centres and constrains the page content (`sm` … `7xl`, `prose`, `full`) with responsive padding. Slot props `{ collapsed, open, toggle, sidebarId, expanded, triggerProps, collapsedEnd, openEnd, toggleEnd }` are available in every slot; `toggle` collapses on desktop and opens/closes the drawer on mobile, and `v-bind="triggerProps"` on the menu button adds `aria-controls` and `aria-expanded`. The default slot is the `<main>` content (set `:main="false"` to render a `div` when the shell is embedded in a page that already has a `main`). No extra dependencies: it is plain CSS classes plus a media query listener.',
+    'Use `AppShell` as the root layout of dashboards and admin apps. Pick a `layout`: `top-nav-sidebar` (default; full-width header above sidebar and content), `sidebar-left` / `sidebar-right` (full-height sidebar, header over the content column only), `top-nav` (header and content, no sidebar) or `dual-sidebar` (`sidebar` slot on the start side plus a `sidebar-end` slot, e.g. a details panel). Sidebars render in `complementary` landmarks with the `sidebar-*` tokens; their content is yours. From the drawer breakpoint up (`md` by default, `lg` via `drawerBreakpoint`) a sidebar is always visible and collapses to an icon rail (`railWidth` sm/md/lg, `collapseMode="rail"`) or disappears (`collapseMode="hidden"`) with `v-model:collapsed` (`v-model:collapsed-end` for the end sidebar); `sidebarWidth` sets the expanded width. Below the breakpoint the sidebar is an off-canvas drawer: hidden unless `v-model:open` (`v-model:open-end`) is true, then it is a modal dialog over the page above a backdrop that closes on click and Escape: everything behind it is `inert` (so focus cannot leave the drawer), page scrolling is locked (`lockScroll`), focus moves into the drawer and returns on close, and closes by itself when the viewport grows past the breakpoint. `contentMaxWidth` centres and constrains the page content (`sm` … `7xl`, `prose`, `full`) with responsive padding. Slot props `{ collapsed, open, toggle, close, sidebarId, expanded, triggerProps, collapsedEnd, openEnd, toggleEnd }` are available in every slot; `toggle` collapses on desktop and opens/closes the drawer on mobile, and `v-bind="triggerProps"` on the menu button adds `aria-controls` and `aria-expanded`. The default slot is the `<main>` content (set `:main="false"` to render a `div` when the shell is embedded in a page that already has a `main`). No extra dependencies: it is plain CSS classes plus a media query listener.',
   status: 'stable',
   props: [
     { name: 'layout', type: "'top-nav-sidebar' | 'sidebar-left' | 'sidebar-right' | 'top-nav' | 'dual-sidebar'", default: "'top-nav-sidebar'", description: '`top-nav-sidebar`: header spans the full width above sidebar + content. `sidebar-left` / `sidebar-right`: full-height (sticky h-dvh) sidebar on that side, header over the content column. `top-nav`: no sidebar (slots ignored). `dual-sidebar`: `sidebar` at the start + `sidebar-end` at the end. Unknown values fall back to the default. Sets `data-layout` when not default.' },
@@ -26,8 +26,8 @@ const doc: ComponentDoc = {
     { name: 'contentPadded', type: 'boolean', default: 'true', description: 'With contentMaxWidth: responsive horizontal padding (px-4 sm:px-6 lg:px-8).' },
     { name: 'lockScroll', type: 'boolean', default: 'true', description: 'Set overflow:hidden on <body> while a drawer is open (below the breakpoint only); the previous value is restored on close and unmount.' },
     { name: 'mainId', type: 'string', default: "'main-content'", description: 'id of the <main> element (skip-link target).' },
-    { name: 'sidebarLabel', type: 'string', default: "'Sidebar'", description: 'aria-label of the primary sidebar <aside>.' },
-    { name: 'sidebarEndLabel', type: 'string', default: "'Secondary sidebar'", description: 'aria-label of the end sidebar <aside> (dual-sidebar).' },
+    { name: 'sidebarLabel', type: 'string', default: "'Sidebar'", description: 'aria-label of the primary sidebar landmark.' },
+    { name: 'sidebarEndLabel', type: 'string', default: "'Secondary sidebar'", description: 'aria-label of the end sidebar landmark (dual-sidebar).' },
     { name: 'main', type: 'boolean', default: 'true', description: 'Render the page region as a `<main>` landmark. Set `false` to render a `div` when the shell is embedded in a page that already has a main landmark (live demos, nested apps).' },
     { name: 'skipLink', type: 'boolean', default: 'false', description: 'Render a skip link to the main content (visible on focus).' },
     { name: 'skipLinkLabel', type: 'string', default: "'Skip to main content'", description: 'Text of the skip link.' },
@@ -36,7 +36,7 @@ const doc: ComponentDoc = {
   ],
   slots: [
     { name: 'header', description: 'Sticky top bar (<header>). Not rendered when empty.', props: SLOT_PROPS },
-    { name: 'sidebar', description: 'Primary sidebar content inside <aside> (start side; end side with layout sidebar-right). Not rendered when empty or with layout top-nav (and no drawer/backdrop).', props: SLOT_PROPS },
+    { name: 'sidebar', description: 'Primary sidebar content inside its landmark (start side; end side with layout sidebar-right). Not rendered when empty or with layout top-nav (and no drawer/backdrop).', props: SLOT_PROPS },
     { name: 'sidebar-end', description: 'Second sidebar for layout dual-sidebar, on the end side. Ignored in other layouts.', props: SLOT_PROPS },
     { name: 'default', description: 'Main page content inside <main>.', props: SLOT_PROPS },
     { name: 'footer', description: 'Footer (<footer>) under main. Not rendered when empty.', props: SLOT_PROPS },
@@ -48,6 +48,20 @@ const doc: ComponentDoc = {
     { name: 'update:openEnd', payload: '[value: boolean]', description: 'End drawer opened/closed (v-model:openEnd).' },
   ],
   examples: [
+    {
+      title: 'Close the drawer on navigation',
+      description: 'The close slot prop closes the drawer the slot is in.',
+      code: `<div class="h-80 overflow-auto rounded-lg border">
+  <AppShell :main="false" v-model:open="open" class="min-h-full" sidebar-label="Closing navigation">
+    <template #header="{ toggle, triggerProps }">
+      <div class="p-2"><Button size="icon-sm" variant="ghost" aria-label="Open the menu" v-bind="triggerProps" @click="toggle"><Icon :icon="faBars" /></Button></div>
+    </template>
+    <template #sidebar="{ close }"><div class="p-3"><Button variant="ghost" size="sm" @click="close">Reports</Button></div></template>
+    <p class="p-4 text-sm">Page content</p>
+  </AppShell>
+</div>`,
+      state: () => ({ open: ref(false), faBars }),
+    },
     {
       title: 'Basic shell',
       code: `<div class="h-72 overflow-hidden rounded-md border">
@@ -186,7 +200,7 @@ const doc: ComponentDoc = {
     },
   ],
   a11y: [
-    'Sidebar is an <aside> landmark with `aria-label` (sidebarLabel); header, main and footer are native landmarks.',
+    'Sidebar is a `complementary` landmark (a modal `dialog` while it is an open drawer) with `aria-label` (sidebarLabel); header, main and footer are native landmarks.',
     '<main> has an id and tabindex="-1" so skip links and programmatic focus work; enable `skipLink` for a built-in skip link.',
     'Mobile drawer: while open the sidebar is `role="dialog"` with `aria-modal="true"` and its `aria-label`; the header, content and the other sidebar are `inert`, so Tab cannot leave the drawer and screen readers cannot reach the page behind it. The backdrop is aria-hidden and closes on click; Escape closes it; focus moves into the drawer on open and returns to the previously focused control on close; page scroll is locked while it is open.',
     'Menu button: give it an `aria-label` and spread the `triggerProps` slot prop on it (`aria-controls` points at the sidebar id, `aria-expanded` follows the drawer on mobile and the collapsed state on desktop).',
@@ -203,6 +217,7 @@ const doc: ComponentDoc = {
     'Throws a ContractError when `main` is false and the page has no `<main>` (or `role="main"`) landmark elsewhere.',
   ],
   llmNotes: [
+    'Call the `close` slot prop when a sidebar link is clicked, so the drawer does not stay over the new page.',
     'Sidebar content is the consumer\'s; AppShell only provides the frame, width, drawer behaviour and tokens.',
     'Bind both v-model:collapsed and v-model:open if you need to persist state; otherwise they work uncontrolled.',
     'Use the slot prop `toggle` for the hamburger button (`toggleEnd` for the end sidebar).',
