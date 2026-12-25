@@ -231,6 +231,8 @@ async function worker() {
         if (['tab', 'radio'].includes(info.role) && /"(ac|as|ds)":"(true|checked|active|on)"/.test(before.s)) continue
         await h.click({ delay: 10 }).catch(() => {})
         await new Promise((r) => setTimeout(r, 120))
+        // A busy machine can need longer than the pause above. A control that never changes still fails.
+        if (!info.disabled) await page.waitForFunction((el, old) => window.__state(el) !== old, { timeout: 2000 }, h, before.s).catch(() => {})
         const after = await h.evaluate((el) => ({ s: window.__state(el), snap: window.__snap(el) })).catch(() => null)
         if (!after) continue // element re-rendered away
         done++
