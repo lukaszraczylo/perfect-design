@@ -229,10 +229,8 @@ async function worker() {
         const before = await h.evaluate((el) => ({ s: window.__state(el), snap: window.__snap(el) }))
         // an already-active tab/radio cannot toggle by click: skip those
         if (['tab', 'radio'].includes(info.role) && /"(ac|as|ds)":"(true|checked|active|on)"/.test(before.s)) continue
-        await h.click({ delay: 10 }).catch(() => {})
+        await h.click({ delay: 10 }).catch((e) => failures.push(`${route} [${scheme}] ${info.role}#${i}: the click failed (${e.message})`))
         await new Promise((r) => setTimeout(r, 120))
-        // A busy machine can need longer than the pause above. A control that never changes still fails.
-        if (!info.disabled) await page.waitForFunction((el, old) => window.__state(el) !== old, { timeout: 2000 }, h, before.s).catch(() => {})
         const after = await h.evaluate((el) => ({ s: window.__state(el), snap: window.__snap(el) })).catch(() => null)
         if (!after) continue // element re-rendered away
         done++
