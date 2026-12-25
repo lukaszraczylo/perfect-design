@@ -2,7 +2,7 @@
 
 Releases and their packed tarballs are on [GitHub](https://github.com/lukaszraczylo/perfect-design/releases).
 
-## 0.6.1 (2026-12-24)
+## 0.6.1 (2026-12-25)
 
 ### Upgrade notes
 
