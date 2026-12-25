@@ -62,7 +62,8 @@ export function pageMeta(path: string, params: Record<string, unknown>): { title
 export function createAppRouter(history: RouterHistory) {
   const router = createRouter({
     history,
-    scrollBehavior: (to, _from, saved) => (saved ? saved : to.hash ? { el: to.hash, behavior: 'smooth' } : { top: 0 }),
+    // The page style scrolls smoothly. An animated jump moves the page under a visitor who already clicks, and the click is lost.
+    scrollBehavior: (to, _from, saved) => (saved ? { ...saved, behavior: 'instant' } : to.hash ? { el: to.hash, behavior: 'smooth' } : { top: 0, behavior: 'instant' }),
     routes,
   })
 
